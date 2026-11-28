@@ -191,7 +191,7 @@ func begin_deployment() -> void:
 	for enemy in enemies:
 		blockers.append(enemy.position)
 	blockers.append_array(_object_blockers())
-	plan = DeploymentPlan.new(guild, blockers);plan.sortie_limit=_sortie_limit()
+	plan = DeploymentPlan.new(guild, blockers);plan.sortie_rule=_sortie_limit
 	board.plan = plan
 	board.enemies = enemies
 	board.editing = true

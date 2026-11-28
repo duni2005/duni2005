@@ -69,14 +69,15 @@ func logical_point(local: Vector2) -> Vector2:
 	return presentation.camera.transform().affine_inverse()*point if presentation!=null else point
 
 ## 준비 시간: the placing view zooms (pinch / wheel) and pans (drag on empty ground when zoomed).
-## edit_focus is the board point that stays fixed while zoomed.
-var edit_zoom: float = 1
-var edit_focus := Vector2(400, 400)
+## Its zoom and pan are a ViewZoom in board space.
+var edit_view := ViewZoom.new()
+var edit_zoom: float:
+	get:return edit_view.zoom
 var edit_panned: bool = false
 var edit_pan_from := Vector2.ZERO
 var edit_pan_last := Vector2.ZERO
 func edit_transform() -> Transform2D:
-	return Transform2D(0, Vector2.ONE * edit_zoom, 0, edit_focus * (1 - edit_zoom))
+	return edit_view.transform()
 ## Board space to screen while placing (floor drawings add their own garden scale on top).
 func edit_canvas() -> Transform2D:
 	var rect: Rect2 = board_rect()
@@ -84,13 +85,25 @@ func edit_canvas() -> Transform2D:
 ## A bigger garden is drawn smaller while placing, so it may be zoomed in further.
 func edit_zoom_max() -> float:return 2.2 * floor_side() / ArenaMap.BOARD
 func edit_zoom_by(factor: float, screen_point: Vector2) -> void:
-	var before: float = edit_zoom;edit_zoom = clampf(edit_zoom * factor, 1, edit_zoom_max())
-	if edit_zoom <= 1.001:edit_zoom = 1;queue_redraw();return
-	var anchor: Vector2 = edit_focus + (screen_point - edit_focus) / before if before > 1.001 else screen_point
-	edit_focus = ((anchor * edit_zoom - screen_point) / (edit_zoom - 1)).clamp(Vector2.ZERO, Vector2.ONE * ArenaMap.BOARD);queue_redraw()
+	_sync_edit_view();edit_view.max_zoom = edit_zoom_max();edit_view.zoom_by(factor, screen_point);queue_redraw()
 func edit_pan_by(screen_delta: Vector2) -> void:
-	if edit_zoom <= 1.001:return
-	edit_focus = (edit_focus - screen_delta / (edit_zoom - 1)).clamp(Vector2.ZERO, Vector2.ONE * ArenaMap.BOARD);queue_redraw()
+	_sync_edit_view();edit_view.pan_by(screen_delta);queue_redraw()
+## Placing: the screen shows the board control (taller than its square on a phone); the garden is
+## 0..BOARD with a little fringe.
+const EDIT_FRINGE: float = 40
+func _sync_edit_view() -> void:
+	var rect: Rect2 = board_rect()
+	if rect.size.x < 1:return
+	var units: float = ArenaMap.BOARD / rect.size.x
+	edit_view.visible = Rect2(-rect.position * units, size * units)
+	edit_view.content = Rect2(-Vector2.ONE * EDIT_FRINGE, Vector2.ONE * (ArenaMap.BOARD + EDIT_FRINGE * 2))
+	edit_view.clamp_center()
+## The battle camera's player zoom: what part of the view the screen shows.
+func _sync_user_view() -> void:
+	var rect: Rect2 = board_rect()
+	if rect.size.x < 1 or presentation == null:return
+	var units: float = view_side() / rect.size.x
+	presentation.camera.sync_user(Rect2(-rect.position * units, size * units))
 ## Whether a finger currently holds a unit (subclasses track their own drag).
 func grabbing() -> bool:return not dragging_id.is_empty()
 func _edit_view(event: InputEvent) -> bool:
@@ -126,8 +139,14 @@ func _process(_delta: float) -> void:
 		var cam: ArenaCameraController=presentation.camera
 		var turning: bool=is_instance_valid(battle) and battle.clock.is_turning_paused()
 		cam.user_zoom_max=ArenaCameraController.USER_ZOOM_MAX if turning else ArenaMap.ZOOMS[battle.map] if is_instance_valid(battle) else 1.0
+		_sync_user_view()
+		# Fingers on the field keep the zoom; in battle it eases back by itself a moment after.
+		if not touches.is_empty() or pan_down:cam.user.idle=0
+		else:cam.user.idle+=_delta
 		if not _zoomable():cam.user_relax(_delta)
 		elif cam.user_zoom>cam.user_zoom_max:cam.user_relax(_delta,cam.user_zoom_max)
+		elif not turning and cam.user.idle>ArenaCameraController.USER_HOLD:cam.user_relax(_delta,1,ArenaCameraController.USER_RETURN_RATE)
+	if editing:_sync_edit_view()
 	queue_redraw()
 
 func hit_member(point: Vector2) -> String:

@@ -30,25 +30,33 @@ var body_bounds: Rect2
 var overview_age: float=-1
 var overview_zoom: float=1
 var overview_center:=Vector2(400,400)
-## Player zoom (pinch / wheel) during a turning point, applied on top of the framing camera.
-## focus is the board point that stays fixed while zoomed; both live in 800-unit board space.
-var user_zoom: float=1
-var user_focus:=Vector2(400,400)
+## Player zoom (pinch / wheel / drag) on top of the framing camera (ViewZoom, in the view's units).
+## The board tells it what part of the view the screen shows (sync_user); zoomed in, the screen
+## stays on the garden and its fringe, so the field keeps filling the screen.
+var user:=ViewZoom.new()
 const USER_ZOOM_MAX: float=2.6
+## In battle (not at a turning point) a zoom eases back by itself after USER_HOLD s untouched.
+const USER_HOLD: float=2.5
+const USER_RETURN_RATE: float=2.2
+## Garden fringe (arena units) the zoomed screen may show beyond the field's edge.
+const USER_FRINGE: float=60
+var user_zoom: float:
+	get:return user.zoom
 ## Pinch limit right now (turning point: USER_ZOOM_MAX; in battle: by map, ArenaMap.ZOOMS).
-var user_zoom_max: float=USER_ZOOM_MAX
+var user_zoom_max: float:
+	get:return user.max_zoom
+	set(value):user.max_zoom=value
 func mid() -> Vector2:return Vector2.ONE*side*.5
-func user_zoom_by(factor: float,screen_point: Vector2) -> void:
-	var before: float=user_zoom;user_zoom=clampf(user_zoom*factor,1,user_zoom_max)
-	if user_zoom<=1.001:user_zoom=1;return
-	# Keep the board point under the fingers where it is while the scale changes.
-	var anchor: Vector2=user_focus+(screen_point-user_focus)/before if before>1.001 else screen_point
-	user_focus=((anchor*user_zoom-screen_point)/(user_zoom-1)).clamp(Vector2.ZERO,Vector2.ONE*view)
-func user_pan_by(screen_delta: Vector2) -> void:
-	if user_zoom<=1.001:return
-	user_focus=(user_focus-screen_delta/(user_zoom-1)).clamp(Vector2.ZERO,Vector2.ONE*view)
-func user_relax(real_delta: float,limit: float=1) -> void:
-	if user_zoom>limit:user_zoom=maxf(limit,lerpf(user_zoom,limit,1-exp(-real_delta*6))-.002)
+func user_zoom_by(factor: float,screen_point: Vector2) -> void:user.zoom_by(factor,screen_point)
+func user_pan_by(screen_delta: Vector2) -> void:user.pan_by(screen_delta)
+func user_relax(real_delta: float,limit: float=1,rate: float=6) -> void:user.relax(real_delta,limit,rate)
+## The view units the screen shows, and the garden (with its fringe) as the framing camera now
+## places it: the bounds the player's zoom keeps to.
+func sync_user(visible: Rect2) -> void:
+	user.visible=visible
+	var base_at: Vector2=view_mid()*(1-zoom)+pan
+	user.content=Rect2(base_at+Vector2.ONE*(-USER_FRINGE)*zoom,Vector2.ONE*(side+USER_FRINGE*2)*zoom)
+	user.clamp_center()
 func advance_overview(real_delta: float,duration: float=2.0,target_zoom: float=1) -> void:
 	# TP's two real-second slowdown reveals the entire logical arena.
 	# Read-only camera interpolation; the simulation clock remains authoritative.
@@ -113,7 +121,7 @@ func advance(real_delta: float,paused: bool=false,paused_zoom: float=1) -> void:
 		pan=(view_mid()-center)*zoom+(center-focus_point)*(.025 if focus_remaining>0 else 0.0)
 func transform() -> Transform2D:
 	var base:=Transform2D(0,Vector2.ONE*zoom,0,view_mid()*(1-zoom)+offset+pan)
-	if user_zoom<=1.001:return base
-	return Transform2D(0,Vector2.ONE*user_zoom,0,user_focus*(1-user_zoom))*base
+	if user.zoom<=1.001:return base
+	return user.transform()*base
 func reset() -> void:
-	user_zoom=1;user_focus=view_mid();overview_age=-1;zoom=1;pan=Vector2.ZERO;offset=Vector2.ZERO;strength=0;focus_remaining=0;finale_remaining=0;age=0;center=mid();focus_point=center;framing.clear();body_bounds=Rect2()
+	user.reset();overview_age=-1;zoom=1;pan=Vector2.ZERO;offset=Vector2.ZERO;strength=0;focus_remaining=0;finale_remaining=0;age=0;center=mid();focus_point=center;framing.clear();body_bounds=Rect2()

@@ -74,6 +74,7 @@ func run(tree: SceneTree) -> void:
 	fixes_0910(tree)
 	fumble(tree)
 	shotgun_master(tree)
+	view_zoom(tree)
 	items_0940(tree)
 	items_0960(tree)
 	items_0970(tree)
@@ -2149,3 +2150,43 @@ func shotgun_master(tree: SceneTree) -> void:
 			if room.room_type==RoomType.MINIBOSS and room.encounter.enemies.any(func(e):return e.unit_type_id==t and e.rank==&"elite"):found=true
 			if room.room_type!=RoomType.MINIBOSS and room.encounter.enemies.any(func(e):return e.unit_type_id==t):found=false;break
 	verify(found,"it leads some 미니보스 rooms, and no other room")
+
+## Zoom and pan (0.99.22): one rule set for the battle camera and the placing view (ViewZoom).
+func view_zoom(tree: SceneTree) -> void:
+	var z:=ViewZoom.new();z.visible=Rect2(0,-150,800,1100);z.content=Rect2(-60,-60,920,920);z.reset()
+	verify(z.transform()==Transform2D.IDENTITY,"zoom 1 changes nothing")
+	var finger:=Vector2(120,90);var held: Vector2=z.under(finger)
+	z.zoom_by(2,finger)
+	verify(z.transform()*held==finger or (z.transform()*held).distance_to(finger)<20,"the point under the fingers stays (as far as the field allows)")
+	z.pan_by(Vector2(5000,5000))
+	var shown: Rect2=Rect2(z.under(z.visible.position),z.visible.size/z.zoom)
+	verify(z.content.encloses(shown.grow(-.5)),"zoomed in, the screen never leaves the field and its fringe (no gap at the edges)")
+	z.zoom_by(10,Vector2(400,400))
+	verify(is_equal_approx(z.zoom,z.max_zoom),"zoom stops at its limit")
+	for i in range(120):z.relax(1.0/60,1,6)
+	verify(z.zoom==1 and z.transform()==Transform2D.IDENTITY,"relaxing goes back to the whole view")
+	# In battle a zoom eases back by itself a moment after the fingers leave; at a turning point it stays.
+	var board:=CustomBattleBoard.new();board.setup=CustomBattleSetup.new();board.size=Vector2(400,560);tree.root.add_child(board)
+	var lb:=BattleManager.new();lb.auto_start=false;lb.custom_mode=true;board.add_child(lb)
+	var ls:=CustomBattleSetup.new();ls.add(0,0,Vector2(300,400));ls.add(0,1,Vector2(500,400))
+	lb.start_battle(ls.placements(),5);lb.set_physics_process(false);board.battle=lb;board.editing=false;board._process(.016)
+	var cam: ArenaCameraController=board.presentation.camera
+	cam.user_zoom_by(2,Vector2(400,100))
+	for i in range(10):board._process(.1)
+	verify(cam.user_zoom>=cam.user_zoom_max-.01 and cam.user_zoom>1.4,"a battle zoom holds while the player looks")
+	for i in range(40):board._process(.1)
+	verify(cam.user_zoom==1,"…then eases back to the whole field by itself")
+	lb.clock.state=BattleClock.State.TURNING_PAUSED;board._process(.016)
+	cam.user_zoom_by(2,Vector2(400,100))
+	for i in range(60):board._process(.1)
+	verify(cam.user_zoom>1.9,"at a turning point the zoom stays until the player changes it")
+	board.queue_free()
+	# 출정 확장 bought while placing counts at once.
+	var t:=TowerController.new();t.new_run(19,73)
+	var plan:=DeploymentPlan.new(t.guild,[])
+	plan.sortie_rule=func():return GrowthRules.sortie_limit(t.guild.state)
+	var members: Array=t.guild.all_members()
+	for i in range(3):plan.place(members[i].member_id,Vector2(80+i*90,120))
+	var refused: bool=plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.SORTIE_FULL
+	t.guild.state.sortie_level+=1
+	verify(refused and plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.OK,"a sortie upgrade during deployment lets one more unit go out in this battle")
