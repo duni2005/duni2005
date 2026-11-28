@@ -7,13 +7,15 @@ extends Node
 signal topology_changed
 signal shipment(parcel, ok)
 signal items_popped(pile, cell, items)
-signal day_ended(day)                  # 18:00이 되어 멈췄어요
 signal cells_changed(cells)            # 설비가 생기거나 없어지거나 옮겨진 칸 (빈 목록 = 전부) — 직원 길 찾기 격자가 그 칸만 갱신   # 손으로 뒤져 물건이 튀어나왔을 때 (화면 연출용)
 
 const DT := 0.05
 const MAX_STEPS_PER_FRAME := 80   # 프레임이 밀려도 한 번에 이만큼만 따라잡아요
-const SAVE_VERSION := 4
-const SAVE_VERSION_MIN := 2   # 이 버전부터는 읽을 수 있어요 (바닥 아이템은 3부터, 레일 위 물건은 4부터)
+const SAVE_VERSION := 5
+const SAVE_VERSION_MIN := 2   # 이 버전부터는 읽을 수 있어요 (바닥 아이템 3, 레일 위 물건 4, 하루·돈·등급 5)
+const GRADE_MIN := 1
+const GRADE_MAX := 5
+const FIXED_SEED := 20240601  # 디버그 '시드 고정' (같은 무작위가 다시 나와요)
 const KINDS := {
 	"rail": preload("res://scripts/sim/conveyor.gd"),
 	"exit": preload("res://scripts/sim/exit_port.gd"),
@@ -55,15 +57,26 @@ var creative := false     # 켜면 지형 규칙을 무시하고 어디든 설�
 var held := {}            # 이동 모드로 들려 있는 설비 (그동안 멈춰요)
 var _rng := RandomNumberGenerator.new()
 
-var paused := false
+var paused := false            # 일시정지·속도는 낮에만 의미가 있어요 (밤엔 시계가 멈춰요)
 var speed := 1.0
-var sim_time := 0.0
+var day_cycle: DayCycle = null # 하루의 중심 (이 노드 아래). 시계·날짜·낮/밤
+var wallet := Wallet.new()     # 돈
+var grade := GRADE_MIN         # 공장 등급 1~5 (값은 data/grades.json, 승급은 아직 없어요)
+var seed_fixed := false        # 디버그: 무작위 고정
+## 오늘 09:00부터 흐른 게임 시간(초) — DayCycle.time을 그대로 써요
+var sim_time: float:
+	get:
+		return day_cycle.time
+	set(v):
+		day_cycle.time = v
+## 며칠째 — DayCycle.day_index
+var day: int:
+	get:
+		return day_cycle.day_index
 var revision := 0     # 설치·철거·회전·불러오기마다 1씩 늘어요 (화면이 다시 그릴지 판단)
 var tick_count := 0   # 지금까지 돈 틱 수 (디버그 오버레이가 틱/초 계산에 써요)
 var shipped := 0
 var shipped_ok := 0
-var day := 1              # 며칠째
-var day_over := false     # 18:00: 다음 날(next_day)까지 시뮬레이션이 멈춰요
 var today_ok := 0         # 오늘 정상 배달
 var today_bad := 0        # 오늘 오배송
 var courier_count := 0    # 배달 아르바이트 수 (1명 이상이면 출하대 자동 배달이 꺼져요)
@@ -71,21 +84,66 @@ var _acc := 0.0
 var _dirty := true
 
 
+func _init() -> void:
+	day_cycle = DayCycle.new()
+	day_cycle.name = "DayCycle"
+	add_child(day_cycle)
+	wallet.cycle = day_cycle
+	day_cycle.night_started.connect(_on_night)
+	day_cycle.day_started.connect(_on_day)
+
+
+func is_night() -> bool:
+	return day_cycle.is_night()
+
+
+func grade_info() -> Dictionary:
+	## 지금 등급이 정하는 값 (하루 요청 수·보유 최대치·필수 요청 수·고용 가능 인원·열리는 직원·사건)
+	return DB.grades.get(grade, {})
+
+
+func set_grade(g: int) -> void:
+	grade = clampi(g, GRADE_MIN, GRADE_MAX)
+
+
+func set_seed_fixed(on: bool) -> void:
+	seed_fixed = on
+	if on:
+		_rng.seed = FIXED_SEED
+		seed(FIXED_SEED)
+	else:
+		_rng.randomize()
+		randomize()
+
+
+func _on_night(_d: int) -> void:
+	## 18:00: 공장 전체가 멈춰요 (틱을 돌리지 않아요). 전력망 공급은 0으로 보여요
+	_acc = 0.0
+	for net in power_nets:
+		net["supply"] = 0.0
+		net["sat"] = 0.0
+	for net in water_nets:
+		net["supply"] = 0.0
+		net["sat"] = 0.0
+	revision += 1
+
+
+func _on_day(_d: int) -> void:
+	## 09:00: 다시 가동 (전력망은 다음 틱에 다시 계산), 오늘 배달 수는 새로
+	today_ok = 0
+	today_bad = 0
+	mark_dirty()
+
+
 func _process(delta: float) -> void:
-	if paused or day_over:
-		return
+	if paused or is_night():
+		return   # 밤에는 시계·설비·레일·전력이 모두 멈춰요
 	_acc += delta * speed
 	var n := 0
-	while _acc >= DT and n < MAX_STEPS_PER_FRAME:
+	while _acc >= DT and n < MAX_STEPS_PER_FRAME and not is_night():
 		step(DT)
 		_acc -= DT
 		n += 1
-		if sim_time >= GameClock.DAY_REAL_SEC:
-			# 하루 끝(18:00): 밤 시스템은 아직 없어서 멈추고 '다음 날'을 기다려요
-			day_over = true
-			_acc = 0.0
-			day_ended.emit(day)
-			return
 	if n >= MAX_STEPS_PER_FRAME:
 		_acc = 0.0
 
@@ -98,7 +156,7 @@ func step(dt: float) -> void:
 	for b in buildings:
 		if not held.has(b) and not b.broken:
 			b.tick(dt)
-	sim_time += dt
+	day_cycle.advance(dt)   # 정시마다 hour_changed, 18:00이 되면 밤
 	tick_count += 1
 
 
@@ -570,11 +628,12 @@ func clear_all() -> void:
 	floor_items.clear()
 	shipped = 0
 	shipped_ok = 0
-	day = 1
-	day_over = false
-	sim_time = 0.0
 	today_ok = 0
 	today_bad = 0
+	wallet.reset()
+	grade = GRADE_MIN
+	if is_instance_valid(day_cycle):
+		day_cycle.reset()   # 새 게임: 1일 09:00
 	mark_dirty()
 
 
@@ -706,18 +765,10 @@ func record_shipment(p, ok: bool) -> void:
 	shipment.emit(p, ok)
 
 
-func next_day() -> void:
-	## 다음 날 09:00부터 다시 (설비·물건은 그대로, 오늘 배달 수만 새로)
-	day += 1
-	sim_time = 0.0
-	today_ok = 0
-	today_bad = 0
-	day_over = false
-
-
 # ---------- 저장·불러오기 ----------
 ## 설비(이름·위치·방향·설정·고장)와 레일 위 물건(내용물·요청 포함), 전선·파이프·물 샘 칸,
-## 바닥 아이템, 날짜·시각·오늘 배달 수를 저장해요. 기계·창고 안의 물건은 아직 빼요.
+## 바닥 아이템, 하루(날짜·시각·낮/밤·오늘 배달 수), 돈(기록 포함), 공장 등급, 시드 고정을 저장해요.
+## 기계·창고 안의 물건은 아직 빼요.
 
 func to_save() -> Dictionary:
 	var bs := []
@@ -735,7 +786,11 @@ func to_save() -> Dictionary:
 		"pipes": _cells_to_list(pipes),
 		"water": _cells_to_list(water),
 		"floor_items": floor_items.to_save(),
-		"day": {"n": day, "time": sim_time, "ok": today_ok, "bad": today_bad},
+		"cycle": day_cycle.to_save(),
+		"today": {"ok": today_ok, "bad": today_bad},
+		"wallet": wallet.to_save(),
+		"grade": grade,
+		"seed_fixed": seed_fixed,
 	}
 
 
@@ -748,7 +803,6 @@ func load_save(d) -> bool:
 		return false
 	clear_all()
 	creative = bool(d.get("creative", false))
-	sim_time = 0.0
 	# 물 샘이 먼저 있어야 펌프를 놓을 수 있어요
 	_list_to_cells(d.get("water", []), water)
 	_list_to_cells(d.get("wires", []), wires)
@@ -772,13 +826,22 @@ func load_save(d) -> bool:
 			b.item = ItemIO.from_dict(e["item"])
 			b.progress = clampf(float(e.get("prog", 0.0)), 0.0, 1.0)
 	floor_items.load_save(d.get("floor_items", []))
-	var dd = d.get("day", {})
-	if dd is Dictionary:
-		day = int(dd.get("n", 1))
-		sim_time = clampf(float(dd.get("time", 0.0)), 0.0, GameClock.DAY_REAL_SEC)
-		today_ok = int(dd.get("ok", 0))
-		today_bad = int(dd.get("bad", 0))
-		day_over = sim_time >= GameClock.DAY_REAL_SEC
+	var cy = d.get("cycle", {})
+	var old = d.get("day", {})   # 버전 4까지: {n, time, ok, bad}
+	if cy is Dictionary and not cy.is_empty():
+		day_cycle.load_save(cy)
+	elif old is Dictionary and not old.is_empty():
+		day_cycle.load_save({"day": old.get("n", 1), "time": old.get("time", 0.0)})
+	var td = d.get("today", old if old is Dictionary else {})
+	if td is Dictionary:
+		today_ok = int(td.get("ok", 0))
+		today_bad = int(td.get("bad", 0))
+	var wd = d.get("wallet", {})
+	if wd is Dictionary and not wd.is_empty():
+		wallet.load_save(wd)
+	set_grade(int(d.get("grade", GRADE_MIN)))
+	if bool(d.get("seed_fixed", false)):
+		set_seed_fixed(true)
 	mark_dirty()
 	return true
 

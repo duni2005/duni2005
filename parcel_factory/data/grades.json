@@ -1,0 +1,23 @@
+{
+  "_note": "공장 등급(1~5)이 정하는 값을 모두 여기에 모아요. ※ 기획서 부록 C-1을 아직 받지 못해서 숫자는 임시값이에요. 부록 C-1 표가 오면 숫자만 바꾸면 돼요.",
+  "_fields": {
+    "daily_requests": "하루 요청 수",
+    "max_hold": "보유 최대치 (쌓아 둘 수 있는 요청 수)",
+    "required_requests": "필수 요청 수 (하루에 꼭 처리해야 하는 수)",
+    "hire_limit": "고용 가능 인원",
+    "workers": "열리는 직원 (data/workers.json 이름)",
+    "events": "사건: breakdown 돌발 고장, fire 화재"
+  },
+  "grades": [
+    {"grade": 1, "daily_requests": 10, "max_hold": 15, "required_requests": 5, "hire_limit": 2,
+     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트"], "events": {"breakdown": false, "fire": false}},
+    {"grade": 2, "daily_requests": 15, "max_hold": 20, "required_requests": 8, "hire_limit": 3,
+     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": false}},
+    {"grade": 3, "daily_requests": 20, "max_hold": 30, "required_requests": 12, "hire_limit": 4,
+     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}},
+    {"grade": 4, "daily_requests": 28, "max_hold": 40, "required_requests": 16, "hire_limit": 6,
+     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}},
+    {"grade": 5, "daily_requests": 36, "max_hold": 50, "required_requests": 20, "hire_limit": 8,
+     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}}
+  ]
+}

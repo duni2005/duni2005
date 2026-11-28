@@ -5,6 +5,7 @@ extends Node2D
 ##   → 설비 스프라이트(설비 하나당 Sprite2D) → 레일 위 물건(한 노드 _draw로 일괄)
 ##   → 천장 형광등 빛(더하기 합성) → 표시(전력 등·고스트·선택)
 ##   → '층 보기'를 켜면 전선·파이프를 진하게 맨 위에 한 번 더
+##   밤에는 night_fx가 전체를 어둡게(화면 UI는 따로라 그대로)
 
 const TILE := 32.0
 const TILE_FLOOR_FROM_X := 40     # 이 x부터 정문 쪽은 사무실 타일 바닥
@@ -18,6 +19,7 @@ const LineLayer := preload("res://scripts/view/line_layer.gd")
 const BuildingLayer := preload("res://scripts/view/building_layer.gd")
 const ItemLayer := preload("res://scripts/view/item_layer.gd")
 const MarkerLayer := preload("res://scripts/view/marker_layer.gd")
+const NightFx := preload("res://scripts/view/night_fx.gd")
 
 var factory: Factory = null
 var ghost := {}             # {def, pos, rot, ok}
@@ -46,6 +48,7 @@ func _ready() -> void:
 	add_child(lights)
 	_add(MarkerLayer, {})
 	_add(LineLayer, {"bold": true})
+	_add(NightFx, {})   # 밤: 어둡게 + 작업 컴퓨터만 은은하게
 	if factory.room != null:
 		_fill_room(factory.room)
 

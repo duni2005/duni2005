@@ -32,6 +32,7 @@ func _ready() -> void:
 	_test_deconstruct_many()
 	_test_status()
 	_test_day()
+	_test_wallet_grade()
 	_test_breakdown_delivery()
 	_test_nav_grid()
 	_test_group_move_blocked()
@@ -522,32 +523,88 @@ func _test_status() -> void:
 
 
 func _test_day() -> void:
-	## 18:00에 멈추고 다음 날 09:00 · 오늘 배달 수 · 저장
+	## DayCycle: 09:00 → 20분(게임 시간) 뒤 18:00 밤 · 정시 신호 · 밤엔 공장 전체 멈춤 · 정산 + 다음 날 · 저장
 	var f := _new_factory()
+	var rig := _build_paper_rig(f, 0)
+	var m: Machine = rig["machine"]
+	var gen: Generator = rig["gen"]
+	var c: DayCycle = f.day_cycle
+	var hours := []
+	var nights := []
+	var days := []
+	var settled := []
+	c.hour_changed.connect(func(h) -> void: hours.append(h))
+	c.night_started.connect(func(d) -> void: nights.append(d))
+	c.day_started.connect(func(d) -> void: days.append(d))
+	c.settlement_done.connect(func(d) -> void: settled.append(d))
+	var start_ok: bool = c.day_index == 1 and GameClock.text(f.sim_time) == "09:00" and not f.is_night()
+	var steps := int(round(GameClock.DAY_REAL_SEC / Factory.DT))
+	for i in steps - 1:
+		f.step(Factory.DT)
+	var before_night: bool = not f.is_night() and GameClock.text(f.sim_time) == "17:59"
+	f.step(Factory.DT)
+	var night_ok: bool = f.is_night() and nights == [1] and hours == [10, 11, 12, 13, 14, 15, 16, 17, 18] and GameClock.text(f.sim_time) == "18:00"
+	# 밤: _process를 돌려도 시계·기계·발전기·레일·전력이 그대로
+	var rail: Conveyor = f.get_at(Vector2i(1, 0))
+	var snap := [f.sim_time, m.progress, gen.burn_fraction(), rail.progress, rail.item]
 	f.paused = false
-	f.sim_time = GameClock.DAY_REAL_SEC - 0.06
-	f._process(0.2)
-	var stopped: bool = f.day_over and GameClock.text(f.sim_time) == "18:00"
-	var t0: float = f.sim_time
-	f._process(1.0)
-	var frozen: bool = is_equal_approx(f.sim_time, t0)
-	f.record_shipment(null, true)
-	f.record_shipment(null, true)
-	f.record_shipment(null, false)
-	var counted: bool = f.today_ok == 2 and f.today_bad == 1
+	for i in 40:
+		f._process(0.1)
+	var frozen: bool = f.sim_time == snap[0] and m.progress == snap[1] and gen.burn_fraction() == snap[2] and rail.progress == snap[3] and rail.item == snap[4] \
+		and m.power_mult() == 0.0 and f.power_nets[0]["supply"] == 0.0
+	# 정산 전에는 다음 날 안 됨 → 정산 → 다음 날 09:00, 다시 가동
+	var blocked: bool = not c.start_next_day()
+	c.settle()
+	var next: bool = c.start_next_day() and days == [2] and settled == [1] and c.day_index == 2 and GameClock.text(f.sim_time) == "09:00" and not f.is_night()
+	f.step(Factory.DT)
+	var runs_again: bool = m.power_mult() > 0.0
+	# 저장: 밤·날짜·시각
+	c.skip_to(15 * 60)
 	var b := _new_factory()
 	b.load_save(JSON.parse_string(JSON.stringify(f.to_save())))
-	var saved: bool = b.day_over and b.today_ok == 2 and b.today_bad == 1 and b.day == 1
-	f.next_day()
-	var next: bool = f.day == 2 and not f.day_over and GameClock.text(f.sim_time) == "09:00" and f.today_ok == 0 and f.today_bad == 0
-	f._process(0.5)
-	var runs: bool = f.sim_time > 0.0
-	_check("하루: 18:00에 멈춤 · 오늘 배달 수(정상/오배송) · 저장 · 다음 날 09:00",
-		stopped and frozen and counted and saved and next and runs,
-		"멈춤 %s · 그대로 %s · 집계 %s · 저장 %s · 다음 날 %s · 다시 돎 %s" % [str(stopped), str(frozen), str(counted), str(saved), str(next), str(runs)])
+	var saved_day: bool = b.day == 2 and GameClock.text(b.sim_time) == "15:00" and not b.is_night()
+	c.start_night()
+	var b2 := _new_factory()
+	b2.load_save(JSON.parse_string(JSON.stringify(f.to_save())))
+	var saved_night: bool = b2.is_night() and b2.day == 2
+	_check("하루: 09:00 → 20분 뒤 18:00 밤 · 정시 신호 · 밤엔 공장 전체 멈춤 · 정산 후 다음 날 · 저장",
+		start_ok and before_night and night_ok and frozen and blocked and next and runs_again and saved_day and saved_night,
+		"시작 %s · 17:59 %s · 밤 %s(정시 %s) · 멈춤 %s · 정산 전 막힘 %s · 다음 날 %s · 다시 가동 %s · 저장 낮 %s 밤 %s" % [str(start_ok), str(before_night), str(night_ok), str(hours), str(frozen), str(blocked), str(next), str(runs_again), str(saved_day), str(saved_night)])
 	f.free()
 	b.free()
+	b2.free()
 
+
+func _test_wallet_grade() -> void:
+	## 돈: 시작 50,000 · 모자라면 false(그대로) · 기록·신호 / 등급: 1~5, data/grades.json 값 / 저장
+	var f := _new_factory()
+	var w: Wallet = f.wallet
+	var got := []
+	w.money_changed.connect(func(d, r, p) -> void: got.append([d, r, p]))
+	var start_ok: bool = w.money == Wallet.START_MONEY and Wallet.START_MONEY == 50000
+	w.add(1200, "배달", Vector2(3, 4))
+	var spent: bool = w.spend(51000, "설비")
+	var over: bool = not w.spend(999999, "너무 비쌈") and w.money == 200
+	var log_ok: bool = w.history.size() == 2 and w.history[0]["amount"] == 1200 and w.history[1]["amount"] == -51000 and w.history[1]["reason"] == "설비" and w.history[0]["day"] == 1
+	var sig_ok: bool = got.size() == 2 and got[0] == [1200, "배달", Vector2(3, 4)] and got[1][0] == -51000
+	var fields := ["daily_requests", "max_hold", "required_requests", "hire_limit", "workers", "events"]
+	var grades_ok: bool = DB.grades.size() == 5
+	for g in range(1, 6):
+		for k in fields:
+			grades_ok = grades_ok and DB.grades.has(g) and DB.grades[g].has(k)
+	f.set_grade(9)
+	var clamp_ok: bool = f.grade == 5 and f.grade_info()["grade"] == 5
+	f.set_grade(3)
+	var b := _new_factory()
+	b.load_save(JSON.parse_string(JSON.stringify(f.to_save())))
+	var saved: bool = b.wallet.money == 200 and b.wallet.history.size() == 2 and b.grade == 3
+	f.clear_all()
+	var reset: bool = f.wallet.money == 50000 and f.grade == 1 and f.day == 1
+	_check("돈 · 공장 등급: 시작 50,000 · 모자라면 거절 · 기록·신호 · 등급 1~5 (data/grades.json) · 저장 · 새 게임 초기화",
+		start_ok and spent and over and log_ok and sig_ok and grades_ok and clamp_ok and saved and reset,
+		"시작 %s · 쓰기 %s · 거절 %s · 기록 %s · 신호 %s · 등급 값 %s · 범위 %s · 저장 %s · 초기화 %s" % [str(start_ok), str(spent), str(over), str(log_ok), str(sig_ok), str(grades_ok), str(clamp_ok), str(saved), str(reset)])
+	f.free()
+	b.free()
 
 func _test_breakdown_delivery() -> void:
 	## 고장(멈춤·정보창 '고장'·저장·수리) · 배달 직원이 있으면 출하대 자동 배달 꺼짐 · 배달 순간 정상/오배송

@@ -720,22 +720,53 @@ func _test_feel() -> void:
 
 
 func _test_day_hud() -> void:
-	## 18:00 → '하루 끝' 창 · 멈춤 버튼 잠금 · [다음 날] → 09:00, 시계 아래 오늘 배달 수
+	## 18:00 → 밤: 시계 '밤' · 속도·일시정지 잠김 · 화면 어둡게 / 디버그 시간·돈·등급 / 저장 → 불러오기 그대로
 	var hud = main.hud
+	main.new_room(false)
 	f.paused = false
 	f.record_shipment(null, true)
 	f.record_shipment(null, false)
 	f.sim_time = GameClock.DAY_REAL_SEC - 0.05
-	await _frames(int(0.4 * PHYS_FPS))
-	var shown: bool = f.day_over and hud.day_panel.visible and hud.pause_btn.disabled and hud.clock_label.text == "18:00"
-	var ship_ok: bool = hud.ship_label.text == "배달 1 · 오배송 1"
-	hud._on_next_day()
-	await _frames(int(0.3 * PHYS_FPS))
-	var next: bool = not hud.day_panel.visible and not f.day_over and f.day == 2 and hud.clock_label.text == "09:00" and hud.ship_label.text == "배달 0 · 오배송 0"
-	_check("하루 끝 창 · 배달 수 표시 · 다음 날", shown and ship_ok and next, "창 %s · 배달 '%s' · 다음 날 %s" % [str(shown), hud.ship_label.text, str(next)])
-
-
-# ---------- 12단계: 아르바이트 직원 ----------
+	await _frames(int(1.8 * PHYS_FPS))
+	var mod: CanvasModulate = null
+	for n in main.view.get_children():
+		for c in n.get_children():
+			if c is CanvasModulate:
+				mod = c
+	var night_ok: bool = f.is_night() and hud.clock_label.text == "밤" and hud.pause_btn.disabled and hud.speed_btn.disabled \
+		and hud.ship_label.text == "1일차 · 배달 1 · 오배송 1" and mod != null and mod.color.v < 0.7
+	main.debug_time("day")
+	await _frames(int(1.6 * PHYS_FPS))
+	var day2: bool = f.day == 2 and not f.is_night() and hud.clock_label.text.begins_with("09:0") and not hud.pause_btn.disabled and mod.color.v > 0.95
+	main.debug_time("1759")
+	var t1759: bool = GameClock.text(f.sim_time) == "17:59"
+	main.debug_time("hour")
+	var to_night: bool = f.is_night()
+	main.debug_time("day")
+	main.debug_time("hour")
+	var plus_hour: bool = GameClock.text(f.sim_time) == "10:00" and f.day == 3
+	main.debug_money(100000)
+	var rich: bool = f.wallet.money == 150000
+	main.debug_money(-100000)
+	main.debug_money(-100000)
+	var floor0: bool = f.wallet.money == 0
+	main.debug_money(100000)
+	main.debug_grade()
+	main.debug_grade()
+	var g3: bool = f.grade == 3
+	main.debug_seed()
+	var seeded: bool = f.seed_fixed
+	main.save_game()
+	main.new_room(false)
+	var reset: bool = f.day == 1 and f.wallet.money == 50000 and f.grade == 1
+	main.load_game()
+	await _frames(2)
+	var loaded: bool = f.day == 3 and GameClock.text(f.sim_time) == "10:00" and f.wallet.money == 100000 and f.grade == 3 and f.seed_fixed and not f.is_night()
+	main.debug_seed()
+	f.paused = true
+	_check("밤 화면 · 디버그 시간(+1시간·17:59·바로 밤/낮)·돈·등급·시드 · 저장 → 불러오기 날짜·시간·돈·등급 그대로",
+		night_ok and day2 and t1759 and to_night and plus_hour and rich and floor0 and g3 and seeded and reset and loaded,
+		"밤 %s · 다음 날 %s · 17:59 %s · +1시간→밤 %s · +1시간 %s · 돈 %s/%s · 등급 %s · 시드 %s · 새 게임 %s · 불러오기 %s" % [str(night_ok), str(day2), str(t1759), str(to_night), str(plus_hour), str(rich), str(floor0), str(g3), str(seeded), str(reset), str(loaded)])
 
 func _parcel_line() -> Shelf:
 	## 무한 공급기(택배) → 레일 → 지급 출하대(정문 옆)

@@ -202,6 +202,54 @@ func break_random() -> void:
 	hud.show_message(("%s이(가) 고장 났어요" % b.name) if b != null else "고장 낼 설비가 없어요")
 
 
+# ---------- 디버그: 시간·돈·등급·시드 ----------
+
+func debug_time(kind: String) -> void:
+	var c: DayCycle = factory.day_cycle
+	match kind:
+		"hour":
+			c.advance(DayCycle.HOUR_SEC)   # 게임 1시간 = 실제 133.3초
+		"1759":
+			c.skip_to(17 * 60 + 59)
+		"night":
+			c.start_night()
+		"day":
+			if not c.start_next_day(true):
+				hud.show_message("이미 낮이에요")
+				return
+	hud.show_message("%d일차 %s" % [c.day_index, "밤" if c.is_night() else GameClock.text(c.time)])
+
+
+func debug_money(amount: int) -> void:
+	var w: Wallet = factory.wallet
+	if amount >= 0:
+		w.add(amount, "디버그")
+	elif not w.spend(-amount, "디버그"):
+		w.spend(w.money, "디버그")   # 모자라면 0까지만
+	hud.show_message("돈 %s원" % _won(w.money))
+
+
+func debug_grade() -> void:
+	factory.set_grade(factory.grade % Factory.GRADE_MAX + 1)
+	var g: Dictionary = factory.grade_info()
+	hud.show_message("공장 등급 %d · 하루 요청 %d · 고용 %d명" % [factory.grade, int(g.get("daily_requests", 0)), int(g.get("hire_limit", 0))])
+
+
+func debug_seed() -> void:
+	factory.set_seed_fixed(not factory.seed_fixed)
+	hud.show_message("시드 고정 %s" % ("켬 (%d)" % Factory.FIXED_SEED if factory.seed_fixed else "끔"))
+
+
+static func _won(n: int) -> String:
+	## 50000 → 50,000
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
 func screen_to_world(sp: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * sp
 

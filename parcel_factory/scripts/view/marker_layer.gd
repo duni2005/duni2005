@@ -10,6 +10,7 @@ const ICON := 16.0       # 8×8 아이콘 2배
 const BAR := 2.0         # 진행 막대 두께 (1도트)
 const GHOST_ALPHA := 0.55
 const STATUS_MIN_ZOOM := 0.8
+const NIGHT_BUBBLE_ON := "작업 컴퓨터"   # 밤에 '!' 정산 안내를 띄우는 설비
 const StatusIcons := preload("res://scripts/view/status_icons.gd")
 const REFRESH_SEC := 0.1   # 전력 등·진행 막대는 0.1초마다 (고스트·선택이 바뀌면 바로)
 
@@ -35,7 +36,9 @@ func _draw() -> void:
 	var vis: Rect2 = world.visible_rect()
 	var items := Art.tex("items8")
 	var ui := Art.tex("ui_icons")
-	var show_status: bool = get_viewport().get_canvas_transform().x.x >= STATUS_MIN_ZOOM
+	var night: bool = f.is_night()   # 밤엔 모두 멈춰 있어서 전력 등·진행 막대·상태 아이콘을 숨기고, 작업 컴퓨터에 '!'
+	var show_status: bool = get_viewport().get_canvas_transform().x.x >= STATUS_MIN_ZOOM and not night
+	var bang := []        # 밤: '!' 말풍선을 띄울 작업 컴퓨터 칸 사각형
 	var rects := []      # [사각형, 색]
 	var ui_icons := []   # [사각형, 원본 칸]
 	var item_icons := [] # [사각형, 원본 칸]
@@ -46,11 +49,14 @@ func _draw() -> void:
 		if not vis.intersects(r) or f.held.has(e[0]):
 			continue
 		var b = e[0]
+		if night:
+			if b.name == NIGHT_BUBBLE_ON:
+				bang.append(r)
 		var lamp := -1
-		if b.needs_power():
+		if not night and b.needs_power():
 			var m: float = b.power_mult()
 			lamp = Palette.RED if m <= 0.0 else (Palette.YELLOW if m < 1.0 else Palette.GREEN)
-		elif b is Generator:
+		elif not night and b is Generator:
 			lamp = Palette.GREEN if b.running() else Palette.RED
 		if lamp >= 0:
 			var p := r.position + Vector2(3, 3)
@@ -58,7 +64,7 @@ func _draw() -> void:
 			rects.append([Rect2(p, Vector2(LAMP, LAMP)), Palette.c(lamp)])
 		# 진행 막대: 가동 중일 때만 (멈추면 숨겨요)
 		var k: float = StatusIcons.progress(b)
-		if k >= 0.0 and b.is_active() and not b.broken:
+		if k >= 0.0 and b.is_active() and not b.broken and not night:
 			var bar := Rect2(r.position + Vector2(3, r.size.y - 4), Vector2(r.size.x - 6, BAR + 2))
 			rects.append([bar, Color(ink, 0.8)])
 			rects.append([Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2) * k, BAR)), Palette.c(Palette.LIME)])
@@ -86,6 +92,8 @@ func _draw() -> void:
 		draw_texture_rect_region(ui, e[0], e[1])
 	for e in item_icons:
 		draw_texture_rect_region(items, e[0], e[1])
+	for r in bang:
+		_plate(Vector2(r.get_center().x, r.position.y - 16), "!  정산", Palette.c(Palette.YELLOW), ThemeDB.fallback_font)
 	if world.selected != null and f.buildings.has(world.selected):
 		var s = world.selected
 		draw_rect(world.cell_rect(s.pos, s.size).grow(1), Palette.c(Palette.LIGHT), false, 2.0)

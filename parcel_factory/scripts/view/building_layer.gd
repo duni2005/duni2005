@@ -33,7 +33,7 @@ var _last_beat := -1      # 프레임 번호가 바뀌는 순간에만 목록을
 
 func _process(dt: float) -> void:
 	var f: Factory = world.factory
-	if not f.paused:
+	if not f.paused and not f.is_night():   # 밤에는 벨트·가동 애니메이션도 멈춰요
 		_clock += dt * f.speed
 	var changed := f.revision != revision
 	if changed:

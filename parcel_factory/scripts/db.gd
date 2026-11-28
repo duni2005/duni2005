@@ -28,10 +28,20 @@ func _ready() -> void:
 	_load_recipes()
 	_load_buildings()
 	_load_workers()
+	_load_grades()
 
 
 var workers := {}          # 이름 -> 직원 정의 (data/workers.json)
 var worker_names: Array = []
+
+
+var grades := {}           # 등급(1~5) -> 그 등급 값 (data/grades.json, 부록 C-1)
+
+
+func _load_grades() -> void:
+	var d = _load_json("res://data/grades.json")
+	for g in d["grades"]:
+		grades[int(g["grade"])] = g
 
 
 func _load_workers() -> void:

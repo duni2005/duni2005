@@ -3,7 +3,7 @@ extends CanvasLayer
 ##   왼쪽 위    : 지금 상호작용 대상 이름 · 짧은 상태          (+ F3 디버그 오버레이)
 ##   오른쪽 위  : 시계(+ 오늘 배달 수 정상/오배송) · 일시정지 · 속도 · 메뉴(저장·설정·디버그), 그 아래 모드 글씨
 ##   왼쪽 위 아래: 직원 작은 정보창 (일반 모드에서 직원 탭: 이름 · 상태 · 오늘 처리 수, 정비는 [구역 지정])
-##   가운데     : 18:00 '하루 끝' 창 (시뮬레이션이 멈추고 [다음 날]로 09:00부터)
+##   밤(18:00~)  : 시계 자리에 '밤', 속도·일시정지 잠김 (정산·다음 날은 20단계, 지금은 디버그 '바로 낮')
 ##   가운데 위  : 알림 글씨, 범위 선택이 있으면 '설비 N개 선택됨' + [이동][철거(꾹)][해제]
 ##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만)
 ##   가운데 아래: HP 바(+스테미나 자리) · 핫바 9칸 + 가방 버튼
@@ -44,12 +44,10 @@ var target_panel: PanelContainer
 var top_right: HBoxContainer
 var clock_label: Label
 var ship_label: Label
-var day_panel: PanelContainer   # 하루 끝
 var worker_panel: PanelContainer
 var worker_shown = null         # 정보창에 보여주는 직원
 var _worker_labels: Array = []  # [이름, 상태, 처리 수]
 var _zone_btn: Button
-var day_label: Label
 var pause_btn: Button
 var speed_btn: Button
 var mode_label: Label
@@ -101,7 +99,6 @@ func _ready() -> void:
 	_build_top_right()
 	_build_toast()
 	_build_sel_bar()
-	_build_day_panel()
 	_build_worker_panel()
 	_build_palette()
 	_build_bottom()
@@ -212,6 +209,8 @@ func _target_text() -> String:
 	if t == null:
 		return ""
 	var st: String = t.status
+	if main.factory.is_night():
+		st = "밤 (멈춤)"   # 밤엔 모두 멈춰 있어요 (낮의 상태 글이 남아 헷갈리지 않게)
 	return t.name if st == "" else "%s · %s" % [t.name, st]
 
 
@@ -312,31 +311,6 @@ func _build_sel_bar() -> void:
 	sel_bar.visible = false
 
 
-func _build_day_panel() -> void:
-	## 18:00 하루 끝: 오늘 결과 + [다음 날]
-	day_panel = PanelContainer.new()
-	_dark(day_panel)
-	_corner(day_panel, 0.5, 0.5, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
-	root.add_child(day_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	day_panel.add_child(v)
-	var t := Label.new()
-	t.text = "하루 끝 · 18:00"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 32)
-	t.add_theme_color_override("font_color", Palette.c(Palette.YELLOW))
-	v.add_child(t)
-	day_label = Label.new()
-	day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(day_label)
-	var b := _btn("다음 날", _on_next_day, 220)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
-	day_panel.visible = false
-
-
 func _build_worker_panel() -> void:
 	worker_panel = PanelContainer.new()
 	_dark(worker_panel)
@@ -390,22 +364,15 @@ func _on_zone_pick() -> void:
 	show_message("담당 구역: 꾹 눌러 사각형으로 끌어 주세요")
 
 
-func _on_next_day() -> void:
-	main.factory.next_day()
-	day_panel.visible = false
-	show_message("%d일차 09:00" % main.factory.day)
-
-
 func _refresh_day() -> void:
+	## 시계 아래: 며칠째 · 오늘 배달 수. 밤에는 시계 자리에 '밤', 속도·일시정지는 낮에만
 	var f = main.factory
-	ship_label.text = "배달 %d · 오배송 %d" % [f.today_ok, f.today_bad]
-	pause_btn.disabled = f.day_over
-	if f.day_over and not day_panel.visible:
-		day_label.text = "%d일차 · 배달 %d개 (정상 %d · 오배송 %d)" % [f.day, f.today_ok + f.today_bad, f.today_ok, f.today_bad]
-		day_panel.visible = true
-	elif not f.day_over:
-		day_panel.visible = false
-
+	var night: bool = f.is_night()
+	clock_label.text = "밤" if night else GameClock.text(f.sim_time)
+	clock_label.add_theme_color_override("font_color", Palette.c(Palette.CYAN) if night else Palette.c(Palette.PAPER))
+	ship_label.text = "%d일차 · 배달 %d · 오배송 %d" % [f.day, f.today_ok, f.today_bad]
+	pause_btn.disabled = night
+	speed_btn.disabled = night
 
 func _refresh_sel_bar() -> void:
 	var n: Array = main.edit.sel_count()
@@ -545,7 +512,6 @@ func _process(dt: float) -> void:
 		return
 	_refresh_t = REFRESH_SEC
 	var f = main.factory
-	clock_label.text = GameClock.text(f.sim_time)
 	_refresh_day()
 	_refresh_worker()
 	_refresh_sel_bar()
@@ -555,7 +521,7 @@ func _process(dt: float) -> void:
 
 
 func is_over_ui(p: Vector2) -> bool:
-	for c in [top_right, sel_bar, day_panel, worker_panel, palette, hotbar, action_btn, rotate_btn, mode_bar, backdrop, info, inventory_panel, menu_panel, joystick]:
+	for c in [top_right, sel_bar, worker_panel, palette, hotbar, action_btn, rotate_btn, mode_bar, backdrop, info, inventory_panel, menu_panel, joystick]:
 		if c.visible and c.get_global_rect().has_point(p):
 			return true
 	return false
@@ -681,23 +647,31 @@ func _build_menu() -> void:
 		["고용: 배달 아르바이트", _menu_call.bind(main.hire_worker.bind("배달 아르바이트"))],
 		["고용: 초보 정비 아르바이트", _menu_call.bind(main.hire_worker.bind("초보 정비 아르바이트"))],
 		["무작위 고장 일으키기", _menu_call.bind(main.break_random)],
+		["시간 +1시간", _debug.bind(main.debug_time.bind("hour"))],
+		["17:59로", _debug.bind(main.debug_time.bind("1759"))],
+		["바로 밤", _debug.bind(main.debug_time.bind("night"))],
+		["바로 낮 (다음 날)", _debug.bind(main.debug_time.bind("day"))],
+		["돈 +100,000", _debug.bind(main.debug_money.bind(100000))],
+		["돈 -100,000", _debug.bind(main.debug_money.bind(-100000))],
+		["grade", _debug.bind(main.debug_grade)],
+		["seed", _debug.bind(main.debug_seed)],
 		["예시 불러오기", _menu_call.bind(main.new_room.bind(true))],
 		["비우기", _menu_call.bind(main.clear_room)],
-	])
+	], 3)
 	menu_panel.visible = false
 	_show_menu_page("저장")
 
 
-func _menu_page(parent: Control, page: String, items: Array) -> void:
+func _menu_page(parent: Control, page: String, items: Array, columns := 2) -> void:
 	var g := GridContainer.new()
-	g.columns = 2
+	g.columns = columns
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	parent.add_child(g)
 	_menu_pages[page] = g
 	for it in items:
 		var key: String = it[0]
-		var b := _btn(key, it[1] if it[1].is_valid() else func() -> void: pass, 320)
+		var b := _btn(key, it[1] if it[1].is_valid() else func() -> void: pass, 320 if columns <= 2 else 300)
 		if not it[1].is_valid():
 			b.disabled = true
 		g.add_child(b)
@@ -718,12 +692,22 @@ func _refresh_menu_labels() -> void:
 	if _menu_labels.has("input_mode"):
 		var names := {"auto": "자동 (터치·키보드)", "touch": "터치", "keyboard": "키보드·마우스"}
 		_menu_labels["input_mode"].text = "조작: %s" % names[settings.input_mode]
+	if _menu_labels.has("grade"):
+		_menu_labels["grade"].text = "공장 등급: %d (바꾸기)" % main.factory.grade
+	if _menu_labels.has("seed"):
+		_menu_labels["seed"].text = "시드 고정: %s" % ("켬" if main.factory.seed_fixed else "끔")
 	if _menu_labels.has("continuous"):
 		_menu_labels["continuous"].text = "연속 설치: %s" % ("켬" if settings.build_continuous else "끔")
 	if _menu_labels.has("creative"):
 		_menu_labels["creative"].text = "크리에이티브: %s" % ("켬" if main.factory.creative else "끔")
 	if _menu_labels.has("storage") and inventory_panel != null:
 		_menu_labels["storage"].text = "크리에이티브 보관함: %s" % ("켬" if inventory_panel.creative_enabled else "끔")
+
+
+func _debug(cb: Callable) -> void:
+	## 디버그 버튼: 메뉴를 닫지 않고 바로 (여러 번 누르기 쉽게)
+	cb.call()
+	_refresh_menu_labels()
 
 
 func _menu_call(cb: Callable) -> void:

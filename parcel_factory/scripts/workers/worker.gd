@@ -96,7 +96,7 @@ func state_text() -> String:
 # ---------- 매 물리 프레임 ----------
 
 func _physics_process(dt: float) -> void:
-	if factory.paused or factory.day_over:
+	if factory.paused or factory.is_night():   # 밤에는 공장과 함께 멈춰요 (출퇴근은 19단계)
 		velocity = Vector2.ZERO
 		return
 	if factory.day != _day:
