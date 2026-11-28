@@ -6,8 +6,8 @@ extends Control
 
 const AREA_W := 0.35          # 화면 왼쪽 35%
 const AREA_H := 0.60          # 화면 아래 60%
-const RADIUS := 90.0          # 바깥 원 반지름
-const KNOB := 38.0            # 손잡이 반지름
+const RADIUS := 120.0         # 바깥 원 반지름 (엄지 움직임이 넉넉하게)
+const KNOB := 48.0            # 손잡이 반지름
 const DEADZONE := 0.15
 const RUN_THRESHOLD := 0.95
 

@@ -6,7 +6,7 @@ extends HBoxContainer
 signal open_bag
 
 const InvSlot := preload("res://scripts/view/inv_slot.gd")
-const SLOT := 88.0           # 핫바 칸 (엄지로 누르기 쉽게)
+const SLOT := 104.0          # 핫바 칸 (엄지로 누르기 쉽게)
 
 var player = null
 var _slots: Array = []

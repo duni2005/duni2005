@@ -547,7 +547,7 @@ func _test_edit_modes() -> void:
 func _test_range_select() -> void:
 	main.new_room(false)
 	var ed = main.edit
-	await _put(Vector2(31.5, 30.5))
+	await _put(Vector2(31.5, 23.5))   # 레일 줄이 화면 가운데 아래쪽 (위쪽엔 선택 바가 떠요)
 	await _look()
 	var rails := []
 	for x in 5:
@@ -1017,15 +1017,15 @@ func _test_hud15() -> void:
 	main.play_mode.set_mode(PlayMode.Mode.NORMAL)
 	player.hotbar = -1
 	# 크기 기준: 상호작용 128 · 모드 80 · 회전 72 · 핫바 88 · 그 밖 버튼 72 이상 · 모드 버튼 사이 12 이상 · 글씨 20 이상
-	var sizes: bool = is_equal_approx(hud.action_btn.size.x, 128.0) and is_equal_approx(hud.rotate_btn.custom_minimum_size.x, 72.0) \
-		and hud.hotbar._slots[0].custom_minimum_size.x == 88.0
+	var sizes: bool = is_equal_approx(hud.action_btn.size.x, 176.0) and is_equal_approx(hud.rotate_btn.custom_minimum_size.x, 96.0) \
+		and hud.hotbar._slots[0].custom_minimum_size.x == 104.0
 	for m in hud.mode_bar.buttons:
-		sizes = sizes and hud.mode_bar.buttons[m].size.x >= 80.0
+		sizes = sizes and hud.mode_bar.buttons[m].size.x >= 104.0
 	var gaps := true
 	var mb: Array = hud.mode_bar.buttons.values()
 	for i in mb.size():
 		for j in range(i + 1, mb.size()):   # 둥근 버튼: 가운데 사이 거리 ≥ 지름 + 12
-			gaps = gaps and mb[i].get_rect().get_center().distance_to(mb[j].get_rect().get_center()) >= 80.0 + 12.0 - 0.01
+			gaps = gaps and mb[i].get_rect().get_center().distance_to(mb[j].get_rect().get_center()) >= 104.0 + 12.0 - 0.01
 	var small_btn := []
 	var small_font := []
 	var stack: Array = [hud.root]
@@ -1033,7 +1033,7 @@ func _test_hud15() -> void:
 		var n = stack.pop_back()
 		for c in n.get_children():
 			stack.append(c)
-		if n is Button and n.is_visible_in_tree() and (n.size.x < 72.0 or n.size.y < 72.0):
+		if n is Button and n.is_visible_in_tree() and (n.size.x < 88.0 or n.size.y < 88.0):
 			small_btn.append(n.text)
 		if n is Label and n.is_visible_in_tree() and n.get_theme_font_size("font_size") < 20:
 			small_font.append(n.text)

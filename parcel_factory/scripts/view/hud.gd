@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## 화면 UI (모바일 가로 화면 기준, PC도 같은 화면).
 ## 픽셀 UI 테마(scripts/view/ui_theme.gd · assets/ui/pixel_theme.tres), 기준 해상도 1600×900에서
-## 본문 24 · 작은 글씨 20 · 제목 36, 버튼 최소 72(핫바 88 · 모드 80 · 회전 72 · 상호작용 지름 128), 간격 12.
+## 본문 24 · 작은 글씨 20 · 제목 36, 버튼 최소 88(핫바 104 · 모드 104 · 회전 96 · 상호작용 지름 176), 간격 12,
+## 화면 가장자리 여백 48 (폰에서 엄지·둥근 모서리에 걸리지 않게, 실제 폰에서 버튼 1cm 안팎).
 ##   왼쪽 위    : 보유 돈(동전 + '₩ 123,450', 굴러가는 숫자·동전 연출) → 그 아래 직원 아이콘 줄 → 직원 카드
 ##   가운데 위  : 상호작용 대상 이름·상태 (알약 모양) → 알림 → 범위 선택 바
 ##   오른쪽 위  : 시계(해/달, 'D-1 · 13:20' + 오늘 배달 수) · 일시정지 · 속도 · 메뉴, 그 아래 모드 글씨
@@ -15,12 +16,12 @@ extends CanvasLayer
 
 var main = null
 
-const MARGIN := 16.0             # 화면 가장자리 여백
-const BTN_H := 72.0              # 버튼 최소 크기 (엄지)
+const MARGIN := 48.0             # 화면 가장자리 여백 (폰 둥근 모서리·쥐는 손에 걸리지 않게)
+const BTN_H := 88.0              # 버튼 최소 크기 (엄지)
 const GAP := 12.0                # 버튼 사이 간격
-const ACTION_RADIUS := 64.0      # 상호작용 버튼 반지름 (지름 128)
-const ROTATE_RADIUS := 36.0      # 회전 버튼 (지름 72)
-const ROTATE_DIST := 116.0       # 상호작용 버튼 가운데 → 회전 버튼 가운데 (바로 왼쪽)
+const ACTION_RADIUS := 88.0      # 상호작용 버튼 반지름 (지름 176)
+const ROTATE_RADIUS := 48.0      # 회전 버튼 (지름 96)
+const ROTATE_DIST := ACTION_RADIUS + GAP + ROTATE_RADIUS   # 상호작용 버튼 가운데 → 회전 버튼 가운데 (바로 왼쪽)
 const HP_GAP := 12.0             # HP 바와 핫바 사이
 const TOP_ROW := MARGIN + BTN_H + GAP   # 위쪽 첫 줄 아래
 const INFO_W := 0.4               # 정보창 폭 (화면 폭 비율, 가운데 왼쪽)
@@ -189,6 +190,8 @@ func apply_layout() -> void:
 	root.position = tl
 	root.scale = Vector2(s, s)
 	root.size = (vp - tl - br) / s
+	if bottom_box != null:
+		_place_bottom()
 
 
 func set_touch_mode(on: bool) -> void:
@@ -304,7 +307,7 @@ func _build_toast() -> void:
 	## 알림: 대상 알약 아래, 어두운 판 위 글씨
 	toast_panel = PanelContainer.new()
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corner(toast_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0))
+	_corner(toast_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0 + GAP))
 	root.add_child(toast_panel)
 	toast = Label.new()
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -315,7 +318,7 @@ func _build_toast() -> void:
 func _build_sel_bar() -> void:
 	## 범위 선택: 개수 + 모드를 바꾸지 않고 바로 쓰는 지름길
 	sel_bar = PanelContainer.new()
-	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0 + 64.0))
+	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 2.0 * (64.0 + GAP)))
 	root.add_child(sel_bar)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", GAP)
@@ -468,17 +471,28 @@ func _build_bottom() -> void:
 	bottom_box = VBoxContainer.new()
 	bottom_box.alignment = BoxContainer.ALIGNMENT_END
 	bottom_box.add_theme_constant_override("separation", HP_GAP)
-	_corner(bottom_box, 0.5, 1, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN, Vector2(0, -MARGIN))
+	_corner(bottom_box, 0, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN, Vector2(0, -MARGIN))
 	bottom_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bottom_box)
+	bottom_box.resized.connect(_place_bottom)
 	var hp = HpBar.new()
 	hp.player = main.player
-	hp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom_box.add_child(hp)
 	hotbar = Hotbar.new()
 	hotbar.player = main.player
 	hotbar.open_bag.connect(toggle_inventory)
 	bottom_box.add_child(hotbar)
+
+
+func _place_bottom() -> void:
+	## 핫바는 가운데에 두되, 오른쪽 아래 버튼 묶음(상호작용 + 회전)과 겹치면 겹치지 않을 만큼 왼쪽으로 (16:9처럼 좁은 화면)
+	var w := bottom_box.size.x
+	var right_limit := root.size.x - MARGIN - ACTION_RADIUS * 2.0 - GAP - ROTATE_RADIUS * 2.0 - GAP
+	var x := minf((root.size.x - w) * 0.5, right_limit - w)
+	x = maxf(MARGIN, x)
+	bottom_box.offset_left = x
+	bottom_box.offset_right = x + w
 
 
 # ---------- 오른쪽 아래: 상호작용 · 회전 · 모드 ----------

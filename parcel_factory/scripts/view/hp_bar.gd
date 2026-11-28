@@ -2,7 +2,7 @@ extends Control
 ## 핫바 바로 위 HP 바 + 스테미나 바 (숫자 같이, 굵은 픽셀 숫자). 스테미나는 아직 줄지 않아요(자리).
 ## 플레이어를 읽기만 해요.
 
-const BAR := Vector2(300, 28)
+const BAR := Vector2(280, 28)
 const GAP := 24.0
 const ICON := 32.0              # 16×16 하트·번개 2배
 const FONT := 20

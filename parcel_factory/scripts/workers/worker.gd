@@ -289,7 +289,8 @@ func _walk(gdt: float) -> bool:
 		return true
 	var to: Vector2 = (Vector2(path[0]) + Vector2(0.5, 0.5)) * TILE
 	var d := to - position
-	if d.length() <= ARRIVE_PX:
+	# 이번 프레임 걸음이 그 칸 가운데를 넘으면 도착으로 (빠른 게임 속도에서 칸 가운데를 오가며 멈추지 않게)
+	if d.length() <= maxf(ARRIVE_PX, speed * TILE * gdt):
 		position = to
 		path.pop_front()
 		return path.is_empty()

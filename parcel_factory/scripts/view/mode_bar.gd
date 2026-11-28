@@ -1,11 +1,11 @@
 extends Control
 ## 모드 버튼 4개 [일반][공격][이동][철거]: 상호작용 버튼 둘레에 부채꼴로 (늘 하나만 선택, 선택된 버튼은 모드 색).
-## 상호작용 버튼처럼 둥근 도트 버튼(지름 80, 2px 테두리, 눌리면 2px 아래로): 부채꼴에서 서로 12px 넘게 떨어져요.
+## 상호작용 버튼처럼 둥근 도트 버튼(지름 104, 2px 테두리, 눌리면 2px 아래로): 부채꼴에서 서로 12px 넘게 떨어져요.
 ## 이 Control은 화면 전체를 덮지만 입력은 버튼만 받아요. 상태는 PlayMode 하나에만 있고 set_mode()만 불러요.
 ## center: 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준 오프셋, hud가 정해요).
 
-const BTN := 80.0
-const RADIUS := 215.0                     # 상호작용 버튼 가운데 → 모드 버튼 가운데
+const BTN := 104.0                        # 지름 (폰에서 1cm 안팎)
+const RADIUS := 272.0                     # 상호작용 버튼 가운데 → 모드 버튼 가운데 (25° 간격 = 이웃과 12px 이상)
 const ANGLES := [200.0, 225.0, 250.0, 275.0]   # 도 (화면 좌표: 180 = 왼쪽, 270 = 위)
 const ORDER := [PlayMode.Mode.NORMAL, PlayMode.Mode.ATTACK, PlayMode.Mode.MOVE, PlayMode.Mode.DECONSTRUCT]
 const COLOR := {PlayMode.Mode.NORMAL: Palette.G4, PlayMode.Mode.ATTACK: Palette.ORANGE, PlayMode.Mode.MOVE: Palette.BLUE, PlayMode.Mode.DECONSTRUCT: Palette.RED}

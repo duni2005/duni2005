@@ -13,6 +13,7 @@ signal closed
 const StatusIcons := preload("res://scripts/view/status_icons.gd")
 const InvSlot := preload("res://scripts/view/inv_slot.gd")
 const REFRESH_SEC := 0.1
+const BTN := 88.0                # 버튼 최소 크기 (폰에서 엄지)
 const HOLD_TAKE := 0.35          # 칸 꾹 = 전부
 const DECON_HOLD := 0.6          # 철거 버튼 꾹
 const ICON_BIG := 48.0
@@ -255,7 +256,7 @@ func _ready() -> void:
 	_decon_btn.text = "철거 (꾹)"
 	_decon_btn.hold_sec = DECON_HOLD
 	_decon_btn.focus_mode = Control.FOCUS_NONE
-	_decon_btn.custom_minimum_size = Vector2(150, 64)
+	_decon_btn.custom_minimum_size = Vector2(170, BTN)
 	_decon_btn.held.connect(_on_deconstruct)
 	foot.add_child(_decon_btn)
 	_build_popup()
@@ -266,7 +267,7 @@ func _btn(text: String, cb: Callable, w: float) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(w, 64)
+	b.custom_minimum_size = Vector2(maxf(w, BTN), BTN)
 	b.pressed.connect(cb)
 	return b
 
@@ -613,7 +614,7 @@ func _row(label: String) -> HBoxContainer:
 
 func _item_option(current: String, allow_none: bool, cb: Callable) -> OptionButton:
 	var o := OptionButton.new()
-	o.custom_minimum_size = Vector2(340, 64)
+	o.custom_minimum_size = Vector2(340, BTN)
 	o.focus_mode = Control.FOCUS_NONE
 	o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	o.get_popup().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
@@ -636,7 +637,7 @@ func _item_option(current: String, allow_none: bool, cb: Callable) -> OptionButt
 
 func _options(names: Array, current, cb: Callable) -> OptionButton:
 	var o := OptionButton.new()
-	o.custom_minimum_size = Vector2(340, 64)
+	o.custom_minimum_size = Vector2(340, BTN)
 	o.focus_mode = Control.FOCUS_NONE
 	for i in names.size():
 		o.add_item(str(names[i][0]))
@@ -749,7 +750,7 @@ func _open_popup() -> void:
 	_popup_grid.add_child(none)
 	for r in rs:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(72, 72)
+		b.custom_minimum_size = Vector2(BTN, BTN)
 		b.focus_mode = Control.FOCUS_NONE
 		b.icon = Art.item_icon(r["out"].keys()[0], 16)
 		b.expand_icon = true

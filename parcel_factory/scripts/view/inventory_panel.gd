@@ -95,7 +95,7 @@ func _button(text: String, cb: Callable, w: float) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(w, 52)
+	b.custom_minimum_size = Vector2(maxf(w, 88.0), 88.0)   # 버튼 최소 크기 (폰에서 엄지)
 	b.pressed.connect(cb)
 	return b
 

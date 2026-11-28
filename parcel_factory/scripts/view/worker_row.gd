@@ -7,7 +7,7 @@ extends Control
 
 signal picked(worker)
 
-const TILE := 72.0              # 칸 (버튼 최소 크기)
+const TILE := 88.0              # 칸 (버튼 최소 크기)
 const GAP := 12.0
 const MAX := 8
 const FACE := 64.0              # 32×32 얼굴 2배
