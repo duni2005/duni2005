@@ -2,6 +2,7 @@ extends Control
 ## 오른쪽 아래 큰 원 상호작용 버튼. 누르면 pressed_down, 떼면 released
 ## (짧게 = 탭, 길게 = 꾹은 플레이어가 판단). 아이콘은 HUD가 모드·손에 든 것에 맞춰 바꿔요:
 ##   일반 모드 — 맨손 fist(주먹) · 아이템 hand(손) · 설비 hammer(설치) / 이동 모드 move / 철거 모드 crowbar
+##   공격 모드 — 들고 있는 아이템 그림 ("item:이름", 맨손이면 fist)
 ## 작은 버튼(회전 등)도 같은 스크립트로 만들어요 (radius만 다르게). 터치·마우스 모두 받아요.
 
 signal pressed_down
@@ -124,6 +125,11 @@ func _draw() -> void:
 		var k := cr * 0.5
 		draw_line(c - Vector2(k, k), c + Vector2(k, k), Palette.c(Palette.PAPER), 5.0)
 		draw_line(c + Vector2(-k, k), c + Vector2(k, -k), Palette.c(Palette.PAPER), 5.0)
+		return
+	if icon_kind.begins_with("item:"):
+		var it := Art.item_icon(icon_kind.substr(5), 16)
+		var isz := r * 2.0 * ICON_SCALE * 0.75
+		draw_texture_rect(it, Rect2(c - Vector2(isz, isz) * 0.5, Vector2(isz, isz)), false)
 		return
 	var i := SpriteGen.UI_ICONS.find(icon_kind)
 	if i < 0:

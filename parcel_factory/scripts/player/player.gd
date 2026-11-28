@@ -21,6 +21,7 @@ const HOLD_SEC := 0.35         # 이보다 길게 누르면 '꾹'
 const RUMMAGE_SEC := 3.0       # 더미 뒤지기
 const ATTACK_SEC := 0.3        # 휘두르기 한 번
 const HP_MAX := 100
+const STAMINA_MAX := 100      # 스테미나 (자리만: 아직 줄지 않아요)
 const BODY_RADIUS := 7.0       # 발밑 충돌 원 (px)
 const WALK_ANIM_FPS := 8.0
 const IDLE_ANIM_FPS := 2.0
@@ -40,6 +41,7 @@ const HELD_OFFSET := [Vector2(14, -12), Vector2(12, -10), Vector2(-14, -12), Vec
 var factory: Factory = null
 var inventory := Inventory.new()
 var hp := HP_MAX
+var stamina := STAMINA_MAX
 var hotbar := -1               # 고른 핫바 칸 (-1 = 맨손)
 var facing := 1                # DIRS 번호 (처음엔 아래를 봐요)
 var move_input := Vector2.ZERO # -1~1 (키보드 + 조이스틱)

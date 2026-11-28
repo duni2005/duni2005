@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _test_range_select()
 	await _test_feel()
 	await _test_day_hud()
+	await _test_hud15()
 	await _test_workers()
 	await _test_repair_worker()
 	await _test_courier3()
@@ -733,11 +734,11 @@ func _test_day_hud() -> void:
 		for c in n.get_children():
 			if c is CanvasModulate:
 				mod = c
-	var night_ok: bool = f.is_night() and hud.clock_label.text == "밤" and hud.pause_btn.disabled and hud.speed_btn.disabled \
-		and hud.ship_label.text == "1일차 · 배달 1 · 오배송 1" and mod != null and mod.color.v < 0.7
+	var night_ok: bool = f.is_night() and hud.clock_label.text == "D-1 · 밤" and hud.pause_btn.disabled and hud.speed_btn.disabled \
+		and hud.ship_label.text == "배달 1 · 오배송 1" and mod != null and mod.color.v < 0.7
 	main.debug_time("day")
 	await _frames(int(1.6 * PHYS_FPS))
-	var day2: bool = f.day == 2 and not f.is_night() and hud.clock_label.text.begins_with("09:0") and not hud.pause_btn.disabled and mod.color.v > 0.95
+	var day2: bool = f.day == 2 and not f.is_night() and hud.clock_label.text.begins_with("D-2 · 09:0") and not hud.pause_btn.disabled and mod.color.v > 0.95
 	main.debug_time("1759")
 	var t1759: bool = GameClock.text(f.sim_time) == "17:59"
 	main.debug_time("hour")
@@ -824,7 +825,7 @@ func _test_workers() -> void:
 	await _frames(3)
 	_touch(0, vis.position / TILE - Vector2(0, 0.6), false)
 	await _frames(3)
-	var panel: bool = main.hud.worker_panel.visible and main.hud.worker_shown == vis and main.hud._worker_labels[2].text.begins_with("오늘 배달")
+	var panel: bool = main.hud.worker_panel.visible and main.hud.worker_shown == vis and main.hud._worker_labels[3].text.begins_with("오늘 배달")
 	main.hud.close_worker()
 	f.paused = false
 	_check("배달 아르바이트: 출하대 → 정문 → 밖 · 자동 배달 꺼짐 · 2명이면 처리량 늘어남 · 탭하면 정보창",
@@ -964,8 +965,80 @@ func _test_courier_minute() -> void:
 	var per_min: float = 60.0 / interval
 	var want: float = 60.0 / float(w.round_trip)
 	_check("배달 직원 1명 1분 처리량 (왕복 45초)", times.size() == 4 and absf(interval - w.round_trip) <= 3.0,
-		"배달 간격 %.1f초 → 분당 %.2f개 (기획 %.2f개, 하루 9시간 = 20분이면 %d개)" % [interval, per_min, want, int(GameClock.DAY_REAL_SEC / interval)])
+		"배달 간격 %.1f초 → 분당 %.2f개 (기획 %.2f개, 하루 9시간 = 20분이면 %d개) · 배달 %d번 · 직원 상태 %d 막힘 %s · 밤 %s" % [interval, per_min, want, int(GameClock.DAY_REAL_SEC / interval), times.size(), w.state, str(w.blocked), str(f.is_night())])
 	_clear_workers()
 	f.speed = 1.0
 	f.paused = true
+
+
+# ---------- 15단계: 픽셀 HUD · 돈 · 직원 아이콘 · 공격 모드 ----------
+
+func _test_hud15() -> void:
+	var hud = main.hud
+	main.new_room(false)
+	_clear_workers()
+	var w: Wallet = f.wallet
+	# 돈: 숫자가 0.5초 굴러가고, 들어오면 동전이 날아오고(5~12개), 중간에 또 바뀌면 이어서
+	var counts_ok: bool = hud.coin_fx.coin_count(500) == 5 and hud.coin_fx.coin_count(20000) == 9 and hud.coin_fx.coin_count(100000000) == 12
+	w.add(20000, "테스트", Vector2(20, 20) * TILE)
+	await _frames(int(0.15 * PHYS_FPS))
+	var rolling: bool = hud.money_panel._label.text != "₩ 70,000" and hud.coin_fx.busy()
+	w.spend(8000, "테스트")   # 굴러가는 중에 또
+	await _frames(int(0.8 * PHYS_FPS))
+	var landed: bool = hud.money_panel._label.text == "₩ 62,000"
+	await _frames(int(1.2 * PHYS_FPS))
+	var done: bool = not hud.coin_fx.busy()
+	# 직원 아이콘 줄: 배지 · 막힘(!) · 탭 = 카메라 이동 + 카드 · 8명 넘으면 '+N'
+	var a = main.workers.hire("초보 배달 아르바이트")
+	var r = main.workers.hire("초보 정비 아르바이트")
+	r.blocked = true
+	await _frames(3)
+	var badges: bool = a.badge() == a.Badge.IDLE and r.badge() == r.Badge.PROBLEM and hud.worker_row.visible
+	hud.worker_row.picked.emit(r)
+	await _frames(2)
+	var card: bool = hud.worker_panel.visible and hud.worker_shown == r and main.cam_pan.distance_to(r.position - player.position) < 1.0
+	hud.close_worker()
+	for i in 9:
+		main.workers.hire("초보 배달 아르바이트")
+	await _frames(3)
+	var more: bool = hud.worker_row.custom_minimum_size.x > 8 * hud.worker_row.TILE
+	_clear_workers()
+	# 공격 모드: V · 주황 테두리 · 상호작용 버튼에 든 아이템 그림
+	player.inventory.clear()
+	player.inventory.add("나사", 5)
+	_select("나사")
+	var ev := InputEventAction.new()
+	ev.action = "mode_attack"
+	ev.pressed = true
+	main._handle_actions(ev)
+	await _frames(3)
+	var attack: bool = main.play_mode.mode == PlayMode.Mode.ATTACK and hud.border.color_of(PlayMode.Mode.ATTACK) == Palette.c(Palette.ORANGE) \
+		and hud.action_btn.icon_kind == "item:나사" and (hud.mode_bar.buttons[PlayMode.Mode.ATTACK].get_theme_stylebox("normal") as StyleBoxFlat).bg_color == Palette.c(Palette.ORANGE)
+	main.play_mode.set_mode(PlayMode.Mode.NORMAL)
+	player.hotbar = -1
+	# 크기 기준: 상호작용 128 · 모드 80 · 회전 72 · 핫바 88 · 그 밖 버튼 72 이상 · 모드 버튼 사이 12 이상 · 글씨 20 이상
+	var sizes: bool = is_equal_approx(hud.action_btn.size.x, 128.0) and is_equal_approx(hud.rotate_btn.custom_minimum_size.x, 72.0) \
+		and hud.hotbar._slots[0].custom_minimum_size.x == 88.0
+	for m in hud.mode_bar.buttons:
+		sizes = sizes and hud.mode_bar.buttons[m].size.x >= 80.0
+	var gaps := true
+	var mb: Array = hud.mode_bar.buttons.values()
+	for i in mb.size():
+		for j in range(i + 1, mb.size()):   # 둥근 버튼: 가운데 사이 거리 ≥ 지름 + 12
+			gaps = gaps and mb[i].get_rect().get_center().distance_to(mb[j].get_rect().get_center()) >= 80.0 + 12.0 - 0.01
+	var small_btn := []
+	var small_font := []
+	var stack: Array = [hud.root]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is Button and n.is_visible_in_tree() and (n.size.x < 72.0 or n.size.y < 72.0):
+			small_btn.append(n.text)
+		if n is Label and n.is_visible_in_tree() and n.get_theme_font_size("font_size") < 20:
+			small_font.append(n.text)
+	var theme_ok: bool = hud.root.theme.default_font_size == 24 and hud.root.theme.has_stylebox("pressed", "Button") and ResourceLoader.exists("res://assets/ui/pixel_theme.tres")
+	_check("15단계 HUD: 돈 굴러가기·동전 연출 · 직원 배지·카드·'+N' · 공격 모드(V·주황·아이템) · 크기 기준(버튼·간격·글씨) · 픽셀 테마",
+		counts_ok and rolling and landed and done and badges and card and more and attack and sizes and gaps and small_btn.is_empty() and small_font.is_empty() and theme_ok,
+		"동전 수 %s · 굴러감 %s · 마지막 값 %s · 끝 %s · 배지 %s · 카드 %s · +N %s · 공격 %s · 크기 %s · 간격 %s · 작은 버튼 %s · 작은 글씨 %s · 테마 %s" % [str(counts_ok), str(rolling), str(landed), str(done), str(badges), str(card), str(more), str(attack), str(sizes), str(gaps), str(small_btn), str(small_font), str(theme_ok)])
 

@@ -5,9 +5,10 @@ extends RefCounted
 
 signal changed(mode: int)
 
-enum Mode { NORMAL, MOVE, DECONSTRUCT }
+enum Mode { NORMAL, MOVE, DECONSTRUCT, ATTACK }
 
-const NAMES := {Mode.NORMAL: "일반", Mode.MOVE: "이동", Mode.DECONSTRUCT: "철거"}
+## 공격 모드: 지금은 버튼·상태만 (공격 동작은 23단계, 그때 일반 모드의 '맨손 꾹 = 공격'이 여기로 옮겨져요)
+const NAMES := {Mode.NORMAL: "일반", Mode.ATTACK: "공격", Mode.MOVE: "이동", Mode.DECONSTRUCT: "철거"}
 
 var mode: int = Mode.NORMAL
 

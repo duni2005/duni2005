@@ -7,7 +7,7 @@ extends Node2D
 ##   두 손가락·휠     : 확대·축소 0.5~3배 (설정에 저장). 카메라는 플레이어를 따라가요(데드존 1칸, 달리면 앞을 1.5칸)
 ##   둘러보기        : 조이스틱 영역 밖 월드를 누르자마자 끌기 (PC는 마우스 가운데 버튼). 떼고 1.5초 뒤 플레이어에게
 ##   설치 도구(메뉴 → 디버그 → 설치 팔레트): 탭 = 놓기, 레일·전선·파이프는 끌어서 깔기
-##   모드: Z 일반 / X 이동 / C 철거 (오른쪽 아래 묶음 버튼과 같아요). 이동·철거·범위 선택은 scripts/player/edit_controller.gd
+##   모드: Z 일반 / V 공격 / X 이동 / C 철거 (오른쪽 아래 묶음 버튼과 같아요). 이동·철거·범위 선택은 scripts/player/edit_controller.gd
 ##   빈 칸 꾹 → 끌기 = 범위 선택 (모든 모드). Delete = 선택 철거 (조작 표: docs/CONTROLS.md)
 ##   PC(키보드·마우스)일 때는 마우스를 올린 칸이 상호작용 대상, 터치일 때는 바라보는 방향의 대상
 ## 키보드·마우스는 InputMap 액션(project.godot)으로 받아요.
@@ -411,7 +411,7 @@ func _tap(sp: Vector2) -> void:
 func far_tap(sp: Vector2) -> void:
 	## 일반 모드 탭: 손 닿는 설비는 누를 때 이미 처리했어요. 여기 오는 건 멀리 있는 설비
 	var b = factory.get_at(screen_to_cell(sp))
-	if b != null and play_mode.mode == PlayMode.Mode.NORMAL and not player.in_reach(b):
+	if b != null and (play_mode.mode == PlayMode.Mode.NORMAL or play_mode.mode == PlayMode.Mode.ATTACK) and not player.in_reach(b):
 		player.blink(b)
 		hud.show_message("가까이 가야 해요")
 
@@ -588,6 +588,8 @@ func _handle_actions(event: InputEvent) -> bool:
 		_zoom_at(1.0 / ZOOM_STEP, _event_pos(event))
 	elif event.is_action_pressed("mode_normal"):
 		play_mode.set_mode(PlayMode.Mode.NORMAL)
+	elif event.is_action_pressed("mode_attack"):
+		play_mode.set_mode(PlayMode.Mode.ATTACK)
 	elif event.is_action_pressed("mode_move"):
 		play_mode.set_mode(PlayMode.Mode.MOVE)
 	elif event.is_action_pressed("mode_deconstruct"):

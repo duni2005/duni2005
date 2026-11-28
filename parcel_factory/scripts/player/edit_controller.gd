@@ -100,6 +100,12 @@ func in_range_b(b) -> bool:
 	return false
 
 
+func _editing_mode() -> bool:
+	## 이동·철거 모드만 이쪽이 꾹 동작을 맡아요 (일반·공격 모드는 플레이어가)
+	var m: int = main.play_mode.mode
+	return m == PlayMode.Mode.MOVE or m == PlayMode.Mode.DECONSTRUCT
+
+
 func press_progress() -> float:
 	## 손가락 아래 꾹 게이지 0~1 (보여줄 게 없으면 -1): 월드를 누르고 아직 끌지도 꾹이 되지도 않았을 때
 	if press.get("src", "") != "world" or press["moved"] or press["held"] or state != "":
@@ -189,7 +195,7 @@ func world_press(index: int, sp: Vector2) -> void:
 		_lift(sel, g, c)
 		return
 	# 일반 모드: 손 닿는 설비는 지금처럼 플레이어가 처리해요 (탭 = 정보창, 들고 꾹 = 빠른 넣기)
-	if main.play_mode.mode == PlayMode.Mode.NORMAL and b != null and player.in_reach(b) and not (not sel.is_empty() and not _sel_has_cell(c)) \
+	if not _editing_mode() and b != null and player.in_reach(b) and not (not sel.is_empty() and not _sel_has_cell(c)) \
 			and main.workers.worker_at(main.screen_to_world(sp)) == null:
 		press["player"] = true
 		player.action_press(b)
@@ -286,8 +292,8 @@ func _on_hold() -> void:
 		sel_to = sel_from
 		return
 	var m: int = main.play_mode.mode
-	if m == PlayMode.Mode.NORMAL:
-		return   # 일반 모드의 설비 꾹은 플레이어가 (빠른 넣기·뒤지기)
+	if not _editing_mode():
+		return   # 일반·공격 모드의 설비 꾹은 플레이어가 (빠른 넣기·뒤지기)
 	if b == null:
 		main.hud.show_message("대상이 없어요")
 		return
@@ -321,7 +327,7 @@ func _end_press() -> void:
 
 func button_press() -> bool:
 	## 처리했으면 true (일반 모드는 플레이어가 받아요)
-	if main.play_mode.mode == PlayMode.Mode.NORMAL or state != "":
+	if not _editing_mode() or state != "":
 		return false
 	var t = player.shown_target()
 	press = {"src": "button", "index": -9, "p": Vector2.ZERO, "p0": Vector2.ZERO, "t": 0.0, "cell": t.pos if t != null else Vector2i.ZERO, "b": t, "moved": false, "held": false, "player": false}

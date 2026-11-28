@@ -8,6 +8,11 @@ extends CharacterBody2D
 ## 공장은 factory.take_parcels / deliver / repair로만 바꿔요. 게임 속도(×1~8)·일시정지·하루 끝을 따라요.
 
 enum S { IDLE, WAIT, GO_PICK, GO_EXIT, OUTSIDE, GO_REPAIR, REPAIR }
+## 화면 위 직원 아이콘 줄의 상태 배지 (19단계에서 출퇴근 등이 늘어나요: 목록 끝에 더하면 돼요)
+##   아이콘은 SpriteGen.UI16 이름 (BADGE_ICON)
+enum Badge { IDLE, WALK, OUT, REPAIR, FIRE, FETCH, PROBLEM, ABSENT, OFF }
+const BADGE_ICON := {Badge.IDLE: "zz", Badge.WALK: "foot", Badge.OUT: "box", Badge.REPAIR: "wrench", Badge.FIRE: "extinguisher",
+	Badge.FETCH: "crate", Badge.PROBLEM: "bang", Badge.ABSENT: "cross", Badge.OFF: "moon"}
 
 const TILE := 32.0
 const DRAW_SCALE := 1.75        # 플레이어(2배)보다 조금 작게
@@ -85,6 +90,33 @@ func _ready() -> void:
 
 func cell() -> Vector2i:
 	return Vector2i(floori(position.x / TILE), floori(position.y / TILE))
+
+
+func badge() -> int:
+	## 지금 상태 배지: 대기(Zz) · 이동 중(발) · 배달 나감(박스 + 남은 초) · 수리 중(렌치) · 물건 가지러 감(상자) · 막힘(!)
+	if blocked:
+		return Badge.PROBLEM
+	match state:
+		S.GO_PICK:
+			return Badge.FETCH
+		S.OUTSIDE:
+			return Badge.OUT
+		S.REPAIR:
+			return Badge.REPAIR
+		S.GO_EXIT, S.GO_REPAIR:
+			return Badge.WALK
+		S.WAIT:
+			return Badge.WALK if not path.is_empty() else Badge.IDLE
+	return Badge.IDLE
+
+
+func badge_seconds() -> int:
+	## 배달 나감: 돌아오기까지 남은 게임 초
+	return int(ceil(outside_t)) if state == S.OUTSIDE else -1
+
+
+func kind_text() -> String:
+	return def.get("name", "")
 
 
 func state_text() -> String:

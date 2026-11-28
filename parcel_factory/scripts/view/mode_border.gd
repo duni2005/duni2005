@@ -1,5 +1,5 @@
 extends Control
-## 모드 표시: 이동 모드 = 화면 가장자리 얇은 파란 테두리, 철거 모드 = 붉은 테두리.
+## 모드 표시: 공격 모드 = 화면 가장자리 주황 테두리, 이동 모드 = 파란 테두리, 철거 모드 = 붉은 테두리.
 ## 입력은 받지 않아요 (마우스 무시). PlayMode를 읽기만 해요.
 
 const WIDTH := 6.0
@@ -14,6 +14,8 @@ func _ready() -> void:
 
 func color_of(m: int) -> Color:
 	match m:
+		PlayMode.Mode.ATTACK:
+			return Palette.c(Palette.ORANGE)
 		PlayMode.Mode.MOVE:
 			return Palette.c(Palette.BLUE)
 		PlayMode.Mode.DECONSTRUCT:

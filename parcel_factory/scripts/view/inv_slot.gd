@@ -12,7 +12,7 @@ signal moved(from_index: int, to_index: int)
 signal dragged_out(index: int)
 signal swiped_up
 
-const SIZE := 64.0
+const SIZE := 72.0           # 버튼 최소 크기 (엄지)
 const ICON := 48.0           # 16×16 아이콘 3배
 const LONG_PRESS := 0.5      # 길게 누르기 기본 (초)
 const BOUNCE_SEC := 0.25
@@ -41,7 +41,8 @@ var _dragging := false
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(SIZE, SIZE)
+	if custom_minimum_size == Vector2.ZERO:
+		custom_minimum_size = Vector2(SIZE, SIZE)   # 핫바는 더 크게 (88)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -183,7 +184,7 @@ func _draw() -> void:
 	if count > 1 or cap > 0:
 		var font := ThemeDB.fallback_font
 		var txt := ("%d/%d" % [count, cap]) if cap > 0 else str(count)
-		var fs := 18
+		var fs := 20
 		var p := Vector2(4, size.y - 6)
 		draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, fs, 4, Palette.c(Palette.INK))
 		draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, fs, Palette.c(Palette.PAPER))

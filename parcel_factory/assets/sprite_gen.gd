@@ -126,6 +126,12 @@ static func make(key: String, cells: Vector2i = Vector2i.ONE) -> Image:
 			return worker_sheet({P.ORANGE: P.YELLOW, P.ORANGE_L: P.PAPER, P.BLUE: P.G3, P.CYAN: P.G4, P.BLUE_D: P.G2})
 		"ui_icons":
 			return ui_icons()
+		"ui_frames":
+			return ui_frames()
+		"ui16":
+			return ui16()
+		"worker_faces":
+			return worker_faces()
 	return building(key, cells)
 
 
@@ -904,6 +910,167 @@ static func _player_side(c: PixelCanvas, step: int, o: int, attack: bool, swing:
 		var ax := 8 + step
 		c.rect(ax, 13 + o, 2, 4, P.BLUE_D)
 		c.rect(ax, 17 + o, 2, 1, P.SKIN)
+
+
+# ---------- 픽셀 UI 틀 (9-slice, 16×16 한 칸씩) ----------
+## 2px 테두리. 버튼: 기본(아래 2px 턱) / 눌림(위 2px 그림자, 면이 2px 내려감) / 비활성. 패널은 반투명 어두운 판.
+
+const UI_FRAMES := ["panel", "btn", "btn_pressed", "btn_disabled", "pill", "btn_on", "btn_on_orange", "btn_on_blue", "btn_on_red"]
+const UI_FRAME := 16
+
+
+static func ui_frames() -> Image:
+	var c := PixelCanvas.new(UI_FRAME * UI_FRAMES.size(), UI_FRAME)
+	for i in UI_FRAMES.size():
+		c.frame(i * UI_FRAME, 0, UI_FRAME, UI_FRAME)
+		match UI_FRAMES[i]:
+			"panel":
+				_ui_border(c, 1)
+				for y in range(2, 14):
+					for x in range(2, 14):
+						c.img.set_pixel(i * UI_FRAME + x, y, Color(P.COLORS[P.INK], 0.82))
+				c.rect(2, 2, 12, 1, P.G1)
+			"pill":
+				_ui_border(c, 2)
+				for y in range(2, 14):
+					for x in range(2, 14):
+						if not ((x == 2 or x == 13) and (y == 2 or y == 13)):
+							c.img.set_pixel(i * UI_FRAME + x, y, Color(P.COLORS[P.INK], 0.82))
+			"btn":
+				_ui_button(c, P.G2, P.G3, P.G1, false)
+			"btn_pressed":
+				_ui_button(c, P.G2, P.G3, P.G1, true)
+			"btn_disabled":
+				_ui_button(c, P.G1, P.G2, P.INK, false)
+			"btn_on":
+				_ui_button(c, P.G4, P.G5, P.G3, false)
+			"btn_on_orange":
+				_ui_button(c, P.ORANGE, P.ORANGE_L, P.BROWN, false)
+			"btn_on_blue":
+				_ui_button(c, P.BLUE, P.CYAN, P.BLUE_D, false)
+			"btn_on_red":
+				_ui_button(c, P.RED, P.PINK, P.RED_D, false)
+	return c.img
+
+
+static func _ui_border(c: PixelCanvas, cut: int) -> void:
+	## 2px 검은 테두리, 모서리는 cut칸 깎아 도트답게
+	for y in 16:
+		for x in 16:
+			var edge := x < 2 or y < 2 or x > 13 or y > 13
+			var dx := mini(x, 15 - x)
+			var dy := mini(y, 15 - y)
+			if dx + dy < cut:
+				continue
+			if edge:
+				c.px(x, y, P.INK)
+
+
+static func _ui_button(c: PixelCanvas, face: int, hi: int, lo: int, pressed: bool) -> void:
+	_ui_border(c, 1)
+	if pressed:
+		c.rect(2, 2, 12, 2, lo)     # 위 그림자 = 면이 2px 아래로 내려간 것처럼
+		c.rect(2, 4, 12, 10, face)
+		c.rect(2, 4, 12, 1, hi)
+	else:
+		c.rect(2, 2, 12, 10, face)
+		c.rect(2, 2, 12, 2, hi)     # 위 빛
+		c.rect(2, 12, 12, 2, lo)    # 아래 턱
+
+
+# ---------- 16×16 UI 아이콘 (2배·3배로만 키워 써요) ----------
+
+const UI16 := ["coin", "sun", "moon", "zz", "foot", "box", "wrench", "extinguisher", "crate", "bang", "cross", "heart", "bolt"]
+
+
+static func ui16() -> Image:
+	var c := PixelCanvas.new(16 * UI16.size(), 16)
+	for i in UI16.size():
+		c.frame(i * 16, 0, 16, 16)
+		match UI16[i]:
+			"coin":
+				c.disc(8, 8, 6.5, P.ORANGE)
+				c.disc(8, 8, 5.0, P.YELLOW)
+				c.rect(7, 4, 2, 8, P.ORANGE)
+				c.rect(5, 5, 2, 1, P.PAPER)
+			"sun":
+				c.disc(8, 8, 4.0, P.YELLOW)
+				for d in [Vector2(0, -6), Vector2(0, 6), Vector2(-6, 0), Vector2(6, 0)]:
+					c.rect(8 + d.x - 0.5, 8 + d.y - 0.5, 1, 1, P.ORANGE)
+				c.px(3, 3, P.ORANGE)
+				c.px(12, 3, P.ORANGE)
+				c.px(3, 12, P.ORANGE)
+				c.px(12, 12, P.ORANGE)
+			"moon":
+				c.disc(8, 8, 6.0, P.CREAM)
+				c.disc(11, 6, 5.0, P.CLEAR)
+			"zz":
+				c.rect(3, 3, 6, 1, P.CYAN)
+				c.line(8, 3, 3, 8, P.CYAN)
+				c.rect(3, 8, 6, 1, P.CYAN)
+				c.rect(9, 9, 4, 1, P.PAPER)
+				c.line(12, 9, 9, 12, P.PAPER)
+				c.rect(9, 12, 4, 1, P.PAPER)
+			"foot":
+				c.rect(4, 3, 4, 6, P.PAPER)
+				c.rect(5, 10, 3, 3, P.PAPER)
+				c.rect(9, 5, 3, 5, P.G4)
+				c.rect(9, 11, 3, 2, P.G4)
+			"box":
+				c.rect(2, 4, 12, 10, P.CARD)
+				c.rect(2, 4, 12, 2, P.ORANGE_L)
+				c.rect(7, 4, 2, 10, P.BROWN)
+			"wrench":
+				c.line(3, 13, 10, 6, P.G4)
+				c.line(4, 13, 11, 6, P.G4)
+				c.disc(11, 5, 3.0, P.G4)
+				c.rect(11, 2, 2, 3, P.CLEAR)
+			"extinguisher":
+				c.rect(5, 5, 6, 9, P.RED)
+				c.rect(6, 5, 1, 9, P.PINK)
+				c.rect(6, 2, 4, 3, P.G4)
+				c.line(10, 3, 13, 6, P.INK)
+			"crate":
+				c.rect(2, 5, 12, 9, P.BROWN)
+				c.rect(2, 5, 12, 1, P.CARD)
+				c.line(3, 6, 12, 13, P.BROWN_D)
+				c.rect(6, 2, 4, 3, P.PAPER)
+			"bang":
+				c.rect(6, 2, 4, 8, P.YELLOW)
+				c.rect(6, 11, 4, 3, P.YELLOW)
+			"cross":
+				c.line(3, 3, 12, 12, P.RED)
+				c.line(4, 3, 13, 12, P.RED)
+				c.line(12, 3, 3, 12, P.RED)
+				c.line(13, 3, 4, 12, P.RED)
+			"heart":
+				c.disc(5.5, 6, 3.0, P.RED)
+				c.disc(10.5, 6, 3.0, P.RED)
+				for y in 6:
+					c.rect(3 + y, 7 + y, 10 - y * 2, 1, P.RED)
+				c.px(4, 5, P.PINK)
+			"bolt":
+				c.line(10, 1, 5, 8, P.YELLOW)
+				c.line(11, 1, 6, 8, P.YELLOW)
+				c.rect(5, 8, 6, 1, P.YELLOW)
+				c.line(10, 8, 5, 15, P.YELLOW)
+		c.outline()
+	return c.img
+
+
+# ---------- 직원 얼굴 (32×32, 걷기 도트의 머리를 2배로) ----------
+
+const FACE_JOBS := ["delivery", "repair"]
+
+
+static func worker_faces() -> Image:
+	var out := Image.create(32 * FACE_JOBS.size(), 32, false, Image.FORMAT_RGBA8)
+	for i in FACE_JOBS.size():
+		var sheet := make("worker_" + FACE_JOBS[i])
+		var head := sheet.get_region(Rect2i(4 * PLAYER_W, 1 * PLAYER_H, PLAYER_W, 16))   # 앞모습 대기 칸의 머리
+		head.resize(32, 32, Image.INTERPOLATE_NEAREST)
+		out.blit_rect(head, Rect2i(0, 0, 32, 32), Vector2i(i * 32, 0))
+	return out
 
 
 # ---------- UI 아이콘 (말풍선용 8×8) ----------

@@ -1,24 +1,28 @@
 extends CanvasLayer
 ## 화면 UI (모바일 가로 화면 기준, PC도 같은 화면).
-##   왼쪽 위    : 지금 상호작용 대상 이름 · 짧은 상태          (+ F3 디버그 오버레이)
-##   오른쪽 위  : 시계(+ 오늘 배달 수 정상/오배송) · 일시정지 · 속도 · 메뉴(저장·설정·디버그), 그 아래 모드 글씨
-##   왼쪽 위 아래: 직원 작은 정보창 (일반 모드에서 직원 탭: 이름 · 상태 · 오늘 처리 수, 정비는 [구역 지정])
+## 픽셀 UI 테마(scripts/view/ui_theme.gd · assets/ui/pixel_theme.tres), 기준 해상도 1600×900에서
+## 본문 24 · 작은 글씨 20 · 제목 36, 버튼 최소 72(핫바 88 · 모드 80 · 회전 72 · 상호작용 지름 128), 간격 12.
+##   왼쪽 위    : 보유 돈(동전 + '₩ 123,450', 굴러가는 숫자·동전 연출) → 그 아래 직원 아이콘 줄 → 직원 카드
+##   가운데 위  : 상호작용 대상 이름·상태 (알약 모양) → 알림 → 범위 선택 바
+##   오른쪽 위  : 시계(해/달, 'D-1 · 13:20' + 오늘 배달 수) · 일시정지 · 속도 · 메뉴, 그 아래 모드 글씨
 ##   밤(18:00~)  : 시계 자리에 '밤', 속도·일시정지 잠김 (정산·다음 날은 20단계, 지금은 디버그 '바로 낮')
-##   가운데 위  : 알림 글씨, 범위 선택이 있으면 '설비 N개 선택됨' + [이동][철거(꾹)][해제]
 ##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만)
-##   가운데 아래: HP 바(+스테미나 자리) · 핫바 9칸 + 가방 버튼
-##   오른쪽 아래: 상호작용 버튼(큰 원) · 회전 버튼 · 그 위 모드 묶음 [일반][이동][철거]
-##   화면 가장자리: 이동 모드 파란 테두리 · 철거 모드 붉은 테두리
+##   가운데 아래: HP·스테미나 바(숫자) → 핫바 9칸 + 가방 버튼
+##   오른쪽 아래: 상호작용 버튼(큰 원), 둘레에 부채꼴로 모드 버튼 [일반][공격][이동][철거] + 회전 버튼
+##   화면 가장자리: 공격 모드 주황 · 이동 모드 파랑 · 철거 모드 빨강 테두리, 화면 밖 사건 화살표(노랑 = 고장)
 ## 모든 UI는 root 하나 아래에 두고, root가 UI 확대(80~150%)와 안전 영역(노치)을 맞춰요.
 ## 시뮬레이션·플레이어 상태는 읽기만 하고, 바꿀 때는 main·player·factory·PlayMode의 함수를 불러요.
 
 var main = null
 
 const MARGIN := 16.0             # 화면 가장자리 여백
-const BTN_H := 64.0              # 버튼 최소 크기 (엄지)
-const ACTION_RADIUS := 72.0      # 상호작용 버튼 반지름
-const ROTATE_RADIUS := 34.0
-const HP_GAP := 8.0              # HP 바와 핫바 사이
+const BTN_H := 72.0              # 버튼 최소 크기 (엄지)
+const GAP := 12.0                # 버튼 사이 간격
+const ACTION_RADIUS := 64.0      # 상호작용 버튼 반지름 (지름 128)
+const ROTATE_RADIUS := 36.0      # 회전 버튼 (지름 72)
+const ROTATE_DIST := 116.0       # 상호작용 버튼 가운데 → 회전 버튼 가운데 (바로 왼쪽)
+const HP_GAP := 12.0             # HP 바와 핫바 사이
+const TOP_ROW := MARGIN + BTN_H + GAP   # 위쪽 첫 줄 아래
 const INFO_W := 0.4               # 정보창 폭 (화면 폭 비율, 가운데 왼쪽)
 const INFO_GAP := 8.0              # 정보창과 인벤토리 사이 반 간격
 const InfoPanel := preload("res://scripts/view/info_panel.gd")
@@ -34,6 +38,11 @@ const HpBar := preload("res://scripts/view/hp_bar.gd")
 const Hotbar := preload("res://scripts/view/hotbar.gd")
 const InventoryPanelScene := preload("res://scenes/inventory_panel.tscn")
 const PressFx := preload("res://scripts/view/press_fx.gd")
+const UiTheme := preload("res://scripts/view/ui_theme.gd")
+const MoneyPanel := preload("res://scripts/view/money_panel.gd")
+const CoinFx := preload("res://scripts/view/coin_fx.gd")
+const WorkerRow := preload("res://scripts/view/worker_row.gd")
+const EdgeArrows := preload("res://scripts/view/edge_arrows.gd")
 
 var settings := Settings.new()
 var root: Control
@@ -43,10 +52,16 @@ var target_label: Label
 var target_panel: PanelContainer
 var top_right: HBoxContainer
 var clock_label: Label
+var clock_icon: TextureRect     # 해 / 달
+var money_panel                 # money_panel.gd
+var coin_fx                     # coin_fx.gd
+var worker_row                  # worker_row.gd
+var edge_arrows                 # edge_arrows.gd
+var toast_panel: PanelContainer
 var ship_label: Label
 var worker_panel: PanelContainer
 var worker_shown = null         # 정보창에 보여주는 직원
-var _worker_labels: Array = []  # [이름, 상태, 처리 수]
+var _worker_labels: Array = []  # [이름, 종류, 상태, 처리 수]
 var _zone_btn: Button
 var pause_btn: Button
 var speed_btn: Button
@@ -88,12 +103,15 @@ func _ready() -> void:
 	settings.load_file()
 	root = Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var th := Theme.new()
-	th.default_font_size = 22
+	var th := UiTheme.load_theme()   # 픽셀 UI 테마 (도트 글꼴이 있으면 붙여요)
 	root.theme = th
 	get_tree().root.theme = th
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
 	_build_border()
+	edge_arrows = EdgeArrows.new()
+	edge_arrows.main = main
+	root.add_child(edge_arrows)
 	_build_joystick()
 	_build_top_left()
 	_build_top_right()
@@ -108,6 +126,10 @@ func _ready() -> void:
 	_build_menu()
 	fly_layer = FlyLayer.new()
 	root.add_child(fly_layer)
+	coin_fx = CoinFx.new()
+	root.add_child(coin_fx)
+	coin_fx.arrived.connect(func() -> void: money_panel.pop())
+	main.factory.wallet.money_changed.connect(_on_money_changed)
 	hold_ring = HoldRing.new()
 	hold_ring.edit = main.edit
 	root.add_child(hold_ring)
@@ -129,22 +151,10 @@ func _ready() -> void:
 func _btn(text: String, cb: Callable, min_w := 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(maxf(min_w, BTN_H), BTN_H)
+	b.custom_minimum_size = Vector2(maxf(min_w, BTN_H), BTN_H)   # 최소 72 (엄지)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(cb)
 	return b
-
-
-func _dark(c: PanelContainer) -> void:
-	## 작은 글씨 판(대상 이름·모드·시계): 거의 불투명한 어두운 바탕이라 월드 위에서도 잘 읽혀요
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(Palette.c(Palette.INK), 0.88)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	c.add_theme_stylebox_override("panel", sb)
 
 
 func _corner(c: Control, ax: float, ay: float, grow_x: int, grow_y: int, off := Vector2.ZERO) -> void:
@@ -190,17 +200,28 @@ func set_touch_mode(on: bool) -> void:
 # ---------- 왼쪽 위: 상호작용 대상 ----------
 
 func _build_top_left() -> void:
+	# 왼쪽 위: 보유 돈 → 직원 아이콘 줄
+	money_panel = MoneyPanel.new()
+	money_panel.wallet = main.factory.wallet
+	money_panel.custom_minimum_size = Vector2(0, BTN_H)
+	_corner(money_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, MARGIN))
+	root.add_child(money_panel)
+	worker_row = WorkerRow.new()
+	worker_row.manager = main.workers
+	worker_row.position = Vector2(MARGIN, TOP_ROW)
+	worker_row.picked.connect(_on_worker_picked)
+	root.add_child(worker_row)
+	# 가운데 위: 상호작용 대상 (알약 모양)
 	target_panel = PanelContainer.new()
+	target_panel.theme_type_variation = "Pill"
 	target_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dark(target_panel)
-	_corner(target_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, MARGIN))
+	_corner(target_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN))
 	root.add_child(target_panel)
 	target_label = Label.new()
-	target_label.add_theme_font_size_override("font_size", 20)
 	target_panel.add_child(target_label)
 	debug_overlay = DebugOverlay.new()
 	debug_overlay.factory = main.factory
-	debug_overlay.position = Vector2(MARGIN, MARGIN + BTN_H)
+	debug_overlay.position = Vector2(MARGIN, TOP_ROW + 2.0 * (BTN_H + GAP) + 220.0)
 	root.add_child(debug_overlay)
 
 
@@ -218,37 +239,41 @@ func _target_text() -> String:
 
 func _build_top_right() -> void:
 	top_right = HBoxContainer.new()
-	top_right.add_theme_constant_override("separation", 6)
+	top_right.add_theme_constant_override("separation", GAP)
 	_corner(top_right, 1, 0, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, Vector2(-MARGIN, MARGIN))
 	root.add_child(top_right)
 	var cp := PanelContainer.new()
-	_dark(cp)
-	cp.custom_minimum_size = Vector2(110, BTN_H)
+	cp.custom_minimum_size = Vector2(0, BTN_H)
 	top_right.add_child(cp)
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 10)
+	cp.add_child(ch)
+	clock_icon = TextureRect.new()   # 해(낮) / 달(밤), 16×16 도트 2배
+	clock_icon.custom_minimum_size = Vector2(32, 32)
+	clock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clock_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ch.add_child(clock_icon)
 	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", -4)
+	cv.add_theme_constant_override("separation", 0)
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
-	cp.add_child(cv)
-	clock_label = Label.new()
-	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_label.add_theme_font_size_override("font_size", 22)
+	ch.add_child(cv)
+	clock_label = Label.new()   # 'D-1 · 13:20'
+	clock_label.theme_type_variation = "Number"
 	cv.add_child(clock_label)
 	ship_label = Label.new()   # 오늘 배달: 정상 · 오배송
-	ship_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ship_label.add_theme_font_size_override("font_size", 16)
+	ship_label.add_theme_font_size_override("font_size", UiTheme.SMALL)
 	cv.add_child(ship_label)
-	pause_btn = _btn("멈춤", _on_pause, 90)
+	pause_btn = _btn("멈춤", _on_pause, 96)
 	top_right.add_child(pause_btn)
 	speed_btn = _btn("×1", _on_speed)
 	top_right.add_child(speed_btn)
 	top_right.add_child(_btn("메뉴", toggle_menu, 96))
 	mode_panel = PanelContainer.new()
 	mode_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dark(mode_panel)
-	_corner(mode_panel, 1, 0, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, Vector2(-MARGIN, MARGIN + BTN_H + 6))
+	_corner(mode_panel, 1, 0, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, Vector2(-MARGIN, TOP_ROW))
 	root.add_child(mode_panel)
 	mode_label = Label.new()
-	mode_label.add_theme_font_size_override("font_size", 18)
+	mode_label.add_theme_font_size_override("font_size", UiTheme.SMALL)
 	mode_panel.add_child(mode_label)
 	main.play_mode.changed.connect(func(_m) -> void: _refresh_mode_label())
 	_refresh_mode_label()
@@ -276,35 +301,34 @@ func _on_speed() -> void:
 # ---------- 알림 · 테두리 · 조이스틱 ----------
 
 func _build_toast() -> void:
+	## 알림: 대상 알약 아래, 어두운 판 위 글씨
+	toast_panel = PanelContainer.new()
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corner(toast_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0))
+	root.add_child(toast_panel)
 	toast = Label.new()
-	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast.add_theme_font_size_override("font_size", 20)
-	toast.add_theme_constant_override("outline_size", 6)
-	toast.add_theme_color_override("font_outline_color", Palette.c(Palette.INK))
-	_corner(toast, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 14))
-	root.add_child(toast)
+	toast_panel.add_child(toast)
+	toast_panel.visible = false
 
 
 func _build_sel_bar() -> void:
 	## 범위 선택: 개수 + 모드를 바꾸지 않고 바로 쓰는 지름길
 	sel_bar = PanelContainer.new()
-	_dark(sel_bar)
-	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + BTN_H + 12))
+	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0 + 64.0))
 	root.add_child(sel_bar)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
+	h.add_theme_constant_override("separation", GAP)
 	sel_bar.add_child(h)
 	sel_label = Label.new()
 	sel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sel_label.add_theme_font_size_override("font_size", 20)
 	sel_label.add_theme_color_override("font_color", Palette.c(Palette.YELLOW))
 	h.add_child(sel_label)
 	h.add_child(_btn("이동", func() -> void: main.edit.arm_move(), 90))
 	sel_decon = InfoPanel.HoldButton.new()
 	sel_decon.text = "철거(꾹)"
 	sel_decon.focus_mode = Control.FOCUS_NONE
-	sel_decon.custom_minimum_size = Vector2(120, BTN_H)
+	sel_decon.custom_minimum_size = Vector2(150, BTN_H)
 	sel_decon.held.connect(func() -> void: main.edit.deconstruct_selection())
 	h.add_child(sel_decon)
 	h.add_child(_btn("해제", func() -> void: main.edit.clear_selection(), 90))
@@ -313,15 +337,14 @@ func _build_sel_bar() -> void:
 
 func _build_worker_panel() -> void:
 	worker_panel = PanelContainer.new()
-	_dark(worker_panel)
-	_corner(worker_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, MARGIN + BTN_H + 8))
+	_corner(worker_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, TOP_ROW + BTN_H + GAP))
 	root.add_child(worker_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	worker_panel.add_child(v)
-	for i in 3:
+	for i in 4:
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 22 if i == 0 else 18)
+		l.add_theme_font_size_override("font_size", UiTheme.BODY if i == 0 else UiTheme.SMALL)
 		if i == 0:
 			l.add_theme_color_override("font_color", Palette.c(Palette.YELLOW))
 		v.add_child(l)
@@ -340,11 +363,19 @@ func open_worker(w) -> void:
 	_refresh_worker()
 
 
+func _on_worker_picked(w) -> void:
+	## 직원 아이콘 탭: 카메라가 그 직원에게 (카드가 열려 있는 동안 머물러요) + 작은 카드
+	main.cam_pan = w.position - main.player.position
+	main.cam_pan_hold = true
+	open_worker(w)
+
+
 func close_worker() -> bool:
 	if not worker_panel.visible:
 		return false
 	worker_panel.visible = false
 	worker_shown = null
+	main.cam_pan_hold = false   # 1.5초 뒤 플레이어에게 돌아가요
 	return true
 
 
@@ -353,8 +384,9 @@ func _refresh_worker() -> void:
 	if w == null or not worker_panel.visible:
 		return
 	_worker_labels[0].text = w.title
-	_worker_labels[1].text = "상태: " + w.state_text()
-	_worker_labels[2].text = ("오늘 배달 %d개" if w.job == "delivery" else "오늘 수리 %d개") % w.today
+	_worker_labels[1].text = "종류: " + w.kind_text()
+	_worker_labels[2].text = "상태: " + w.state_text()
+	_worker_labels[3].text = ("오늘 배달 %d개" if w.job == "delivery" else "오늘 수리 %d개") % w.today
 	_zone_btn.visible = w.job == "repair"
 
 
@@ -368,9 +400,13 @@ func _refresh_day() -> void:
 	## 시계 아래: 며칠째 · 오늘 배달 수. 밤에는 시계 자리에 '밤', 속도·일시정지는 낮에만
 	var f = main.factory
 	var night: bool = f.is_night()
-	clock_label.text = "밤" if night else GameClock.text(f.sim_time)
+	clock_label.text = "D-%d · %s" % [f.day, "밤" if night else GameClock.text(f.sim_time)]
 	clock_label.add_theme_color_override("font_color", Palette.c(Palette.CYAN) if night else Palette.c(Palette.PAPER))
-	ship_label.text = "%d일차 · 배달 %d · 오배송 %d" % [f.day, f.today_ok, f.today_bad]
+	var icon := "moon" if night else "sun"
+	if clock_icon.get_meta("icon", "") != icon:
+		clock_icon.set_meta("icon", icon)
+		clock_icon.texture = MoneyPanel.icon16(icon)
+	ship_label.text = "배달 %d · 오배송 %d" % [f.today_ok, f.today_bad]
 	pause_btn.disabled = night
 	speed_btn.disabled = night
 
@@ -389,6 +425,25 @@ func _refresh_sel_bar() -> void:
 func show_message(s: String) -> void:
 	toast.text = s
 	_msg_t = MSG_SEC
+	toast_panel.visible = true
+	toast_panel.modulate.a = 1.0
+
+
+func _on_money_changed(delta: int, _reason: String, source_pos) -> void:
+	## 돈 연출 (Wallet.money_changed로만): 숫자가 굴러가고, 들어오면 동전이 출처에서 날아와 빨려 들어가요.
+	## source_pos: 월드 위치(px)면 그 자리에서, 없으면 화면 가운데에서 날아와요
+	money_panel.changed()
+	var inv: Transform2D = coin_fx.get_global_transform().affine_inverse()
+	var to: Vector2 = inv * money_panel.coin_center()
+	var mr: Rect2 = money_panel.get_global_rect()
+	var label_at: Vector2 = inv * Vector2(mr.end.x + GAP, mr.get_center().y + 10.0)
+	if delta > 0:
+		var from: Vector2 = coin_fx.size * 0.5
+		if source_pos is Vector2:
+			from = inv * (main.get_viewport().get_canvas_transform() * source_pos)
+		coin_fx.gain(from, to, delta, label_at)
+	else:
+		coin_fx.lose(to, delta, label_at)
 
 
 func _build_border() -> void:
@@ -440,19 +495,22 @@ func _build_action() -> void:
 	action_btn.released.connect(_on_action_released)
 	action_btn.dragged.connect(_on_action_dragged)
 	root.add_child(action_btn)
+	# 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준): 회전 버튼은 바로 왼쪽, 모드 버튼은 부채꼴로
+	var center := Vector2(-MARGIN - ACTION_RADIUS, -MARGIN - ACTION_RADIUS)
 	rotate_btn = ActionButton.new()
 	rotate_btn.radius = ROTATE_RADIUS
 	rotate_btn.icon_kind = "rotate"
 	_corner(rotate_btn, 1, 1, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
-	rotate_btn.offset_right = action_btn.offset_left - MARGIN
-	rotate_btn.offset_left = rotate_btn.offset_right - ROTATE_RADIUS * 2.0
-	rotate_btn.offset_bottom = -MARGIN
-	rotate_btn.offset_top = -MARGIN - ROTATE_RADIUS * 2.0
+	var rc := center + Vector2(-ROTATE_DIST, 0)
+	rotate_btn.offset_left = rc.x - ROTATE_RADIUS
+	rotate_btn.offset_right = rc.x + ROTATE_RADIUS
+	rotate_btn.offset_top = rc.y - ROTATE_RADIUS
+	rotate_btn.offset_bottom = rc.y + ROTATE_RADIUS
 	rotate_btn.pressed_down.connect(func() -> void: main.rotate_tool())
 	root.add_child(rotate_btn)
 	mode_bar = ModeBar.new()
 	mode_bar.play_mode = main.play_mode
-	_corner(mode_bar, 1, 1, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN, Vector2(-MARGIN, action_btn.offset_top - MARGIN))
+	mode_bar.center = center
 	root.add_child(mode_bar)
 
 
@@ -479,12 +537,14 @@ func _on_action_released() -> void:
 
 func _action_icon() -> Array:
 	## [아이콘, 색] 모드와 손에 든 것에 따라
+	var held: String = main.player.held_id()
 	match main.play_mode.mode:
 		PlayMode.Mode.MOVE:
 			return ["move", Palette.BLUE_D]
 		PlayMode.Mode.DECONSTRUCT:
 			return ["crowbar", Palette.RED_D]
-	var held: String = main.player.held_id()
+		PlayMode.Mode.ATTACK:
+			return ["fist" if held == "" else "item:" + held, Palette.ORANGE]   # 들고 있는 아이템 그림
 	if held == "":
 		return ["fist", -1]
 	if held.begins_with("[설비]"):
@@ -506,7 +566,8 @@ func _process(dt: float) -> void:
 	rotate_btn.visible = rotate_visible() and not info_open()
 	if _msg_t > 0.0:
 		_msg_t -= dt
-		toast.modulate.a = clampf(_msg_t / 0.5, 0.0, 1.0)
+		toast_panel.modulate.a = clampf(_msg_t / 0.5, 0.0, 1.0)
+		toast_panel.visible = _msg_t > 0.0
 	_refresh_t -= dt
 	if _refresh_t > 0.0:
 		return
@@ -521,10 +582,10 @@ func _process(dt: float) -> void:
 
 
 func is_over_ui(p: Vector2) -> bool:
-	for c in [top_right, sel_bar, worker_panel, palette, hotbar, action_btn, rotate_btn, mode_bar, backdrop, info, inventory_panel, menu_panel, joystick]:
+	for c in [top_right, sel_bar, worker_panel, worker_row, palette, hotbar, action_btn, rotate_btn, backdrop, info, inventory_panel, menu_panel, joystick]:
 		if c.visible and c.get_global_rect().has_point(p):
 			return true
-	return false
+	return mode_bar.hit(p)   # 모드 묶음은 화면 전체를 덮어서 버튼만 봐요
 
 
 # ---------- 인벤토리 ----------
@@ -830,6 +891,7 @@ func _set_play_hud(on: bool) -> void:
 	joystick.visible = on and touch_mode
 	action_btn.visible = on
 	mode_bar.visible = on
+	worker_row.suppressed = not on
 	if not on:
 		rotate_btn.visible = false
 
@@ -904,8 +966,8 @@ class FlyLayer extends Control:
 			draw_texture_rect(tex, Rect2(p - Vector2(ICON, ICON) * 0.5, Vector2(ICON, ICON)), false)
 			if int(f["n"]) > 1:
 				var txt := "×%d" % int(f["n"])
-				draw_string_outline(font, p + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Palette.c(Palette.INK))
-				draw_string(font, p + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.c(Palette.PAPER))
+				draw_string_outline(font, p + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Palette.c(Palette.INK))
+				draw_string(font, p + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.c(Palette.PAPER))
 
 
 func fly(id: String, from_rect: Rect2, to_rect: Rect2, n: int) -> void:

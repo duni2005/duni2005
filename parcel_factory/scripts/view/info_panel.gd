@@ -164,17 +164,17 @@ func _ready() -> void:
 	tv.add_theme_constant_override("separation", 0)
 	head.add_child(tv)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 24)
+	_title.add_theme_font_size_override("font_size", 36)
 	tv.add_child(_title)
 	_tags = Label.new()
-	_tags.add_theme_font_size_override("font_size", 15)
+	_tags.add_theme_font_size_override("font_size", 20)
 	_tags.add_theme_color_override("font_color", Palette.c(Palette.G4))
 	tv.add_child(_tags)
 	head.add_child(_btn("X", close, 64))
 	_desc = Label.new()
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.max_lines_visible = 2
-	_desc.add_theme_font_size_override("font_size", 15)
+	_desc.add_theme_font_size_override("font_size", 20)
 	_desc.add_theme_color_override("font_color", Palette.c(Palette.G5))
 	v.add_child(_desc)
 	# 탭
@@ -204,7 +204,7 @@ func _ready() -> void:
 	_status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	st.add_child(_status_icon)
 	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", 18)
+	_status_label.add_theme_font_size_override("font_size", 20)
 	st.add_child(_status_label)
 	_slot_row = HBoxContainer.new()
 	_slot_row.add_theme_constant_override("separation", 6)
@@ -233,7 +233,7 @@ func _ready() -> void:
 	_power_bar = _power_row.get_child(1)
 	_power_label = _power_row.get_child(2)
 	_extra = Label.new()
-	_extra.add_theme_font_size_override("font_size", 16)
+	_extra.add_theme_font_size_override("font_size", 20)
 	_extra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page_status.add_child(_extra)
 	_extra_icons = HBoxContainer.new()
@@ -283,7 +283,7 @@ func _bar_row() -> HBoxContainer:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bar)
 	var l := Label.new()
-	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_font_size_override("font_size", 20)
 	l.custom_minimum_size = Vector2(190, 0)
 	h.add_child(l)
 	_page_status.add_child(h)
@@ -727,7 +727,7 @@ func _build_popup() -> void:
 	top.add_child(_btn("취소", func() -> void: _popup.visible = false, 100))
 	_popup_preview = Label.new()
 	_popup_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_popup_preview.add_theme_font_size_override("font_size", 16)
+	_popup_preview.add_theme_font_size_override("font_size", 20)
 	v.add_child(_popup_preview)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -757,7 +757,7 @@ func _open_popup() -> void:
 		b.tooltip_text = DB.recipe_label(r)
 		if r["alt"]:
 			b.text = "대체"
-			b.add_theme_font_size_override("font_size", 12)
+			b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(_pick_recipe.bind(r))
 		_popup_grid.add_child(b)
 	_popup_pick = building.recipe

@@ -6,18 +6,20 @@ extends HBoxContainer
 signal open_bag
 
 const InvSlot := preload("res://scripts/view/inv_slot.gd")
+const SLOT := 88.0           # 핫바 칸 (엄지로 누르기 쉽게)
 
 var player = null
 var _slots: Array = []
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 4)
+	add_theme_constant_override("separation", 12)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i in Inventory.HOTBAR:
 		var s = InvSlot.new()
 		s.index = i
 		s.draggable = false
+		s.custom_minimum_size = Vector2(SLOT, SLOT)
 		s.clicked.connect(func(idx, _sh) -> void: player.select_hotbar(idx))
 		s.swiped_up.connect(func() -> void: open_bag.emit())
 		add_child(s)
@@ -25,7 +27,7 @@ func _ready() -> void:
 	var bag := Button.new()
 	bag.text = "가방"
 	bag.focus_mode = Control.FOCUS_NONE
-	bag.custom_minimum_size = Vector2(88, InvSlot.SIZE)
+	bag.custom_minimum_size = Vector2(SLOT, SLOT)
 	bag.pressed.connect(func() -> void: open_bag.emit())
 	add_child(bag)
 	player.inventory.changed.connect(refresh)
