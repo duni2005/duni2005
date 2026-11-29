@@ -763,7 +763,8 @@ func _build_menu() -> void:
 		["돈 -100,000", _debug.bind(main.debug_money.bind(-100000))],
 		["grade", _debug.bind(main.debug_grade)],
 		["seed", _debug.bind(main.debug_seed)],
-		["예시 불러오기", _menu_call.bind(main.new_room.bind(true))],
+		["예시: 쓰레기 더미 공장", _menu_call.bind(main.new_room.bind(true, true))],
+		["예시: 설비 시험장", _menu_call.bind(main.new_room.bind(true))],
 		["비우기", _menu_call.bind(main.clear_room)],
 	], 3)
 	menu_panel.visible = false

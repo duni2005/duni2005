@@ -4,11 +4,13 @@ extends Node
 ## 끝나면 결과를 출력하고, 하나라도 실패하면 종료 코드 1로 끝나요.
 
 const Demo := preload("res://scripts/demo.gd")
+const DemoFactory := preload("res://scripts/demo_factory.gd")
 
 const WARMUP_SEC := 10.0      # 줄이 꽉 찰 때까지 기다리는 시간
 const MEASURE_SEC := 300.0    # 이 시간 동안 센 개수를 분당으로 바꿔요
 const TOLERANCE := 0.5        # 분당 허용 오차
 const DEMO_SEC := 120.0       # 예시 공장을 돌려 보는 시간
+const DEMO_FACTORY_SEC := 900.0   # 쓰레기 더미 공장: 버퍼가 차고 택배가 몇 개 나올 만큼
 const CYCLES := 60            # 설비 속도는 레시피를 이만큼 돌리는 데 걸린 시간으로 재요
 const PILE_SEC := 60.0        # 쓰레기 더미 출구를 지켜보는 시간
 const WATCHDOG_SEC := 10.0    # 스크립트 오류로 멈추면 이 시간 뒤 실패로 끝내요
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_test_requests()
 	_test_floor_items()
 	_test_demos()
+	_test_demo_factory()
 	_test_save_roundtrip()
 	print("=== 결과: %s (실패 %d) ===" % ["통과" if _fails == 0 else "실패", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -905,6 +908,41 @@ func _test_demos() -> void:
 		if it.id == "물 양동이":
 			filled += 1
 	_check("예시 D 주입기 양동이 → 물 양동이", filled > 0 and filled == ws.group.items.size(), "창고 %d개 중 물 양동이 %d개" % [ws.group.items.size(), filled])
+	f.free()
+
+
+func _test_demo_factory() -> void:
+	# 쓰레기 더미 공장: 크리에이티브 설비 없이 더미 → 택배 → 출하대
+	var f := _new_factory()
+	f.room = Room.new()
+	f.clear_all()   # 첫날 요청이 들어와요
+	f.room.build_fixed(f)
+	f.room.build_given(f)
+	var n0 := f.buildings.size()
+	DemoFactory.build(f)
+	var creative := 0
+	for b in f.buildings:
+		if str(b.def.get("cat", "")) == "크리에이티브":
+			creative += 1
+	_check("쓰레기 더미 공장: 크리에이티브 설비 없음", creative == 0 and f.buildings.size() - n0 > 300, "설비 %d개 · 크리에이티브 %d개" % [f.buildings.size() - n0, creative])
+	var pc = f.requests._computer()
+	var min_sat := 1.0
+	for i in int(DEMO_FACTORY_SEC / Factory.DT):
+		f.step(Factory.DT)
+		# 플레이어처럼 컴퓨터 출력구가 비면 다음 요청서를 출력해요
+		if i % 20 == 0 and pc.buffer.size() < 3:
+			var nx = f.requests.next_waiting()
+			if nx != null:
+				f.requests.print_sheet(nx["id"])
+		# 첫 틱은 발전기가 시동 연료를 막 넣는 중이라 빼요
+		for net in f.power_nets:
+			if i >= 20:
+				min_sat = minf(min_sat, float(net["sat"]))
+	var sh: Shelf = f.get_at(Vector2i(46, 19))
+	_check("쓰레기 더미 공장: 요청 택배 → 출하대 정상 배달", sh.shipped_ok >= 3 and sh.shipped_ok == sh.shipped, "배달 %d · 정상 %d (%d초)" % [sh.shipped, sh.shipped_ok, int(DEMO_FACTORY_SEC)])
+	_check("쓰레기 더미 공장: 전력 내내 100%", min_sat >= 1.0, "최저 충족률 %d%%" % int(min_sat * 100.0))
+	var st: StorageBlock = f.get_at(Vector2i(9, 34))
+	_check("쓰레기 더미 공장: 남는 물건은 큰 창고로 (아직 여유)", st.group.items.size() > 0 and st.group.items.size() < st.group.cap, "%d / %d" % [st.group.items.size(), st.group.cap])
 	f.free()
 
 

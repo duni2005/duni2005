@@ -51,6 +51,7 @@ const CAM_START_ZOOM := 1.6     # 처음 확대 배율 (카메라가 플레이�
 const HUD := preload("res://scripts/view/hud.gd")
 const WorldView := preload("res://scripts/view/world_view.gd")
 const Demo := preload("res://scripts/demo.gd")
+const DemoFactory := preload("res://scripts/demo_factory.gd")
 
 var factory: Factory
 var view
@@ -167,13 +168,17 @@ func _exit_tree() -> void:
 
 # ---------- 큰방 ----------
 
-func new_room(with_demo: bool) -> void:
+func new_room(with_demo: bool, real_factory := false) -> void:
 	## 큰방을 처음 상태로: 쓰레기 더미·물 샘 + 지급 설비 (+ 예시 공장)
+	## real_factory: 쓰레기 더미에서 시작하는 진짜 공장 예시 (아니면 무한 공급기를 쓰는 설비 시험장)
 	factory.clear_all()
 	factory.room.build_fixed(factory)
 	factory.room.build_given(factory)
 	if with_demo:
-		Demo.build(factory)
+		if real_factory:
+			DemoFactory.build(factory)
+		else:
+			Demo.build(factory)
 	_reset_player()
 	hud.close_info()
 
