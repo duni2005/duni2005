@@ -13,6 +13,10 @@ var _seq_i := 0
 var _acc := 0.0
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func _init_state() -> void:
 	set_type(pile_type)
 

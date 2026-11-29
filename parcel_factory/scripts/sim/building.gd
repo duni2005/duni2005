@@ -74,6 +74,11 @@ func left_cell() -> Vector2i:
 	return pos + DIRV[(rot + 3) % 4]
 
 
+func pushes_items() -> bool:
+	## 붙은 레일로 물건을 내보내는 설비인지 (레일이 '뒤에서 들어오는' 쪽을 정할 때 써요)
+	return false
+
+
 func is_conveyor() -> bool:
 	## 레일처럼 방향을 가지고 물건을 앞으로 보내는 1칸 설비
 	return false

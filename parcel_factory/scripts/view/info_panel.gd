@@ -57,6 +57,7 @@ var _power_label: Label
 var _extra: Label
 var _extra_icons: HBoxContainer
 var _move_btn: Button
+var _hand_btn: Button           # 설비 제작대: 전력이 없거나 밤이면 손으로 돌리기
 var _decon_btn: HoldButton
 var _slot_nodes: Array = []     # get_slots() 순서
 var _popup: PanelContainer
@@ -241,6 +242,9 @@ func _ready() -> void:
 	_page_status.add_child(_extra)
 	_extra_icons = HBoxContainer.new()
 	_page_status.add_child(_extra_icons)
+	_hand_btn = _btn("손으로 돌리기", _on_hand_run, 300)
+	_hand_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_page_status.add_child(_hand_btn)
 	# 설정 탭
 	_page_settings = VBoxContainer.new()
 	_page_settings.add_theme_constant_override("separation", 8)
@@ -427,6 +431,7 @@ func refresh() -> void:
 		_power_label.text = "%d%%" % int(round(m * 100.0)) if b.power_net != null else "연결 안 됨"
 	_extra.text = _extra_text(b)
 	_extra.visible = _extra.text != ""
+	_refresh_hand_btn(b)
 	_update_extra_icons(b)
 	if inv_panel != null and inv_panel.visible:
 		inv_panel.refresh()
@@ -556,7 +561,8 @@ func give(inv_slot: int, mode: String) -> void:
 	var unique: Item = inv.slots[inv_slot]["item"]
 	var put := factory.player_insert(building, unique if unique != null else id, want)
 	if put <= 0:
-		_fail(node, "가득 찼어요")
+		# 출하대: 받지 않은 이유 (무효 요청서·완료·소멸·내용물 다름 …)
+		_fail(node, building.last_reject if building is Shelf and building.last_reject != "" else "가득 찼어요")
 		return
 	inv.remove(id, put, inv_slot)
 	var target = null
@@ -568,6 +574,47 @@ func give(inv_slot: int, mode: String) -> void:
 	hud.fly(id, node.get_global_rect(), target.get_global_rect() if target != null else get_global_rect(), put)
 	if target != null:
 		target.bounce()
+	refresh()
+
+
+const HAND_MACHINE := "설비 제작대"   # 손으로 돌릴 수 있는 설비
+
+
+func _hand_reason(b) -> String:
+	## 손으로 돌릴 수 없는 이유 ("" = 돼요)
+	if b.power_mult() > 0.0 and not factory.day_cycle.is_night():
+		return "전력이 있어 자동으로 돌아가요"
+	if player.is_working():
+		return "손 작업 중"
+	return b.can_hand_cycle()
+
+
+func _refresh_hand_btn(b) -> void:
+	_hand_btn.visible = b is Machine and b.name == HAND_MACHINE
+	if not _hand_btn.visible:
+		return
+	var why := _hand_reason(b)
+	_hand_btn.disabled = why != ""
+	if player.is_working():
+		_hand_btn.text = "손으로 돌리는 중 %.0f초" % player.work_left()
+	elif why == "":
+		_hand_btn.text = "손으로 돌리기 (%d초)" % int(float(b.recipe["t"]) * float(DB.hand.get("bench_mult", 5)))
+	else:
+		_hand_btn.text = "손으로 돌리기: " + why
+
+
+func _on_hand_run() -> void:
+	## 설비 제작대 손으로 한 번 (자동 시간 × bench_mult). 그동안 플레이어는 멈춰 있고, 움직이거나 창을 닫으면 취소
+	var b = building
+	if b == null or _hand_reason(b) != "":
+		return
+	var sec := float(b.recipe["t"]) * float(DB.hand.get("bench_mult", 5))
+	player.start_work(b, sec, "손으로 돌리기", func() -> void: _hand_done(b))
+
+
+func _hand_done(b) -> void:
+	if b.hand_cycle():
+		hud.show_message("손으로 만들었어요: " + ", ".join(b.recipe["out"].keys()))
 	refresh()
 
 

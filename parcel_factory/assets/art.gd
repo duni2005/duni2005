@@ -19,7 +19,7 @@ const BUILDINGS := {
 	"분배기": "splitter", "병합기": "merger", "레일 교차로": "crossing",
 	"출하대": "shelf", "포장기": "packer", "요청 결합기": "combiner", "요청 감지기": "detector",
 	"완료 판정기": "judge", "출하 도크": "dock", "선물 포장기": "gift_packer", "작업 컴퓨터": "computer",
-	"설비 제작대": "workbench", "분해기": "disassembler", "가공기": "processor", "제작기": "crafter",
+	"설비 제작대": "workbench", "작업대": "hand_bench", "분해기": "disassembler", "가공기": "processor", "제작기": "crafter",
 	"용광로": "furnace", "생산기": "producer", "현금인쇄기": "cash_printer",
 	"펌프": "pump", "주입기": "injector",
 	"바이오 발전기": "bio_generator", "석탄 발전기": "coal_generator",

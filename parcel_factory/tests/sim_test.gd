@@ -44,6 +44,7 @@ func _ready() -> void:
 	_test_demos()
 	_test_demo_factory()
 	_test_logistics_rules()
+	_test_hand_bench()
 	_test_save_roundtrip()
 	print("=== 결과: %s (실패 %d) ===" % ["통과" if _fails == 0 else "실패", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -193,7 +194,6 @@ func _test_room_rules() -> void:
 		"정문 앞 통로": Vector2i(Room.W - 1, door_y),
 		"복도": corridor.position,
 		"방 밖": Vector2i(-5, -5),
-		"작업대 자리": Room.WORKBENCH_RECT.position,
 		"쓰레기 더미 위": Vector2i(2, 10),
 	}
 	var wrong := []
@@ -1028,6 +1028,92 @@ func _test_logistics_rules() -> void:
 		if f.get_at(Vector2i(x, 25)).item != null:
 			out += 1
 	_check("더미 출구: 거꾸로 놓으면 '뒤에 꺼낼 곳이 없어요', 바로 놓으면 나와요", bad.status.begins_with("뒤에 꺼낼 곳") and bad.item == null and good.item != null and out > 0, "거꾸로 '%s' · 바로 놓은 줄 물건 %d" % [bad.status, out])
+	f.free()
+
+
+func _test_hand_bench() -> void:
+	# 작업대: 지급(철거 가능) · 박스 → 요청서 → 필요한 물건만 → 포장 → 출하대가 받는 택배 / 판매용 / 포장기 봉하기 / 손 레시피
+	var f := _new_factory()
+	f.room = Room.new()
+	f.clear_all()
+	f.room.build_fixed(f)
+	f.room.build_given(f)
+	var bench: HandBench = f.get_at(Room.WORKBENCH_RECT.position)
+	var mats: Array = DB.build_materials("작업대")
+	var given_ok: bool = bench != null and not bench.given and f.can_deconstruct(bench) and str(mats) == str([["나무 판자", 4], ["나사", 4]])
+	var inv := Inventory.new()
+	f.requests.player_inv = inv
+	f.requests.print_to = "inventory"
+	var r: Dictionary = f.requests.requests[0]
+	f.requests.print_sheet(r["id"])
+	var sheet: Item = inv.item_at(0)
+	var want: Dictionary = r["items"]
+	var first: String = want.keys()[0]
+	var not_before: bool = not bench.wants_item(first)                  # 박스·요청서 전엔 못 담아요
+	var placed := bench.place_box(Item.new("작은 택배 박스"))
+	var attached := bench.attach(sheet)
+	var stranger := "가전" if not want.has("가전") else "쓰레기"
+	var rejects_other: bool = not bench.wants_item(stranger) and not bench.add_item(stranger)
+	var sealed_early: bool = bench.can_seal()
+	for n in want:
+		for k in int(want[n]):
+			bench.add_item(n)
+	var no_more: bool = not bench.wants_item(first)                     # 다 찬 물건은 더 못 담아요
+	var sealed := bench.seal()
+	var parcel := bench.take_result()
+	var why: String = f.requests.check_parcel(parcel)
+	var sh: Shelf = f.get_at(Vector2i(46, 19))
+	var on_shelf := sh.try_insert(parcel, Vector2i(45, 19))
+	_check("작업대 손 포장: 박스 → 요청서 → 필요한 물건만 → 포장 → 출하대가 받아요", given_ok and not_before and placed and attached and rejects_other and not sealed_early and no_more and sealed and parcel.id == "택배" and why == "" and on_shelf,
+		"지급·철거 %s · 순서 %s · 엉뚱한 물건 거절 %s · 덜 찬 포장 막힘 %s · 다 참 %s · 택배 %s · 출하대 '%s' %s" % [given_ok, not_before and placed and attached, rejects_other, not sealed_early, no_more, parcel.id, why, on_shelf])
+	# 판매용: 요청서 없이 같은 온전한 물건 4개 (다른 물건은 못 섞어요)
+	bench.place_box(Item.new("작은 택배 박스"))
+	var raw_no: bool = not bench.wants_item("장난감")                    # 온전하지 않은 물건은 판매용이 안 돼요
+	bench.add_item("온전한 장난감")
+	var mix_no: bool = not bench.wants_item("온전한 옷")
+	for k in 3:
+		bench.add_item("온전한 장난감")
+	var sale_sec := bench.seal_sec()
+	bench.seal()
+	var sale: Item = bench.take_result()
+	_check("작업대 판매용 포장: 같은 온전한 물건 4개 → 판매용 (섞기·원재료 불가, 20초)", raw_no and mix_no and sale != null and sale.id == "판매용 장난감" and is_equal_approx(sale_sec, 20.0), "원재료 거절 %s · 섞기 거절 %s · 결과 %s · %d초" % [raw_no, mix_no, sale.id if sale != null else "없음", int(sale_sec)])
+	# 손으로 다 담은 박스 → 2등급 포장기는 봉하기만
+	var r2: Dictionary = f.requests.requests[1]
+	f.requests.print_sheet(r2["id"])
+	var sheet2: Item = null
+	for i in Inventory.SLOTS:
+		var it: Item = inv.item_at(i)
+		if it != null and it.has_request() and int(it.request["id"]) == int(r2["id"]):
+			sheet2 = it
+	bench.place_box(Item.new("작은 택배 박스"))
+	bench.attach(sheet2)
+	for n in r2["items"]:
+		for k in int(r2["items"][n]):
+			bench.add_item(n)
+	var filled: Item = bench.take_box()
+	var pk: Packer = f.place("포장기", Vector2i(20, 20), 0)
+	var half := Item.new("작은 택배 박스")
+	half.request = filled.request.duplicate(true)
+	_check("포장기: 손으로 다 담은 박스는 받고, 덜 찬 박스는 안 받아요 (기존 규칙)", pk.try_insert(filled, Vector2i(19, 20)) and not pk.try_insert(half, Vector2i(19, 20)), "다 담은 박스 받음 · 빈 요청 박스 거절")
+	# 손 레시피 (부록 C-3 임시값): 설비 시간 × 4, 테이프 16초, 쇠파이프
+	var tape_t := -1.0
+	var pipe := false
+	for hr in DB.hand_recipes:
+		if hr["out"].has("박스 테이프"):
+			tape_t = hr["t"]
+		if hr["out"].has("쇠파이프"):
+			pipe = true
+	_check("손 제작 레시피: 테이프 16초 · 쇠파이프 · 설비 시간 × 4", is_equal_approx(tape_t, 16.0) and pipe and DB.hand_recipes.size() >= 10, "테이프 %.0f초 · 쇠파이프 %s · %d개" % [tape_t, pipe, DB.hand_recipes.size()])
+	# 설비 제작대 손으로 돌리기: 전력 없이 한 번
+	var wb: Machine = f.place("설비 제작대", Vector2i(20, 30), 0)
+	for rr in wb.available_recipes():
+		if rr["out"].has("[설비] 작업대"):
+			wb.set_recipe(rr)
+	var before: String = wb.can_hand_cycle()
+	f.player_insert(wb, "나무 판자", 4)
+	f.player_insert(wb, "나사", 4)
+	var ok := wb.hand_cycle()
+	_check("설비 제작대 손으로 돌리기: 재료를 쓰고 결과물 (전력 없이)", before != "" and ok and wb.outputs.get("[설비] 작업대", 0) == 1 and wb.power_mult() == 0.0, "재료 전 '%s' · 만듦 %s" % [before, ok])
 	f.free()
 
 

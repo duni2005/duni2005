@@ -12,13 +12,17 @@ var t := 0.0
 var made := 0
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func try_insert(it: Item, _from_cell: Vector2i) -> bool:
 	if it.id == "박스 테이프" and it.is_plain():
 		if tape >= 20:
 			return false
 		tape += 1
 		return true
-	if DB.is_box(it.id) and boxes.size() < 4 and ((it.has_request() and it.contents_match()) or (not it.has_request() and it.sale_ready())):
+	if boxes.size() < 4 and Packer.can_seal(it):
 		boxes.append(it)
 		return true
 	return false
@@ -45,13 +49,18 @@ func tick(dt: float) -> void:
 			if t >= float(def.get("time", 3.0)):
 				t = 0.0
 				tape -= 2
-				out_buf.append(_pack(boxes.pop_front()))
+				out_buf.append(Packer.pack_box(boxes.pop_front()))
 				made += 1
 	if not out_buf.is_empty() and auto_push(out_buf[0]):
 		out_buf.pop_front()
 
 
-func _pack(b: Item) -> Item:
+static func can_seal(b: Item) -> bool:
+	## 봉할 수 있는 박스: 요청 내용이 정확히 맞는 요청 박스, 또는 요청서 없는 판매용 박스 (작업대 손 포장도 같은 규칙)
+	return b != null and DB.is_box(b.id) and ((b.has_request() and b.contents_match()) or (not b.has_request() and b.sale_ready()))
+
+
+static func pack_box(b: Item) -> Item:
 	if not b.has_request() and b.sale_ready():
 		return Item.new(DB.sale_map[b.contents[0]])
 	var p := Item.new("택배")

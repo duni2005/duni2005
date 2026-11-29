@@ -5,7 +5,7 @@ extends Node
 
 const TILE := 32.0
 const PHYS_FPS := 60.0
-const WATCHDOG_SEC := 300.0
+const WATCHDOG_SEC := 420.0
 const TEST_SAVE := "user://player_test_save.json"   # 진짜 저장 파일은 건드리지 않아요
 const FloatJoystick := preload("res://scripts/view/float_joystick.gd")
 
@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _test_hud15()
 	await _test_mobile_ui()
 	_test_exit_autorot()
+	await _test_hand_pack_flow()
 	await _test_computer()
 	await _test_request_flow()
 	await _test_workers()
@@ -1120,6 +1121,97 @@ func _test_exit_autorot() -> void:
 	var entrance: int = b.auto_rot("입구", Vector2i(29, 31), 3)       # 창고가 오른쪽 → 오른쪽(0)을 봐요
 	f.remove_at(Vector2i(30, 31))
 	_check("출구·입구 자동 방향: 더미 출구 자리 · 창고 옆 (레일은 그대로)", at_pile == 0 and at_store == 0 and keep == 1 and entrance == 0, "더미 %d · 창고 %d · 레일 %d · 입구 %d" % [at_pile, at_store, keep, entrance])
+
+
+func _slot_of(id: String) -> int:
+	for i in Inventory.SLOTS:
+		if player.inventory.id_at(i) == id:
+			return i
+	return -1
+
+
+func _bench_give(bp, id: String, mode := "one") -> void:
+	## 작업대 창에서 가방 칸 탭(꾹 = all) → 손 작업이 끝날 때까지 (반복이면 다음 단계까지)
+	bp.give(_slot_of(id), mode)
+	for i in int(60.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		if not player.is_working():
+			break
+
+
+func _test_hand_pack_flow() -> void:
+	## 완료 기준: 설비 없이 작업대만으로 요청서 출력 → 박스 → 담기 → 포장 → 출하대 → 배달 완료 (1개에 1분 남짓)
+	var hud = main.hud
+	var inv: Inventory = player.inventory
+	var rb = f.requests
+	inv.clear()
+	f.paused = false
+	f.speed = 1.0
+	var r = null
+	for q in rb.requests:
+		if q["state"] == "waiting":
+			r = q
+			break
+	rb.print_to = "inventory"
+	rb.print_sheet(r["id"])
+	rb.print_to = "computer"
+	inv.add("작은 택배 박스", 1)
+	inv.add("박스 테이프", 2)
+	for n in r["items"]:
+		inv.add(n, int(r["items"][n]))
+	var bench: HandBench = f.get_at(Room.WORKBENCH_RECT.position)
+	_put(Vector2(44.5, 23.2))
+	player.facing = 1
+	hud.open_bench(bench)
+	await _frames(3)
+	var bp = hud.bench_panel
+	Engine.time_scale = 4.0
+	# 움직이면 그 단계만 취소 · 재료 그대로
+	bp.give(_slot_of("작은 택배 박스"), "one")
+	await _frames(20)
+	player.move_input = Vector2(1, 0)
+	await _frames(3)
+	player.move_input = Vector2.ZERO
+	_put(Vector2(44.5, 23.2))
+	var cancelled: bool = not player.is_working() and bench.box == null and inv.count("작은 택배 박스") == 1
+	var dims_box: bool = bp.can_accept("작은 택배 박스") and not bp.can_accept("박스 테이프") and not bp.can_accept("요청서")
+	var game_sec := 0.0
+	await _bench_give(bp, "작은 택배 박스")
+	game_sec += DB.pack_sec("unfold")
+	await _bench_give(bp, "요청서")
+	game_sec += DB.pack_sec("sheet")
+	var first: String = r["items"].keys()[0]
+	var dims_items: bool = bp.can_accept(first) and not bp.can_accept("박스 테이프") and not bp.can_accept("작은 택배 박스")
+	for n in r["items"]:
+		await _bench_give(bp, n, "all")   # 꾹 = 필요한 만큼 연속
+		game_sec += DB.pack_sec("item") * int(r["items"][n])
+	var full: bool = bench.box != null and bench.box.request_done()
+	bp._on_seal()
+	for i in int(60.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		if not player.is_working():
+			break
+	game_sec += DB.pack_sec("seal")
+	bp._take_result()
+	Engine.time_scale = 1.0
+	hud.close_info()
+	await _frames(2)
+	var parcel_ok: bool = inv.count("택배") == 1 and inv.count("박스 테이프") == 0
+	# 출하대 정보창에서 가방의 택배를 탭해 올려요
+	var shelf: Shelf = f.get_at(Vector2i(46, 19))
+	_put(Vector2(46.5, 18.2))
+	hud.open_info(shelf)
+	await _frames(2)
+	hud.info.give(_slot_of("택배"), "one")
+	hud.close_info()
+	var on_shelf: bool = shelf.stack.size() == 1 or r["state"] == "shipping" or r["state"] == "done"
+	for i in int(6.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		if r["state"] == "done":
+			break
+	_check("작업대 손 포장 → 출하대 → 배달 완료 (설비 없이, 1개 손 시간 %d초)" % int(game_sec),
+		cancelled and dims_box and dims_items and full and parcel_ok and on_shelf and r["state"] == "done" and game_sec <= 70.0,
+		"움직이면 취소·재료 그대로 %s · 흐림(박스 단계 %s · 담기 단계 %s) · 다 참 %s · 택배 %s · 출하대 %s · 상태 %s" % [cancelled, dims_box, dims_items, full, parcel_ok, on_shelf, r["state"]])
 
 
 func _test_hud15() -> void:

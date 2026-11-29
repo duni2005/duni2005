@@ -11,8 +11,8 @@ signal cells_changed(cells)            # 설비가 생기거나 없어지거나 
 
 const DT := 0.05
 const MAX_STEPS_PER_FRAME := 80   # 프레임이 밀려도 한 번에 이만큼만 따라잡아요
-const SAVE_VERSION := 5
-const SAVE_VERSION_MIN := 2   # 이 버전부터는 읽을 수 있어요 (바닥 아이템 3, 레일 위 물건 4, 하루·돈·등급 5)
+const SAVE_VERSION := 6
+const SAVE_VERSION_MIN := 2   # 이 버전부터는 읽을 수 있어요 (바닥 아이템 3, 레일 위 물건 4, 하루·돈·등급 5, 지급 작업대 6)
 const GRADE_MIN := 1
 const GRADE_MAX := 5
 const FIXED_SEED := 20240601  # 디버그 '시드 고정' (같은 무작위가 다시 나와요)
@@ -32,6 +32,7 @@ const KINDS := {
 	"judge": preload("res://scripts/sim/judge.gd"),
 	"gift": preload("res://scripts/sim/gift_packer.gd"),
 	"computer": preload("res://scripts/sim/computer.gd"),
+	"handbench": preload("res://scripts/sim/hand_bench.gd"),
 	"machine": preload("res://scripts/sim/machine.gd"),
 	"pump": preload("res://scripts/sim/pump.gd"),
 	"injector": preload("res://scripts/sim/injector.gd"),
@@ -237,8 +238,6 @@ func _terrain_reason(c: Vector2i) -> String:
 	match room.terrain_at(c):
 		Room.T.NO_BUILD:
 			return "통로"
-		Room.T.RESERVED:
-			return "작업대 자리"
 	return "벽"
 
 

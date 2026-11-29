@@ -36,6 +36,7 @@ const ITEMS := {
 	"종이": ["paper", P.PAPER, P.G4],
 	"조약돌": ["pebbles", P.G4, P.G5],
 	"고철": ["scrap", P.G3, P.BROWN],
+	"쇠파이프": ["leadpipe", P.G4, P.G2],
 	"섬유": ["yarn", P.PINK, P.RED],
 	"고무": ["rubber", P.G1, P.G3],
 	"접착제": ["glue", P.PAPER, P.RED],
@@ -509,6 +510,18 @@ static func _draw_building(c: PixelCanvas, key: String, f: int, w: int, h: int, 
 			c.rect(5, 6, 4, 1, P.CYAN)
 			c.rect(7, 4, 1, 5, P.CYAN)
 			_arrow_r(c, 10, 6, P.YELLOW if on else P.CYAN)
+		"hand_bench":
+			# 작업대 (2×2 나무 탁자): 망치 · 테이프 · 일하는 중이면 박스가 올라가요
+			_cab(c, 1, 3, 30, 22, WOOD, 6)
+			c.rect(3, 25, 3, 6, P.BROWN_D)
+			c.rect(26, 25, 3, 6, P.BROWN_D)
+			c.rect(4, 8, 9, 2, P.BROWN)
+			c.rect(11, 6, 4, 6, P.G4)
+			c.disc(25, 9, 3.5, P.ORANGE_L)
+			c.disc(25, 9, 1.5, P.CARD)
+			if on:
+				_cab(c, 11, 10 - (ph % 2), 11, 9, [P.ORANGE_L, P.CARD, P.BROWN, P.BROWN_D], 2)
+				c.rect(14, 11 - (ph % 2), 5, 2, P.PAPER)
 		# ----- 1칸: 상자형 -----
 		"combiner":
 			_cab(c, 1, 1, 14, 14, METAL, 4)
@@ -1414,6 +1427,11 @@ static func _item(c: PixelCanvas, shape: String, a: int, b: int) -> void:
 			c.disc(5, 6, 2.5, a)
 			c.disc(10, 8, 2.5, b)
 			c.disc(6, 11, 2.5, a)
+		"leadpipe":
+			c.line(3, 13, 13, 3, a)
+			c.line(4, 13, 13, 4, a)
+			c.disc(3.5, 12.5, 1.8, b)
+			c.disc(12.5, 3.5, 1.8, b)
 		"scrap":
 			c.rect(2, 7, 12, 4, a)
 			c.rect(5, 3, 4, 10, a)

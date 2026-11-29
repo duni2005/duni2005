@@ -26,6 +26,7 @@ var _colors := {}
 func _ready() -> void:
 	_load_items()
 	_load_recipes()
+	_load_handwork()
 	_load_buildings()
 	_load_workers()
 	_load_grades()
@@ -92,6 +93,35 @@ func _add_item(n: String, cat: String) -> void:
 		return
 	items[n] = {"cat": cat, "fragile": n in fragile}
 	item_order.append(n)
+
+
+## 손 작업 (data/handwork.json, 부록 C-3 임시값)
+var hand := {}                 # pack(단계별 초) · tape_per_seal · craft_mult · bench_mult
+var hand_recipes: Array = []   # 작업대 손 제작 [{id, src, in, out, t}] (t = 손 시간)
+
+
+func _load_handwork() -> void:
+	hand = _load_json("res://data/handwork.json")
+	hand_recipes.clear()
+	var mult := float(hand.get("craft_mult", 4))
+	for e in hand.get("recipes", []):
+		for r in recipes_by_machine.get(str(e["m"]), []):
+			if r["out"].has(str(e["out"])) and r["in"].has(str(e["in"])):
+				hand_recipes.append({"id": hand_recipes.size(), "src": r["m"], "in": r["in"], "out": r["out"], "t": float(r["t"]) * mult})
+				break
+	for e in hand.get("hand_only", []):
+		var ins := {}
+		for k in e["in"]:
+			ins[k] = int(e["in"][k])
+		var outs := {}
+		for k in e["out"]:
+			outs[k] = int(e["out"][k])
+			_add_item(k, "기타")
+		hand_recipes.append({"id": hand_recipes.size(), "src": "작업대", "in": ins, "out": outs, "t": float(e["t"])})
+
+
+func pack_sec(step: String) -> float:
+	return float(hand.get("pack", {}).get(step, 2.0))
 
 
 func _load_recipes() -> void:

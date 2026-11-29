@@ -31,9 +31,10 @@ func _draw() -> void:
 	for r in room.corridor_rects():
 		_draw_corridor(r, r.position.y < 0, outside)
 	_draw_door(room)
-	var wb: Rect2 = world.cell_rect(Room.WORKBENCH_RECT.position, Room.WORKBENCH_RECT.size)
-	_dashed_rect(wb.grow(-3), Palette.c(Palette.CREAM))
-	_text(wb.get_center(), "작업대 자리", 12, Palette.c(Palette.CREAM), wb.size.x)
+	if world.factory.get_at(Room.WORKBENCH_RECT.position) == null:   # 지급 작업대를 치웠을 때만 자리 표시
+		var wb: Rect2 = world.cell_rect(Room.WORKBENCH_RECT.position, Room.WORKBENCH_RECT.size)
+		_dashed_rect(wb.grow(-3), Palette.c(Palette.CREAM))
+		_text(wb.get_center(), "작업대 자리", 12, Palette.c(Palette.CREAM), wb.size.x)
 	_draw_pile_slots()
 	if not world.ghost.is_empty():
 		_draw_grid(room)

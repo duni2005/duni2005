@@ -36,7 +36,7 @@ func _draw() -> void:
 	if p >= 0.0:
 		var base: Vector2 = player.position + Vector2(-GAUGE.x * 0.5, GAUGE_Y)
 		draw_rect(Rect2(base - Vector2(1, 1), GAUGE + Vector2(2, 2)), Palette.c(Palette.INK))
-		var col := Palette.c(Palette.YELLOW) if player.action == "rummage" else Palette.c(Palette.RED)
+		var col := Palette.c(Palette.YELLOW) if player.action == "rummage" else (Palette.c(Palette.LIME) if player.action == "work" else Palette.c(Palette.RED))
 		draw_rect(Rect2(base, Vector2(GAUGE.x * clampf(p, 0.0, 1.0), GAUGE.y)), col)
 
 

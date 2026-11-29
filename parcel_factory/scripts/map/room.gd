@@ -4,7 +4,7 @@ extends RefCounted
 ## 시뮬레이션과 따로 두고, Factory는 can_place에서 is_buildable()만 물어봐요.
 ## 칸 좌표: 방 안쪽(바닥)이 (0,0) ~ (W-1, H-1). 벽은 그 바깥 1칸 둘레(x=-1, x=W, y=-1, y=H).
 
-enum T { OUTSIDE, FLOOR, WALL, NO_BUILD, DOOR, CORRIDOR, RESERVED }
+enum T { OUTSIDE, FLOOR, WALL, NO_BUILD, DOOR, CORRIDOR }
 
 const W := 50                 # 방 안쪽 가로 칸
 const H := 40                 # 방 안쪽 세로 칸
@@ -16,13 +16,14 @@ const CORRIDOR_LEN := 6       # 벽 바깥으로 그려 보이는 복도 길이 
 const PILE_NAME := "엄청난 쓰레기 더미"   # 크기는 data/buildings.json
 const PILE_POS := Vector2i(0, 0)
 const WATER_RECT := Rect2i(W - 2, 0, 2, 2)  # 오른쪽 위 구석
-const WORKBENCH_RECT := Rect2i(44, 24, 2, 2)  # '작업대' 자리 (설비가 아직 없어 비워 둬요)
+const WORKBENCH_RECT := Rect2i(44, 24, 2, 2)  # 지급 '작업대' 자리 (철거하면 점선으로 자리만 보여요)
 
 ## 처음부터 깔려 있는 지급 설비 (정문 근처)
 const GIVEN := [
 	{"name": "작업 컴퓨터", "pos": Vector2i(44, 11), "rot": 0},
 	{"name": "출하대", "pos": Vector2i(46, 19), "rot": 0},
 	{"name": "바이오 발전기", "pos": Vector2i(44, 28), "rot": 0},
+	{"name": "작업대", "pos": WORKBENCH_RECT.position, "rot": 0, "removable": true},   # 지급이지만 철거·이동할 수 있어요
 ]
 
 ## 확장 예정 구간 (점선 테두리로만 보여줘요)
@@ -53,9 +54,6 @@ func _init() -> void:
 	for r in corridor_rects():
 		for x in range(r.position.x, r.end.x):
 			_special[Vector2i(x, r.position.y)] = T.CORRIDOR
-	for y in range(WORKBENCH_RECT.position.y, WORKBENCH_RECT.end.y):
-		for x in range(WORKBENCH_RECT.position.x, WORKBENCH_RECT.end.x):
-			_special[Vector2i(x, y)] = T.RESERVED
 
 
 # ---------- 칸 정보 ----------
@@ -102,10 +100,24 @@ func build_fixed(f) -> void:
 			f.place("물 샘", Vector2i(x, y), 0)
 
 
+func add_missing_given(f) -> void:
+	## 예전 저장 파일엔 없는 지급 설비(작업대 등)를, 그 이름의 설비가 하나도 없고 자리가 비어 있으면 놓아요
+	for g in GIVEN:
+		var have := false
+		for b in f.buildings:
+			if b.name == g["name"]:
+				have = true
+				break
+		if not have and f.can_place(DB.buildings[g["name"]], g["pos"], g["rot"]):
+			var b = f.place(g["name"], g["pos"], g["rot"])
+			if b != null:
+				b.given = not g.get("removable", false)
+
+
 func build_given(f) -> void:
 	for g in GIVEN:
 		var b = f.place(g["name"], g["pos"], g["rot"])
 		if b == null:
 			push_warning("지급 설비를 놓지 못했어요: " + str(g["name"]))
 		else:
-			b.given = true
+			b.given = not g.get("removable", false)

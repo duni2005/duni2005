@@ -338,6 +338,8 @@ func _load_file() -> bool:
 	if not factory.load_save(data):
 		push_warning("저장 파일을 읽지 못했어요: " + save_path)
 		return false
+	if int(data.get("version", 0)) < 6:
+		factory.room.add_missing_given(factory)   # 버전 6 전 저장: 그 뒤에 생긴 지급 설비(작업대)를 빈 자리에 놓아요 (일부러 치운 건 다시 안 놓아요)
 	if data.has("player"):
 		player.load_save(data["player"])
 		snap_camera()

@@ -30,6 +30,7 @@ const TOP_ROW := EDGE_Y + BTN_H + GAP   # 위쪽 첫 줄 아래
 const INFO_W := 0.4               # 정보창 폭 (화면 폭 비율, 가운데 왼쪽)
 const INFO_GAP := 8.0              # 정보창과 인벤토리 사이 반 간격
 const InfoPanel := preload("res://scripts/view/info_panel.gd")
+const HandBenchPanel := preload("res://scripts/view/hand_bench_panel.gd")
 const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const MSG_SEC := 2.5             # 알림 글씨가 떠 있는 시간
 const REFRESH_SEC := 0.1         # 대상 이름·시계 갱신 간격
@@ -91,6 +92,7 @@ var item_box: HBoxContainer
 var current_cat := ""
 
 var info                  # info_panel.gd (설비 정보창)
+var bench_panel           # hand_bench_panel.gd (작업대 전용 창, 정보창 자리)
 var backdrop: Control     # 정보창이 열린 동안 두 창 바깥 탭 받기
 var fly_layer             # 옮겨지는 아이템 연출
 var hold_ring             # 손가락 아래 꾹 게이지
@@ -159,7 +161,7 @@ func _ready() -> void:
 	guard.mouse_filter = Control.MOUSE_FILTER_STOP
 	guard.visible = false
 	root.add_child(guard)
-	for w in [info, inventory_panel, menu_panel, computer, worker_panel, palette]:
+	for w in [info, bench_panel, inventory_panel, menu_panel, computer, worker_panel, palette]:
 		w.visibility_changed.connect(_on_window_visibility.bind(w))
 	# 떠 있는 창은 화면보다 크면 줄이고, 화면 밖으로 나가면 안으로 밀어요
 	for w in [inventory_panel, menu_panel, worker_panel, palette]:
@@ -704,7 +706,7 @@ func _process(dt: float) -> void:
 func is_over_ui(p: Vector2) -> bool:
 	if computer.visible or guard.visible:
 		return true   # 컴퓨터 화면이 화면 전체를 덮어요
-	for c in [top_right, sel_bar, worker_panel, worker_row, palette, hotbar, action_btn, rotate_btn, backdrop, info, inventory_panel, menu_panel, joystick]:
+	for c in [top_right, sel_bar, worker_panel, worker_row, palette, hotbar, action_btn, rotate_btn, backdrop, info, bench_panel, inventory_panel, menu_panel, joystick]:
 		if c.visible and c.get_global_rect().has_point(p):
 			return true
 	return mode_bar.hit(p)   # 모드 묶음은 화면 전체를 덮어서 버튼만 봐요
@@ -741,6 +743,8 @@ func close_inventory() -> bool:
 func _on_player_info(b) -> void:
 	if b.name == COMPUTER:
 		open_computer()
+	elif b is HandBench:
+		open_bench(b)
 	else:
 		open_info(b)
 
@@ -1001,6 +1005,14 @@ func _build_info() -> void:
 	info.offset_bottom = -EDGE_Y
 	info.closed.connect(_on_info_closed)
 	root.add_child(info)
+	bench_panel = HandBenchPanel.new()
+	bench_panel.hud = self
+	bench_panel.player = main.player
+	bench_panel.factory = main.factory
+	for k in ["anchor_left", "anchor_right", "anchor_top", "anchor_bottom", "offset_left", "offset_right", "offset_top", "offset_bottom"]:
+		bench_panel.set(k, info.get(k))
+	bench_panel.closed.connect(_on_info_closed)
+	root.add_child(bench_panel)
 
 
 func open_info(b) -> void:
@@ -1013,16 +1025,31 @@ func open_info(b) -> void:
 	_set_play_hud(false)
 
 
+func open_bench(b) -> void:
+	## 작업대: 설비 정보창 대신 작업대 전용 창 (손 포장 · 손 제작) + 가방
+	close_info()
+	bench_panel.inv_panel = inventory_panel
+	bench_panel.open(b)
+	main.view.selected = b
+	backdrop.visible = true
+	inventory_panel.open("beside")
+	inventory_panel.set_transfer(bench_panel if bench_panel.tab == "pack" else null)
+	_set_play_hud(false)
+
+
 func close_info() -> void:
 	if info.visible:
 		info.close()   # → _on_info_closed
+	if bench_panel.visible:
+		bench_panel.close()   # → _on_info_closed
 
 
 func info_open() -> bool:
-	return info.visible
+	return info.visible or bench_panel.visible
 
 
 func _on_info_closed() -> void:
+	main.player.cancel_work("")   # 창을 닫으면 하던 손 작업 단계만 취소 (재료는 그대로)
 	backdrop.visible = false
 	inventory_panel.set_transfer(null)
 	inventory_panel.close()

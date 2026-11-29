@@ -15,6 +15,7 @@ const TILE := 32.0
 const WALK_SPEED := 2.0        # 칸/초
 const RUN_SPEED := 3.0
 const ACCEL_TIME := 0.08       # 0 → 최고 속도까지 걸리는 시간
+const WORK_ANIM_FPS := 4.0     # 손 작업 동작 빠르기
 const REACH := 3.0             # 상호작용·정보창 거리 INFO_RANGE (칸, 플레이어 중심 → 설비 가장 가까운 점)
 const BLINK_SEC := 1.0          # 멀리 있는 설비를 탭하면 그 테두리가 깜빡이는 시간
 const HOLD_SEC := 0.35         # 이보다 길게 누르면 '꾹'
@@ -50,11 +51,14 @@ var target = null              # 지금 상호작용 대상 Building
 var use_aim := false           # PC: 마우스를 올린 칸(aim)이 대상
 var aim = null
 
-var action := ""               # "", "rummage", "attack"
+var action := ""               # "", "rummage", "attack", "work"(손 작업: 작업대·설비 제작대)
 var blink_target = null        # 멀어서 못 연 설비 (테두리 깜빡임)
 var blink_t := 0.0
 var action_t := 0.0
 var _action_target = null
+var work_label := ""           # 손 작업 이름 (예: "박스 펼치기")
+var _work_sec := 1.0
+var _work_done: Callable
 var _press := false
 var _press_t := 0.0
 var _hold_started := false
@@ -282,6 +286,8 @@ func progress() -> float:
 	## 진행 중인 일의 게이지 0~1 (없으면 -1)
 	if action == "rummage":
 		return action_t / RUMMAGE_SEC
+	if action == "work":
+		return action_t / _work_sec
 	return -1.0
 
 
@@ -393,6 +399,36 @@ func start_rummage(pile) -> void:
 	_start_action("rummage", pile)
 
 
+func start_work(t, sec: float, label: String, done: Callable) -> bool:
+	## 손 작업 한 단계: sec초 동안 t 앞에서 일해요 (머리 위 게이지). 다 하면 done을 불러요.
+	## 조이스틱으로 움직이거나 창을 닫으면(cancel_work) 그 단계만 취소되고 재료는 그대로예요 (재료는 done에서만 써요)
+	if action != "":
+		return false
+	_work_sec = maxf(0.05, sec)
+	_work_done = done
+	work_label = label
+	if t != null:
+		var d: Vector2 = Vector2(closest_cell(t)) - Vector2(cell())
+		if d != Vector2.ZERO:
+			facing = (0 if d.x > 0 else 2) if absf(d.x) >= absf(d.y) else (1 if d.y > 0 else 3)
+	_start_action("work", t)
+	return true
+
+
+func cancel_work(text := "") -> void:
+	if action == "work":
+		_cancel_action(text)
+
+
+func is_working() -> bool:
+	return action == "work"
+
+
+func work_left() -> float:
+	## 지금 손 작업 단계의 남은 초
+	return maxf(0.0, _work_sec - action_t) if action == "work" else 0.0
+
+
 func _is_rummage_pile(b) -> bool:
 	return b is ItemPile and b.hand_pull_range() != Vector2i.ZERO
 
@@ -432,6 +468,15 @@ func _run_action(dt: float) -> void:
 					names.append(it.id)
 				message.emit(("뒤져서 %d개 찾았어요: %s" % [got.size(), ", ".join(names)]) if not got.is_empty() else "가방이 가득 찼어요")
 				_cancel_action("")
+		"work":
+			if move_input.length() > 0.2:
+				_cancel_action("움직여서 '%s'을(를) 멈췄어요 (재료는 그대로)" % work_label)
+			elif _action_target != null and (not is_instance_valid_building(_action_target) or not in_reach(_action_target)):
+				_cancel_action("작업대에서 멀어졌어요")
+			elif action_t >= _work_sec:
+				var cb := _work_done
+				_cancel_action("")
+				cb.call()
 		"attack":
 			if action_t >= ATTACK_SEC:
 				_cancel_action("")
@@ -456,6 +501,8 @@ func _animate(dt: float) -> void:
 	var col := 0
 	if action == "attack":
 		col = 6 if action_t < ATTACK_SEC * 0.4 else 7
+	elif action == "work":
+		col = 6 + int(_anim_t * WORK_ANIM_FPS) % 2   # 작업대 앞에서 손을 놀려요
 	elif velocity.length() > 4.0:
 		var speed_k := velocity.length() / (WALK_SPEED * TILE)
 		col = int(_anim_t * WALK_ANIM_FPS * speed_k) % 4

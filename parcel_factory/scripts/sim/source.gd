@@ -8,6 +8,10 @@ var _t := 0.0
 var sent := 0
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func save_state() -> Dictionary:
 	return {"item": item_id, "per_sec": per_sec}
 

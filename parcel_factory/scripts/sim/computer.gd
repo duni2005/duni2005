@@ -16,6 +16,10 @@ var printed := 0
 var _rng := RandomNumberGenerator.new()
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func _init_state() -> void:
 	_rng.seed = 12345
 

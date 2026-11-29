@@ -11,6 +11,10 @@ const SPEED := 2.0   # 칸/초 (레일 Mk2와 같아요)
 var lanes: Array = [null, null]
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func try_insert(it: Item, from_cell: Vector2i) -> bool:
 	var d := pos - from_cell
 	if absi(d.x) + absi(d.y) != 1:

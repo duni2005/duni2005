@@ -13,6 +13,10 @@ var working := false
 var made := 0
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func _init_state() -> void:
 	var list: Array = DB.recipes_by_machine.get(name, [])
 	if list.size() == 1:
@@ -134,6 +138,29 @@ func tick(dt: float) -> void:
 	else:
 		status = "레시피를 골라 주세요"
 	pump_outputs(dt)
+
+
+func can_hand_cycle() -> String:
+	## 손으로 한 번 돌릴 수 있는지 ("" = 돼요, 아니면 이유)
+	if recipe == null:
+		return "레시피를 골라 주세요"
+	if not has_all_inputs():
+		return "재료가 모자라요"
+	if output_total() >= output_cap():
+		return "결과물을 먼저 꺼내 주세요"
+	return ""
+
+
+func hand_cycle() -> bool:
+	## 손으로 돌리기 한 번 (설비 제작대: 전력이 없거나 밤일 때). 재료를 쓰고 결과물을 출력 칸에
+	if can_hand_cycle() != "":
+		return false
+	for n in recipe["in"]:
+		inputs[n] = inputs[n] - int(recipe["in"][n])
+	for n in recipe["out"]:
+		outputs[n] = outputs.get(n, 0) + int(recipe["out"][n])
+	made += 1
+	return true
 
 
 func try_extract() -> Item:

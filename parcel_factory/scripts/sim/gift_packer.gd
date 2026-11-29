@@ -9,6 +9,10 @@ var t := 0.0
 var made := 0
 
 
+func pushes_items() -> bool:
+	return true
+
+
 func try_insert(it: Item, _from_cell: Vector2i) -> bool:
 	if it.id == "리본" and it.is_plain():
 		if ribbon >= 10:

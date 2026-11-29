@@ -64,7 +64,7 @@ func _feeds_me(c: Vector2i, allow_building: bool) -> bool:
 		return false
 	if n.is_conveyor():
 		return n.size == Vector2i.ONE and n.out_cells().has(pos)
-	return allow_building   # 뒤에 붙은 설비·창고·더미·교차로는 이 칸으로 내보낼 수 있어요
+	return allow_building and n.pushes_items()   # 뒤에 붙은 설비·더미·교차로처럼 내보내는 것만 (창고·작업대는 아니에요)
 
 
 func try_insert(it: Item, from_cell: Vector2i) -> bool:
