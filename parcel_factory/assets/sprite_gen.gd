@@ -132,6 +132,10 @@ static func make(key: String, cells: Vector2i = Vector2i.ONE) -> Image:
 			return ui16()
 		"worker_faces":
 			return worker_faces()
+		"app_icons":
+			return app_icons()
+		"wallpaper":
+			return wallpaper()
 	return building(key, cells)
 
 
@@ -980,7 +984,8 @@ static func _ui_button(c: PixelCanvas, face: int, hi: int, lo: int, pressed: boo
 
 # ---------- 16×16 UI 아이콘 (2배·3배로만 키워 써요) ----------
 
-const UI16 := ["coin", "sun", "moon", "zz", "foot", "box", "wrench", "extinguisher", "crate", "bang", "cross", "heart", "bolt"]
+const UI16 := ["coin", "sun", "moon", "zz", "foot", "box", "wrench", "extinguisher", "crate", "bang", "cross", "heart", "bolt",
+	"lock", "power", "refresh", "close", "start"]
 
 
 static func ui16() -> Image:
@@ -1054,7 +1059,126 @@ static func ui16() -> Image:
 				c.line(11, 1, 6, 8, P.YELLOW)
 				c.rect(5, 8, 6, 1, P.YELLOW)
 				c.line(10, 8, 5, 15, P.YELLOW)
+			"lock":
+				c.rect(3, 7, 10, 7, P.YELLOW)
+				c.rect(5, 2, 6, 2, P.G4)
+				c.rect(4, 3, 2, 4, P.G4)
+				c.rect(10, 3, 2, 4, P.G4)
+				c.rect(7, 9, 2, 3, P.BROWN_D)
+			"power":
+				c.disc(8, 9, 5.5, P.RED)
+				c.disc(8, 9, 3.5, P.CLEAR)
+				c.rect(6, 1, 4, 3, P.CLEAR)
+				c.rect(7, 1, 2, 8, P.RED)
+			"refresh":
+				c.disc(8, 8, 6.0, P.PAPER)
+				c.disc(8, 8, 4.0, P.CLEAR)
+				c.rect(8, 1, 7, 6, P.CLEAR)
+				c.rect(9, 2, 5, 2, P.PAPER)
+				c.rect(12, 2, 2, 5, P.PAPER)
+			"close":
+				c.line(3, 3, 12, 12, P.PAPER)
+				c.line(4, 3, 13, 12, P.PAPER)
+				c.line(12, 3, 3, 12, P.PAPER)
+				c.line(13, 3, 4, 12, P.PAPER)
+			"start":
+				# 시작 버튼: 네 칸 창문
+				c.rect(2, 2, 5, 5, P.RED)
+				c.rect(9, 2, 5, 5, P.GREEN)
+				c.rect(2, 9, 5, 5, P.BLUE)
+				c.rect(9, 9, 5, 5, P.YELLOW)
 		c.outline()
+	return c.img
+
+
+# ---------- 게임 속 컴퓨터: 앱 아이콘 (32×32, 화면에선 3배 = 96px) · 바탕화면 무늬 ----------
+
+const APP_ICONS := ["delivery", "jobs", "settle", "testrun", "shop", "grade", "stats", "blueprint", "upgrade"]
+
+
+static func app_icons() -> Image:
+	var c := PixelCanvas.new(32 * APP_ICONS.size(), 32)
+	for i in APP_ICONS.size():
+		c.frame(i * 32, 0, 32, 32)
+		c.rect(2, 2, 28, 28, P.G2)          # 아이콘 바탕 판
+		c.rect(2, 2, 28, 3, P.G3)
+		match APP_ICONS[i]:
+			"delivery":   # 파란 물류: 택배 상자 + 트럭 화살표
+				c.rect(2, 2, 28, 28, P.BLUE_D)
+				c.rect(8, 10, 16, 14, P.CARD)
+				c.rect(8, 10, 16, 3, P.ORANGE_L)
+				c.rect(15, 10, 2, 14, P.BROWN)
+				c.rect(19, 5, 8, 3, P.CYAN)
+				c.line(24, 3, 27, 6, P.CYAN)
+				c.line(24, 9, 27, 6, P.CYAN)
+			"jobs":       # 노란 구인: 사람 + 게시판 핀
+				c.rect(2, 2, 28, 28, P.YELLOW)
+				c.disc(16, 11, 5.0, P.SKIN)
+				c.rect(11, 6, 10, 3, P.BROWN_D)
+				c.rect(9, 18, 14, 9, P.BLUE)
+				c.disc(25, 7, 2.5, P.RED)
+			"settle":     # 초록 장부: 책 + 동전
+				c.rect(2, 2, 28, 28, P.GREEN_D)
+				c.rect(6, 7, 14, 19, P.PAPER)
+				c.rect(6, 7, 3, 19, P.GREEN)
+				for y in [11, 15, 19]:
+					c.rect(11, y, 7, 1, P.G3)
+				c.disc(22, 21, 5.5, P.ORANGE)
+				c.disc(22, 21, 4.0, P.YELLOW)
+			"testrun":    # 시험 가동: 재생 + 톱니
+				c.rect(2, 2, 28, 28, P.ORANGE)
+				c.disc(16, 16, 10.0, P.G4)
+				c.disc(16, 16, 7.5, P.G2)
+				for k in 6:
+					var a := TAU * k / 6.0
+					c.rect(16 + cos(a) * 10.0 - 1.5, 16 + sin(a) * 10.0 - 1.5, 3, 3, P.G4)
+				c.line(13, 11, 13, 21, P.PAPER)
+				c.line(13, 11, 21, 16, P.PAPER)
+				c.line(13, 21, 21, 16, P.PAPER)
+				c.rect(14, 13, 3, 6, P.PAPER)
+			"shop":       # 상점: 장바구니
+				c.rect(6, 11, 20, 10, P.RED)
+				c.rect(4, 8, 4, 2, P.G4)
+				c.disc(10, 25, 2.5, P.INK)
+				c.disc(22, 25, 2.5, P.INK)
+			"grade":      # 승급: 별 + 위 화살표
+				c.disc(16, 17, 8.0, P.YELLOW)
+				c.rect(14, 4, 4, 9, P.LIME)
+				c.line(10, 9, 16, 3, P.LIME)
+				c.line(22, 9, 16, 3, P.LIME)
+			"stats":      # 통계: 막대그래프
+				c.rect(6, 22, 20, 2, P.PAPER)
+				c.rect(8, 15, 4, 7, P.CYAN)
+				c.rect(14, 9, 4, 13, P.LIME)
+				c.rect(20, 12, 4, 10, P.ORANGE)
+			"blueprint":  # 설계도: 파란 도면
+				c.rect(5, 6, 22, 20, P.BLUE)
+				for x in [9, 14, 19, 24]:
+					c.rect(x, 6, 1, 20, P.CYAN)
+				c.rect(9, 12, 12, 8, P.PAPER)
+				c.rect(10, 13, 10, 6, P.BLUE)
+			"upgrade":    # 강화: 렌치 + 위 화살표
+				c.line(7, 25, 19, 13, P.G4)
+				c.line(8, 25, 20, 13, P.G4)
+				c.disc(21, 11, 4.5, P.G4)
+				c.rect(20, 7, 3, 4, P.G2)
+				c.rect(24, 16, 3, 9, P.LIME)
+		c.outline()
+	return c.img
+
+
+static func wallpaper() -> Image:
+	## 백룸 사무실 벽지: 누런 바탕 + 얇은 세로 줄무늬 + 작은 마름모 점 (32×32, 이어 붙여요)
+	var c := PixelCanvas.new(32, 32)
+	c.frame(0, 0, 32, 32)
+	c.rect(0, 0, 32, 32, P.WALL)
+	for x in [0, 16]:
+		c.rect(x, 0, 1, 32, P.WALL_D)
+	for p in [Vector2i(8, 8), Vector2i(24, 24)]:
+		c.px(p.x, p.y - 1, P.WALL_D)
+		c.px(p.x - 1, p.y, P.WALL_D)
+		c.px(p.x + 1, p.y, P.WALL_D)
+		c.px(p.x, p.y + 1, P.WALL_D)
 	return c.img
 
 

@@ -153,6 +153,12 @@ func give_starter_kit() -> void:
 		player.inventory.add(e[0], e[1])
 
 
+func _notification(what: int) -> void:
+	## 안드로이드 뒤로 가기 = 취소 (컴퓨터 화면·창 닫기 등). 앱이 바로 꺼지지 않게 project.godot에서 quit_on_go_back을 껐어요
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		cancel()
+
+
 func _exit_tree() -> void:
 	_wait_save()
 	Art.clear_cache()
@@ -321,7 +327,7 @@ func _load_file() -> bool:
 
 func cancel() -> void:
 	## Esc·오른쪽 클릭: 가방·메뉴 닫기 → 일반 모드로 → 하던 일·손에 든 것 내려놓기 → 설치 취소 → 정보 패널 닫기
-	if hud.close_inventory() or hud.close_menu() or hud.close_worker():
+	if hud.close_computer() or hud.close_inventory() or hud.close_menu() or hud.close_worker():
 		return
 	if build.cancel_build():
 		return
@@ -443,7 +449,7 @@ func _process(dt: float) -> void:
 		v = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	v += hud.joystick.vector
 	# 정보창이 열린 동안 플레이어는 멈춰요 (PC는 WASD를 누르면 창이 닫혀요)
-	player.move_input = Vector2.ZERO if hud.info_open() else v.limit_length(1.0)
+	player.move_input = Vector2.ZERO if hud.info_open() or hud.computer_open() else v.limit_length(1.0)   # 컴퓨터 화면에서도 멈춰요
 	player.run = Input.is_action_pressed("run") or hud.joystick.is_running()
 	# PC: 마우스를 올린 칸이 상호작용 대상 (UI 위면 없음)
 	player.use_aim = not hud.touch_mode

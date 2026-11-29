@@ -29,6 +29,7 @@ func _ready() -> void:
 	_load_buildings()
 	_load_workers()
 	_load_grades()
+	_load_apps()
 
 
 var workers := {}          # 이름 -> 직원 정의 (data/workers.json)
@@ -36,6 +37,13 @@ var worker_names: Array = []
 
 
 var grades := {}           # 등급(1~5) -> 그 등급 값 (data/grades.json, 부록 C-1)
+
+
+var apps: Array = []       # 게임 속 컴퓨터 앱 (data/apps.json, 바탕화면 순서)
+
+
+func _load_apps() -> void:
+	apps = _load_json("res://data/apps.json")["apps"]
 
 
 func _load_grades() -> void:

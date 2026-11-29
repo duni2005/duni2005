@@ -39,6 +39,7 @@ func _ready() -> void:
 	await _test_feel()
 	await _test_day_hud()
 	await _test_hud15()
+	await _test_computer()
 	await _test_workers()
 	await _test_repair_worker()
 	await _test_courier3()
@@ -1041,4 +1042,65 @@ func _test_hud15() -> void:
 	_check("15단계 HUD: 돈 굴러가기·동전 연출 · 직원 배지·카드·'+N' · 공격 모드(V·주황·아이템) · 크기 기준(버튼·간격·글씨) · 픽셀 테마",
 		counts_ok and rolling and landed and done and badges and card and more and attack and sizes and gaps and small_btn.is_empty() and small_font.is_empty() and theme_ok,
 		"동전 수 %s · 굴러감 %s · 마지막 값 %s · 끝 %s · 배지 %s · 카드 %s · +N %s · 공격 %s · 크기 %s · 간격 %s · 작은 버튼 %s · 작은 글씨 %s · 테마 %s" % [str(counts_ok), str(rolling), str(landed), str(done), str(badges), str(card), str(more), str(attack), str(sizes), str(gaps), str(small_btn), str(small_font), str(theme_ok)])
+
+
+# ---------- 16단계: 게임 속 컴퓨터 ----------
+
+func _test_computer() -> void:
+	var hud = main.hud
+	main.new_room(false)
+	f.paused = false
+	f.speed = 1.0
+	var pc = f.get_at(Room.GIVEN[0]["pos"])
+	await _put(Vector2(pc.pos) + Vector2(-0.6, 0.5))
+	player.action_press(pc)
+	await _frames(2)
+	player.action_release()
+	await _frames(3)
+	var c = hud.computer
+	var opened: bool = hud.computer_open() and not hud.info_open() and hud.is_over_ui(Vector2(400, 400))
+	# 플레이어는 멈추고, 게임 시간은 흘러요 (작업표시줄 시계)
+	Input.action_press("move_right")
+	main._process(0.016)
+	var stopped: bool = player.move_input == Vector2.ZERO
+	Input.action_release("move_right")
+	var t0: float = f.sim_time
+	await _frames(int(0.6 * PHYS_FPS))
+	var flows: bool = f.sim_time > t0 and c._clock.text.begins_with("D-1 · 09:0")
+	# 낮: 정산·시험 가동 흑백(달), 준비 중 앱 흑백(자물쇠), 배달 요청·아르바이트 컬러
+	var day_ok: bool = c.reason(c.app_def("settle")) == "밤에 열려요" and c.reason(c.app_def("testrun")) == "밤에 열려요" \
+		and c.reason(c.app_def("shop")) == "준비 중" and c.reason(c.app_def("delivery")) == "" and c.reason(c.app_def("jobs")) == "" \
+		and c._icons["settle"]._icon.material != null and c._icons["delivery"]._icon.material == null
+	c.open_app("settle")
+	await _frames(2)
+	var refused: bool = not c.windows.has("settle") and c._bubble.visible and c._bubble_label.text == "밤에 열려요"
+	# 앱 열기·탭·닫기 (브라우저 창: 가상 주소)
+	c.open_app("delivery")
+	c.open_app("jobs")
+	await _frames(3)
+	var apps_ok: bool = c.windows.size() == 2 and c.active == "jobs" and c.windows["jobs"].url_label.text.begins_with("http://") \
+		and c._tab_btns.size() == 2 and c.windows["delivery"].cards.get_child_count() >= 1
+	c.windows["jobs"].closed.emit("jobs")
+	await _frames(2)
+	var closed_one: bool = not c.windows.has("jobs") and c.active == "delivery"
+	# 밤: 정산·시험 가동 컬러 + 정산 '!' 배지 → 정산을 마치면 다시 막혀요
+	main.debug_time("night")
+	await _frames(int(0.4 * PHYS_FPS))
+	var night_ok: bool = c.reason(c.app_def("settle")) == "" and c.reason(c.app_def("testrun")) == "" and c.badge(c.app_def("settle")) == "!" \
+		and c._icons["settle"]._icon.material == null
+	c.open_app("settle")
+	var settle_open: bool = c.windows.has("settle")
+	f.day_cycle.settle()
+	var after: bool = c.reason(c.app_def("settle")) == "오늘 정산을 마쳤어요" and c.badge(c.app_def("settle")) == ""
+	# 닫기: Esc(취소) · 안드로이드 뒤로 가기 · 전원
+	main.cancel()
+	var esc_closed: bool = not hud.computer_open() and c.windows.is_empty()
+	hud.open_computer()
+	main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	var back_closed: bool = not hud.computer_open()
+	main.debug_time("day")
+	f.paused = true
+	_check("게임 속 컴퓨터: 작업 컴퓨터 탭 → 바탕화면 · 플레이어 멈춤·시간 흐름 · 낮 흑백/밤 컬러 · 이유 말풍선 · 앱 열고 닫기·탭 · 정산 배지 · Esc·뒤로 가기로 닫기",
+		opened and stopped and flows and day_ok and refused and apps_ok and closed_one and night_ok and settle_open and after and esc_closed and back_closed,
+		"열림 %s · 멈춤 %s · 시간 %s · 낮 %s · 말풍선 %s · 앱 %s · 하나 닫기 %s · 밤 %s · 정산 열림 %s · 정산 후 %s · Esc %s · 뒤로 %s" % [str(opened), str(stopped), str(flows), str(day_ok), str(refused), str(apps_ok), str(closed_one), str(night_ok), str(settle_open), str(after), str(esc_closed), str(back_closed)])
 

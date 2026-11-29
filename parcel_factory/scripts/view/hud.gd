@@ -44,6 +44,8 @@ const MoneyPanel := preload("res://scripts/view/money_panel.gd")
 const CoinFx := preload("res://scripts/view/coin_fx.gd")
 const WorkerRow := preload("res://scripts/view/worker_row.gd")
 const EdgeArrows := preload("res://scripts/view/edge_arrows.gd")
+const ComputerScreen := preload("res://scripts/view/computer/computer_screen.gd")
+const COMPUTER := "작업 컴퓨터"   # 이 설비를 탭하면 정보창 대신 게임 속 컴퓨터 화면
 
 var settings := Settings.new()
 var root: Control
@@ -59,6 +61,7 @@ var coin_fx                     # coin_fx.gd
 var worker_row                  # worker_row.gd
 var edge_arrows                 # edge_arrows.gd
 var toast_panel: PanelContainer
+var computer                    # computer_screen.gd (게임 속 컴퓨터)
 var ship_label: Label
 var worker_panel: PanelContainer
 var worker_shown = null         # 정보창에 보여주는 직원
@@ -131,6 +134,9 @@ func _ready() -> void:
 	root.add_child(coin_fx)
 	coin_fx.arrived.connect(func() -> void: money_panel.pop())
 	main.factory.wallet.money_changed.connect(_on_money_changed)
+	computer = ComputerScreen.new()   # 맨 위: 열리면 HUD를 덮어요 (돈·시계는 컴퓨터 작업표시줄에)
+	computer.main = main
+	root.add_child(computer)
 	hold_ring = HoldRing.new()
 	hold_ring.edit = main.edit
 	root.add_child(hold_ring)
@@ -596,6 +602,8 @@ func _process(dt: float) -> void:
 
 
 func is_over_ui(p: Vector2) -> bool:
+	if computer.visible:
+		return true   # 컴퓨터 화면이 화면 전체를 덮어요
 	for c in [top_right, sel_bar, worker_panel, worker_row, palette, hotbar, action_btn, rotate_btn, backdrop, info, inventory_panel, menu_panel, joystick]:
 		if c.visible and c.get_global_rect().has_point(p):
 			return true
@@ -631,7 +639,30 @@ func close_inventory() -> bool:
 
 
 func _on_player_info(b) -> void:
-	open_info(b)
+	if b.name == COMPUTER:
+		open_computer()
+	else:
+		open_info(b)
+
+
+func open_computer() -> void:
+	## 작업 컴퓨터: 설비 정보창 대신 게임 속 컴퓨터 화면 (게임 시간은 계속 흘러요)
+	close_info()
+	inventory_panel.close()
+	close_menu()
+	close_worker()
+	computer.open()
+
+
+func computer_open() -> bool:
+	return computer.visible
+
+
+func close_computer() -> bool:
+	if not computer.visible:
+		return false
+	computer.close()
+	return true
 
 
 # ---------- 설치 팔레트 (디버그: 크리에이티브식 자유 설치) ----------
