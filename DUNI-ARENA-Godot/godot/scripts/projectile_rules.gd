@@ -1,6 +1,8 @@
 class_name ProjectileRules
 extends RefCounted
 ## Character projectile metadata on top of the existing swept collision engine.
+## A 앵무새 copying the tank's shell has no fire_radius() of its own.
+const TANK = preload("res://scripts/abilities/tank_ability.gd")
 static func find(battle,attack_id: int) -> BattleProjectile:
 	for p in battle.projectiles:
 		if p.projectile_id==attack_id:return p
@@ -17,7 +19,7 @@ static func explode(p) -> void:
 		var falloff: float=1-.35*clampf(point.distance_to(enemy.position)/radius,0,1) if p.kind=="tankShell" else 1
 		p.source.battle.damage_resolver.resolve(p.source,enemy,p.damage*falloff,{"dmg":p.metadata.get("dmg",&"basic"),"critical":true,"impulse":p.attack_instance.impulse,"angle":(enemy.position-point).angle(),"attack_origin":point,"visible_hazard":true,"hidden_launch":p.hidden_launch,"attack_token":p.projectile_id})
 	if not p.source.battle.field_objects.is_empty():FieldObjects.area(p.source.battle,point,radius)
-	if p.kind=="tankShell" and p.metadata.get("enhanced",false):p.source.battle.zones.add(p.source,"tankFire",point,p.source.ability.fire_radius()*float(p.metadata.get("scale",1)),5,{"damage":UnitStatTable.raw(p.source,&"fire_zone")})
+	if p.kind=="tankShell" and p.metadata.get("enhanced",false):p.source.battle.zones.add(p.source,"tankFire",point,(p.source.ability.fire_radius() if p.source.ability.has_method("fire_radius") else TANK.FIRE_RADIUS)*float(p.metadata.get("scale",1)),5,{"damage":UnitStatTable.raw(p.source,&"fire_zone")})
 	p.live=false;p.attack_instance.life=0
 static func prepare(p,dt: float) -> void:
 	if p.kind=="missile" and float(p.metadata.get("guide",0))>0:

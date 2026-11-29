@@ -105,14 +105,33 @@ static func clash(battle, a: AttackInstance, b: AttackInstance, point: Vector2) 
 	battle.damage_resolver.resolve(owner_a,owner_b,damage_b,{"clash_recoil":true,"critical":false,"impulse":0})
 	battle.emit_combat_event(&"clash",point,{"a":a.attack_id,"b":b.attack_id,"breakthrough":decision.breakthrough,"high":decision.high})
 	return decision
+## A circle holding everything `a` can touch during a slice of `delta` s: a projectile's path, a
+## fixed path, or the swing around its owner. Pairs whose circles are far apart cannot meet, so
+## the sampled contact tests are skipped for them (same results, far less work in a crowd).
+static func reach_bounds(battle,a: AttackInstance,delta: float) -> Array:
+	if a.attack_type == &"projectile": return [a.position+a.velocity*delta*.5,a.velocity.length()*delta*.5]
+	if a.shape == &"path": return [(a.start_position+a.end_position)*.5,a.start_position.distance_to(a.end_position)*.5]
+	var scale: float = float(a.metadata.get("scale",1))
+	var owner = battle.find_unit(a.source_battle_id)
+	return [owner.position,maxf(maxf(a.reach,30),25*scale)+(64*scale if a.metadata.get("shield_bash",false) else 0.0)]
 static func slice(battle,delta: float) -> void:
 	var attacks: Array[AttackInstance] = all_attacks(battle).filter(func(a): return live(battle,a))
 	var events: Array[Dictionary] = []
+	var bounds: Array = attacks.map(func(a): return reach_bounds(battle,a,delta))
+	var rescue: Array = attacks.map(func(a): return a.metadata.get("rescue",false))
 	for i in range(attacks.size()):
 		var a: AttackInstance = attacks[i]
+		var a_at: Vector2 = bounds[i][0];var a_reach: float = bounds[i][1]
 		for j in range(i+1,attacks.size()):
 			var b: AttackInstance = attacks[j]
-			if a.team == b.team or a.metadata.get("rescue",false) or b.metadata.get("rescue",false): continue
+			if a.team == b.team or rescue[i] or rescue[j]: continue
+			var gap: float = a_at.distance_to(bounds[j][0])-a_reach-float(bounds[j][1])
+			if a.attack_type == &"projectile" and b.attack_type == &"projectile":
+				if gap > a.clash_radius+b.clash_radius+9: continue
+			elif a.attack_type == &"projectile" or b.attack_type == &"projectile":
+				var blade: AttackInstance = b if a.attack_type == &"projectile" else a
+				if gap > (b if blade == a else a).clash_radius+(blade.path_width if blade.shape == &"path" else 14.0)+1: continue
+			elif gap > 23+maxf(a.path_width,b.path_width): continue
 			var t: float
 			if a.attack_type == &"projectile" and b.attack_type == &"projectile": t = contact_time(a.position,a.velocity,b.position,b.velocity,a.clash_radius+b.clash_radius+8,delta)
 			else: t = blade_contact(battle,b,a,delta) if a.attack_type == &"projectile" else blade_contact(battle,a,b,delta)
@@ -120,14 +139,23 @@ static func slice(battle,delta: float) -> void:
 				var point: Vector2 = a.position+a.velocity*t if a.attack_type == &"projectile" else b.position+b.velocity*t if b.attack_type == &"projectile" else (battle.find_unit(a.source_battle_id).position+battle.find_unit(b.source_battle_id).position)*.5
 				events.append({"time":t,"kind":&"clash","a":a,"b":b,"point":point})
 		if a.attack_type == &"melee" and a.age >= a.duration: continue
+		var kind: String = a.metadata.get("kind","")
+		if kind=="bomb" or rescue[i]: continue
+		var projectile: bool = a.attack_type == &"projectile"
+		var grapple = a.metadata.get("grapple",null)
+		var recent: Array = a.metadata.get("chain",{}).get("recent",[]) if kind=="lightning" else []
+		var source = battle.find_unit(a.source_battle_id)
 		for target in battle.units:
-			if not target.alive or target.unavailable() or target.team == a.team or a.hit_ids.has(target.battle_id): continue
-			if a.metadata.get("kind","")=="bomb" or a.metadata.get("rescue",false):continue
-			if a.metadata.get("grapple",target.actor_id())!=target.actor_id():continue
-			if a.metadata.get("kind","")=="lightning" and a.metadata.get("chain",{}).get("recent",[]).has(target.actor_id()):continue
-			var source = battle.find_unit(a.source_battle_id)
-			if a.attack_type == &"projectile" and target.evade_remaining > 0 and CombatPerception.can_see_attack(target,source,a.position,a.hidden_launch): continue
-			var t: float = contact_time(a.position,a.velocity,target.position,Vector2.ZERO,maxf(2,a.radius+27*(target.combat_scale()-1)),delta) if a.attack_type == &"projectile" else melee_contact(battle,a,target,delta)
+			if not target.alive or target.team == a.team or a.hit_ids.has(target.battle_id): continue
+			# Too far to touch this slice: skip the costlier checks (cheapest first, same outcome).
+			var scale: float = target.combat_scale()
+			var touch: float = maxf(2,a.radius+27*(scale-1)) if projectile else 27*scale+a.path_width
+			if a_at.distance_to(target.position)-a_reach > touch+1: continue
+			if target.unavailable(): continue
+			if grapple != null and grapple != target.actor_id(): continue
+			if not recent.is_empty() and recent.has(target.actor_id()): continue
+			if projectile and target.evade_remaining > 0 and CombatPerception.can_see_attack(target,source,a.position,a.hidden_launch): continue
+			var t: float = contact_time(a.position,a.velocity,target.position,Vector2.ZERO,touch,delta) if projectile else melee_contact(battle,a,target,delta)
 			if t >= 0: events.append({"time":t,"kind":&"hit","a":a,"target":target})
 	events.sort_custom(func(a,b): return a.time < b.time if a.time != b.time else a.kind == &"clash" and b.kind != &"clash")
 	for event in events:

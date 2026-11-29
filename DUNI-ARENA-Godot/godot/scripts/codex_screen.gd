@@ -118,7 +118,10 @@ func show_tab(key: String) -> void:
 			for type in types:_unit_card(type, "")
 		"boss":
 			grid.columns = maxi(3, int(width / 80))
-			for type in TowerMapGenerator.CHAPTER_BOSS.values():_unit_card(type, "boss")
+			# Every chapter has the same boss now: one card each.
+			var chapter_bosses: Array = []
+			for type in TowerMapGenerator.CHAPTER_BOSS.values():
+				if not type in chapter_bosses:chapter_bosses.append(type);_unit_card(type, "boss")
 			for type in TowerMapGenerator.BOSS_POOL:_unit_card(type, "boss")
 			for type in TowerMapGenerator.MINIBOSS_TYPES:_unit_card(type, "miniboss")
 			for type in TowerMapGenerator.FRONT:_unit_card(type, "miniboss")
@@ -199,7 +202,7 @@ func _select(node_name: String) -> void:
 			detail_sub.text = ("보스 · 영입 불가 · %s 피해" % CharacterCatalog.damage_label(type)) if type in CharacterCatalog.BOSS_TYPES else "%s · 영입 %d토큰 · %s 피해" % [UnitRarity.label(type), UnitRarity.price(type), CharacterCatalog.damage_label(type)]
 			var lines: Array[String] = []
 			if tab == "boss":
-				lines.append("1챕터 보스 · 5층 보스 방에 혼자 나온다(영입 불가). HP 50% 이하에서 2페이즈: 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복. 터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 쓴다. HP ×3.6 · 공격 ×2.15 · 방어 ×2" if type in TowerMapGenerator.CHAPTER_BOSS.values() else "챕터 보스 후보 · 10 · 15층 보스 방에 나온다(1챕터는 왕실 전사). HP ×3.6 · 공격 ×2.15 · 방어 ×2 · 이동 ×1.12 · 몸집 ×1.85" if card.kind == "boss" else ("보스 유닛 · 1챕터 미니보스로 반드시, 다른 챕터 미니보스 방의 절반에 정예로 나온다(영입 불가). 터닝포인트마다 전용 특수전략 '폭발 슬러그 탄약'을 쓴다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5" if type in TowerMapGenerator.MINIBOSS_TYPES else "미니보스(정예) 후보 · 각 챕터 3층에 나온다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5 · 이동 ×1.08 · 몸집 ×1.5"))
+				lines.append("챕터 보스 · 5 · 10 · 15층 보스 방에 혼자 나온다(영입 불가, 층이 높을수록 레벨이 높다). HP 50% 이하에서 2페이즈: 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복. 터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 쓴다. HP ×3.6 · 공격 ×2.15 · 방어 ×2" if type in TowerMapGenerator.CHAPTER_BOSS.values() else "챕터 보스 후보 · 지금은 모든 챕터 보스가 왕실 전사라 나오지 않는다. HP ×3.6 · 공격 ×2.15 · 방어 ×2 · 이동 ×1.12 · 몸집 ×1.85" if card.kind == "boss" else ("보스 유닛 · 모든 챕터 미니보스 방에 반드시 정예로 나온다(영입 불가, 층이 높을수록 레벨이 높다). 터닝포인트마다 전용 특수전략 '폭발 슬러그 탄약'을 쓴다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5" if type in TowerMapGenerator.MINIBOSS_TYPES else "미니보스(정예) 후보 · 지금은 모든 챕터 미니보스가 강화된 샷건 마스터라 나오지 않는다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5 · 이동 ×1.08 · 몸집 ×1.5"))
 			lines.append("“%s”" % UnitLore.story(type))
 			lines.append("HP %d · %s" % [int(UnitBalance.max_hp(data)), " / ".join(data.tags)])
 			detail_text.text = "\n".join(lines)

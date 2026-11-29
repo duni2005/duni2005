@@ -15,6 +15,8 @@ static func glow(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,a
 	if r<=0 or alpha<=0:return
 	c.draw_texture_rect(GLOW,Rect2(p-Vector2(r,r*aspect),Vector2(r*2,r*2*aspect)),false,Color(color,alpha*color.a))
 static func quad(c: CanvasItem,texture: Texture2D,p: Vector2,extent: Vector2,angle: float,color: Color) -> void:
+	# A collapsed quad (size or fade run to 0) fails triangulation; nothing to show anyway.
+	if absf(extent.x)<.05 or absf(extent.y)<.05 or color.a<=.003:return
 	var d:=Vector2.from_angle(angle);var n:=d.orthogonal();var x:=d*extent.x;var y:=n*extent.y
 	c.draw_polygon(PackedVector2Array([p-x-y,p+x-y,p+x+y,p-x+y]),PackedColorArray([color]),PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]),texture)
 static func flare(c: CanvasItem,p: Vector2,angle: float,length: float,color: Color,alpha: float=1) -> void:
@@ -117,7 +119,7 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			# 용의 심장: a ring of fire rolling out to the burst radius.
 			glow(c,p,r*1.1,Color("ff8a4a"),fade*.35)
 			c.draw_arc(p,r*(.35+.65*t),0,TAU,48,Color("ffbf72",fade*.85),4,VfxArt.aa);c.draw_arc(p,r*(.25+.6*t),0,TAU,48,Color("ff6a3a",fade*.5),2,VfxArt.aa)
-			for i in range(10):
+			for i in range(10 if fade>.02 else 0):
 				var a: float=i*TAU/10+t;var at: Vector2=p+Vector2.from_angle(a)*r*(.35+.65*t)
 				c.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-12*fade),at+Vector2(5,0),at+Vector2(-5,0)]),Color("ffd27a",fade*.8))
 			return true

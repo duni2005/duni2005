@@ -2066,10 +2066,12 @@ func enemy_items_0997() -> void:
 	var e:=EnemySpawnEntry.new();e.level=2;e.set_rank(&"boss");var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[0],e)
 	e.items.assign([&"leatherArmor"]);var worn: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[0],e)
 	verify(worn.items.size()==1 and worn.level==2 and (worn.armor!=plain.armor or worn.physical_damage!=plain.physical_damage or worn.max_hp!=plain.max_hp or worn.physical_defense!=plain.physical_defense),"an enemy's items change its stats; its level is kept")
-	var t:=TowerController.new();t.new_run(19,73)
-	# A chapter boss of its own (1챕터 왕실 전사) fights alone.
-	var bosses: Array=t.guild.state.tower.map.rooms.values().filter(func(rm):return rm.room_type==RoomType.BOSS and not TowerMapGenerator.CHAPTER_BOSS.has(rm.floor_index/5+1))
-	verify(not bosses.is_empty() and bosses.all(func(rm):return rm.encounter.enemies.size()>=5),"보스 rooms bring one more enemy (chapter bosses of their own aside)")
+	# Every chapter boss now fights alone, so the rule is checked on the count itself.
+	var with_layer:=TowerMapGenerator.new();with_layer.rng.seed=3;var on: int=with_layer.enemy_count(RoomType.BOSS,9)
+	UnitBalance.enabled=false
+	var without:=TowerMapGenerator.new();without.rng.seed=3;var off: int=without.enemy_count(RoomType.BOSS,9)
+	UnitBalance.enabled=true
+	verify(on==off+1,"보스 rooms bring one more enemy (the count rule; chapter bosses fight alone)")
 ## 0.99.8: conquest heals 5%, clear-reward restore smaller, enemy levels up / counts down,
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
@@ -2240,10 +2242,11 @@ func royal_warrior(tree: SceneTree) -> void:
 	s.free()
 	var c:=TowerController.new();c.new_run(31,9)
 	var rooms: Array=c.guild.state.tower.map.rooms.values()
-	var boss_room=rooms.filter(func(r):return r.room_type==RoomType.BOSS and r.floor_index==4)[0]
-	var mini_room=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS and r.floor_index==2)[0]
-	verify(boss_room.encounter.enemies.size()==1 and boss_room.encounter.enemies[0].unit_type_id==t and boss_room.encounter.enemies[0].rank==&"boss","1챕터 보스 방: 왕실 전사 혼자")
-	verify(mini_room.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER,"1챕터 미니보스는 언제나 강화된 샷건 마스터")
+	var boss_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.BOSS);boss_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
+	var mini_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS);mini_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
+	verify(boss_rooms.size()==3 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
+	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER),"every chapter's 미니보스 is 강화된 샷건 마스터")
+	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
 
 ## Clear rewards never offer the same reward twice (0.99.23).
 func clear_reward_choices() -> void:

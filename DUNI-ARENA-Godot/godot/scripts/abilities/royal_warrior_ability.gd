@@ -1,5 +1,5 @@
 extends "res://scripts/abilities/warrior_ability.gd"
-## 왕실 전사 (1챕터 보스, alone). Phase 1: the warrior's kit, bigger — a wide sword swing; its
+## 왕실 전사 (every chapter's boss, alone). Phase 1: the warrior's kit, bigger — a wide sword swing; its
 ## ultimate is a stronger 넓게 베기 with three sword waves. Phase 2 (HP at PHASE_HP or below, once):
 ## a red burst and GUARDS ordinary 전사 come to its side; every guard still alive after ABSORB_TIME s
 ## is absorbed into it and heals it by ABSORB_HEAL of its max HP. Its own strategies (도약 후

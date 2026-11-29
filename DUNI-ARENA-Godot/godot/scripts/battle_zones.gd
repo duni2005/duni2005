@@ -34,8 +34,9 @@ func risk_hazards(u) -> Array:
 	var out: Array=[]
 	var body: float=25*u.combat_scale()
 	for z in entries:
+		if z.kind not in ["blackhole","tankFire","ring","oilFire","lava"]:continue
 		var source=u.battle.find_actor(z.source)
-		if source==null or source.team==u.team or z.kind not in ["blackhole","tankFire","ring","oilFire","lava"]:continue
+		if source==null or source.team==u.team:continue
 		var center: Vector2=CharacterPersistence.vector(z.point)
 		var radius: float=z.radius
 		if z.kind=="ring":out.append([RISK_RING,center,radius,body])
@@ -44,8 +45,12 @@ func risk_hazards(u) -> Array:
 		if not p.live or p.kind!="bomb" or float(p.metadata.get("fuse",2))>1.3 or p.source.team==u.team or p.hidden_launch or not CombatPerception.in_attack_view(u,p.position) or (p.source.alive and not CombatPerception.can_perceive(u,p.source)):continue
 		var point_end: Vector2=p.position+p.velocity*float(p.metadata.get("flight",0))
 		out.append([RISK_CIRCLE,point_end,float(p.metadata.blast_radius)+body,1.3+maxf(0,1-float(p.metadata.fuse))*2])
-	for enemy in u.enemies():
-		if enemy.ultimate.cast.is_empty() or not CombatPerception.can_see_attack(u,enemy,enemy.position,false):continue
+	# Only enemies casting an ultimate matter: that cheap test comes before the enemies() checks
+	# (same units, same order).
+	for enemy in u.battle.units:
+		if enemy.ultimate.cast.is_empty() or not enemy.alive or enemy.team==u.team or not CombatPerception.can_perceive(u,enemy):continue
+		if enemy.character_specific_state.has("frenzyTeam") and int(enemy.character_specific_state.frenzyTeam)==u.team:continue
+		if not CombatPerception.can_see_attack(u,enemy,enemy.position,false):continue
 		var cast: Dictionary=enemy.ultimate.cast
 		var remaining: float=maxf(.05,float(cast.duration)-float(cast.t));var weight: float=1.8+maxf(0,1-remaining)*1.3
 		var area: Dictionary=enemy.ability.cast_area(enemy,cast)

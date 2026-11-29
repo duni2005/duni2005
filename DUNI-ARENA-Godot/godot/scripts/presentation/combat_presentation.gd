@@ -987,7 +987,8 @@ func _draw_battle() -> void:
 			for i in range(int(e.get("count",10))):
 				var a: float=i*TAU/float(e.get("count",10))+float(e.angle)
 				var base: Vector2=e.point+Vector2.from_angle(a)*e.radius*(.45+.5*fmod(i*.618,1.0))
-				var h: float=(18+14*fmod(i*.37,1.0))*grow;var w:=Vector2.from_angle(a).orthogonal()*6
+				var h: float=(18+14*fmod(i*.37,1.0))*grow;var w:=Vector2(6,0)
+				if h<.5:continue
 				draw_colored_polygon(PackedVector2Array([base-w,base+w,base+Vector2(0,-h)]),Color("cfeeff",.9))
 				draw_line(base,base+Vector2(0,-h),Color("ffffff",.8),1.2,VfxArt.aa)
 		elif e.kind=="flame_arc":
