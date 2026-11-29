@@ -38,6 +38,10 @@ var deployed: bool=false
 var slot_kind: String=""
 ## Owner unit type for an equipped item (-1 when none).
 var owner_type: int=-1
+## Slot: an equipped item shown at full strength (대장장이 lists worn and free items alike).
+var equipped_plain: bool=false
+## Slot: an item the action cannot take (대장장이 강화: red and faded).
+var blocked: bool=false
 ## Item grade colour (ItemCatalog.GRADE_COLORS); transparent for non-items.
 var rarity: Color=Color(0,0,0,0)
 ## Item cards: the item's grade (ItemTuning.GRADES) draws the grade frame like a unit's rarity.
@@ -61,10 +65,12 @@ const ACTION_TYPES: Array=["event_option","product","choice","recruit","stake","
 const SHOP_TYPES: Array=["product","recruit"]
 ## Cards that show one unit carry its rarity (UnitRarity): coloured band and border, ◆ per token.
 const RARITY_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit"]
-func show_member(guild: GuildManager,member: GuildMemberState) -> void:
+## `max_hp`: the unit's max HP when the caller already has its stats (assembling them again is
+## the costly part of a long roster).
+func show_member(guild: GuildManager,member: GuildMemberState,max_hp: float=-1) -> void:
 	# Copy presentation values. Inventory ownership remains run data.
 	source_id=member.member_id;type_id=member.unit_type_id;title=guild.definition(type_id).display_name
-	hp=member.current_hp;hp_max=guild.member_max_hp(member);level=member.level;stars=member.stars;dead=not member.is_alive()
+	hp=member.current_hp;hp_max=max_hp if max_hp>=0 else guild.member_max_hp(member);level=member.level;stars=member.stars;dead=not member.is_alive()
 	equipment_slots=GuildMemberCombatStats.equipment_limit(member);equipment_kinds.clear()
 	for item in guild.state.inventory:
 		if not item.consumed and item.equipped_to_member_id==member.member_id:equipment_kinds.append(String(item.kind))
@@ -151,10 +157,30 @@ func reveal(delay: float=0) -> void:
 	if not UiMotion.enabled:return
 	reveal_age=-delay;set_process(true);queue_redraw()
 func _revealing() -> bool:return reveal_age<Motion.ENTER+.45
+## Cards scrolled out of their list are not drawn (a long inventory or roster drew every card,
+## and every shimmering one each frame); a skipped card is drawn once it scrolls into view.
+var _skipped: bool=false
+var _clip: Control=null
+var _clip_found: bool=false
+func _on_screen() -> bool:
+	if not _clip_found:
+		_clip_found=true;var up: Node=get_parent()
+		while up!=null and not (up is ScrollContainer):up=up.get_parent()
+		_clip=up as Control
+	var rect: Rect2=get_global_rect()
+	if is_instance_valid(_clip) and not rect.intersects(_clip.get_global_rect().grow(8)):return false
+	return rect.intersects(get_viewport_rect().grow(8))
 func _process(dt: float) -> void:
-	reveal_age+=dt;queue_redraw()
+	reveal_age+=dt
+	if _skipped:
+		if _on_screen():_skipped=false;queue_redraw()
+		return
+	# The entrance and the selected card's light run every frame; a resting card's shimmer every
+	# other frame (cards take turns), and only while it is in view.
+	if _revealing() or ((selected or button_pressed) and UiMotion.enabled):queue_redraw()
+	elif (Engine.get_process_frames()+get_instance_id())%2==0 and _on_screen():queue_redraw()
 	# Keep running only for the entrance and for the selected card's or a 전설 unit's travelling light.
-	if not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers():set_process(false)
+	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers():set_process(false)
 ## 전설 units keep a light running round the border.
 func _shimmers() -> bool:
 	if not UiMotion.enabled or dead or sold or disabled or selected or button_pressed:return false
@@ -172,6 +198,7 @@ func write(at: Vector2,value: String,font_size: int=14,color: Color=Color("eef1f
 	draw_string(get_theme_default_font(),at,ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,font_size,color)
 func _draw() -> void:
 	if cached_style==null:return
+	if not _on_screen():_skipped=true;set_process(true);return
 	var opened: float=Motion.out_expo(Motion.phase(reveal_age,0,Motion.ENTER))
 	if opened<1:
 		# Mask: only the opened part (growing from the bottom edge, lip included) is drawn.
@@ -377,8 +404,10 @@ func _draw() -> void:
 		if waiting:
 			var clock:=Vector2(size.x-12,12);draw_arc(clock,6,0,TAU,20,rim.lightened(.3),1.5,true);draw_line(clock,clock+Vector2(0,-4),rim.lightened(.3),1.5);draw_line(clock,clock+Vector2(3,0),rim.lightened(.3),1.5)
 		# Worn by a unit: shaded so it reads apart from the free items (the wearer's face stays clear).
-		if slot_kind=="equipped":
+		if slot_kind=="equipped" and not equipped_plain and not blocked:
 			var shade: StyleBoxFlat=ArenaUI.box(Color(0,0,0,.5),Color(0,0,0,0));shade.set_corner_radius_all(ArenaUI.RADIUS_CARD);draw_style_box(shade,Rect2(Vector2.ZERO,size))
+		if blocked:
+			var veil: StyleBoxFlat=ArenaUI.box(Color(Color("4a0f16"),.62),Color(ArenaUI.DANGER,.75));veil.set_corner_radius_all(ArenaUI.RADIUS_CARD);draw_style_box(veil,Rect2(Vector2.ZERO,size))
 		if owner_type>=0:UnitIcon.draw(self,Rect2(size.x-21,3,18,18),owner_type)
 		return
 	if card_type=="mini_member":

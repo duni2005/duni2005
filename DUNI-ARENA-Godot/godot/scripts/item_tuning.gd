@@ -23,8 +23,7 @@ const FRAME = {
 ## 일반 keeps its own price (BASIC_PRICES / NEW_COMMON); higher grades share one price.
 const GRADE_PRICES = {&"rare":300, &"epic":550, &"legendary":900, &"ancient":1500}
 const BASIC_PRICES = {&"leatherArmor":120, &"verdantStone":120, &"warmNecklace":120, &"woodSword":130, &"staff":130, &"ether":140, &"redThorn":140, &"currentOrb":160, &"hawkFeather":160, &"magicCloak":120, &"sturdyShield":120, &"scopeLens":150}
-## Blacksmith 판매: unequipped 일반 · 희귀 items, this share of the shop price.
-const SELL_GRADES: Array[StringName] = [&"common", &"rare"]
+## Blacksmith 판매: any item, this share of the shop price.
 const SELL_RATE: float = .5
 
 # ---- Blacksmith 강화 ----

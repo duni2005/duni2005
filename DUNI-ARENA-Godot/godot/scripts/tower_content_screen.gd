@@ -40,7 +40,7 @@ var fail_row: HBoxContainer
 var content_tab: String="goods"
 ## Shop and recruit rooms share the guild's inventory and upgrade tabs.
 const SHOP_TABS=[["goods","아이템/전략카드"],["inventory","인벤토리"],["upgrade","강화"]]
-const RECRUIT_TABS=[["recruit","모집"],["inventory","인벤토리"],["upgrade","강화"]]
+const RECRUIT_TABS=[["recruit","모집"],["dismiss","길드원 추방"],["inventory","인벤토리"],["upgrade","강화"]]
 const BLACKSMITH_TABS=[["enhance","강화"],["sell","판매"]]
 ## Blacksmith: the item chosen on the 강화 tab.
 var forge_pick: int=0
@@ -113,8 +113,8 @@ func _ready() -> void:
 	elif recruiting:content_tab="recruit"
 	for pair in BLACKSMITH_TABS if forge else RECRUIT_TABS if recruiting else SHOP_TABS:
 		var tab:=Button.new();tab.text=pair[1];tab.toggle_mode=true;tab.custom_minimum_size.y=36;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;tab.set_meta("tab",pair[0]);ArenaUI.tab(tab);content_tabs.add_child(tab)
-		# The longer shop label shrinks on a phone so all three tabs share the row evenly.
-		if pair[1].length()>6 and get_viewport_rect().size.x<500:tab.add_theme_font_size_override("font_size",12)
+		# A long label (아이템/전략카드, 길드원 추방) shrinks on a phone and takes a wider share of the row.
+		if pair[1].length()>5 and get_viewport_rect().size.x<500:tab.add_theme_font_size_override("font_size",12);tab.size_flags_stretch_ratio=1.5
 		tab.pressed.connect(func():content_tab=pair[0];render())
 	scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;room_column.add_child(scroll)
 	content_box=VBoxContainer.new();content_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.add_child(content_box)
@@ -201,6 +201,7 @@ func render() -> void:
 	if phase==&"cleared":
 		_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)
+	elif node.room_type==RoomType.RECRUIT and content_tab=="dismiss":render_dismiss()
 	elif node.room_type==RoomType.RECRUIT:render_recruit(node)
 	elif node.room_type==RoomType.SHOP:render_shop(node)
 	elif node.room_type==RoomType.REST:render_rest()
@@ -232,6 +233,33 @@ func render_recruit(node: RoomState) -> void:
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
 	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
 	if deal_cards:deal_cards=false;UiMotion.deal(grid.get_children())
+## 길드원 추방: pick a unit (its own scrolling grid), see what it wears, then pay to send it away;
+## its gear goes back to the inventory. The last living unit cannot be sent away.
+var dismiss_pick: String=""
+func render_dismiss() -> void:
+	var guild: GuildManager=controller.guild;var members: Array=guild.all_members()
+	if members.is_empty():_hint("길드원이 없습니다.");return
+	if guild.get_member(dismiss_pick)==null:dismiss_pick=members[0].member_id
+	_section("길드원 추방 · 장비는 인벤토리로 돌아옵니다")
+	var list:=ScrollContainer.new();list.name="DismissList";list.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;list.size_flags_vertical=Control.SIZE_EXPAND_FILL;list.custom_minimum_size.y=140;content_box.add_child(list)
+	var grid:=GridContainer.new();grid.columns=clampi(int((get_viewport_rect().size.x-60)/84),4,9);grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6);list.add_child(grid)
+	for member in members:
+		var stats: UnitCombatStats=guild.member_stats(member)
+		var card:=ArenaCard.new();card.name=member.member_id;card.card_type="mini_member";card.type_id=member.unit_type_id;card.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];card.hp=member.current_hp;card.hp_max=stats.max_hp;card.dead=not member.is_alive()
+		card.custom_minimum_size=Vector2(70,88);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.show_member(guild,member,stats.max_hp);card.toggle_mode=true;card.set_pressed_no_signal(member.member_id==dismiss_pick)
+		var id: String=member.member_id;ArenaUI.bind(card,func():dismiss_pick=id;call_deferred("render"));grid.add_child(card)
+	var picked: GuildMemberState=guild.get_member(dismiss_pick);var data: UnitData=guild.definition(picked.unit_type_id);var gear: Array=controller.content.inventory.equipped(dismiss_pick)
+	var panel:=PanelContainer.new();panel.name="DismissDetail";panel.add_theme_stylebox_override("panel",ArenaUI.card_style(Color("86504b"),Color("1c1416")));content_box.add_child(panel)
+	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
+	var title:=Label.new();title.text="%s%s · Lv.%d"%[data.display_name," "+"★".repeat(picked.stars) if picked.stars>0 else "",picked.level];title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",UnitRarity.color(picked.unit_type_id).lightened(.2));box.add_child(title)
+	_forge_line(box,"상태","%s · HP %d/%d"%[ArenaUI.member_label(picked.member_id),ceili(picked.current_hp),int(guild.member_stats(picked).max_hp)] if picked.is_alive() else "%s · 사망"%ArenaUI.member_label(picked.member_id))
+	_forge_line(box,"장비","없음" if gear.is_empty() else " · ".join(gear.map(func(i):return ItemCatalog.of(i).display_name))+" → 인벤토리로")
+	var go:=Button.new();go.name="Dismiss";go.custom_minimum_size.y=44
+	if not controller.content.can_dismiss(picked):
+		_forge_line(box,"추방","마지막 생존 길드원은 추방할 수 없습니다.",ArenaUI.DANGER);go.text="추방 불가";go.disabled=true
+	else:
+		go.disabled=controller.guild.state.gold<TowerContentService.DISMISS_COST;ArenaUI.price_button(go,"추방","gold",TowerContentService.DISMISS_COST);ArenaUI.bind(go,_action.bind(&"dismiss",{"member_id":picked.member_id}))
+	box.add_child(go)
 ## The guild's inventory or upgrade page inside a shop or recruit room.
 func _guild_panel(tab: String) -> void:
 	var panel:=GuildManagementPanel.new();panel.controller=controller;panel.size_flags_vertical=Control.SIZE_EXPAND_FILL;content_box.add_child(panel);panel.show_tab(tab);panel.modified.connect(refresh_wallet);panel.promoted.connect(presentation_requested.emit)
@@ -536,12 +564,17 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 			&"offer":event.merge({"title":"망고 신앙 +1","icon":"mango","detail":"보유 신앙 %d"%int(outcome.faith)})
 			&"bless":event.merge({"title":"망고 나무의 축복","icon":"gold","detail":"신앙 %d · +%s G"%[int(outcome.faith_spent),ArenaUI.grouped(int(outcome.gold))]})
 	elif action==&"sell":event.merge({"title":"판매 완료","icon":"gold","detail":"+%d G"%int(outcome.gold)})
+	elif action==&"dismiss":
+		var returned: int=outcome.get("returned",[]).size()
+		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)
 func _item_name(id: int) -> String:
 	var item: ItemInstance=controller.content.inventory.get_item(id)
 	return ItemCatalog.of(item).display_name if item!=null else ""
-## Blacksmith: 강화 (희귀 · 영웅 · 전설 items to +5) and 판매 (일반 · 희귀 items at half price).
+## Blacksmith: 강화 (희귀 · 영웅 · 전설 to +5) and 판매 (any item, half its shop price). Both tabs
+## list every owned item, worn ones included, in a grid that scrolls on its own; the chosen item's
+## details and its one action button stay in a panel under it.
 func render_blacksmith(_node: RoomState) -> void:
 	match content_tab:
 		"sell":_render_sell()
@@ -552,42 +585,83 @@ func _hint(text: String) -> void:
 func _slot_columns() -> int:return clampi(int((get_viewport_rect().size.x-60)/86),4,8)
 func _grid(columns: int) -> GridContainer:
 	var grid:=GridContainer.new();grid.columns=columns;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6);content_box.add_child(grid);return grid
-## An inventory slot for an owned item, showing who wears it.
+## An inventory slot for an owned item; a worn item shows its wearer's face (not shaded).
 func _item_slot(parent: Node,item: ItemInstance,caption: String,callback: Callable) -> ArenaCard:
 	var data: ItemData=ItemCatalog.of(item);var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id) if not item.equipped_to_member_id.is_empty() else null
-	var card:=ArenaCard.new();card.name="item_%d"%item.item_id;card.card_type="slot";card.slot_kind="equipped" if owner!=null else "equipment";card.kind=String(item.kind);card.title=data.display_name;card.description=data.description;card.text=data.display_name
-	card.rarity=ItemCatalog.instance_color(item);card.item_grade=data.grade if not data.consumable else &"";card.owner_type=owner.unit_type_id if owner!=null else -1;card.price=caption;card.tooltip_text=data.description
+	var card:=ArenaCard.new();card.name="item_%d"%item.item_id;card.card_type="slot";card.slot_kind="equipped" if owner!=null else "consumable" if data.consumable else "equipment";card.equipped_plain=true;card.kind=String(item.kind);card.title=data.display_name;card.description=data.description;card.text=data.display_name
+	card.rarity=ItemCatalog.instance_color(item) if not data.consumable else Color(0,0,0,0);card.item_grade=data.grade if not data.consumable else &"";card.owner_type=owner.unit_type_id if owner!=null else -1;card.price=caption;card.tooltip_text=data.description
 	card.custom_minimum_size=Vector2(60,64);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(card,callback);parent.add_child(card);return card
+## Every owned item (worn ones too), for the blacksmith's grids.
+func _owned_items() -> Array:return controller.guild.state.inventory.filter(func(i):return not i.consumed)
+## The forge page: a heading, the item grid (its own scroll, taking the free height) and the
+## detail panel; returns [grid, detail box].
+func _forge_page(heading: String) -> Array:
+	_section(heading)
+	var list:=ScrollContainer.new();list.name="ForgeList";list.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;list.size_flags_vertical=Control.SIZE_EXPAND_FILL;list.custom_minimum_size.y=140;content_box.add_child(list)
+	var grid:=GridContainer.new();grid.columns=_slot_columns();grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6);list.add_child(grid)
+	var panel:=PanelContainer.new();panel.name="ForgeDetail";panel.add_theme_stylebox_override("panel",ArenaUI.card_style(Color("4b5a86"),Color("121a2c")));content_box.add_child(panel)
+	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
+	return [grid,box]
+## The detail panel's title row: the item's name in its grade colour, its grade and who wears it.
+func _forge_title(box: VBoxContainer,item: ItemInstance) -> void:
+	var data: ItemData=ItemCatalog.of(item)
+	var row:=HBoxContainer.new();box.add_child(row)
+	var title:=Label.new();title.text=data.display_name;title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.clip_text=true;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",ItemCatalog.instance_color(item));row.add_child(title)
+	var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id) if not item.equipped_to_member_id.is_empty() else null
+	var tag:=Label.new();tag.text=("소모품" if data.consumable else ItemCatalog.grade_name(item.kind))+(" · %s 장착 중"%ArenaUI.member_label(owner.member_id) if owner!=null else "");tag.add_theme_font_size_override("font_size",11);tag.add_theme_color_override("font_color",ArenaUI.MUTED);row.add_child(tag)
+## One line of the detail panel: a short muted label and its text.
+func _forge_line(box: VBoxContainer,label: String,text: String,color: Color=Color("dfe5f5")) -> void:
+	var line:=RichTextLabel.new();line.bbcode_enabled=true;line.fit_content=true;line.scroll_active=false;line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;line.add_theme_font_size_override("normal_font_size",12);line.add_theme_font_size_override("bold_font_size",12)
+	line.text="[color=#%s][b]%s[/b][/color]  [color=#%s]%s[/color]"%[ArenaUI.MUTED.to_html(false),label,color.to_html(false),text];box.add_child(line)
+## Why an item cannot be enhanced ("" when it can, or is only at the top level).
+func _enhance_block(item: ItemInstance) -> String:
+	var data: ItemData=ItemCatalog.get_item(item.kind)
+	if data.consumable:return "소모품은 강화할 수 없습니다."
+	if not data.grade in ItemTuning.ENHANCE_GRADES:return "%s 아이템은 강화할 수 없습니다."%ItemCatalog.grade_name(item.kind)
+	return ""
 func _render_enhance() -> void:
-	var rares: Array=controller.guild.state.inventory.filter(func(i):return not i.consumed and ItemCatalog.get_item(i.kind).grade in ItemTuning.ENHANCE_GRADES and not ItemCatalog.get_item(i.kind).consumable)
-	rares.sort_custom(func(a,b):return ItemCatalog.grade_rank(a.kind)>ItemCatalog.grade_rank(b.kind))
-	if rares.is_empty():_hint("강화할 아이템이 없습니다.\n희귀 · 영웅 · 전설 아이템을 강화할 수 있습니다(고대는 불가).");return
-	if not rares.any(func(i):return i.item_id==forge_pick):forge_pick=rares[0].item_id
-	_section("희귀 · 영웅 · 전설 · 장착 중 포함")
-	var grid: GridContainer=_grid(_slot_columns())
-	for item in rares:
-		var caption: String="최대" if item.enhance>=ItemCatalog.MAX_ENHANCE else "+%d → +%d"%[item.enhance,item.enhance+1]
-		var slot: ArenaCard=_item_slot(grid,item,caption,func():forge_pick=item.item_id;call_deferred("render"));slot.selected=item.item_id==forge_pick
-	var picked: ItemInstance=controller.content.inventory.get_item(forge_pick);var level: int=picked.enhance
-	var panel:=PanelContainer.new();panel.add_theme_stylebox_override("panel",ArenaUI.card_style(Color("4b5a86"),Color("121a2c")));content_box.add_child(panel)
-	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",6);panel.add_child(box)
-	var heading_label:=Label.new();heading_label.text=ItemCatalog.of(picked).display_name;heading_label.add_theme_font_override("font",ArenaUI.heading_font());heading_label.add_theme_font_size_override("font_size",16);heading_label.add_theme_color_override("font_color",ItemCatalog.instance_color(picked));box.add_child(heading_label)
-	var lines: Array[String]=[]
-	if level>=ItemCatalog.MAX_ENHANCE:lines.append("최대 강화 · 스탯 +%d%%"%roundi(ItemCatalog.ENHANCE_BOOST[level]*100));lines.append(ItemCatalog.of(picked).description)
+	var items: Array=_owned_items()
+	if items.is_empty():_hint("가진 아이템이 없습니다.");return
+	# Enhanceable first (higher grade first), then the ones at +5, then the ones that cannot be.
+	var rank:=func(i: ItemInstance) -> int:return 2 if not _enhance_block(i).is_empty() else 1 if i.enhance>=ItemCatalog.MAX_ENHANCE else 0
+	items.sort_custom(func(a,b):return [rank.call(a),-ItemCatalog.grade_rank(a.kind),a.item_id]<[rank.call(b),-ItemCatalog.grade_rank(b.kind),b.item_id])
+	if not items.any(func(i):return i.item_id==forge_pick):forge_pick=items[0].item_id
+	var page: Array=_forge_page("강화 · 희귀 · 영웅 · 전설 아이템을 +%d까지"%ItemCatalog.MAX_ENHANCE)
+	for item in items:
+		var blocked: bool=not _enhance_block(item).is_empty()
+		var caption: String="강화 불가" if blocked else "최대" if item.enhance>=ItemCatalog.MAX_ENHANCE else "+%d → +%d"%[item.enhance,item.enhance+1]
+		var slot: ArenaCard=_item_slot(page[0],item,caption,func():forge_pick=item.item_id;call_deferred("render"));slot.selected=item.item_id==forge_pick;slot.blocked=blocked
+	var picked: ItemInstance=controller.content.inventory.get_item(forge_pick);var level: int=picked.enhance;var box: VBoxContainer=page[1]
+	_forge_title(box,picked)
+	var go:=Button.new();go.name="Enhance";go.custom_minimum_size.y=44
+	var why: String=_enhance_block(picked)
+	if not why.is_empty():
+		_forge_line(box,"효과",ItemCatalog.of(picked).description);_forge_line(box,"강화",why,ArenaUI.DANGER)
+		go.text="강화 불가";go.disabled=true
+	elif level>=ItemCatalog.MAX_ENHANCE:
+		_forge_line(box,"강화","최대 단계 +%d · 스탯 +%d%%"%[level,roundi(ItemCatalog.ENHANCE_BOOST[level]*100)],ArenaUI.GOLD);_forge_line(box,"효과",ItemCatalog.of(picked).description)
+		go.text="최대 강화";go.disabled=true
 	else:
-		lines.append("+%d → +%d · 스탯 +%d%% → +%d%%"%[level,level+1,roundi(ItemCatalog.ENHANCE_BOOST[level]*100),roundi(ItemCatalog.ENHANCE_BOOST[level+1]*100)])
-		lines.append("지금 · "+ItemCatalog.of(picked).description);lines.append("강화 후 · "+ItemCatalog.enhanced(picked.kind,level+1).description)
-	var detail:=Label.new();detail.text="\n".join(lines);detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size",12);detail.add_theme_constant_override("line_spacing",4);box.add_child(detail)
-	var go:=Button.new();go.name="Enhance";go.custom_minimum_size.y=46;box.add_child(go)
-	if level>=ItemCatalog.MAX_ENHANCE:go.text="최대 강화";go.disabled=true
-	else:
+		_forge_line(box,"단계","+%d → [color=#%s]+%d[/color] · 스탯 +%d%% → [color=#%s]+%d%%[/color]"%[level,ArenaUI.GOLD.to_html(false),level+1,roundi(ItemCatalog.ENHANCE_BOOST[level]*100),ArenaUI.GOLD.to_html(false),roundi(ItemCatalog.ENHANCE_BOOST[level+1]*100)])
+		_forge_line(box,"강화 후",ItemCatalog.enhanced(picked.kind,level+1).description)
 		var cost: int=ItemCatalog.ENHANCE_COSTS[level];ArenaUI.price_button(go,"강화","gold",cost);ArenaUI.bind(go,_action.bind(&"enhance",{"item_id":picked.item_id}));go.disabled=controller.guild.state.gold<cost
+	box.add_child(go)
+## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
+var sell_pick: int=0
 func _render_sell() -> void:
-	var commons: Array=controller.content.inventory.available().filter(func(i):return ItemCatalog.sell_price(i.kind)>0)
-	_section("일반 · 희귀 아이템 판매 · 상점 가격의 %d%%"%roundi(ItemTuning.SELL_RATE*100))
-	if commons.is_empty():_hint("판매할 아이템이 없습니다.\n장착하지 않은 일반 · 희귀 아이템만 팔 수 있습니다.");return
-	var grid: GridContainer=_grid(_slot_columns())
-	for item in commons:_item_slot(grid,item,"판매 +%d G"%ItemCatalog.sell_price(item.kind),_action.bind(&"sell",{"item_id":item.item_id})).name="sell_%d"%item.item_id
+	var items: Array=_owned_items()
+	if items.is_empty():_hint("판매할 아이템이 없습니다.");return
+	# Spare items first, cheapest grade first; worn items last.
+	items.sort_custom(func(a,b):return [int(not a.equipped_to_member_id.is_empty()),ItemCatalog.grade_rank(a.kind),a.item_id]<[int(not b.equipped_to_member_id.is_empty()),ItemCatalog.grade_rank(b.kind),b.item_id])
+	if not items.any(func(i):return i.item_id==sell_pick):sell_pick=items[0].item_id
+	var page: Array=_forge_page("판매 · 모든 아이템 · 상점 가격의 %d%%"%roundi(ItemTuning.SELL_RATE*100))
+	for item in items:
+		var slot: ArenaCard=_item_slot(page[0],item,"+%d G"%ItemCatalog.sell_price(item.kind),func():sell_pick=item.item_id;call_deferred("render"));slot.selected=item.item_id==sell_pick;slot.name="sell_%d"%item.item_id
+	var picked: ItemInstance=controller.content.inventory.get_item(sell_pick);var box: VBoxContainer=page[1]
+	_forge_title(box,picked)
+	_forge_line(box,"효과",ItemCatalog.of(picked).description)
+	if not picked.equipped_to_member_id.is_empty():_forge_line(box,"주의","장착 중인 아이템입니다. 판매하면 장착이 풀립니다.",ArenaUI.DANGER)
+	var go:=Button.new();go.name="Sell";go.custom_minimum_size.y=44;ArenaUI.price_button(go,"판매","gold",ItemCatalog.sell_price(picked.kind));ArenaUI.bind(go,_action.bind(&"sell",{"item_id":picked.item_id}));box.add_child(go)
 func _token_detail(outcome: Dictionary) -> String:
 	match StringName(outcome.get("choice",&"")):
 		&"revive":return "유닛 부활"

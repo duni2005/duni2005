@@ -155,6 +155,25 @@ func recruit(offer_id: String) -> Dictionary:
 	ResourceTransaction.spend(guild.state,0,offer.token_price,offer.offer_id)
 	var member: GuildMemberState=guild.create_member(offer.unit_type_id);offer.purchased=true
 	return success({"member_id":member.member_id,"tokens_spent":offer.token_price})
+## 길드원 추방 (모집 방): DISMISS_COST gold sends a unit away for good; its gear goes back to the
+## inventory. The last living unit stays.
+const DISMISS_COST: int = 100
+func can_dismiss(member: GuildMemberState) -> bool:
+	return member!=null and (not member.is_alive() or guild.living_members().size()>1)
+func dismiss(member_id: String) -> Dictionary:
+	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
+	if not inventory.valid():return failure(&"invalid_inventory")
+	var member: GuildMemberState=guild.get_member(member_id)
+	if member==null:return failure(&"invalid_member")
+	if not can_dismiss(member):return failure(&"last_member")
+	var receipt: String="%s:dismiss:%s"%[room().room_id,member_id]
+	if not ResourceTransaction.can_spend(guild.state,DISMISS_COST,0,receipt):return failure(&"funds")
+	ResourceTransaction.spend(guild.state,DISMISS_COST,0,receipt)
+	var returned: Array=[]
+	for item in inventory.equipped(member_id):item.equipped_to_member_id="";returned.append(item.item_id)
+	guild.state.guild_members.erase(member_id)
+	guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=member_id)
+	return success({"dismissed":member_id,"type":member.unit_type_id,"returned":returned,"gold_spent":DISMISS_COST})
 func reroll() -> Dictionary:
 	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
 	var receipt: String="%s:reroll:%d"%[room().room_id,room().recruit.revision+1]
@@ -320,13 +339,16 @@ func blacksmith_enhance(item_id: int) -> Dictionary:
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,cost,0,receipt);instance.enhance+=1
 	return success({"item_id":item_id,"enhance":instance.enhance,"gold_spent":cost})
-## Sells an unequipped 일반 or 희귀 item for half its shop price (ItemTuning.SELL_RATE).
+## Sells any item for half its shop price (ItemTuning.SELL_RATE). A worn item comes off first;
+## its wearer's HP is kept within the new maximum.
 func blacksmith_sell(item_id: int) -> Dictionary:
 	if blacksmith_event()==null:return failure(&"wrong_event")
 	var instance: ItemInstance=inventory.get_item(item_id)
-	if instance==null or instance.consumed or not instance.equipped_to_member_id.is_empty() or ItemCatalog.sell_price(instance.kind)<=0:return failure(&"invalid_target")
-	var gold: int=ItemCatalog.sell_price(instance.kind);instance.consumed=true;guild.state.gold+=gold
-	return success({"item_id":item_id,"gold":gold})
+	if instance==null or instance.consumed or ItemCatalog.sell_price(instance.kind)<=0:return failure(&"invalid_target")
+	var wearer: GuildMemberState=guild.get_member(instance.equipped_to_member_id) if not instance.equipped_to_member_id.is_empty() else null
+	var gold: int=ItemCatalog.sell_price(instance.kind);instance.equipped_to_member_id="";instance.consumed=true;guild.state.gold+=gold
+	if wearer!=null:wearer.current_hp=minf(wearer.current_hp,guild.member_stats(wearer).max_hp)
+	return success({"item_id":item_id,"gold":gold,"member_id_unequipped":wearer.member_id if wearer!=null else ""})
 ## 클리어 보상: after a win the room offers ItemTuning.REWARD_CHOICES rewards (ClearRewards), rolled
 ## once: each a kind, then a grade from the floor table cut to the room's lowest grade (전투 일반+,
 ## 미니보스 희귀+, 보스 영웅+); owned 전설 left out.
@@ -501,6 +523,7 @@ func execute(action: StringName,options: Dictionary={}) -> Dictionary:
 		&"enhance":return blacksmith_enhance(options.get("item_id",0))
 		&"pick_reward":return pick_reward(options.get("kind",&""))
 		&"sell":return blacksmith_sell(options.get("item_id",0))
+		&"dismiss":return dismiss(options.get("member_id",""))
 		&"mango":return mango(options.get("choice",&""),options.get("member_id",""))
 		&"gamble":return gamble(options.get("choice",&""))
 		&"sortie_upgrade":return upgrade_sortie()

@@ -198,6 +198,11 @@ static var _definitions: Dictionary = {}
 static var _enhanced: Dictionary = {}
 
 static func all() -> Dictionary:
+	_load();return _definitions.duplicate()
+## Builds the definitions once. get_item() reads them in place: copying the whole table on every
+## lookup made each item lookup cost a dictionary copy (inventory, shop and battle screens do
+## thousands of them).
+static func _load() -> void:
 	if _definitions.is_empty():
 		for kind in LEGACY:_definitions[kind]=load("res://data/items/%s.tres"%kind)
 		# 재각인 is a 일반 consumable now (0.93 and earlier: legacy grade).
@@ -208,8 +213,8 @@ static func all() -> Dictionary:
 			else:_definitions[kind]=_make(kind,NEW_COMMON_DEFS[kind][0],&"common",NEW_COMMON_DEFS[kind][1],ItemTuning.NEW_COMMON_PRICES[kind])
 		for pair in [[RARE_DEFS,&"rare"],[EPIC_DEFS,&"epic"],[LEGENDARY_DEFS,&"legendary"],[ANCIENT_DEFS,&"ancient"]]:
 			for kind in pair[0]:_definitions[kind]=_make(kind,pair[0][kind][0],pair[1],pair[0][kind][1],ItemTuning.GRADE_PRICES[pair[1]])
-	return _definitions.duplicate()
-static func get_item(kind: StringName) -> ItemData:return all().get(kind)
+static func get_item(kind: StringName) -> ItemData:
+	_load();return _definitions.get(kind)
 ## Items that can be equipped or offered (no legacy), lowest grade first.
 static func current() -> Array:
 	var out: Array=[]
@@ -257,10 +262,10 @@ static func instance_color(instance: ItemInstance) -> Color:
 ## Shop price of an item (일반 keeps its own price).
 static func price(kind: StringName) -> int:
 	var item: ItemData=get_item(kind);return item.gold_price if item!=null else 0
-## Blacksmith 판매: 일반 · 희귀 items for half their shop price.
+## Blacksmith 판매: every item for half its shop price.
 static func sell_price(kind: StringName) -> int:
 	var item: ItemData=get_item(kind)
-	return int(item.gold_price*ItemTuning.SELL_RATE) if item!=null and item.grade in ItemTuning.SELL_GRADES else 0
+	return int(item.gold_price*ItemTuning.SELL_RATE) if item!=null else 0
 static func grade_of(kind: StringName) -> StringName:
 	var item: ItemData=get_item(kind);return item.grade if item!=null else &""
 ## 0 (일반) .. 4 (고대); legacy -1.

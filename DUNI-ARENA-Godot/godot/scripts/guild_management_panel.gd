@@ -169,8 +169,9 @@ func render() -> void:
   var button: ArenaCard=roster.get_node(NodePath(member.member_id))
   # Assigned once: an unchanged label is not reshaped.
   button.text="%s %s%s\nLv.%d · %s\n❤️ %d/%d\n%s"%[data.emoji,data.display_name,"⭐".repeat(member.stars),member.level,ArenaUI.member_label(member.member_id),ceili(member.current_hp),int(stats.max_hp),"사망 · 배치 불가" if not member.is_alive() else ArenaUI.stance(member.stance)]
-  button.card_type="member";button.type_id=member.unit_type_id;button.title=data.display_name;button.subtitle="%s · Lv. %d"%[ArenaUI.member_label(member.member_id),member.level];button.hp=member.current_hp;button.hp_max=stats.max_hp;button.stars=member.stars;button.dead=not member.is_alive();button.status_text=ArenaUI.stance(member.stance)+" · 장비 %d/%d"%[controller.content.inventory.equipped(member.member_id).size(),GuildMemberCombatStats.equipment_limit(member)]
-  button.show_member(guild,member);button.strip_style=not main_list
+  button.card_type="member";button.type_id=member.unit_type_id;button.title=data.display_name;button.subtitle="%s · Lv. %d"%[ArenaUI.member_label(member.member_id),member.level];button.hp=member.current_hp;button.hp_max=stats.max_hp;button.stars=member.stars;button.dead=not member.is_alive()
+  button.show_member(guild,member,stats.max_hp);button.strip_style=not main_list
+  button.status_text=ArenaUI.stance(member.stance)+" · 장비 %d/%d"%[button.equipment_kinds.size(),GuildMemberCombatStats.equipment_limit(member)]
   button.card_type="member" if active_tab=="guild" else "mini_member"
   button.custom_minimum_size=Vector2(0 if main_list else 70,152 if main_list else 88);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL;button.set_pressed_no_signal(member.member_id==selected_member_id);button.queue_redraw()
  var selected: GuildMemberState=guild.get_member(selected_member_id)

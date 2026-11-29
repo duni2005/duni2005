@@ -89,6 +89,21 @@ func recruit_shop() -> void:
 	verify(room.recruit.offers[0].offer_id!=first.offer_id and room.recruit.offers.all(func(o):return not o.purchased),"reroll replaces purchase state")
 	t.guild.state.gold=0;seed=t.content_rng.state;var revision: int=room.recruit.revision
 	verify(not t.content_action(&"reroll").ok and t.content_rng.state==seed and room.recruit.revision==revision,"failed reroll RNG unchanged")
+	# 길드원 추방: gold for a unit; its gear back in the inventory; never the last living unit.
+	var gone: GuildMemberState=t.guild.all_members()[1];var kept: int=t.guild.all_members().size()
+	var gear: ItemInstance=t.content.inventory.give(&"staff");gear.equipped_to_member_id=gone.member_id
+	verify(not t.content_action(&"dismiss",{"member_id":gone.member_id}).ok and t.guild.get_member(gone.member_id)!=null,"추방 needs its gold")
+	t.guild.state.gold=TowerContentService.DISMISS_COST
+	verify(t.content_action(&"dismiss",{"member_id":gone.member_id}).ok and t.guild.get_member(gone.member_id)==null and t.guild.all_members().size()==kept-1 and t.guild.state.gold==0,"추방: the unit leaves for %d G"%TowerContentService.DISMISS_COST)
+	verify(gear.equipped_to_member_id=="" and not gear.consumed and gear in t.content.inventory.available() and t.content.inventory.valid(),"…its gear goes back to the inventory")
+	verify(not t.guild.state.last_formation.entries.any(func(e):return e.member_id==gone.member_id),"…and out of the saved formation")
+	t.guild.state.gold=99999
+	for m in t.guild.all_members().slice(1):m.current_hp=0
+	var last: GuildMemberState=t.guild.all_members()[0]
+	verify(not t.content_action(&"dismiss",{"member_id":last.member_id}).ok and t.guild.get_member(last.member_id)!=null,"the last living unit stays")
+	verify(t.content_action(&"dismiss",{"member_id":t.guild.all_members()[1].member_id}).ok,"a fallen unit can be sent away")
+	for m in t.guild.all_members():m.current_hp=t.guild.member_max_hp(m)
+	t.guild.state.gold=0
 	t.return_map();t.guild.state.gold=10000;t.select_room("0:1");room=t.current_room()
 	var stock: Array[ShopOffer]=room.shop.offers
 	for category in [&"equipment",&"card"]:
@@ -309,7 +324,7 @@ func blacksmith() -> void:
 	groups+=1
 	verify(ItemCatalog.get_item(&"leatherArmor").gold_price==120 and ItemCatalog.get_item(&"woodSword").gold_price==130 and ItemCatalog.get_item(&"ether").gold_price==140 and ItemCatalog.get_item(&"hawkFeather").gold_price==160,"basic prices by item")
 	verify(ItemCatalog.BASIC.all(func(k):return ItemCatalog.get_item(k).gold_price>=120 and ItemCatalog.get_item(k).gold_price<=160),"basic prices 120~160")
-	verify(ItemCatalog.sell_price(&"currentOrb")==80 and ItemCatalog.sell_price(&"verdantStone")==60 and ItemCatalog.sell_price(&"duelistGlove")==150 and ItemCatalog.sell_price(&"chainRing")==0 and ItemCatalog.sell_price(&"phoenixFeather")==0,"sell half: 일반 and 희귀 only")
+	verify(ItemCatalog.sell_price(&"currentOrb")==80 and ItemCatalog.sell_price(&"verdantStone")==60 and ItemCatalog.sell_price(&"duelistGlove")==150 and ItemCatalog.sell_price(&"chainRing")==275 and ItemCatalog.sell_price(&"sovereignSword")==450,"sell half: every grade")
 	verify(TowerContentService.purchase_limits(TowerController.BLACKSMITH).is_empty(),"no trade limit left")
 	var found: int=0
 	for seed_value in range(8):
@@ -340,9 +355,12 @@ func blacksmith() -> void:
 	verify(t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+65 and staff.consumed,"sell staff for 65")
 	var glove: ItemInstance=t.content.inventory.give(&"duelistGlove")
 	verify(t.content_action(&"sell",{"item_id":glove.item_id}).ok and t.guild.state.gold==gold+65+150,"sell a rare for 150")
-	verify(not t.content_action(&"sell",{"item_id":staff.item_id}).ok and not t.content_action(&"sell",{"item_id":epic.item_id}).ok and not t.content_action(&"sell",{"item_id":rare.item_id}).ok and t.guild.state.gold==gold+215,"no resale, no 영웅 sale, no equipped sale")
+	verify(not t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+215,"no resale")
+	verify(t.content_action(&"sell",{"item_id":epic.item_id}).ok and t.guild.state.gold==gold+215+275,"영웅 items sell too")
 	var worn: ItemInstance=t.content.inventory.give(&"leatherArmor");t.content_action(&"equip",{"item_id":worn.item_id,"member_id":other.member_id})
-	verify(not t.content_action(&"sell",{"item_id":worn.item_id}).ok,"equipped basics cannot be sold")
+	var vital: ItemInstance=t.content.inventory.give(&"vital");t.content_action(&"equip",{"item_id":vital.item_id,"member_id":other.member_id});other.current_hp=t.guild.member_stats(other).max_hp
+	verify(t.content_action(&"sell",{"item_id":worn.item_id}).ok and worn.consumed and worn.equipped_to_member_id=="" and t.guild.state.gold==gold+215+275+60,"equipped items sell too: taken off first")
+	verify(t.content_action(&"sell",{"item_id":vital.item_id}).ok and other.current_hp<=t.guild.member_stats(other).max_hp+.001,"…and the wearer's HP stays within its new maximum")
 	var x: ItemInstance=t.content.inventory.give(&"staff");var y: ItemInstance=t.content.inventory.give(&"redThorn")
 	verify(not t.content_action(&"trade",{"items":[x.item_id,y.item_id],"kind":&"duelistGlove"}).ok and not x.consumed,"the trade tab is gone")
 	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.current_room().cleared and t.return_map(),"지도로 clears the blacksmith")
