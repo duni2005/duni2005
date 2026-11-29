@@ -5,8 +5,8 @@ extends Control
 ## center: 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준 오프셋, hud가 정해요).
 
 const BTN := 104.0                        # 지름 (폰에서 1cm 안팎)
-const RADIUS := 272.0                     # 상호작용 버튼 가운데 → 모드 버튼 가운데 (25° 간격 = 이웃과 12px 이상)
-const ANGLES := [200.0, 225.0, 250.0, 275.0]   # 도 (화면 좌표: 180 = 왼쪽, 270 = 위)
+const RADIUS := 164.0                     # 상호작용 버튼 가운데 → 모드 버튼 가운데 (상호작용 반지름 88 + 52 + 간격 12 이상, 바짝 붙여요)
+const ANGLES := [170.0, 213.0, 256.0, 299.0]   # 도 (화면 좌표: 180 = 왼쪽, 270 = 위). 43° 간격 = 이웃과 12px 이상
 const ORDER := [PlayMode.Mode.NORMAL, PlayMode.Mode.ATTACK, PlayMode.Mode.MOVE, PlayMode.Mode.DECONSTRUCT]
 const COLOR := {PlayMode.Mode.NORMAL: Palette.G4, PlayMode.Mode.ATTACK: Palette.ORANGE, PlayMode.Mode.MOVE: Palette.BLUE, PlayMode.Mode.DECONSTRUCT: Palette.RED}
 const OFF_COLOR := Palette.G2

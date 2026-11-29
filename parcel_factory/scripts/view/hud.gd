@@ -7,7 +7,8 @@ extends CanvasLayer
 ##   가운데 위  : 상호작용 대상 이름·상태 (알약 모양) → 알림 → 범위 선택 바
 ##   오른쪽 위  : 시계(해/달, 'D-1 · 13:20' + 오늘 배달 수) · 일시정지 · 속도 · 메뉴, 그 아래 모드 글씨
 ##   밤(18:00~)  : 시계 자리에 '밤', 속도·일시정지 잠김 (정산·다음 날은 20단계, 지금은 디버그 '바로 낮')
-##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만) + 맨 구석에 회전 버튼
+##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만), 그 바로 오른쪽 핫바 위에 회전 버튼
+##   여백: 왼쪽·오른쪽 MARGIN 48, 위·아래 EDGE_Y 12
 ##   가운데 아래: HP·스테미나 바(숫자) → 핫바 9칸 + 가방 버튼 (칸 80)
 ##   오른쪽 아래: 상호작용 버튼(큰 원, 모서리에서 ACTION_INSET만큼 안쪽), 둘레에 부채꼴로 모드 버튼 [일반][공격][이동][철거]
 ##   조이스틱·핫바·가방·모드 버튼은 멀티터치: 움직이는 중에도 다른 손가락으로 눌러요
@@ -17,14 +18,15 @@ extends CanvasLayer
 
 var main = null
 
-const MARGIN := 48.0             # 화면 가장자리 여백 (폰 둥근 모서리·쥐는 손에 걸리지 않게)
+const MARGIN := 48.0             # 왼쪽·오른쪽 가장자리 여백 (폰 둥근 모서리·쥐는 손에 걸리지 않게)
+const EDGE_Y := 12.0             # 위·아래 가장자리 여백 (가로 화면은 위아래에 손이 안 닿아서 조금만)
 const BTN_H := 88.0              # 버튼 최소 크기 (엄지)
 const GAP := 12.0                # 버튼 사이 간격
 const ACTION_RADIUS := 88.0      # 상호작용 버튼 반지름 (지름 176)
 const ROTATE_RADIUS := 52.0      # 회전 버튼 (지름 104): 왼쪽 아래, 조이스틱 쪽 엄지로
 const ACTION_INSET := Vector2(120.0, 96.0)   # 상호작용 버튼을 오른쪽 아래 모서리에서 이만큼 안쪽(왼쪽 위)으로: 설치하며 끌 손가락 자리
 const HP_GAP := 12.0             # HP 바와 핫바 사이
-const TOP_ROW := MARGIN + BTN_H + GAP   # 위쪽 첫 줄 아래
+const TOP_ROW := EDGE_Y + BTN_H + GAP   # 위쪽 첫 줄 아래
 const INFO_W := 0.4               # 정보창 폭 (화면 폭 비율, 가운데 왼쪽)
 const INFO_GAP := 8.0              # 정보창과 인벤토리 사이 반 간격
 const InfoPanel := preload("res://scripts/view/info_panel.gd")
@@ -239,7 +241,7 @@ func _build_top_left() -> void:
 	money_panel = MoneyPanel.new()
 	money_panel.wallet = main.factory.wallet
 	money_panel.custom_minimum_size = Vector2(0, BTN_H)
-	_corner(money_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, MARGIN))
+	_corner(money_panel, 0, 0, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END, Vector2(MARGIN, EDGE_Y))
 	root.add_child(money_panel)
 	worker_row = WorkerRow.new()
 	worker_row.manager = main.workers
@@ -250,7 +252,7 @@ func _build_top_left() -> void:
 	target_panel = PanelContainer.new()
 	target_panel.theme_type_variation = "Pill"
 	target_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corner(target_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN))
+	_corner(target_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, EDGE_Y))
 	root.add_child(target_panel)
 	target_label = Label.new()
 	target_panel.add_child(target_label)
@@ -275,7 +277,7 @@ func _target_text() -> String:
 func _build_top_right() -> void:
 	top_right = HBoxContainer.new()
 	top_right.add_theme_constant_override("separation", GAP)
-	_corner(top_right, 1, 0, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, Vector2(-MARGIN, MARGIN))
+	_corner(top_right, 1, 0, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, Vector2(-MARGIN, EDGE_Y))
 	root.add_child(top_right)
 	var cp := PanelContainer.new()
 	cp.custom_minimum_size = Vector2(0, BTN_H)
@@ -339,7 +341,7 @@ func _build_toast() -> void:
 	## 알림: 대상 알약 아래, 어두운 판 위 글씨
 	toast_panel = PanelContainer.new()
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corner(toast_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 64.0 + GAP))
+	_corner(toast_panel, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, EDGE_Y + 64.0 + GAP))
 	root.add_child(toast_panel)
 	toast = Label.new()
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -350,7 +352,7 @@ func _build_toast() -> void:
 func _build_sel_bar() -> void:
 	## 범위 선택: 개수 + 모드를 바꾸지 않고 바로 쓰는 지름길
 	sel_bar = PanelContainer.new()
-	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + 2.0 * (64.0 + GAP)))
+	_corner(sel_bar, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, EDGE_Y + 2.0 * (64.0 + GAP)))
 	root.add_child(sel_bar)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", GAP)
@@ -503,7 +505,7 @@ func _build_bottom() -> void:
 	bottom_box = VBoxContainer.new()
 	bottom_box.alignment = BoxContainer.ALIGNMENT_END
 	bottom_box.add_theme_constant_override("separation", HP_GAP)
-	_corner(bottom_box, 0, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN, Vector2(0, -MARGIN))
+	_corner(bottom_box, 0, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN, Vector2(0, -EDGE_Y))
 	bottom_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bottom_box)
 	bottom_box.resized.connect(_place_bottom)
@@ -521,11 +523,15 @@ func _place_bottom() -> void:
 	## 핫바는 가운데에 두되, 오른쪽 상호작용 버튼 열과 왼쪽 회전 버튼을 피해요 (16:9처럼 좁은 화면)
 	var w := bottom_box.size.x
 	var right_limit := root.size.x - MARGIN - ACTION_INSET.x - ACTION_RADIUS * 2.0 - GAP
-	var left_limit := MARGIN + ROTATE_RADIUS * 2.0 + GAP
 	var x := minf((root.size.x - w) * 0.5, right_limit - w)
-	x = maxf(left_limit, x)
+	x = maxf(MARGIN, x)
 	bottom_box.offset_left = x
 	bottom_box.offset_right = x + w
+	# 회전 버튼: 조이스틱 영역 바로 오른쪽, 핫바 줄 위 (조이스틱을 가리지 않아요)
+	if rotate_btn != null:
+		var by := -EDGE_Y - bottom_box.size.y - GAP
+		rotate_btn.offset_top = by - ROTATE_RADIUS * 2.0
+		rotate_btn.offset_bottom = by
 
 
 # ---------- 오른쪽 아래: 상호작용 · 회전 · 모드 ----------
@@ -544,15 +550,15 @@ func _build_action() -> void:
 	root.add_child(action_btn)
 	# 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준): 모드 버튼은 그 둘레에 부채꼴로
 	var center := Vector2(-MARGIN - ACTION_INSET.x - ACTION_RADIUS, -MARGIN - ACTION_INSET.y - ACTION_RADIUS)
-	# 회전 버튼: 왼쪽 아래 구석 (조이스틱 쪽 엄지로). 조이스틱 영역보다 위에 그려져 먼저 눌려요
+	# 회전 버튼: 조이스틱 영역(왼쪽 35%) 바로 오른쪽, 핫바 줄 위 (세로 자리는 _place_bottom이 핫바 높이에 맞춰요)
 	rotate_btn = ActionButton.new()
 	rotate_btn.radius = ROTATE_RADIUS
 	rotate_btn.icon_kind = "rotate"
-	_corner(rotate_btn, 0, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
-	rotate_btn.offset_left = MARGIN
-	rotate_btn.offset_right = MARGIN + ROTATE_RADIUS * 2.0
-	rotate_btn.offset_top = -MARGIN - ROTATE_RADIUS * 2.0
-	rotate_btn.offset_bottom = -MARGIN
+	_corner(rotate_btn, FloatJoystick.AREA_W, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	rotate_btn.offset_left = GAP
+	rotate_btn.offset_right = GAP + ROTATE_RADIUS * 2.0
+	rotate_btn.offset_top = -EDGE_Y - 200.0 - ROTATE_RADIUS * 2.0
+	rotate_btn.offset_bottom = -EDGE_Y - 200.0
 	rotate_btn.pressed_down.connect(func() -> void: main.rotate_tool())
 	root.add_child(rotate_btn)
 	mode_bar = ModeBar.new()
@@ -763,7 +769,7 @@ func close_computer() -> bool:
 
 func _build_palette() -> void:
 	palette = PanelContainer.new()
-	_corner(palette, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, MARGIN + BTN_H + 40))
+	_corner(palette, 0.5, 0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END, Vector2(0, EDGE_Y + BTN_H + 40))
 	root.add_child(palette)
 	var v := VBoxContainer.new()
 	palette.add_child(v)
@@ -991,8 +997,8 @@ func _build_info() -> void:
 	info.anchor_bottom = 1.0
 	info.offset_left = 0
 	info.offset_right = -INFO_GAP
-	info.offset_top = MARGIN + BTN_H + 12
-	info.offset_bottom = -MARGIN
+	info.offset_top = EDGE_Y + BTN_H + 12
+	info.offset_bottom = -EDGE_Y
 	info.closed.connect(_on_info_closed)
 	root.add_child(info)
 
