@@ -9,6 +9,7 @@ extends PanelContainer
 ## 그 설비에 넣을 수 없는 아이템은 흐리게(40%). 끌기 정리는 그대로예요.
 ## 인벤토리는 Inventory의 함수로만 바꾸고, 플레이어 상태는 읽기만 해요.
 
+const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const InvSlot := preload("res://scripts/view/inv_slot.gd")
 const GAP := 4
 const BESIDE_GAP := 16.0      # 'beside' 자리: 화면 가운데에서 오른쪽으로 띄우는 거리
@@ -75,6 +76,7 @@ func _ready() -> void:
 	_creative_view = ScrollContainer.new()
 	_creative_view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_creative_view.custom_minimum_size = Vector2(0, CREATIVE_ROWS * (InvSlot.SIZE + GAP))
+	DragScroll.attach(_creative_view)
 	v.add_child(_creative_view)
 	_creative_grid = _grid()
 	_creative_view.add_child(_creative_grid)

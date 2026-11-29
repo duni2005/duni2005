@@ -38,6 +38,7 @@ var _press_t := 0.0
 var _press_pos := Vector2.ZERO
 var _long_fired := false
 var _dragging := false
+var _touch := -2             # 핫바 칸을 누른 손가락 (-2 = 없음)
 
 
 func _ready() -> void:
@@ -98,6 +99,8 @@ func _process(dt: float) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if not draggable and _touch_input(e):
+		return
 	if e is InputEventMouseButton:
 		var mb := e as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
@@ -120,6 +123,40 @@ func _gui_input(e: InputEvent) -> void:
 			_press = false
 			_long_fired = true
 			swiped_up.emit()
+
+
+func cancel_press() -> void:
+	## 목록을 끌어 넘기기 시작했어요: 이번 누름은 탭이 아니에요 (drag_scroll.gd)
+	_press = false
+	_long_fired = true
+
+
+func _touch_input(e: InputEvent) -> bool:
+	## 핫바 칸(끌기 없음): 진짜 터치를 직접 받아서 다른 손가락이 조이스틱을 잡고 있어도 고를 수 있어요.
+	## 터치에서 흉내 낸 마우스·마우스에서 흉내 낸 터치는 버려요 (두 번 눌리지 않게). 다룬 이벤트면 true
+	if e.device == InputEvent.DEVICE_ID_EMULATION and (e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag):
+		accept_event()
+		return true
+	if e is InputEventScreenTouch:
+		var t := e as InputEventScreenTouch
+		if t.pressed and _touch == -2:
+			_touch = t.index
+			_press_pos = t.position
+			_long_fired = false
+		elif not t.pressed and t.index == _touch:
+			_touch = -2
+			if not _long_fired:
+				clicked.emit(index, false)
+		accept_event()
+		return true
+	if e is InputEventScreenDrag:
+		var d := e as InputEventScreenDrag
+		if d.index == _touch and not _long_fired and _press_pos.y - d.position.y > SWIPE and absf(d.position.x - _press_pos.x) < SWIPE:
+			_long_fired = true
+			swiped_up.emit()
+		accept_event()
+		return true
+	return false
 
 
 func _get_drag_data(_at: Vector2):

@@ -2,13 +2,15 @@ extends Control
 ## 떠 있는 조이스틱. 이 Control이 '조이스틱 영역'(부모가 화면 왼쪽 AREA_W × 아래 AREA_H로 잡아 줘요)이고,
 ## 영역 안을 누르면 그 자리에 조이스틱이 생겨요. vector(-1~1)를 main이 읽어 플레이어 이동에 써요.
 ## 데드존 DEADZONE, 끝까지(RUN_THRESHOLD) 밀면 달리기. 터치·마우스 모두 받아요.
-## 입력 곡선: 데드존 밖 기울기를 0~1로 펴고 제곱해요 (조금 밀면 아주 천천히 → 미세 이동이 쉬워요).
+## 입력 곡선: 데드존 밖 기울기를 FULL_AT까지 곧게 펴요 (60%만 밀어도 최고 걷기 속도, 예전 제곱 곡선은 반쯤 밀면 18%라 답답했어요).
+## 엄지가 원 밖으로 나가면 원이 엄지를 따라와요 (다른 모바일 게임처럼: 방향을 바꿔도 속도가 갑자기 줄지 않아요).
 
 const AREA_W := 0.35          # 화면 왼쪽 35%
 const AREA_H := 0.60          # 화면 아래 60%
 const RADIUS := 120.0         # 바깥 원 반지름 (엄지 움직임이 넉넉하게)
 const KNOB := 48.0            # 손잡이 반지름
-const DEADZONE := 0.15
+const DEADZONE := 0.12
+const FULL_AT := 0.6          # 이만큼 밀면 최고 걷기 속도
 const RUN_THRESHOLD := 0.95
 
 var vector := Vector2.ZERO     # 곡선을 지난 이동 입력
@@ -63,14 +65,17 @@ func _start(index: int, p: Vector2) -> void:
 
 
 func _update(p: Vector2) -> void:
+	var off := p - _center
+	if off.length() > RADIUS:
+		_center = p - off.limit_length(RADIUS)   # 원이 엄지를 따라와요
 	var v := ((p - _center) / RADIUS).limit_length(1.0)
 	_knob = v
 	_raw = v.length()
 	if _raw < DEADZONE:
 		vector = Vector2.ZERO
 	else:
-		var k := (_raw - DEADZONE) / (1.0 - DEADZONE)
-		vector = v / _raw * k * k
+		var k := clampf((_raw - DEADZONE) / (FULL_AT - DEADZONE), 0.0, 1.0)
+		vector = v / _raw * k
 	queue_redraw()
 
 

@@ -7,6 +7,7 @@ const TILE := 32.0
 const PHYS_FPS := 60.0
 const WATCHDOG_SEC := 300.0
 const TEST_SAVE := "user://player_test_save.json"   # 진짜 저장 파일은 건드리지 않아요
+const FloatJoystick := preload("res://scripts/view/float_joystick.gd")
 
 var _fails := 0
 var main
@@ -39,6 +40,7 @@ func _ready() -> void:
 	await _test_feel()
 	await _test_day_hud()
 	await _test_hud15()
+	await _test_mobile_ui()
 	await _test_computer()
 	await _test_request_flow()
 	await _test_workers()
@@ -990,6 +992,123 @@ func _test_courier_minute() -> void:
 
 # ---------- 15단계: 픽셀 HUD · 돈 · 직원 아이콘 · 공격 모드 ----------
 
+func _ui_k() -> Vector2:
+	return Vector2(DisplayServer.window_get_size()) / main.get_viewport().get_visible_rect().size
+
+
+func _ui_touch(i: int, p: Vector2, down: bool) -> void:
+	## 화면(UI) 좌표로 진짜 터치 (Godot가 첫 손가락은 마우스도 흉내 내요)
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p * _ui_k()
+	e.pressed = down
+	e.device = 0
+	Input.parse_input_event(e)
+
+
+func _ui_drag(i: int, p: Vector2, rel: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p * _ui_k()
+	e.relative = rel * _ui_k()
+	e.device = 0
+	Input.parse_input_event(e)
+
+
+func _requests_printed() -> int:
+	var n := 0
+	for r in f.requests.requests:
+		if r["state"] == "printed":
+			n += 1
+	return n
+
+
+func _test_mobile_ui() -> void:
+	var hud = main.hud
+	hud.set_touch_mode(true)
+	await _frames(int(hud.GUARD_MAX * PHYS_FPS) + 2)   # 앞 테스트에서 닫은 창의 보호막이 풀릴 때까지
+	var pre := "보호막 %s · 조이스틱 %s · 핫바 줄 %s" % [hud.guarding(), hud.joystick.is_visible_in_tree(), hud.bottom_box.visible]
+	# 조이스틱: 반쯤 밀어도 충분히 빠르게 (예전 제곱 곡선은 18%)
+	var js: Control = hud.joystick
+	var jr: Rect2 = js.get_global_rect()
+	var jc: Vector2 = jr.position + jr.size * Vector2(0.5, 0.6)
+	_ui_touch(0, jc, true)
+	await _frames(2)
+	var half: float = FloatJoystick.RADIUS * 0.5 * hud.root.scale.x
+	_ui_drag(0, jc + Vector2(half, 0), Vector2(half, 0))
+	await _frames(2)
+	var tilt: float = js.vector.length()
+	# 조이스틱을 잡은 채 두 번째 손가락으로 핫바 · 모드 버튼
+	player.select_hotbar(0)
+	var slot: Control = hud.hotbar.get_child(3)
+	_ui_touch(1, slot.get_global_rect().get_center(), true)
+	await _frames(2)
+	_ui_touch(1, slot.get_global_rect().get_center(), false)
+	await _frames(2)
+	var hot: int = player.hotbar
+	var mb: Control = hud.mode_bar.buttons[PlayMode.Mode.MOVE]
+	_ui_touch(1, mb.get_global_rect().get_center(), true)
+	await _frames(2)
+	_ui_touch(1, mb.get_global_rect().get_center(), false)
+	await _frames(2)
+	var mode: int = main.play_mode.mode
+	main.play_mode.set_mode(PlayMode.Mode.NORMAL)
+	_ui_touch(0, jc, false)
+	await _frames(2)
+	_check("모바일: 조이스틱 반쯤 = 빠르게 · 걸으면서 핫바·모드 버튼", tilt > 0.7 and hot == 3 and mode == PlayMode.Mode.MOVE, "반쯤 밀기 %.2f · 핫바 %d · 모드 %d (%s)" % [tilt, hot, mode, pre])
+	# 정보창 바깥(핫바 칸 위)을 탭해 닫아도 핫바가 같이 눌리지 않아요
+	var m = f.place("분해기", Vector2i(30, 30), 0)
+	if player.hotbar != 0:
+		player.select_hotbar(0)
+	var p5: Vector2 = (hud.hotbar.get_child(5) as Control).get_global_rect().get_center()
+	hud.open_info(m)
+	await _frames(2)
+	_ui_touch(0, p5, true)
+	await _frames(2)
+	_ui_touch(0, p5, false)
+	await _frames(20)
+	_check("모바일: 창 바깥 탭으로 닫을 때 아래 핫바가 같이 안 눌림", not hud.info_open() and player.hotbar == 0 and not hud.guarding(), "열림 %s · 핫바 %d · 보호막 %s" % [hud.info_open(), player.hotbar, hud.guarding()])
+	f.remove_at(Vector2i(30, 30))
+	# 목록: 버튼 위에서 끌어도 넘어가고 그 버튼은 안 눌려요, 그냥 탭은 눌려요
+	hud.computer.open()
+	hud.computer.open_app("delivery")
+	await _frames(10)
+	var sc: ScrollContainer = null
+	for n in hud.computer.find_children("*", "ScrollContainer", true, false):
+		if n.is_visible_in_tree():
+			sc = n
+	var btn: Button = null
+	for n in hud.computer.find_children("*", "Button", true, false):
+		if n.text == "출력" and n.is_visible_in_tree() and sc.get_global_rect().has_point(n.get_global_rect().get_center()):
+			btn = n
+			break
+	var bp: Vector2 = btn.get_global_rect().get_center()
+	var pr0: int = _requests_printed()
+	var y0: int = sc.scroll_vertical
+	_ui_touch(0, bp, true)
+	await _frames(2)
+	for i in 10:
+		_ui_drag(0, bp - Vector2(0, 20 * (i + 1)), Vector2(0, -20))
+		await _frames(1)
+	_ui_touch(0, bp - Vector2(0, 200), false)
+	await _frames(20)
+	var pr1: int = _requests_printed()
+	var y1: int = sc.scroll_vertical
+	var b2: Button = null
+	for n in hud.computer.find_children("*", "Button", true, false):
+		if n.text == "출력" and n.is_visible_in_tree() and sc.get_global_rect().has_point(n.get_global_rect().get_center()):
+			b2 = n
+			break
+	_ui_touch(0, b2.get_global_rect().get_center(), true)
+	await _frames(2)
+	_ui_touch(0, b2.get_global_rect().get_center(), false)
+	await _frames(5)
+	var pr2: int = _requests_printed()
+	hud.computer.close()
+	await _frames(20)
+	_check("모바일: 목록은 버튼 위에서 끌어도 넘어감 · 탭은 그대로", y1 > y0 and pr1 == pr0 and pr2 == pr1 + 1, "스크롤 %d → %d · 끌기 출력 %d → %d · 탭 출력 %d" % [y0, y1, pr0, pr1, pr2])
+
+
 func _test_hud15() -> void:
 	var hud = main.hud
 	main.new_room(false)
@@ -1033,9 +1152,9 @@ func _test_hud15() -> void:
 		and hud.action_btn.icon_kind == "item:나사" and (hud.mode_bar.buttons[PlayMode.Mode.ATTACK].get_theme_stylebox("normal") as StyleBoxFlat).bg_color == Palette.c(Palette.ORANGE)
 	main.play_mode.set_mode(PlayMode.Mode.NORMAL)
 	player.hotbar = -1
-	# 크기 기준: 상호작용 128 · 모드 80 · 회전 72 · 핫바 88 · 그 밖 버튼 72 이상 · 모드 버튼 사이 12 이상 · 글씨 20 이상
-	var sizes: bool = is_equal_approx(hud.action_btn.size.x, 176.0) and is_equal_approx(hud.rotate_btn.custom_minimum_size.x, 96.0) \
-		and hud.hotbar._slots[0].custom_minimum_size.x == 104.0
+	# 크기 기준: 상호작용 176 · 모드 104 · 회전 104 · 핫바 칸·가방 80(화면을 덜 가리게) · 그 밖 버튼 88 이상 · 모드 버튼 사이 12 이상 · 글씨 20 이상
+	var sizes: bool = is_equal_approx(hud.action_btn.size.x, 176.0) and is_equal_approx(hud.rotate_btn.custom_minimum_size.x, 104.0) \
+		and hud.hotbar._slots[0].custom_minimum_size.x == 80.0
 	for m in hud.mode_bar.buttons:
 		sizes = sizes and hud.mode_bar.buttons[m].size.x >= 104.0
 	var gaps := true
@@ -1050,7 +1169,8 @@ func _test_hud15() -> void:
 		var n = stack.pop_back()
 		for c in n.get_children():
 			stack.append(c)
-		if n is Button and n.is_visible_in_tree() and (n.size.x < 88.0 or n.size.y < 88.0):
+		var min_btn := 80.0 if n.get_parent() == hud.hotbar else 88.0
+		if n is Button and n.is_visible_in_tree() and (n.size.x < min_btn or n.size.y < min_btn):
 			small_btn.append(n.text)
 		if n is Label and n.is_visible_in_tree() and n.get_theme_font_size("font_size") < 20:
 			small_font.append(n.text)

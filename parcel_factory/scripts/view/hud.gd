@@ -7,9 +7,10 @@ extends CanvasLayer
 ##   가운데 위  : 상호작용 대상 이름·상태 (알약 모양) → 알림 → 범위 선택 바
 ##   오른쪽 위  : 시계(해/달, 'D-1 · 13:20' + 오늘 배달 수) · 일시정지 · 속도 · 메뉴, 그 아래 모드 글씨
 ##   밤(18:00~)  : 시계 자리에 '밤', 속도·일시정지 잠김 (정산·다음 날은 20단계, 지금은 디버그 '바로 낮')
-##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만)
-##   가운데 아래: HP·스테미나 바(숫자) → 핫바 9칸 + 가방 버튼
-##   오른쪽 아래: 상호작용 버튼(큰 원), 둘레에 부채꼴로 모드 버튼 [일반][공격][이동][철거] + 회전 버튼
+##   왼쪽 아래  : 떠 있는 조이스틱 영역 (화면 왼쪽 35% × 아래 60%, 터치 입력일 때만) + 맨 구석에 회전 버튼
+##   가운데 아래: HP·스테미나 바(숫자) → 핫바 9칸 + 가방 버튼 (칸 80)
+##   오른쪽 아래: 상호작용 버튼(큰 원, 모서리에서 ACTION_INSET만큼 안쪽), 둘레에 부채꼴로 모드 버튼 [일반][공격][이동][철거]
+##   조이스틱·핫바·가방·모드 버튼은 멀티터치: 움직이는 중에도 다른 손가락으로 눌러요
 ##   화면 가장자리: 공격 모드 주황 · 이동 모드 파랑 · 철거 모드 빨강 테두리, 화면 밖 사건 화살표(노랑 = 고장)
 ## 모든 UI는 root 하나 아래에 두고, root가 UI 확대(80~150%)와 안전 영역(노치)을 맞춰요.
 ## 시뮬레이션·플레이어 상태는 읽기만 하고, 바꿀 때는 main·player·factory·PlayMode의 함수를 불러요.
@@ -20,13 +21,14 @@ const MARGIN := 48.0             # 화면 가장자리 여백 (폰 둥근 모서
 const BTN_H := 88.0              # 버튼 최소 크기 (엄지)
 const GAP := 12.0                # 버튼 사이 간격
 const ACTION_RADIUS := 88.0      # 상호작용 버튼 반지름 (지름 176)
-const ROTATE_RADIUS := 48.0      # 회전 버튼 (지름 96)
-const ROTATE_DIST := ACTION_RADIUS + GAP + ROTATE_RADIUS   # 상호작용 버튼 가운데 → 회전 버튼 가운데 (바로 왼쪽)
+const ROTATE_RADIUS := 52.0      # 회전 버튼 (지름 104): 왼쪽 아래, 조이스틱 쪽 엄지로
+const ACTION_INSET := Vector2(120.0, 96.0)   # 상호작용 버튼을 오른쪽 아래 모서리에서 이만큼 안쪽(왼쪽 위)으로: 설치하며 끌 손가락 자리
 const HP_GAP := 12.0             # HP 바와 핫바 사이
 const TOP_ROW := MARGIN + BTN_H + GAP   # 위쪽 첫 줄 아래
 const INFO_W := 0.4               # 정보창 폭 (화면 폭 비율, 가운데 왼쪽)
 const INFO_GAP := 8.0              # 정보창과 인벤토리 사이 반 간격
 const InfoPanel := preload("res://scripts/view/info_panel.gd")
+const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const MSG_SEC := 2.5             # 알림 글씨가 떠 있는 시간
 const REFRESH_SEC := 0.1         # 대상 이름·시계 갱신 간격
 const SPEEDS := [1.0, 2.0, 4.0, 8.0]
@@ -102,6 +104,16 @@ var _menu_labels := {}
 var _msg_t := 0.0
 var _refresh_t := 0.0
 
+## 닫기 보호막: 창이 닫힌 직후 그 손가락의 남은 입력(흉내 낸 마우스 누름·떼기)이
+## 새로 드러난 핫바·모드 버튼·월드를 같이 누르지 않게, 손을 다 뗄 때까지(최소 GUARD_SEC) 화면 전체를 막아요.
+const GUARD_SEC := 0.2
+const GUARD_MAX := 1.0    # 떼기를 놓쳐도(앱 전환 등) 이 시간이 지나면 풀어요
+const FIT_EDGE := 16.0    # 떠 있는 창과 화면 가장자리 사이 최소 여백
+var guard: Control
+var _guard_t := 0.0
+var _guard_age := 0.0
+var _fingers := {}        # 지금 화면을 누르고 있는 진짜 손가락
+
 
 func _ready() -> void:
 	settings.load_file()
@@ -140,6 +152,17 @@ func _ready() -> void:
 	hold_ring = HoldRing.new()
 	hold_ring.edit = main.edit
 	root.add_child(hold_ring)
+	guard = Control.new()   # 맨 위
+	guard.set_anchors_preset(Control.PRESET_FULL_RECT)
+	guard.mouse_filter = Control.MOUSE_FILTER_STOP
+	guard.visible = false
+	root.add_child(guard)
+	for w in [info, inventory_panel, menu_panel, computer, worker_panel, palette]:
+		w.visibility_changed.connect(_on_window_visibility.bind(w))
+	# 떠 있는 창은 화면보다 크면 줄이고, 화면 밖으로 나가면 안으로 밀어요
+	for w in [inventory_panel, menu_panel, worker_panel, palette]:
+		w.resized.connect(_fit_window.bind(w), CONNECT_DEFERRED)
+		w.visibility_changed.connect(_fit_window.bind(w), CONNECT_DEFERRED)
 	# 모든 버튼에 누름 효과 (나중에 생기는 버튼·칸도)
 	_attach_fx(root)
 	get_tree().node_added.connect(_on_node_added)
@@ -198,6 +221,9 @@ func apply_layout() -> void:
 	root.size = (vp - tl - br) / s
 	if bottom_box != null:
 		_place_bottom()
+	for w in [inventory_panel, menu_panel, worker_panel, palette]:
+		if w != null:
+			_fit_window.call_deferred(w)
 
 
 func set_touch_mode(on: bool) -> void:
@@ -492,11 +518,12 @@ func _build_bottom() -> void:
 
 
 func _place_bottom() -> void:
-	## 핫바는 가운데에 두되, 오른쪽 아래 버튼 묶음(상호작용 + 회전)과 겹치면 겹치지 않을 만큼 왼쪽으로 (16:9처럼 좁은 화면)
+	## 핫바는 가운데에 두되, 오른쪽 상호작용 버튼 열과 왼쪽 회전 버튼을 피해요 (16:9처럼 좁은 화면)
 	var w := bottom_box.size.x
-	var right_limit := root.size.x - MARGIN - ACTION_RADIUS * 2.0 - GAP - ROTATE_RADIUS * 2.0 - GAP
+	var right_limit := root.size.x - MARGIN - ACTION_INSET.x - ACTION_RADIUS * 2.0 - GAP
+	var left_limit := MARGIN + ROTATE_RADIUS * 2.0 + GAP
 	var x := minf((root.size.x - w) * 0.5, right_limit - w)
-	x = maxf(MARGIN, x)
+	x = maxf(left_limit, x)
 	bottom_box.offset_left = x
 	bottom_box.offset_right = x + w
 
@@ -507,25 +534,25 @@ func _build_action() -> void:
 	action_btn = ActionButton.new()
 	action_btn.radius = ACTION_RADIUS
 	_corner(action_btn, 1, 1, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
-	action_btn.offset_right = -MARGIN
-	action_btn.offset_bottom = -MARGIN
-	action_btn.offset_left = -MARGIN - ACTION_RADIUS * 2.0
-	action_btn.offset_top = -MARGIN - ACTION_RADIUS * 2.0
+	action_btn.offset_right = -MARGIN - ACTION_INSET.x
+	action_btn.offset_bottom = -MARGIN - ACTION_INSET.y
+	action_btn.offset_left = -MARGIN - ACTION_INSET.x - ACTION_RADIUS * 2.0
+	action_btn.offset_top = -MARGIN - ACTION_INSET.y - ACTION_RADIUS * 2.0
 	action_btn.pressed_down.connect(_on_action_down)
 	action_btn.released.connect(_on_action_released)
 	action_btn.dragged.connect(_on_action_dragged)
 	root.add_child(action_btn)
-	# 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준): 회전 버튼은 바로 왼쪽, 모드 버튼은 부채꼴로
-	var center := Vector2(-MARGIN - ACTION_RADIUS, -MARGIN - ACTION_RADIUS)
+	# 상호작용 버튼 가운데 (오른쪽 아래 모서리 기준): 모드 버튼은 그 둘레에 부채꼴로
+	var center := Vector2(-MARGIN - ACTION_INSET.x - ACTION_RADIUS, -MARGIN - ACTION_INSET.y - ACTION_RADIUS)
+	# 회전 버튼: 왼쪽 아래 구석 (조이스틱 쪽 엄지로). 조이스틱 영역보다 위에 그려져 먼저 눌려요
 	rotate_btn = ActionButton.new()
 	rotate_btn.radius = ROTATE_RADIUS
 	rotate_btn.icon_kind = "rotate"
-	_corner(rotate_btn, 1, 1, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
-	var rc := center + Vector2(-ROTATE_DIST, 0)
-	rotate_btn.offset_left = rc.x - ROTATE_RADIUS
-	rotate_btn.offset_right = rc.x + ROTATE_RADIUS
-	rotate_btn.offset_top = rc.y - ROTATE_RADIUS
-	rotate_btn.offset_bottom = rc.y + ROTATE_RADIUS
+	_corner(rotate_btn, 0, 1, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	rotate_btn.offset_left = MARGIN
+	rotate_btn.offset_right = MARGIN + ROTATE_RADIUS * 2.0
+	rotate_btn.offset_top = -MARGIN - ROTATE_RADIUS * 2.0
+	rotate_btn.offset_bottom = -MARGIN
 	rotate_btn.pressed_down.connect(func() -> void: main.rotate_tool())
 	root.add_child(rotate_btn)
 	mode_bar = ModeBar.new()
@@ -579,7 +606,74 @@ func rotate_visible() -> bool:
 
 # ---------- 매 프레임 ----------
 
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.device != InputEvent.DEVICE_ID_EMULATION:
+		if e.pressed:
+			_fingers[e.index] = true
+		else:
+			_fingers.erase(e.index)
+
+
+func _fit_window(w: Control) -> void:
+	## 창이 화면(안전 영역 안, 가장자리 FIT_EDGE)보다 크면 가운데 기준으로 줄이고, 밖으로 나간 만큼 안으로 밀어요
+	if not w.visible or w.size.x <= 0.0 or w.size.y <= 0.0:
+		return
+	var room := root.size - Vector2(FIT_EDGE, FIT_EDGE) * 2.0
+	var k := minf(1.0, minf(room.x / w.size.x, room.y / w.size.y))
+	w.pivot_offset = w.size * 0.5
+	w.scale = Vector2(k, k)
+	var tl := w.position + w.pivot_offset * (1.0 - k)
+	var br := tl + w.size * k
+	var shift := Vector2.ZERO
+	shift.x = maxf(0.0, FIT_EDGE - tl.x) - maxf(0.0, br.x - (root.size.x - FIT_EDGE))
+	shift.y = maxf(0.0, FIT_EDGE - tl.y) - maxf(0.0, br.y - (root.size.y - FIT_EDGE))
+	if shift != Vector2.ZERO:
+		w.position += shift
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_fingers.clear()   # 앱을 벗어나면 떼기 이벤트가 안 올 수 있어요
+
+
+func _on_window_visibility(w: Control) -> void:
+	if not w.visible:
+		guard_input()
+
+
+func guard_input() -> void:
+	## 창을 닫은 그 손가락이 아래 버튼·월드를 같이 누르지 않게
+	guard.visible = true
+	_guard_t = GUARD_SEC
+	_guard_age = 0.0
+
+
+func guarding() -> bool:
+	return guard.visible
+
+
+func _update_guard(dt: float) -> void:
+	if not guard.visible:
+		return
+	_guard_t -= dt
+	_guard_age += dt
+	if _guard_age >= GUARD_MAX:
+		_fingers.clear()
+		guard.visible = false
+		return
+	if _guard_t > 0.0:
+		return
+	# 조이스틱을 잡은 엄지는 기다리지 않아요 (터치에선 첫 손가락이 마우스를 흉내 내니 마우스는 PC에서만 봐요)
+	for k in _fingers:
+		if k != joystick._touch:
+			return
+	if not touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	guard.visible = false
+
+
 func _process(dt: float) -> void:
+	_update_guard(dt)
 	var ic := _action_icon()
 	action_btn.set_icon(ic[0], ic[1])
 	action_btn.cancel_mode = main.build.active or main.edit.button_moving()
@@ -602,7 +696,7 @@ func _process(dt: float) -> void:
 
 
 func is_over_ui(p: Vector2) -> bool:
-	if computer.visible:
+	if computer.visible or guard.visible:
 		return true   # 컴퓨터 화면이 화면 전체를 덮어요
 	for c in [top_right, sel_bar, worker_panel, worker_row, palette, hotbar, action_btn, rotate_btn, backdrop, info, inventory_panel, menu_panel, joystick]:
 		if c.visible and c.get_global_rect().has_point(p):
@@ -683,6 +777,7 @@ func _build_palette() -> void:
 	var s := ScrollContainer.new()
 	s.custom_minimum_size = Vector2(0, BTN_H + 8)
 	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	DragScroll.attach(s)
 	v.add_child(s)
 	item_box = HBoxContainer.new()
 	s.add_child(item_box)

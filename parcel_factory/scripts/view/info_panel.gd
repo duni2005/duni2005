@@ -10,6 +10,7 @@ extends PanelContainer
 
 signal closed
 
+const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const StatusIcons := preload("res://scripts/view/status_icons.gd")
 const InvSlot := preload("res://scripts/view/inv_slot.gd")
 const REFRESH_SEC := 0.1
@@ -221,6 +222,7 @@ func _ready() -> void:
 	_store_scroll = ScrollContainer.new()
 	_store_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_store_scroll.custom_minimum_size = Vector2(0, STORE_ROWS * (InvSlot.SIZE + 4))
+	DragScroll.attach(_store_scroll)
 	_page_status.add_child(_store_scroll)
 	_store_grid = GridContainer.new()
 	_store_grid.columns = STORE_COLS
@@ -733,6 +735,7 @@ func _build_popup() -> void:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	DragScroll.attach(sc)
 	v.add_child(sc)
 	_popup_grid = GridContainer.new()
 	_popup_grid.columns = RECIPE_COLS

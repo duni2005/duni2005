@@ -10,6 +10,7 @@ const ANGLES := [200.0, 225.0, 250.0, 275.0]   # 도 (화면 좌표: 180 = 왼�
 const ORDER := [PlayMode.Mode.NORMAL, PlayMode.Mode.ATTACK, PlayMode.Mode.MOVE, PlayMode.Mode.DECONSTRUCT]
 const COLOR := {PlayMode.Mode.NORMAL: Palette.G4, PlayMode.Mode.ATTACK: Palette.ORANGE, PlayMode.Mode.MOVE: Palette.BLUE, PlayMode.Mode.DECONSTRUCT: Palette.RED}
 const OFF_COLOR := Palette.G2
+const TouchButton := preload("res://scripts/view/touch_button.gd")   # 조이스틱을 잡은 채로도 눌려요
 
 var play_mode: PlayMode = null
 var center := Vector2(-80, -80)
@@ -21,7 +22,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	for i in ORDER.size():
 		var m: int = ORDER[i]
-		var b := Button.new()
+		var b := TouchButton.new()
 		b.text = PlayMode.NAMES[m]
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(BTN, BTN)

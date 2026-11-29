@@ -8,6 +8,7 @@ extends PanelContainer
 
 signal closed(app_id: String)
 
+const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const REFRESH_SEC := 0.5
 const BTN := 88.0
 const CARD_MIN_H := 96.0
@@ -60,6 +61,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	DragScroll.attach(scroll)
 	v.add_child(scroll)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL

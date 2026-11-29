@@ -551,6 +551,8 @@ func cell_to_screen(c: Vector2i) -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if hud.guarding() and not (event is InputEventKey):
+		return   # 창을 막 닫은 손가락의 나머지 입력 (월드를 같이 누르지 않게)
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_MIDDLE:
 		_mid_drag = event.pressed   # PC 둘러보기: 가운데 버튼 끌기
 		cam_pan_hold = _mid_drag
