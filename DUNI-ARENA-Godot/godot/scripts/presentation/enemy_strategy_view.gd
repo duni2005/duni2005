@@ -3,7 +3,7 @@ extends RefCounted
 ## Shows the special strategies enemies are preparing at a turning point: a badge over each
 ## enemy's head, the range or path of attacks and moves on the ground, and a detail card for the
 ## selected enemy. After the turning point the warning stays up until a smash or cleave lands.
-const COLORS = {&"heal":Color("77edb4"), &"smash":Color("ff7a5a"), &"move":Color("8ec5ff"), &"charge":Color("c49dff"), &"overcharge":Color("ffd36b"), &"cleave":Color("ff7a5a"), &"evade":Color("8ee8ff"), &"slash":Color("ffb36b"), &"sweep":Color("ff3d5a"), &"lava":Color("ff6a2a"), &"mend":Color("ffe9a0"), &"shout":Color("9ff0d8"), &"unite":Color("8fd0ff"), &"stealth":Color("b9a6ff"), &"missile":Color("ff3d5a"), &"slug":Color("ff7a2a")}
+const COLORS = {&"heal":Color("77edb4"), &"smash":Color("ff7a5a"), &"move":Color("8ec5ff"), &"charge":Color("c49dff"), &"overcharge":Color("ffd36b"), &"cleave":Color("ff7a5a"), &"evade":Color("8ee8ff"), &"slash":Color("ffb36b"), &"sweep":Color("ff3d5a"), &"lava":Color("ff6a2a"), &"mend":Color("ffe9a0"), &"shout":Color("9ff0d8"), &"unite":Color("8fd0ff"), &"stealth":Color("b9a6ff"), &"missile":Color("ff3d5a"), &"slug":Color("ff7a2a"), &"leap":Color("ff3d5a"), &"blessing":Color("ffd36b")}
 ## Grade marks: 주의 one "!", 위험 two, 고위험 three, in the grade's colour.
 const TIER_COLORS = {&"normal":Color("9fb4d8"), &"caution":Color("ffd36b"), &"danger":Color("ff9a4a"), &"high":Color("ff3d5a")}
 const TIER_MARKS = {&"normal":"", &"caution":"!", &"danger":"!!", &"high":"!!!"}
@@ -71,8 +71,14 @@ static func _area(c: CanvasItem, kind: StringName, m: Dictionary, u: BattleUnit,
 				var at: Vector2 = from + forward * x
 				c.draw_polyline(PackedVector2Array([at + side * .55 - forward * 10, at, at - side * .55 - forward * 10]), Color(color.lightened(.3), .65), 3,VfxArt.aa)
 				x += 48
-		EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP:
+		EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP, EnemyTurningPlan.LEAP:
 			var center: Vector2 = CharacterPersistence.vector(m.center, u.position);var r: float = float(m.radius)
+			# 도약 후 내려치기: a dashed arc from the king to where it will land.
+			if kind == EnemyTurningPlan.LEAP:
+				var mid: Vector2 = (u.position + center) * .5 + Vector2(0, -minf(160, u.position.distance_to(center) * .35))
+				for k in range(12):
+					var t0: float = k / 12.0;var t1: float = t0 + .045
+					c.draw_line(u.position.lerp(mid, t0).lerp(mid.lerp(center, t0), t0), u.position.lerp(mid, t1).lerp(mid.lerp(center, t1), t1), Color(color, .8), 3, VfxArt.aa)
 			c.draw_circle(center, r, Color(color, .12 + .06 * pulse + .22 * charge))
 			if charge > 0:c.draw_circle(center, r * charge, Color(color, .28))
 			c.draw_arc(center, r, 0, TAU, 48, Color(color, .85), 3 if kind == EnemyTurningPlan.SWEEP else 2,VfxArt.aa)

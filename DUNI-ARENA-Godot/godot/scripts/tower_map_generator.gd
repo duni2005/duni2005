@@ -12,6 +12,9 @@ const BOSS_POOL = [0,2,4,7,9,10,11,12,13]
 ## generator, so the rest of the map rolls as before; part of the balance layer).
 const MINIBOSS_TYPES = [CharacterCatalog.SHOTGUN_MASTER]
 const MINIBOSS_UNIQUE_CHANCE: float = .5
+## Chapter (1-based) → its fixed 미니보스 and its 챕터 보스 who fights alone (balance layer).
+const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER}
+const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR}
 const FORMATIONS = [&"전열", &"분산", &"쌍익", &"포위", &"밀집"]
 ## Chance that a floor's second service room is the blacksmith instead of the shop.
 const BLACKSMITH_CHANCE: float = .5
@@ -120,14 +123,21 @@ func encounter_for(room: RoomState) -> EncounterState:
 	if not RoomType.is_combat(room.room_type):return encounter
 	var count: int=enemy_count(room.room_type,room.floor_index);var all: Array=CharacterCatalog.playable()
 	encounter.formation=FORMATIONS[rng.randi_range(0,FORMATIONS.size()-1)]
+	var chapter: int=room.floor_index/5+1
 	if room.room_type==RoomType.BOSS:
-		var type: int=pick(BOSS_POOL,encounter.enemies,room.floor_index);add_enemy(encounter,type,&"boss")
-		add_enemy(encounter,pick(all.filter(func(v):return v!=type),encounter.enemies,room.floor_index),&"elite")
+		var type: int=pick(BOSS_POOL,encounter.enemies,room.floor_index)
+		if UnitBalance.enabled and CHAPTER_BOSS.has(chapter):
+			# A chapter boss of its own fights alone.
+			type=CHAPTER_BOSS[chapter];count=1;add_enemy(encounter,type,&"boss")
+		else:
+			add_enemy(encounter,type,&"boss")
+			add_enemy(encounter,pick(all.filter(func(v):return v!=type),encounter.enemies,room.floor_index),&"elite")
 	elif room.room_type==RoomType.MINIBOSS:
 		var type: int=pick(FRONT,encounter.enemies,room.floor_index)
 		if UnitBalance.enabled:
 			var boss_rng:=RandomNumberGenerator.new();boss_rng.seed=hash("%s:%d:miniboss"%[room.room_id,rng.seed])
-			if boss_rng.randf()<MINIBOSS_UNIQUE_CHANCE:type=MINIBOSS_TYPES[boss_rng.randi_range(0,MINIBOSS_TYPES.size()-1)]
+			if CHAPTER_MINIBOSS.has(chapter):type=CHAPTER_MINIBOSS[chapter]
+			elif boss_rng.randf()<MINIBOSS_UNIQUE_CHANCE:type=MINIBOSS_TYPES[boss_rng.randi_range(0,MINIBOSS_TYPES.size()-1)]
 		add_enemy(encounter,type,&"elite")
 	for pool in [FRONT,RANGED,SUPPORT]:
 		if encounter.enemies.size()>=count:break

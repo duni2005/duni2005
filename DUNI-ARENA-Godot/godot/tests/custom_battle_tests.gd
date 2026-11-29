@@ -75,6 +75,8 @@ func run(tree: SceneTree) -> void:
 	fumble(tree)
 	shotgun_master(tree)
 	view_zoom(tree)
+	royal_warrior(tree)
+	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
 	items_0970(tree)
@@ -106,7 +108,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==48 and CharacterCatalog.playable().size()==46,"48 characters in the catalog (one test unit, one boss unit)")
+	verify(CharacterCatalog.all().size()==49 and CharacterCatalog.playable().size()==46,"49 characters in the catalog (one test unit, two boss units)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -508,7 +510,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==48,"all 48 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==49,"all 49 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2065,8 +2067,9 @@ func enemy_items_0997() -> void:
 	e.items.assign([&"leatherArmor"]);var worn: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[0],e)
 	verify(worn.items.size()==1 and worn.level==2 and (worn.armor!=plain.armor or worn.physical_damage!=plain.physical_damage or worn.max_hp!=plain.max_hp or worn.physical_defense!=plain.physical_defense),"an enemy's items change its stats; its level is kept")
 	var t:=TowerController.new();t.new_run(19,73)
-	var bosses: Array=t.guild.state.tower.map.rooms.values().filter(func(rm):return rm.room_type==RoomType.BOSS)
-	verify(not bosses.is_empty() and bosses.all(func(rm):return rm.encounter.enemies.size()>=5),"보스 rooms bring one more enemy")
+	# A chapter boss of its own (1챕터 왕실 전사) fights alone.
+	var bosses: Array=t.guild.state.tower.map.rooms.values().filter(func(rm):return rm.room_type==RoomType.BOSS and not TowerMapGenerator.CHAPTER_BOSS.has(rm.floor_index/5+1))
+	verify(not bosses.is_empty() and bosses.all(func(rm):return rm.encounter.enemies.size()>=5),"보스 rooms bring one more enemy (chapter bosses of their own aside)")
 ## 0.99.8: conquest heals 5%, clear-reward restore smaller, enemy levels up / counts down,
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
@@ -2190,3 +2193,65 @@ func view_zoom(tree: SceneTree) -> void:
 	var refused: bool=plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.SORTIE_FULL
 	t.guild.state.sortie_level+=1
 	verify(refused and plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.OK,"a sortie upgrade during deployment lets one more unit go out in this battle")
+
+## 왕실 전사 (0.99.23): 1챕터 보스 — phase 2 guards and their absorption, alternating strategies.
+func royal_warrior(tree: SceneTree) -> void:
+	const R = preload("res://scripts/abilities/royal_warrior_ability.gd")
+	var t:=CharacterCatalog.ROYAL_WARRIOR
+	verify(CharacterCatalog.all()[t].display_name=="왕실 전사" and not t in CharacterCatalog.playable(),"a boss unit, never recruited")
+	var b:=duel(tree,[[t,1,Vector2(500,400)],[0,0,Vector2(200,400)],[1,0,Vector2(120,650)]])
+	step(b,.05)
+	var king: BattleUnit=b.units[0]
+	for u in b.units:u.combat.cooldown=999
+	verify(king.state_value("royalPhase")<2,"phase 1 at full HP")
+	king.current_hp=king.max_hp*.45
+	step(b,.05)
+	var guards: Array=b.units.filter(func(u):return u.alive and str(u.character_specific_state.get("royalGuardOf",""))==king.actor_id())
+	verify(king.state_value("royalPhase")>=2 and guards.size()==R.GUARDS and guards.all(func(g):return g.data.type_id==0 and g.team==king.team) and int(b.combat_event_counts.get(&"royal_phase",0))==1,"at half HP: phase 2 and four 전사 guards at its side")
+	king.current_hp=king.max_hp*.2;var before: float=king.current_hp
+	guards[0].current_hp=0;guards[0].receive_damage(9999,null)
+	for g in guards:if g.alive:g.set_state("royalAbsorbAt",0.0)
+	step(b,.05)
+	verify(guards.all(func(g):return not g.alive) and absf(king.current_hp-before-king.max_hp*R.ABSORB_HEAL*3)<2,"the guards still standing are absorbed: +10%% HP each (3 left → +30%%)")
+	king.current_hp=king.max_hp*.3;step(b,.05)
+	verify(b.units.filter(func(u):return str(u.character_specific_state.get("royalGuardOf",""))==king.actor_id()).size()==R.GUARDS,"phase 2 comes once")
+	b.free()
+	var s:=duel(tree,[[t,1,Vector2(500,400)],[0,0,Vector2(420,400)],[1,0,Vector2(100,700)]])
+	step(s,.05)
+	var boss: BattleUnit=s.units[0];boss.source_enemy_id="king"
+	for u in s.units:u.combat.cooldown=999
+	for u in s.units.slice(1):u.max_hp=5000;u.current_hp=5000
+	var kinds: Array=[]
+	for i in range(3):kinds.append(EnemyStrategyPlanner.plan(boss,.3,RandomNumberGenerator.new()).plan_type)
+	verify(kinds==[EnemyTurningPlan.LEAP,EnemyTurningPlan.BLESSING,EnemyTurningPlan.LEAP],"every turning point it takes the other of its two strategies")
+	boss.set_state("exclusiveTurn",0.0)
+	var leap: EnemyTurningPlan=EnemyStrategyPlanner.plan(boss,.3,RandomNumberGenerator.new());leap.source_enemy_id="king"
+	var far: BattleUnit=s.units[2];var hp: float=far.current_hp
+	verify(CharacterPersistence.vector(leap.metadata.center).distance_to(far.position)<1,"도약 후 내려치기 aims at the farthest foe")
+	EnemyPlanExecutor.execute(leap,s)
+	for i in range(40):EnemyPlanExecutor.advance(boss,1.0/60)
+	verify(boss.position.distance_to(far.position)<80 and far.current_hp<hp,"…it lands there and slams")
+	var bless: EnemyTurningPlan=EnemyStrategyPlanner.plan(boss,.3,RandomNumberGenerator.new());bless.source_enemy_id="king"
+	var taken: float=CombatRules.taken(boss);var attack: float=CombatRules.attack_factor(boss)
+	EnemyPlanExecutor.execute(bless,s)
+	verify(bless.plan_type==EnemyTurningPlan.BLESSING and is_equal_approx(CombatRules.taken(boss),taken*.95) and is_equal_approx(CombatRules.attack_factor(boss),attack*1.1) and StatusCatalog.collect(boss).any(func(r):return r.key==&"royal_blessing"),"왕실의 축복: 10초간 받는 피해 -5%, 공격력 +10%")
+	boss.ability.tick(boss,10.1)
+	verify(is_equal_approx(CombatRules.taken(boss),taken),"…for ten seconds")
+	s.free()
+	var c:=TowerController.new();c.new_run(31,9)
+	var rooms: Array=c.guild.state.tower.map.rooms.values()
+	var boss_room=rooms.filter(func(r):return r.room_type==RoomType.BOSS and r.floor_index==4)[0]
+	var mini_room=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS and r.floor_index==2)[0]
+	verify(boss_room.encounter.enemies.size()==1 and boss_room.encounter.enemies[0].unit_type_id==t and boss_room.encounter.enemies[0].rank==&"boss","1챕터 보스 방: 왕실 전사 혼자")
+	verify(mini_room.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER,"1챕터 미니보스는 언제나 강화된 샷건 마스터")
+
+## Clear rewards never offer the same reward twice (0.99.23).
+func clear_reward_choices() -> void:
+	var run:=RunState.new();var ok: bool=true
+	for seed_value in range(300):
+		var rng:=RandomNumberGenerator.new();rng.seed=seed_value
+		var out: Array=ClearRewards.roll(rng,run,ItemRewards.odds(seed_value%15,&"common"),4)
+		var types: Array=out.map(func(e):return ClearRewards.parse(e).type).filter(func(k):return ClearRewards.AMOUNTS.has(k))
+		for k in types:if types.count(k)>1:ok=false
+		for e in out:if out.count(e)>1:ok=false
+	verify(ok,"300 reward rolls: no repeated reward, at most one of each amount kind")

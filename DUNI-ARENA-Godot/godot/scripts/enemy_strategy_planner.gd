@@ -125,10 +125,19 @@ static func exclusive(enemy: BattleUnit, i: float) -> EnemyTurningPlan:
 		if foe.alive and foe.team != enemy.team and (nearest == null or enemy.position.distance_to(foe.position) < enemy.position.distance_to(nearest.position)):nearest = foe
 	if nearest == null:return null
 	var p: float = clampf(i, 0, 1);var power: float = UnitStatTable.damage_stat(enemy, UnitStatTable.main_kind(enemy.data.type_id))
-	var result := EnemyTurningPlan.new();result.plan_type = EnemyTurningPlan.EXCLUSIVE[enemy.data.type_id]
+	# Several: they take turns (the turn is kept on the unit, so it carries over a retreat).
+	var kinds: Array = EnemyTurningPlan.EXCLUSIVE[enemy.data.type_id];var turn: int = int(enemy.state_value("exclusiveTurn"))
+	enemy.set_state("exclusiveTurn", float(turn + 1))
+	var result := EnemyTurningPlan.new();result.plan_type = kinds[turn % kinds.size()]
 	match result.plan_type:
 		EnemyTurningPlan.SLUG:
 			result.metadata = {"angle": (nearest.position - enemy.position).angle(), "range": EnemyTurningPlan.SLUG_RANGE * sqrt(enemy.combat_scale()), "near": EnemyTurningPlan.SLUG_NEAR * sqrt(enemy.combat_scale()), "damage": roundf(power * (EnemyTurningPlan.SLUG_BASE + EnemyTurningPlan.SLUG_PER_PROGRESS * p)), "windup": EnemyTurningPlan.WINDUP_HIGH}
+		EnemyTurningPlan.LEAP:
+			var farthest: BattleUnit = nearest
+			for foe in enemy.battle.units:
+				if foe.alive and foe.team != enemy.team and enemy.position.distance_to(foe.position) > enemy.position.distance_to(farthest.position):farthest = foe
+			result.metadata = {"center": CharacterPersistence.point(farthest.position), "radius": EnemyTurningPlan.LEAP_RADIUS * sqrt(enemy.combat_scale()), "damage": roundf(power * (EnemyTurningPlan.LEAP_BASE + EnemyTurningPlan.LEAP_PER_PROGRESS * p)), "windup": EnemyTurningPlan.LEAP_WINDUP}
+		EnemyTurningPlan.BLESSING:result.metadata = {"time": EnemyTurningPlan.BLESSING_TIME}
 	return result
 ## The most hurt ally (not the unit itself) within reach, below 80% HP; null when none.
 static func _wounded_ally(enemy: BattleUnit, allies: Array) -> BattleUnit:

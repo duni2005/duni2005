@@ -9,7 +9,7 @@ const SPREAD: float = .115
 const RELOAD: float = 3.5
 const DASH: float = 220.0
 const DASH_SPEED: float = 900.0
-const SHIELD: float = .2
+const SHIELD: float = .16
 const SHIELD_TIME: float = 4.0
 
 func tick(u,dt: float) -> void:

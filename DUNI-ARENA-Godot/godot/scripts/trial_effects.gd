@@ -198,7 +198,7 @@ static func vanguard(u) -> bool:return on(u.battle, &"vanguard") and enemy_side(
 ## 복수심: a fallen enemy spurs the enemies around it. 순교자: it leaves a blast behind (the last
 ## of a split family only, for less).
 static func on_death(battle, victim) -> void:
-	if battle.trials.is_empty() or not enemy_side(victim):return
+	if battle.trials.is_empty() or not enemy_side(victim) or victim.state_value("royalAbsorbed") > 0:return
 	if on(battle, &"martyr") and battle.full_characters_enabled and not victim.character_specific_state.has("mirrorOf") and not family_alive(victim):
 		var damage: float = victim.max_hp * C.MARTYR_HP * (C.MARTYR_SPLIT_FACTOR if victim.character_specific_state.has("slimeFamily") else 1.0)
 		battle.trial_state.blasts.append({"point": victim.position, "left": C.MARTYR_FUSE, "radius": C.MARTYR_RADIUS, "damage": damage})

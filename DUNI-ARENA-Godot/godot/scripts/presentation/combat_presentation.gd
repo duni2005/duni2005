@@ -285,6 +285,8 @@ func _damage(source,target,out: DamageOutcome) -> void:
 	if out.reflected_damage>0:add_effect("reflect",target.position,Color("ff90ce"),40)
 	if is_instance_valid(source) and source.data.attack_profile.kind==AttackData.Kind.PROJECTILE:add_effect("projectile_hit",target.position,source.team_color(),18)
 func _death(u,source) -> void:
+	# A guard taken back by 왕실 전사 leaves no death show or notice (royal_absorb draws it).
+	if u.state_value("royalAbsorbed")>0:return
 	if not battle.trials.is_empty():trial_fx.death(u)
 	if u.data.type_id==13 and u.state_value("bomberFuse",1)<=0:_explosion_once(-u.battle_id,u.position,165*u.combat_scale())
 	add_effect("death",u.position,u.team_color(),115*u.combat_scale(),.72)
@@ -621,6 +623,30 @@ func advance(delta: float) -> void:
 				"weapon_recovered":
 					add_effect("slime_ring",e.point,Color("bfe9ff"),26,.3)
 					particles.burst(e.point,Color("e8f6ff"),6,160,-PI*.5,"spark",true)
+				"royal_phase":
+					# 왕의 분노: a red burst; the guards arrive.
+					add_effect("hero_shock",e.point,Color("ff3a2a"),300,.8)
+					add_effect("slime_ring",e.point,Color("ff6a5a"),200,.6)
+					particles.burst(e.point,Color("ff4a3a"),30,420,0,"ember",true);particles.burst(e.point,Color("5a0e0a"),12,120,-PI*.5,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,260,.7,Color("ff3a2a"))
+					camera.impact(10,e.point)
+				"royal_absorb":
+					# A guard is drawn into the king: a red streak, then the king glows.
+					var king: BattleUnit=battle.find_actor(String(e.metadata.get("to","")))
+					if king!=null:
+						add_effect("bounty_tracer",e.point,Color("ff6a5a"),0,.5);effects[-1]["to"]=king.position
+						add_effect("heal",king.position,Color("ff9a8a"),40);particles.burst(king.position,Color("ffb0a0"),10,160,-PI*.5,"heal",true)
+					particles.burst(e.point,Color("ff6a5a"),14,200,0,"mote",true)
+				"royal_leap":
+					# 도약 후 내려치기: a trail from take-off to landing, then the slam.
+					var from: Vector2=e.metadata.get("from",e.point)
+					add_effect("bounty_tracer",from,Color("ffcf6e"),0,.35);effects[-1]["to"]=e.point
+					add_effect("ult_impact",e.point,Color("ffb057"),float(e.metadata.get("radius",170)),.9)
+					particles.burst(e.point,Color("8a7a62"),18,300,0,"smoke",true);particles.burst(e.point,Color("ffd27a"),14,360,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,float(e.metadata.get("radius",170))*1.3,.6,Color("ffcf6e"))
+					camera.impact(12,e.point)
+				"royal_blessing":
+					add_effect("hero_shock",e.point,Color("ffd36b"),160,.6);particles.burst(e.point,Color("ffe9a0"),18,220,-PI*.5,"heal",true)
 				"master_reload":
 					# 빠른 장전: shells snap in (a spin of brass), a shield flares, dust behind the dash.
 					var dir: float=float(e.metadata.get("angle",0))
@@ -897,6 +923,17 @@ func _draw_battle() -> void:
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_over(self)
+	# 왕실 전사: red fury in phase 2, a gold ring while blessed; its guards wear a red band.
+	for u in battle.units:
+		if not u.alive:continue
+		var r: float=25*u.combat_scale()
+		if u.data.type_id==CharacterCatalog.ROYAL_WARRIOR:
+			if u.state_value("royalPhase")>=2:VfxArt.glow(self,u.position,r*2.2,Color("ff2a1a"),.32+.1*sin(real_age*7))
+			if u.state_value("royalBlessing")>0:draw_arc(u.position,r+9+2*sin(real_age*5),0,TAU,40,Color("ffd36b",.8),3,true)
+		elif u.character_specific_state.has("royalGuardOf"):
+			draw_arc(u.position,r+5,0,TAU,32,Color("ff5a4a",.75),2.5,true)
+			var left: float=clampf((u.state_value("royalAbsorbAt")-battle.clock.elapsed)/20.0,0,1)
+			draw_arc(u.position,r+9,-PI/2,-PI/2+TAU*left,32,Color("ffb0a0",.8),2,true)
 	particles.draw(self)
 	_draw_orbs()
 	if not battle.finished:item_fx.draw_over(self)

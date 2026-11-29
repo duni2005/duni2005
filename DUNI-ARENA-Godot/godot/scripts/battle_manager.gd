@@ -253,13 +253,14 @@ func advance_attacks(delta: float) -> void:
 ## Units born during the fight (슬라임 분열) wait here and join after the current tick, so no unit
 ## list changes while it is being walked. They are battle-only: no member or room-enemy identity.
 var spawn_queue: Array[Dictionary] = []
-func queue_spawn(source: BattleUnit, at: Vector2, stats: UnitCombatStats, state: Dictionary, push: Vector2 = Vector2.ZERO) -> void:
-	spawn_queue.append({"source": source, "at": at, "stats": stats, "state": state, "push": push})
+## `data`: another character to spawn on the source's side (왕실 전사's guards); null, a copy of it.
+func queue_spawn(source: BattleUnit, at: Vector2, stats: UnitCombatStats, state: Dictionary, push: Vector2 = Vector2.ZERO, data: UnitData = null) -> void:
+	spawn_queue.append({"source": source, "at": at, "stats": stats, "state": state, "push": push, "data": data})
 func _flush_spawns() -> void:
 	for row in spawn_queue:
 		var source: BattleUnit = row.source
 		if not is_instance_valid(source):continue
-		var unit: BattleUnit = unit_factory.create({"data": source.data, "team": source.team, "position": MovementController.clamp_position(row.at), "combat_stats": row.stats}, units.size() + 1, self, rng)
+		var unit: BattleUnit = unit_factory.create({"data": row.data if row.get("data") != null else source.data, "team": source.team, "position": MovementController.clamp_position(row.at), "combat_stats": row.stats}, units.size() + 1, self, rng)
 		if unit == null:continue
 		unit.original_team = source.original_team;unit.stance = source.stance;unit.ultimate_gauge = source.ultimate_gauge
 		unit.character_specific_state = row.state.duplicate(true)

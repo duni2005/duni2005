@@ -10,7 +10,7 @@ static func stance_factor(unit) -> float:
 	return StanceRules.damage(unit) * (1.25 if unit.strategy_special_until > unit.battle.clock.elapsed else 1.0)
 ## Attack % of a hit: the stat (items, kill growth, elite/boss multiplier) times stance effects.
 static func attack_factor(unit) -> float:
-	return (unit.combat_stats.attack if unit.combat_stats != null else 1.0) * stance_factor(unit) * ItemEffects.attack_factor(unit) * TrialEffects.attack_factor(unit)
+	return (unit.combat_stats.attack if unit.combat_stats != null else 1.0) * stance_factor(unit) * ItemEffects.attack_factor(unit) * TrialEffects.attack_factor(unit) * (EnemyTurningPlan.BLESSING_ATTACK if unit.state_value("royalBlessing") > 0 else 1.0)
 static func defense(unit) -> float:
 	return maxf(1, defense_sum(unit))
 ## Defense before the legacy floor of 1; the new mitigation curve also handles negative values.
@@ -32,4 +32,4 @@ static func mitigation(unit, kind: StringName, pen: float = 0) -> float:
 static func armor(unit) -> float:
 	return maxf(0, defense(unit) - unit.defense_power)
 static func taken(unit) -> float:
-	return (1.2 if unit.character_specific_state.get("saintFallen",false) and unit.data.type_id==19 else 1)*(1.15 if unit.state_value("curseTime")>0 else 1)*StanceRules.taken(unit)*ElementEffects.taken(unit)
+	return (1.2 if unit.character_specific_state.get("saintFallen",false) and unit.data.type_id==19 else 1)*(1.15 if unit.state_value("curseTime")>0 else 1)*StanceRules.taken(unit)*ElementEffects.taken(unit)*(EnemyTurningPlan.BLESSING_TAKEN if unit.state_value("royalBlessing")>0 else 1.0)

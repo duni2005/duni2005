@@ -8,7 +8,7 @@ static func phase_progress(u: BattleUnit) -> float:
 	var duration: float=p.windup if u.combat_state==CombatController.State.WINDUP else p.active if u.combat_state==CombatController.State.ACTIVE else p.recovery
 	return clampf(u.combat.phase_time/maxf(.00001,duration),0,1)
 static func sword_attack(u: BattleUnit) -> bool:
-	if u.data.type_id not in [0,3,10,14,16,19]:return false
+	if u.data.type_id not in [0,3,10,14,16,19,CharacterCatalog.ROYAL_WARRIOR]:return false
 	if not u.lost_sword.is_empty():return false
 	if u.data.type_id==16:
 		var swing: int=int(u.state_value("paladinSwings"))-(0 if u.combat_state==CombatController.State.WINDUP else 1)
@@ -24,6 +24,8 @@ static func pose_progress(u: BattleUnit) -> float:
 static func pose(u: BattleUnit) -> Dictionary:
 	var variant: String="basic";var type: int=u.data.type_id;var index: int=0;var angle: float=u.facing;var weapon_scale: float=1
 	# 강화된 샷건 마스터 carries the shotgun's gun (a little bigger); its ultimate is a reload.
+	# 왕실 전사 swings the warrior's sword, bigger.
+	if type==CharacterCatalog.ROYAL_WARRIOR:type=0;weapon_scale=1.3
 	if type==CharacterCatalog.SHOTGUN_MASTER:
 		type=7;weapon_scale=1.15
 		if not u.ultimate.cast.is_empty():return {"key":"7:reload","index":1+int(fposmod(u.battle.clock.elapsed*14,DATA.samples)),"angle":u.facing,"weapon_scale":weapon_scale}

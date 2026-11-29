@@ -116,6 +116,9 @@ const ENTRIES = {
 	&"soul_harvest":["영혼 수확", &"growth", "soulReaper", "영혼 수확자. 전장에서 누군가 쓰러질 때마다 최대 HP와 공격력이 오른다."],
 	&"overdrive":["폭주", &"growth", "overdriveEngine", "폭주 기관. 전투 동안 매초 공격속도가 쌓인다."],
 	&"smash_ready":["강타 준비", &"unique", "steelGreatsword", "강철 대검. 기본공격 세 번째마다 강타가 나간다."],
+	&"royal_blessing":["왕실의 축복", &"buff", "crown", "왕실 전사의 특수전략. 받는 피해 -5%, 공격력 +10%."],
+	&"royal_fury":["왕의 분노", &"unique", "crown", "왕실 전사 2페이즈. HP 50% 이하에서 붉게 타오르며 근위대를 불렀다."],
+	&"royal_guard":["왕실 근위대", &"unique", "knightCrest", "왕실 전사가 부른 전사. 시간이 다 되면 왕에게 흡수되어 왕의 HP를 10% 회복시킨다."],
 	&"mirror_clone":["거울 분신", &"unique", "twinMirror", "쌍둥이의 거울이 만든 분신. 아이템 효과와 궁극기가 없고, 쓰러져도 손실이 없다."],
 	&"rewind_ready":["되감기 준비", &"unique", "rewindClock", "시간술사의 시계. 쓰러질 피해를 받으면 5초 전의 HP와 위치로 되돌아간다(전투당 1회)."],
 	&"blood_blessing":["피의 가호", &"item", "bloodChalice", "피의 성배. 직접 공격으로 준 피해의 일부를 회복한다(아군 전원)."],
@@ -264,6 +267,9 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if s.get("tankFlameReady", false) == true:add.call(&"tank_flame")
 	if stats != null and stats.has(&"steelGreatsword") and u != null:add.call(&"smash_ready", "%d/%d" % [int(_num(s, "smashCount")) + 1, ItemTuning.GREATSWORD_EVERY])
 	if s.has("mirrorOf") and not s.has("spiritOf"):add.call(&"mirror_clone")
+	if _num(s, "royalBlessing") > 0:add.call(&"royal_blessing", _secs(_num(s, "royalBlessing")))
+	if _num(s, "royalPhase") >= 2:add.call(&"royal_fury")
+	if s.has("royalGuardOf") and u != null:add.call(&"royal_guard", "흡수까지 " + _secs(maxf(0, _num(s, "royalAbsorbAt") - u.battle.clock.elapsed)))
 	if _num(s, "rewindReady") > 0:add.call(&"rewind_ready")
 	# 전략카드 (패시브): on every deployed ally of a battle that has them.
 	if u != null and u.original_team == 0 and not u.source_member_id.is_empty():

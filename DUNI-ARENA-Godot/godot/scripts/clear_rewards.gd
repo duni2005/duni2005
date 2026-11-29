@@ -18,21 +18,32 @@ const AMOUNTS = {
 const ICONS = {&"tokens": "gem", &"gold": "gold", &"heal": "heart", &"restore": "rest"}
 
 ## `count` rewards for a room on a floor (grade odds from ItemRewards.odds).
+## The choices never repeat: different items, different cards, and at most one of each amount
+## reward (tokens, gold, heal, restore) whatever its grade.
 static func roll(rng: RandomNumberGenerator, run: RunState, grade_odds: Dictionary, count: int) -> Array[StringName]:
 	var out: Array[StringName] = [];var items: Array = []
 	var owned: Array = ItemRewards.owned_legendaries(run)
 	for i in range(count):
 		var type: StringName = _pick(rng, WEIGHTS)
 		var grade: StringName = _pick(rng, grade_odds)
-		match type:
-			&"item":
-				var got: Array[StringName] = ItemRewards.roll(rng, {grade: 100.0}, 1, owned + items)
-				if got.is_empty():got = ItemRewards.roll(rng, grade_odds, 1, owned + items)
-				if got.is_empty():type = &"gold"
-				else:items.append(got[0]);out.append(StringName("item:" + String(got[0])));continue
-			&"card":
-				var cards: Array = StrategyCardCatalog.DEFINITIONS.keys()
-				out.append(StringName("card:" + String(cards[rng.randi_range(0, cards.size() - 1)])));continue
+		# An amount reward already offered: another kind of reward instead.
+		for retry in range(8):
+			if not AMOUNTS.has(type) or not out.any(func(e):return parse(e).type == type):break
+			type = _pick(rng, WEIGHTS)
+		if AMOUNTS.has(type) and out.any(func(e):return parse(e).type == type):type = &"item"
+		if type == &"card":
+			var cards: Array = StrategyCardCatalog.DEFINITIONS.keys().filter(func(k):return not StringName("card:" + String(k)) in out)
+			if not cards.is_empty():out.append(StringName("card:" + String(cards[rng.randi_range(0, cards.size() - 1)])));continue
+			type = &"item"
+		if type == &"item":
+			var got: Array[StringName] = ItemRewards.roll(rng, {grade: 100.0}, 1, owned + items)
+			if got.is_empty():got = ItemRewards.roll(rng, grade_odds, 1, owned + items)
+			if not got.is_empty():items.append(got[0]);out.append(StringName("item:" + String(got[0])));continue
+			# No item left to offer: an amount reward not offered yet.
+			type = &""
+			for kind in AMOUNTS:
+				if not out.any(func(e):return parse(e).type == kind):type = kind;break
+			if type == &"":continue
 		out.append(StringName("%s:%s" % [type, grade]))
 	return out
 static func _pick(rng: RandomNumberGenerator, weights: Dictionary) -> StringName:

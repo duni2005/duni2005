@@ -20,19 +20,34 @@ const STEALTH: StringName = &"stealth"
 const MISSILE: StringName = &"missile"
 ## 0.99.21: 강화된 샷건 마스터's own strategy.
 const SLUG: StringName = &"slug"
-const NAMES = {SLUG:"폭발 슬러그 탄약", HEAL:"회복", SMASH:"강타", MOVE:"이동", CHARGE:"충전", OVERCHARGE:"과충전", CLEAVE:"가르기", EVADE:"회피", SLASH:"참격", SWEEP:"휩쓸어 모으기", LAVA:"용암 붓기", MEND:"치유", SHOUT:"소리치기", UNITE:"단결", STEALTH:"은신", MISSILE:"미사일"}
-const ICONS = {SLUG:"powderPouch", HEAL:"mango", SMASH:"battle", MOVE:"boots", CHARGE:"charge", OVERCHARGE:"energy", CLEAVE:"woodSword", EVADE:"evade", SLASH:"woodSword", SWEEP:"skull", LAVA:"phoenixFeather", MEND:"star", SHOUT:"hawkFeather", UNITE:"shield", STEALTH:"evade", MISSILE:"dragonHeart"}
+## 0.99.23: 왕실 전사's own strategies.
+const LEAP: StringName = &"leap"
+const BLESSING: StringName = &"blessing"
+const NAMES = {SLUG:"폭발 슬러그 탄약", LEAP:"도약 후 내려치기", BLESSING:"왕실의 축복", HEAL:"회복", SMASH:"강타", MOVE:"이동", CHARGE:"충전", OVERCHARGE:"과충전", CLEAVE:"가르기", EVADE:"회피", SLASH:"참격", SWEEP:"휩쓸어 모으기", LAVA:"용암 붓기", MEND:"치유", SHOUT:"소리치기", UNITE:"단결", STEALTH:"은신", MISSILE:"미사일"}
+const ICONS = {SLUG:"powderPouch", LEAP:"boots", BLESSING:"crown", HEAL:"mango", SMASH:"battle", MOVE:"boots", CHARGE:"charge", OVERCHARGE:"energy", CLEAVE:"woodSword", EVADE:"evade", SLASH:"woodSword", SWEEP:"skull", LAVA:"phoenixFeather", MEND:"star", SHOUT:"hawkFeather", UNITE:"shield", STEALTH:"evade", MISSILE:"dragonHeart"}
 ## Danger grades: 일반 (normal), 주의 (caution), 위험 (danger), 고위험 (high, 보스급 only).
 const NORMAL: StringName = &"normal"
 const CAUTION: StringName = &"caution"
 const DANGER: StringName = &"danger"
 const HIGH: StringName = &"high"
-const TIERS = {SLUG:HIGH, HEAL:NORMAL, MOVE:NORMAL, CHARGE:NORMAL, EVADE:NORMAL, MEND:NORMAL, SLASH:CAUTION, SHOUT:CAUTION, STEALTH:CAUTION, SMASH:DANGER, CLEAVE:DANGER, OVERCHARGE:DANGER, LAVA:DANGER, UNITE:DANGER, SWEEP:HIGH, MISSILE:HIGH}
+const TIERS = {SLUG:HIGH, LEAP:HIGH, BLESSING:CAUTION, HEAL:NORMAL, MOVE:NORMAL, CHARGE:NORMAL, EVADE:NORMAL, MEND:NORMAL, SLASH:CAUTION, SHOUT:CAUTION, STEALTH:CAUTION, SMASH:DANGER, CLEAVE:DANGER, OVERCHARGE:DANGER, LAVA:DANGER, UNITE:DANGER, SWEEP:HIGH, MISSILE:HIGH}
 const TIER_NAMES = {NORMAL:"일반", CAUTION:"주의", DANGER:"위험", HIGH:"고위험"}
 ## Damage a strategy needs the unit to deal (any of its own damage instances): fire, light, explosion.
 const NEEDS = {LAVA:&"fire", MEND:&"light", MISSILE:&"explosion"}
-## 전용 특수전략: a boss character's own strategy, used at every turning point (type → kind).
-const EXCLUSIVE = {CharacterCatalog.SHOTGUN_MASTER: SLUG}
+## 전용 특수전략: a boss character's own strategies, one at every turning point, taking turns
+## in this order (type → kinds).
+const EXCLUSIVE = {CharacterCatalog.SHOTGUN_MASTER: [SLUG], CharacterCatalog.ROYAL_WARRIOR: [LEAP, BLESSING]}
+## 도약 후 내려치기: a leap onto the farthest foe's spot, then a slam (LEAP_RADIUS) for the boss's
+## damage stat × (LEAP_BASE + LEAP_PER_PROGRESS × tower progress) and a LEAP_PUSH knockback.
+const LEAP_RADIUS: float = 170
+const LEAP_BASE: float = 2.2
+const LEAP_PER_PROGRESS: float = .8
+const LEAP_PUSH: float = 380
+const LEAP_WINDUP: float = .4
+## 왕실의 축복: BLESSING_TIME s of BLESSING_TAKEN damage taken and BLESSING_ATTACK attack.
+const BLESSING_TIME: float = 10
+const BLESSING_TAKEN: float = .95
+const BLESSING_ATTACK: float = 1.1
 ## 폭발 슬러그 탄약: a wide fan (SLUG_RANGE, SLUG_ARC half-angle) of explosive slugs: damage and
 ## SLUG_BURN 화상 stacks; within SLUG_NEAR the damage is SLUG_NEAR_FACTOR times and SLUG_NEAR_BURN stacks.
 const SLUG_RANGE: float = 320
@@ -42,8 +57,8 @@ const SLUG_NEAR_FACTOR: float = 1.5
 const SLUG_BURN: int = 4
 const SLUG_NEAR_BURN: int = 7
 ## Its damage: the boss's damage stat × (SLUG_BASE + SLUG_PER_PROGRESS × tower progress).
-const SLUG_BASE: float = 1.4
-const SLUG_PER_PROGRESS: float = .6
+const SLUG_BASE: float = 1.12
+const SLUG_PER_PROGRESS: float = .48
 ## Numbers of the 0.99.10 strategies.
 const LAVA_TIME: float = 7
 const LAVA_RADIUS: float = 85
@@ -72,6 +87,8 @@ const INFO = {
 	UNITE:["모든 아군에게 최대 HP의 30%만큼 보호막(10초)을 준다.", "언제든. 아군이 많을수록 더 자주."],
 	SWEEP:["주변 넓은 원에 강한 참격을 일으키고 맞은 유닛을 한곳에 모은다.", "보스급. 주변에 적이 있을 때."],
 	MISSILE:["표시된 위치로 미사일을 날려 큰 범위에 폭발 피해를 준다.", "폭발 피해를 쓰는 보스급 적. 적이 사거리 안에 있을 때."],
+	LEAP:["즉시 가장 먼 적의 위치로 도약해 넓은 원(반경 170)에 큰 피해를 주고 밀쳐 낸다.", "왕실 전사 전용. 왕실의 축복과 번갈아 쓴다."],
+	BLESSING:["왕실의 축복을 받아 10초간 받는 피해 -5%, 공격력 +10%.", "왕실 전사 전용. 도약 후 내려치기와 번갈아 쓴다."],
 	SLUG:["넓은 부채꼴 범위에 폭발 슬러그 샷건을 쏴 큰 피해와 화상 4스택을 준다. 가까운 적(130 안)에게는 피해 1.5배와 화상 7스택.", "강화된 샷건 마스터 전용. 보스는 터닝포인트마다 반드시 전용 특수전략을 쓴다."],
 }
 ## Units whose own damage can use `kind` (always true for strategies with no NEEDS).
@@ -121,6 +138,8 @@ func describe() -> String:
 		UNITE:return "이 유닛은 모든 아군에게 보호막을 부여하려 한다. (최대 HP의 %d%%)" % roundi(UNITE_SHIELD * 100)
 		STEALTH:return "이 유닛은 %d초간 은신하려 한다." % roundi(STEALTH_TIME)
 		MISSILE:return "이 유닛은 해당 위치에 미사일을 날려 큰 범위 폭발 피해 %d를 가하려 한다." % roundi(float(m.get("damage", 0)))
+		LEAP:return "이 유닛은 표시된 위치로 도약해 범위 피해 %d를 가하려 한다." % roundi(float(m.get("damage", 0)))
+		BLESSING:return "이 유닛은 왕실의 축복으로 %d초간 받는 피해 -%d%%, 공격력 +%d%%를 얻으려 한다." % [roundi(BLESSING_TIME), roundi((1 - BLESSING_TAKEN) * 100), roundi((BLESSING_ATTACK - 1) * 100)]
 		SLUG:return "이 유닛은 해당 부채꼴에 폭발 슬러그를 쏴 피해 %d와 화상 %d스택을 주려 한다. 가까운 적은 피해 %d와 화상 %d스택." % [roundi(float(m.get("damage", 0))), SLUG_BURN, roundi(float(m.get("damage", 0)) * SLUG_NEAR_FACTOR), SLUG_NEAR_BURN]
 	return ""
 func tier() -> StringName:return TIERS.get(plan_type, NORMAL)
