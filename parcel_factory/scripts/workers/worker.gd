@@ -7,7 +7,7 @@ extends CharacterBody2D
 ## 길: WorkerManager.nav(AStarGrid2D). 길이 없거나 1초 넘게 못 움직이면 1초 뒤 다시 계산, 3번 실패하면 '길이 막혔어요' 말풍선.
 ## 공장은 factory.take_parcels / deliver / repair로만 바꿔요. 게임 속도(×1~8)·일시정지·하루 끝을 따라요.
 
-enum S { IDLE, WAIT, GO_PICK, GO_EXIT, OUTSIDE, GO_REPAIR, REPAIR }
+enum S { IDLE, WAIT, GO_PICK, GO_EXIT, OUTSIDE, GO_REPAIR, REPAIR, GO_HOME }
 ## 화면 위 직원 아이콘 줄의 상태 배지 (19단계에서 출퇴근 등이 늘어나요: 목록 끝에 더하면 돼요)
 ##   아이콘은 SpriteGen.UI16 이름 (BADGE_ICON)
 enum Badge { IDLE, WALK, OUT, REPAIR, FIRE, FETCH, PROBLEM, ABSENT, OFF }
@@ -29,15 +29,17 @@ const FW := 16
 const FH := 24
 const STATE_TEXT := {
 	S.IDLE: "대기", S.WAIT: "출하대 옆에서 대기", S.GO_PICK: "택배 가지러 가는 중", S.GO_EXIT: "정문으로 가는 중",
-	S.OUTSIDE: "배달 중 (밖)", S.GO_REPAIR: "고장 설비로 가는 중", S.REPAIR: "수리 중",
+	S.OUTSIDE: "배달 중 (밖)", S.GO_REPAIR: "고장 설비로 가는 중", S.REPAIR: "수리 중", S.GO_HOME: "퇴근하는 중",
 }
-const STATE_ICON := {S.GO_PICK: "hand", S.GO_EXIT: "box", S.OUTSIDE: "", S.GO_REPAIR: "gear", S.REPAIR: "hammer"}
+const STATE_ICON := {S.GO_PICK: "hand", S.GO_EXIT: "box", S.OUTSIDE: "", S.GO_REPAIR: "gear", S.REPAIR: "hammer", S.GO_HOME: ""}
 
 var factory: Factory = null
 var manager = null
 var def: Dictionary = {}
 var job := "delivery"
 var title := ""
+var staff_id := -1              # 직원 명부(StaffRoster) 번호
+var face := 0                   # 얼굴 도트 변형 번호
 var state := S.IDLE
 var today := 0                  # 오늘 처리 수 (배달한 택배 · 고친 설비)
 var carried: Array = []         # 들고 있는 택배 (Item)
@@ -105,6 +107,8 @@ func badge() -> int:
 			return Badge.REPAIR
 		S.GO_EXIT, S.GO_REPAIR:
 			return Badge.WALK
+		S.GO_HOME:
+			return Badge.OFF
 		S.WAIT:
 			return Badge.WALK if not path.is_empty() else Badge.IDLE
 	return Badge.IDLE
@@ -128,7 +132,7 @@ func state_text() -> String:
 # ---------- 매 물리 프레임 ----------
 
 func _physics_process(dt: float) -> void:
-	if factory.paused or factory.is_night():   # 밤에는 공장과 함께 멈춰요 (출퇴근은 19단계)
+	if factory.paused or (factory.is_night() and state != S.GO_HOME):   # 밤에는 공장과 함께 멈춰요 (퇴근길만 걸어요)
 		velocity = Vector2.ZERO
 		return
 	if factory.day != _day:
@@ -161,6 +165,9 @@ func _physics_process(dt: float) -> void:
 			walk_t += gdt
 			if _walk(gdt):
 				_arrive()
+		S.GO_HOME:
+			if _walk(maxf(gdt, dt)):   # 밤엔 게임 속도가 멈춰 있어도 걸어 나가요
+				_arrive()
 		S.OUTSIDE:
 			outside_t -= gdt
 			if outside_t <= 0.0:
@@ -175,6 +182,7 @@ func _physics_process(dt: float) -> void:
 			if work_t >= repair_sec:
 				factory.repair(target)
 				today += 1
+				factory.staff.count_work(staff_id)
 				_release()
 				state = S.IDLE
 	queue_redraw()
@@ -316,6 +324,8 @@ func _retry_path() -> void:
 	match state:
 		S.GO_EXIT:
 			_go_exit()
+		S.GO_HOME:
+			go_home()
 		S.GO_PICK, S.GO_REPAIR, S.WAIT:
 			if target != null and _target_ok():
 				_go_to(target, state)   # 찾으면 실패 횟수·말풍선이 풀려요
@@ -345,16 +355,51 @@ func _arrive() -> void:
 		S.GO_REPAIR:
 			state = S.REPAIR
 			work_t = 0.0
+		S.GO_HOME:
+			manager.remove(self)   # 정문 밖으로 퇴근
 
 
 func _come_back() -> void:
 	factory.deliver(carried)
 	today += carried.size()
+	for i in carried.size():
+		factory.staff.count_work(staff_id)
 	carried = []
 	position = (Vector2(manager.spawn_cell()) + Vector2(0.5, 0.5)) * TILE
 	visible = true
 	state = S.IDLE
 	_think = 0.0
+
+
+# ---------- 퇴근 · 해고 ----------
+
+func go_home() -> void:
+	## 18:00 퇴근·해고: 하던 일을 멈추고 정문으로 나가요. 들고 있던 택배는 가장 가까운 출하대로(꽉 차면 바닥에).
+	## 배달 나가 있던 직원은 밖에서 그대로 퇴근해요 (들고 간 택배는 배달을 마쳐요)
+	manager.release(self)
+	target = null
+	if state == S.OUTSIDE:
+		_come_back()
+		manager.remove(self)
+		return
+	_return_parcels()
+	var to: Vector2i = manager.exit_cell(cell())
+	var p: Array = manager.nav.path(cell(), to)
+	if p.is_empty() and cell() != to:
+		manager.remove(self)   # 길이 없으면 그냥 나간 걸로
+		return
+	_set_path(p, to)
+	state = S.GO_HOME
+
+
+func _return_parcels() -> void:
+	if carried.is_empty():
+		return
+	var s = manager.find_shelf(self, false)
+	for it in carried:
+		if s == null or not s.try_insert(it, s.pos):
+			factory.floor_items.spawn(it, 1, Vector2(cell()) + Vector2(0.5, 0.5))
+	carried = []
 
 
 # ---------- 저장 ----------
@@ -363,7 +408,7 @@ func to_save() -> Dictionary:
 	var items := []
 	for it in carried:
 		items.append(ItemIO.to_dict(it))
-	return {"def": def["name"], "title": title, "pos": [position.x / TILE, position.y / TILE], "facing": facing,
+	return {"def": def["name"], "title": title, "staff": staff_id, "face": face, "pos": [position.x / TILE, position.y / TILE], "facing": facing,
 		"zone": [zone.position.x, zone.position.y, zone.size.x, zone.size.y], "today": today, "day": _day,
 		"carried": items, "outside": state == S.OUTSIDE, "outside_t": outside_t}
 
@@ -371,6 +416,7 @@ func to_save() -> Dictionary:
 func load_save(d: Dictionary) -> void:
 	## 걷던 길·맡은 일은 다시 찾아요. 밖에서 배달 중이었으면 남은 시간만큼 더 밖에
 	title = str(d.get("title", title))
+	face = int(d.get("face", face))
 	var p: Array = d.get("pos", [position.x / TILE, position.y / TILE])
 	position = Vector2(float(p[0]), float(p[1])) * TILE
 	facing = int(d.get("facing", 1))

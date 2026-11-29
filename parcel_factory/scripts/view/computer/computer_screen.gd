@@ -170,6 +170,13 @@ func badge(a: Dictionary) -> String:
 		"requests":
 			var n := new_requests()
 			return str(n) if n > 0 else ""
+		"wages":
+			# 밤: 아직 수당을 못 준 직원 수
+			var w := 0
+			for e in main.factory.staff.staff:
+				if main.factory.staff.owes(e):
+					w += 1
+			return str(w) if w > 0 else ""
 	return ""
 
 

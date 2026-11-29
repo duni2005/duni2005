@@ -45,6 +45,7 @@ func _ready() -> void:
 	_test_demo_factory()
 	_test_logistics_rules()
 	_test_hand_bench()
+	_test_staff_roster()
 	_test_save_roundtrip()
 	print("=== 결과: %s (실패 %d) ===" % ["통과" if _fails == 0 else "실패", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -1114,6 +1115,86 @@ func _test_hand_bench() -> void:
 	f.player_insert(wb, "나사", 4)
 	var ok := wb.hand_cycle()
 	_check("설비 제작대 손으로 돌리기: 재료를 쓰고 결과물 (전력 없이)", before != "" and ok and wb.outputs.get("[설비] 작업대", 0) == 1 and wb.power_mult() == 0.0, "재료 전 '%s' · 만듦 %s" % [before, ok])
+	f.free()
+
+
+func _next_day(f: Factory) -> void:
+	f.day_cycle.settle()
+	f.day_cycle.start_next_day()
+
+
+func _test_staff_roster() -> void:
+	# 직원 명부: 지원자 · 고용비 · 인원 제한 · 18:00 퇴근 · 밤 수당 · 결근 · 떠남 · 밤 고용 · 해고 · 저장
+	var f := _new_factory()
+	f.room = Room.new()
+	f.clear_all()
+	var st: StaffRoster = f.staff
+	var kinds := {}
+	for a in st.applicants:
+		kinds[a["kind"]] = int(kinds.get(a["kind"], 0)) + 1
+	var apps_ok: bool = kinds.size() == st.open_kinds().size() and st.open_kinds().has("초보 배달 아르바이트") and not st.open_kinds().has("배달 아르바이트") \
+		and kinds.values().all(func(n) -> bool: return n >= 2 and n <= 3) and not st.coming_soon().is_empty()
+	var log := {"arrived": [], "left": 0, "quit": [], "fired": []}
+	st.arrived.connect(func(e) -> void: log["arrived"].append(e["id"]))
+	st.left_work.connect(func() -> void: log["left"] += 1)
+	st.quit.connect(func(e) -> void: log["quit"].append(e["id"]))
+	st.fired.connect(func(e) -> void: log["fired"].append(e["id"]))
+	# 1일차 낮: 초보 배달 2명 고용 → 바로 출근, 3번째는 인원 꽉 참
+	var couriers: Array = st.applicants.filter(func(a) -> bool: return a["kind"] == "초보 배달 아르바이트")
+	var money0: int = f.wallet.money
+	var cost: int = int(couriers[0]["hire"]) + int(couriers[1]["hire"])
+	var r1 := st.hire(int(couriers[0]["id"]))
+	var r2 := st.hire(int(couriers[1]["id"]))
+	var third: Dictionary = st.applicants[0]
+	var full_reason := st.hire_reason(third)
+	var hired_ok: bool = r1 == "" and r2 == "" and f.wallet.money == money0 - cost and st.count() == 2 and log["arrived"].size() == 2 and full_reason.begins_with("고용 가능 인원")
+	var a_id: int = int(st.staff[0]["id"])
+	var b_id: int = int(st.staff[1]["id"])
+	# 낮엔 수당을 못 줘요
+	var day_pay := st.pay(a_id)
+	# 18:00: 모두 퇴근, A만 수당
+	f.day_cycle.start_night()
+	var owed: int = st.owed_total()
+	var m1: int = f.wallet.money
+	var pay_ok := st.pay(a_id) == "" and f.wallet.money == m1 - st.wage_of(st.get_entry(a_id)) and st.pay(a_id) != ""
+	var night_ok: bool = log["left"] == 1 and st.staff.all(func(e) -> bool: return e["status"] == "off") and owed == st.wage_of(st.staff[0]) * 2 and day_pay != ""
+	# 2일차: A 출근 · B 결근(1번 못 받음)
+	log["arrived"].clear()
+	_next_day(f)
+	var a: Dictionary = st.get_entry(a_id)
+	var b: Dictionary = st.get_entry(b_id)
+	var day2_ok: bool = a["status"] == "work" and b["status"] == "absent" and int(b["unpaid"]) == 1 and log["arrived"] == [a_id]
+	# 2일차 밤 아무도 안 줌 → 3일차: B는 떠나고(2번 연속), A는 결근
+	f.day_cycle.start_night()
+	_next_day(f)
+	var day3_ok: bool = st.get_entry(b_id) == null and log["quit"] == [b_id] and st.get_entry(a_id)["status"] == "absent"
+	# 밤 고용 → 다음 날 수당 없이 출근 · 해고
+	f.day_cycle.start_night()
+	f.wallet.add(100000, "테스트")
+	var night_app = null
+	for x in st.applicants:
+		if st.hire_reason(x) == "":
+			night_app = x
+			break
+	var nh := st.hire(int(night_app["id"]))
+	var nid: int = int(night_app["id"])
+	var fresh_ok: bool = nh == "" and st.get_entry(nid)["status"] == "off" and not st.owes(st.get_entry(nid))
+	st.pay(a_id)
+	_next_day(f)
+	var next_ok: bool = st.get_entry(nid)["status"] == "work" and st.get_entry(a_id)["status"] == "work"
+	# 저장 → 불러오기
+	var saved: Dictionary = st.to_save()
+	var g := _new_factory()
+	g.room = Room.new()
+	g.clear_all()
+	g.staff.load_save(saved)
+	var save_ok: bool = g.staff.staff.size() == st.staff.size() and g.staff.get_entry(nid)["name"] == st.get_entry(nid)["name"]
+	g.free()
+	st.fire(nid)
+	var fire_ok: bool = st.get_entry(nid) == null and log["fired"] == [nid]
+	_check("직원 명부: 지원자(열린 종류 2~3명) · 고용비·인원 제한 · 18:00 퇴근 · 밤 수당 · 결근 · 2번 연속이면 떠남 · 밤 고용 · 해고 · 저장",
+		apps_ok and hired_ok and night_ok and pay_ok and day2_ok and day3_ok and fresh_ok and next_ok and save_ok and fire_ok,
+		"지원자 %s %s · 고용 %s('%s') · 밤 %s · 수당 %s · 2일 %s · 3일 %s · 밤 고용 %s · 다음 날 %s · 저장 %s · 해고 %s" % [apps_ok, str(kinds), hired_ok, full_reason, night_ok, pay_ok, day2_ok, day3_ok, fresh_ok, next_ok, save_ok, fire_ok])
 	f.free()
 
 

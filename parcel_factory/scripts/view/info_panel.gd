@@ -18,6 +18,7 @@ const BTN := 88.0                # 버튼 최소 크기 (폰에서 엄지)
 const HOLD_TAKE := 0.35          # 칸 꾹 = 전부
 const DECON_HOLD := 0.6          # 철거 버튼 꾹
 const ICON_BIG := 48.0
+const SLOT_BIG := 96.0           # 입력·출력 칸 (폰에서 잘 보이게)
 const STORE_COLS := 7
 const STORE_ROWS := 3            # 보관 격자 높이 (넘치면 목록만 스크롤)
 const RECIPE_COLS := 6
@@ -42,6 +43,7 @@ var _page_settings: VBoxContainer
 var _status_icon: TextureRect
 var _status_dot: ColorRect
 var _status_label: Label
+var _status_pill: PanelContainer
 var _slot_row: HBoxContainer
 var _in_box: HBoxContainer
 var _out_box: HBoxContainer
@@ -74,7 +76,7 @@ class Bar extends Control:
 	var color := Color.WHITE
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(220, 14)
+		custom_minimum_size = Vector2(220, 22)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -94,7 +96,7 @@ class Arrow extends Control:
 	var value := 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(72, 64)
+		custom_minimum_size = Vector2(88, 80)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func set_value(v: float) -> void:
@@ -145,8 +147,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Palette.c(Palette.G1)
-	sb.border_color = Palette.c(Palette.G3)
-	sb.set_border_width_all(2)
+	sb.border_color = Palette.c(Palette.G4)   # 공장 화면 위에서 창 테두리가 잘 보이게
+	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(6)
 	sb.set_content_margin_all(14)
 	add_theme_stylebox_override("panel", sb)
@@ -167,7 +169,7 @@ func _ready() -> void:
 	tv.add_theme_constant_override("separation", 0)
 	head.add_child(tv)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 36)
+	_title.add_theme_font_size_override("font_size", 40)
 	tv.add_child(_title)
 	_tags = Label.new()
 	_tags.add_theme_font_size_override("font_size", 20)
@@ -194,20 +196,24 @@ func _ready() -> void:
 	_page_status.add_theme_constant_override("separation", 10)
 	_page_status.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_page_status)
+	# 상태: 색 알약 (점 · 아이콘 · 짧은 글, 글씨 24)
+	_status_pill = PanelContainer.new()
+	_status_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_page_status.add_child(_status_pill)
 	var st := HBoxContainer.new()
 	st.add_theme_constant_override("separation", 8)
-	_page_status.add_child(st)
+	_status_pill.add_child(st)
 	_status_dot = ColorRect.new()
 	_status_dot.custom_minimum_size = Vector2(14, 14)
 	_status_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	st.add_child(_status_dot)
 	_status_icon = TextureRect.new()
-	_status_icon.custom_minimum_size = Vector2(24, 24)
+	_status_icon.custom_minimum_size = Vector2(32, 32)
 	_status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	st.add_child(_status_icon)
 	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", 20)
+	_status_label.add_theme_font_size_override("font_size", 24)
 	st.add_child(_status_label)
 	_slot_row = HBoxContainer.new()
 	_slot_row.add_theme_constant_override("separation", 6)
@@ -282,7 +288,7 @@ func _bar_row() -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	var ic := TextureRect.new()
-	ic.custom_minimum_size = Vector2(24, 24)
+	ic.custom_minimum_size = Vector2(32, 32)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
@@ -290,11 +296,25 @@ func _bar_row() -> HBoxContainer:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bar)
 	var l := Label.new()
-	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_font_size_override("font_size", 24)
 	l.custom_minimum_size = Vector2(190, 0)
 	h.add_child(l)
 	_page_status.add_child(h)
 	return h
+
+
+static func _pill(col: Color) -> StyleBoxFlat:
+	## 상태 알약: 상태 색을 어둡게 깐 바탕 + 상태 색 테두리
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col.darkened(0.7)
+	sb.border_color = col
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	return sb
 
 
 func _ui_icon(kind: String) -> AtlasTexture:
@@ -374,6 +394,8 @@ func _rebuild_slots() -> void:
 		var node = InvSlot.new()
 		node.index = i
 		node.draggable = false
+		if s["kind"] != "store":
+			node.custom_minimum_size = Vector2(SLOT_BIG, SLOT_BIG)   # 창고 격자는 7칸이 들어가게 보통 크기
 		node.long_press = HOLD_TAKE
 		node.show_gauge = true
 		node.border_color = KIND_BORDER.get(s["kind"], Palette.G3)
@@ -409,6 +431,7 @@ func refresh() -> void:
 	# 상태: 색 점 + 아이콘 + 짧은 글
 	var st := _status(b)
 	_status_dot.color = st[0]
+	_status_pill.add_theme_stylebox_override("panel", _pill(st[0]))
 	_status_icon.texture = _ui_icon(st[1])
 	_status_label.text = st[2]
 	# 진행

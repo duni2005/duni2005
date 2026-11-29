@@ -150,6 +150,7 @@ func _ready() -> void:
 	root.add_child(coin_fx)
 	coin_fx.arrived.connect(func() -> void: money_panel.pop())
 	main.factory.wallet.money_changed.connect(_on_money_changed)
+	main.factory.staff.quit.connect(func(e) -> void: show_message("%s 님이 수당을 두 번 못 받아 떠났어요" % e["name"]))
 	computer = ComputerScreen.new()   # 맨 위: 열리면 HUD를 덮어요 (돈·시계는 컴퓨터 작업표시줄에)
 	computer.main = main
 	root.add_child(computer)
@@ -854,9 +855,9 @@ func _build_menu() -> void:
 		["storage", _on_storage_toggle],
 		["설치 팔레트", _menu_call.bind(toggle_palette)],
 		["층 보기 (전선·파이프)", _on_layers],
-		["고용: 초보 배달 아르바이트", _menu_call.bind(main.hire_worker.bind("초보 배달 아르바이트"))],
-		["고용: 배달 아르바이트", _menu_call.bind(main.hire_worker.bind("배달 아르바이트"))],
-		["고용: 초보 정비 아르바이트", _menu_call.bind(main.hire_worker.bind("초보 정비 아르바이트"))],
+		["시험용 고용(돈 없이): 초보 배달", _menu_call.bind(main.hire_worker.bind("초보 배달 아르바이트"))],
+		["시험용 고용(돈 없이): 배달", _menu_call.bind(main.hire_worker.bind("배달 아르바이트"))],
+		["시험용 고용(돈 없이): 초보 정비", _menu_call.bind(main.hire_worker.bind("초보 정비 아르바이트"))],
 		["무작위 고장 일으키기", _menu_call.bind(main.break_random)],
 		["작업 컴퓨터 주문 설정 (시험 요청서)", _menu_call.bind(main.debug_order_settings)],
 		["autoprint", _debug.bind(main.debug_auto_print)],

@@ -204,9 +204,9 @@ func begin_move(b) -> void:
 
 
 func hire_worker(def_name: String) -> void:
-	## 디버그 메뉴 '직원 고용' (돈 없이). 정문 안쪽에서 생겨요
+	## 디버그 메뉴 '시험용 고용' (돈·인원 제한·수당 없이). 낮이면 정문 안쪽에서 바로, 밤이면 다음 날 출근
 	var w = workers.hire(def_name)
-	hud.show_message("%s을(를) 고용했어요" % w.title)
+	hud.show_message(("%s을(를) 시험용으로 고용했어요" % w.title) if w != null else "시험용 직원은 내일 09:00에 출근해요")
 
 
 func break_random() -> void:

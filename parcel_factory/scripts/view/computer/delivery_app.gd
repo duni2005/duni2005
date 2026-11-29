@@ -26,6 +26,10 @@ var _auto_btn: Button
 var _urgent_btn: Button
 var _sort_btn: Button
 var _overlay: Control                  # 상세 · 확인 창
+var _settings: Control                 # 출력 설정 창 (출력 위치 · 전부 출력 · 자동 출력 · 급송 먼저)
+var _settings_btn: Button
+var _press_at := Vector2(-1, -1)       # 카드 누른 자리 (끌어서 넘기면 상세를 안 열어요)
+const TAP_PX := 14.0
 
 
 func board() -> RequestBoard:
@@ -45,19 +49,7 @@ func build_content() -> void:
 	_items_row.alignment = BoxContainer.ALIGNMENT_END
 	_items_row.add_theme_constant_override("separation", 6)
 	sv.add_child(_items_row)
-	# 고정 줄 1: 출력 설정
-	var r1 := HBoxContainer.new()
-	r1.add_theme_constant_override("separation", 12)
-	top.add_child(r1)
-	_dest_btn = _text_btn("", func() -> void: _toggle_dest())
-	r1.add_child(_dest_btn)
-	_all_btn = _text_btn("", func() -> void: board().print_all())
-	r1.add_child(_all_btn)
-	_auto_btn = _text_btn("", func() -> void: board().auto_print = not board().auto_print)
-	r1.add_child(_auto_btn)
-	_urgent_btn = _text_btn("", func() -> void: board().urgent_first = not board().urgent_first)
-	r1.add_child(_urgent_btn)
-	# 고정 줄 2: 탭 · 정렬
+	# 고정 줄 하나: 탭 · 정렬 · 출력 설정 (목록이 넓게 보이게 한 줄로)
 	var r2 := HBoxContainer.new()
 	r2.add_theme_constant_override("separation", 12)
 	top.add_child(r2)
@@ -70,6 +62,10 @@ func build_content() -> void:
 	r2.add_child(sp)
 	_sort_btn = _text_btn("", func() -> void: _toggle_sort())
 	r2.add_child(_sort_btn)
+	_settings_btn = _text_btn("", func() -> void: _settings.visible = true)
+	r2.add_child(_settings_btn)
+	_build_settings()
+	cards.resized.connect(func() -> void: _rev = -1)   # 폭이 바뀌면 1열/2열 다시
 	_overlay = Control.new()
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.visible = false
@@ -84,6 +80,7 @@ func refresh() -> void:
 	_set_items(rb.today_items, rb.tomorrow_items if f.is_night() else [])
 	var locked := not rb.auto_available()
 	_dest_btn.text = "출력: %s" % ("컴퓨터 출력구" if rb.print_to == "computer" else "내 인벤토리")
+	_settings_btn.text = "출력 설정 · %s" % ("컴퓨터" if rb.print_to == "computer" else "인벤토리")
 	_all_btn.text = "전부 출력" + (" (3등급)" if locked else "")
 	_all_btn.disabled = locked
 	_auto_btn.text = "자동 출력: %s" % ("켬" if rb.auto_print else "끔") + (" (3등급)" if locked else "")
@@ -135,8 +132,12 @@ func _rebuild() -> void:
 	var list := filtered()
 	if list.is_empty():
 		add_card("요청이 없어요", "다른 탭을 보거나 내일 09:00을 기다려요")
+		return
+	var g := make_grid()   # 폰 가로 화면에선 2열: 한 화면에 요청이 두 배로
 	for r in list:
-		cards.add_child(_card(r, doomed.has(r["id"])))
+		var c := _card(r, doomed.has(r["id"]))
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(c)
 
 
 func _card(r: Dictionary, doomed: bool) -> Control:
@@ -150,7 +151,7 @@ func _card(r: Dictionary, doomed: bool) -> Control:
 	c.add_child(h)
 	# 품목 아이콘 × 개수
 	var items := HBoxContainer.new()
-	items.custom_minimum_size = Vector2(250, 0)
+	items.custom_minimum_size = Vector2(190, 0)
 	items.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(items)
 	for n in r["items"]:
@@ -201,10 +202,20 @@ func _card(r: Dictionary, doomed: bool) -> Control:
 
 
 func _card_input(e: InputEvent, r: Dictionary) -> void:
-	var up: bool = (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not e.pressed) \
-		or (e is InputEventScreenTouch and not e.pressed)
-	if up:
-		_detail(r)
+	## 카드 탭 = 상세. 목록을 끌어 넘긴 손가락이 카드 위에서 떨어지면 열지 않아요 (흉내 낸 입력은 버려요)
+	if e.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var is_btn: bool = e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+	if not (is_btn or e is InputEventScreenTouch):
+		return
+	var p: Vector2 = e.global_position if e is InputEventMouseButton else (e as InputEventScreenTouch).position
+	if e.pressed:
+		_press_at = p
+	elif _press_at.x >= 0.0:
+		var moved := p.distance_to(_press_at) > TAP_PX
+		_press_at = Vector2(-1, -1)
+		if not moved:
+			_detail(r)
 
 
 func _update_bars() -> void:
@@ -269,6 +280,51 @@ func _popup(head: String, body: String, actions: Array) -> void:
 			_overlay.visible = false))
 	h.add_child(_text_btn("닫기" if actions.is_empty() else "취소", func() -> void: _overlay.visible = false))
 	_overlay.visible = true
+
+
+func _build_settings() -> void:
+	## 출력 설정 창: 버튼 4개는 그대로 두고(글씨는 refresh가 바꿔요) 창만 열고 닫아요
+	_settings = Control.new()
+	_settings.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings.visible = false
+	add_child(_settings)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.gui_input.connect(_on_settings_dim)
+	_settings.add_child(dim)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _flat(Palette.PAPER, 4, color))
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_settings.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(_label("출력 설정", 28, Palette.INK))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	v.add_child(g)
+	_dest_btn = _text_btn("", func() -> void: _toggle_dest())
+	_all_btn = _text_btn("", func() -> void: board().print_all())
+	_auto_btn = _text_btn("", func() -> void: board().auto_print = not board().auto_print)
+	_urgent_btn = _text_btn("", func() -> void: board().urgent_first = not board().urgent_first)
+	for b in [_dest_btn, _all_btn, _auto_btn, _urgent_btn]:
+		b.custom_minimum_size = Vector2(340, BTN)
+		g.add_child(b)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(h)
+	h.add_child(_text_btn("닫기", func() -> void: _settings.visible = false))
+
+
+func _on_settings_dim(e: InputEvent) -> void:
+	## 설정 창 바깥을 탭하면 닫혀요
+	if (e is InputEventMouseButton or e is InputEventScreenTouch) and not e.pressed:
+		_settings.visible = false
 
 
 # ---------- 작은 도우미 ----------

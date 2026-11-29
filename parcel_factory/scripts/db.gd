@@ -29,11 +29,13 @@ func _ready() -> void:
 	_load_handwork()
 	_load_buildings()
 	_load_workers()
+	staff = _load_json("res://data/staff.json")   # 부록 C-4 임시값 (StaffRoster)
 	_load_grades()
 	_load_apps()
 
 
 var workers := {}          # 이름 -> 직원 정의 (data/workers.json)
+var staff := {}            # 직원 고용·수당 (data/staff.json, 부록 C-4 임시값)
 var worker_names: Array = []
 
 

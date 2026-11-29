@@ -12,7 +12,8 @@ const DragScroll := preload("res://scripts/view/drag_scroll.gd")
 const REFRESH_SEC := 0.5
 const BTN := 88.0
 const CARD_MIN_H := 96.0
-const LOGO := 64.0               # 32×32 앱 아이콘 2배
+const LOGO := 48.0               # 32×32 앱 아이콘 1.5배 (머리를 한 줄로 얇게: 목록이 넓어지게)
+const GRID_2COL_W := 1300.0      # 목록 폭이 이보다 넓으면 카드를 두 줄(2열)로
 
 var app: Dictionary = {}         # data/apps.json 한 줄
 var main = null
@@ -55,7 +56,7 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 8)
 	var top_pad := MarginContainer.new()
 	for side in ["left", "right", "top"]:
-		top_pad.add_theme_constant_override("margin_" + side, 16)
+		top_pad.add_theme_constant_override("margin_" + side, 12)
 	top_pad.add_child(top)
 	v.add_child(top_pad)
 	var scroll := ScrollContainer.new()
@@ -66,7 +67,7 @@ func _ready() -> void:
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 16)
+		pad.add_theme_constant_override("margin_" + side, 12)
 	scroll.add_child(pad)
 	cards = VBoxContainer.new()
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -124,7 +125,9 @@ func add_card(head: String, body := "") -> PanelContainer:
 func _chrome() -> Control:
 	## 브라우저 틀: [새로고침] [주소창] [닫기]
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _flat(Palette.G2, 0))
+	var bsb := _flat(Palette.G2, 0)
+	bsb.set_content_margin_all(6)
+	bar.add_theme_stylebox_override("panel", bsb)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	bar.add_child(h)
@@ -143,9 +146,12 @@ func _chrome() -> Control:
 
 
 func _header() -> Control:
-	## 사이트 머리: 테마 색 띠 + 로고(앱 아이콘) + 사이트 이름 + 한 줄 소개
+	## 사이트 머리: 테마 색 띠 한 줄 = 로고(앱 아이콘) + 사이트 이름 + 짧은 소개 + 오른쪽 요약 (얇게)
 	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", _flat(color, 0))
+	var hsb := _flat(color, 0)
+	hsb.content_margin_top = 6
+	hsb.content_margin_bottom = 6
+	head.add_theme_stylebox_override("panel", hsb)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	head.add_child(h)
@@ -158,17 +164,20 @@ func _header() -> Control:
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	h.add_child(logo)
-	var v := VBoxContainer.new()
+	var v := HBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
 	var dark: bool = Palette.c(color).get_luminance() > 0.55   # 밝은 띠엔 검은 글씨
 	var t := Label.new()
 	t.text = title
-	t.add_theme_font_size_override("font_size", 36)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.add_theme_font_size_override("font_size", 32)
 	t.add_theme_color_override("font_color", Palette.c(Palette.INK) if dark else Palette.c(Palette.PAPER))
 	v.add_child(t)
 	var s := Label.new()
 	s.text = app.get("tagline", "")
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.add_theme_font_size_override("font_size", 20)
 	s.add_theme_color_override("font_color", Palette.c(Palette.G1) if dark else Palette.c(accent))
 	v.add_child(s)
@@ -179,6 +188,18 @@ func _header() -> Control:
 	header_right.add_theme_constant_override("separation", 16)
 	h.add_child(header_right)
 	return head
+
+
+func make_grid() -> GridContainer:
+	## 카드 격자: 목록 폭이 넓으면(폰 가로·PC) 2열, 좁으면 1열. cards 안에 넣어 쓰고, 카드는 가로로 꽉 채워요
+	var g := GridContainer.new()
+	var w := cards.size.x if cards.size.x > 0.0 else size.x - 40.0   # 처음 그릴 땐 목록 폭이 아직 0이라 창 폭으로
+	g.columns = 2 if w >= GRID_2COL_W else 1
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards.add_child(g)
+	return g
 
 
 func _icon_btn(icon: String, cb: Callable) -> Button:

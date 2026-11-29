@@ -63,6 +63,7 @@ var speed := 1.0
 var day_cycle: DayCycle = null # 하루의 중심 (이 노드 아래). 시계·날짜·낮/밤
 var wallet := Wallet.new()     # 돈
 var requests := RequestBoard.new()   # 배달 요청함 (매일 요청 · 요청서 출력 · 완료 · 미정산 금액)
+var staff := StaffRoster.new()       # 직원 명부 (지원자 · 고용 · 출퇴근 · 밤 수당)
 var grade := GRADE_MIN         # 공장 등급 1~5 (값은 data/grades.json, 승급은 아직 없어요)
 var seed_fixed := false        # 디버그: 무작위 고정
 ## 오늘 09:00부터 흐른 게임 시간(초) — DayCycle.time을 그대로 써요
@@ -95,6 +96,7 @@ func _init() -> void:
 	day_cycle.night_started.connect(_on_night)
 	day_cycle.day_started.connect(_on_day)
 	requests.setup(self)   # 09:00 요청 도착 · 18:00 소멸은 DayCycle 신호로
+	staff.setup(self)      # 09:00 출근·지원자 · 18:00 퇴근
 
 
 func is_night() -> bool:
@@ -115,6 +117,7 @@ func set_seed_fixed(on: bool) -> void:
 	if on:
 		_rng.seed = FIXED_SEED
 		seed(FIXED_SEED)
+		staff.reseed(FIXED_SEED)
 	else:
 		_rng.randomize()
 		randomize()
@@ -642,6 +645,7 @@ func clear_all() -> void:
 	wallet.reset()
 	grade = GRADE_MIN
 	requests.reset()
+	staff.reset()
 	if is_instance_valid(day_cycle) and not _dying:
 		day_cycle.reset()   # 새 게임: 1일 09:00 (→ 첫날 요청이 들어와요)
 	mark_dirty()
@@ -798,6 +802,7 @@ func to_save() -> Dictionary:
 		"floor_items": floor_items.to_save(),
 		"cycle": day_cycle.to_save(),
 		"requests": requests.to_save(),
+		"staff": staff.to_save(),
 		"today": {"ok": today_ok, "bad": today_bad},
 		"wallet": wallet.to_save(),
 		"grade": grade,
@@ -854,6 +859,9 @@ func load_save(d) -> bool:
 	var rq = d.get("requests", {})
 	if rq is Dictionary and not rq.is_empty():
 		requests.load_save(rq)
+	var sf = d.get("staff", {})
+	if sf is Dictionary and not sf.is_empty():
+		staff.load_save(sf)
 	if bool(d.get("seed_fixed", false)):
 		set_seed_fixed(true)
 	mark_dirty()

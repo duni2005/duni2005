@@ -1205,16 +1205,34 @@ static func wallpaper() -> Image:
 # ---------- 직원 얼굴 (32×32, 걷기 도트의 머리를 2배로) ----------
 
 const FACE_JOBS := ["delivery", "repair"]
+## 얼굴 변형 (직원마다 얼굴 도트 번호): 머리카락·피부 색 바꾸기. 칸 번호 = 직업 번호 × FACE_VARIANTS + 변형
+const FACE_SWAPS := [{}, {P.BROWN_D: P.INK}, {P.BROWN_D: P.BROWN}, {P.SKIN: P.CARD}, {P.BROWN_D: P.YELLOW}, {P.BROWN_D: P.INK, P.SKIN: P.CARD}]
+const FACE_VARIANTS := 6
 
 
 static func worker_faces() -> Image:
-	var out := Image.create(32 * FACE_JOBS.size(), 32, false, Image.FORMAT_RGBA8)
+	var out := Image.create(32 * FACE_JOBS.size() * FACE_VARIANTS, 32, false, Image.FORMAT_RGBA8)
 	for i in FACE_JOBS.size():
 		var sheet := make("worker_" + FACE_JOBS[i])
 		var head := sheet.get_region(Rect2i(4 * PLAYER_W, 1 * PLAYER_H, PLAYER_W, 16))   # 앞모습 대기 칸의 머리
 		head.resize(32, 32, Image.INTERPOLATE_NEAREST)
-		out.blit_rect(head, Rect2i(0, 0, 32, 32), Vector2i(i * 32, 0))
+		for v in FACE_VARIANTS:
+			var img := head.duplicate() as Image
+			var map := {}
+			for k in FACE_SWAPS[v]:
+				map[P.COLORS[k]] = P.COLORS[FACE_SWAPS[v][k]]
+			for y in 32:
+				for x in 32:
+					var c := img.get_pixel(x, y)
+					if map.has(c):
+						img.set_pixel(x, y, map[c])
+			out.blit_rect(img, Rect2i(0, 0, 32, 32), Vector2i((i * FACE_VARIANTS + v) * 32, 0))
 	return out
+
+
+static func face_col(job: String, face: int) -> int:
+	## 얼굴 시트의 칸 번호
+	return maxi(0, FACE_JOBS.find(job)) * FACE_VARIANTS + clampi(face, 0, FACE_VARIANTS - 1)
 
 
 # ---------- UI 아이콘 (말풍선용 8×8) ----------

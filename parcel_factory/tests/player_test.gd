@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _test_mobile_ui()
 	_test_exit_autorot()
 	await _test_hand_pack_flow()
+	await _test_staff_day()
 	await _test_computer()
 	await _test_request_flow()
 	await _test_workers()
@@ -799,6 +800,9 @@ func _parcel_line() -> Shelf:
 
 func _clear_workers() -> void:
 	_feed = null
+	f.staff.staff.clear()   # 명부도 비워요 (시험용 직원이 다음 테스트에 남지 않게)
+	f.staff.changed.emit()
+	main.workers._arrivals.clear()
 	for w in main.workers.workers:
 		w.queue_free()
 	main.workers.workers.clear()
@@ -1214,6 +1218,88 @@ func _test_hand_pack_flow() -> void:
 		"움직이면 취소·재료 그대로 %s · 흐림(박스 단계 %s · 담기 단계 %s) · 다 참 %s · 택배 %s · 출하대 %s · 상태 %s" % [cancelled, dims_box, dims_items, full, parcel_ok, on_shelf, r["state"]])
 
 
+func _test_staff_day() -> void:
+	## 완료 기준: 1일차 앱에서 초보 배달 2명 고용 → 정문으로 들어와 일함 → 18:00 퇴근 → 밤에 1명만 수당 → 다음 날 그 1명만 출근, 1명 결근
+	_clear_workers()
+	var hud = main.hud
+	var st: StaffRoster = f.staff
+	if f.is_night():
+		main.debug_time("day")
+	f.paused = false
+	f.speed = 4.0
+	f.wallet.add(100000, "테스트")
+	while st.applicants.filter(func(a) -> bool: return a["kind"] == "초보 배달 아르바이트").size() < 2:
+		st._roll_applicants()
+	var couriers: Array = st.applicants.filter(func(a) -> bool: return a["kind"] == "초보 배달 아르바이트")
+	var money0: int = f.wallet.money
+	hud.open_computer()
+	hud.computer.open_app("jobs")
+	await _frames(5)
+	var app = hud.computer.windows["jobs"]
+	app._on_hire(int(couriers[0]["id"]))
+	app._on_hire(int(couriers[1]["id"]))
+	var cost: int = int(couriers[0]["hire"]) + int(couriers[1]["hire"])
+	hud.computer.close()
+	_parcel_line()
+	var at_door := false
+	for i in int(3.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		if main.workers.workers.size() == 2:
+			break
+	var door: Vector2i = main.workers.spawn_cell()
+	for w in main.workers.workers:
+		at_door = at_door or w.cell().distance_to(door) <= 3.0
+	var entered: bool = main.workers.workers.size() == 2 and f.wallet.money == money0 - cost
+	# 일해요: 출하대 택배를 배달
+	for i in int(12.0 * PHYS_FPS):
+		await get_tree().physics_frame
+	var worked: int = int(st.staff[0]["today"]) + int(st.staff[1]["today"])
+	var busy := false
+	for w in main.workers.workers:
+		busy = busy or w.state != w.S.IDLE
+	# 18:00: 모두 정문으로 나가요
+	_feed = null
+	main.debug_time("night")
+	var gone := false
+	for i in int(20.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		if main.workers.workers.is_empty():
+			gone = true
+			break
+	var off: bool = st.staff.all(func(e) -> bool: return e["status"] == "off")
+	# 밤: 첫 직원만 수당 (앱 버튼)
+	var a_id: int = int(st.staff[0]["id"])
+	var b_id: int = int(st.staff[1]["id"])
+	hud.open_computer()
+	hud.computer.open_app("jobs")
+	await _frames(5)
+	app = hud.computer.windows["jobs"]
+	app._set_tab("staff")
+	var m1: int = f.wallet.money
+	app._on_pay(a_id)
+	var paid: bool = f.wallet.money == m1 - st.wage_of(st.get_entry(a_id)) and st.get_entry(a_id)["paid"]
+	hud.computer.close()
+	# 다음 날 09:00: 받은 사람만 출근
+	main.debug_time("day")
+	for i in int(3.0 * PHYS_FPS):
+		await get_tree().physics_frame
+	var ws: Array = main.workers.workers
+	var next_ok: bool = ws.size() == 1 and ws[0].staff_id == a_id and st.get_entry(a_id)["status"] == "work" and st.get_entry(b_id)["status"] == "absent"
+	_check("직원: 앱에서 초보 배달 2명 고용 → 정문으로 들어와 일함 → 18:00 퇴근 → 밤 수당 1명 → 다음 날 1명 출근 · 1명 결근",
+		entered and at_door and (worked > 0 or busy) and gone and off and paid and next_ok,
+		"들어옴 %s(정문 %s) · 일함 %d건(움직임 %s) · 퇴근 %s(명부 %s) · 수당 %s · 다음 날 %s" % [entered, at_door, worked, busy, gone, off, paid, next_ok])
+	f.speed = 1.0
+	_clear_workers()
+
+
+func _card_count(app) -> int:
+	## 앱 목록 카드 수 (카드는 1열/2열 격자 안에 있어요)
+	var n := 0
+	for c in app.cards.get_children():
+		n += c.get_child_count() if c is GridContainer else 1
+	return n
+
+
 func _test_hud15() -> void:
 	var hud = main.hud
 	main.new_room(false)
@@ -1360,12 +1446,12 @@ func _test_request_flow() -> void:
 	c.open_app("delivery")
 	await _frames(int(0.7 * PHYS_FPS))
 	var app = c.windows["delivery"]
-	var listed: bool = app.cards.get_child_count() == 70 and app._summary.text.contains("받은 요청 30 / 60") and app._summary.text.contains("필수 0 / 40")
+	var listed: bool = _card_count(app) == 70 and app._summary.text.contains("받은 요청 30 / 60") and app._summary.text.contains("필수 0 / 40")
 	# 출력(내 인벤토리) → 요청서로 택배 만들기 → 출하대(지급, 정문 옆)
 	player.inventory.clear()
 	rb.print_to = "inventory"
 	var r: Dictionary = rb.requests[45]
-	var n_cards: int = app.cards.get_child_count()
+	var n_cards: int = _card_count(app)
 	rb.print_sheet(r["id"])   # 카드의 [출력] 버튼과 같아요
 	await _frames(int(0.7 * PHYS_FPS))
 	var sheet: Item = null
