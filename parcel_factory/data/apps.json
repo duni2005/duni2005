@@ -1,7 +1,7 @@
 {
   "_note": "게임 속 컴퓨터 앱. open: always(낮·밤) · night(밤에만) · night_unsettled(밤에만, 정산 전) · never(준비 중). 사이트 주소·이름은 모두 가상이에요 (실제 사이트 이름·로고 금지). color/accent는 팔레트 이름.",
   "apps": [
-    {"id": "delivery", "name": "배달 요청", "icon": "delivery", "open": "always", "url": "http://택배요청함.넷", "site": "택배요청함", "tagline": "오늘의 배달 요청을 한눈에", "color": "BLUE", "accent": "CYAN", "badge": "requests", "step": 17},
+    {"id": "delivery", "name": "배달 요청", "icon": "delivery", "open": "always", "url": "http://택배요청함.넷", "site": "택배요청함", "tagline": "오늘의 배달 요청을 한눈에", "color": "BLUE", "accent": "CYAN", "badge": "requests", "scene": "res://scenes/computer/delivery_app.tscn"},
     {"id": "jobs", "name": "아르바이트", "icon": "jobs", "open": "always", "url": "http://일손구함.넷/공장", "site": "일손구함 게시판", "tagline": "성실한 아르바이트를 찾습니다", "color": "YELLOW", "accent": "BROWN", "step": 19},
     {"id": "settle", "name": "정산", "icon": "settle", "open": "night_unsettled", "url": "https://하루장부은행.넷/정산", "site": "하루장부 은행", "tagline": "오늘 하루를 정산하세요", "color": "GREEN", "accent": "LIME", "badge": "settle", "step": 20},
     {"id": "testrun", "name": "시험 가동", "icon": "testrun", "open": "night", "url": "http://시험가동.공장", "site": "시험 가동 관리실", "tagline": "밤에 라인을 미리 돌려 봐요", "color": "ORANGE", "accent": "YELLOW", "step": 24},

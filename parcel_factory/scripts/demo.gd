@@ -62,6 +62,7 @@ static func build(f) -> void:
 	# ---- B. 요청 포장 라인 ----
 	var pc = f.place("작업 컴퓨터", _at(0, 6), 0)
 	pc.order_items = ["장난감", "나뭇가지"]
+	pc.printing = true   # 예시는 시험 요청서로 돌아가요 (디버그 '주문 설정'과 같은 기능)
 	pc.max_kinds = 2
 	pc.max_total = 3
 	_rail(f, 2, 6, 0)

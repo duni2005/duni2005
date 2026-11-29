@@ -100,7 +100,7 @@ func open_app(id: String) -> void:
 		_say(id, why)
 		return
 	if not windows.has(id):
-		var w = AppScene.instantiate()
+		var w = (load(a["scene"]) as PackedScene).instantiate() if a.has("scene") else AppScene.instantiate()
 		w.setup(a, main)
 		w.closed.connect(close_app)
 		window_area.add_child(w)
@@ -174,8 +174,8 @@ func badge(a: Dictionary) -> String:
 
 
 func new_requests() -> int:
-	## 배달 요청 앱의 새 요청 수 (17단계에서 요청 시스템이 생기면 여기서 읽어요)
-	return 0
+	## 배달 요청 앱의 새 요청 수 = 아직 출력 안 한 요청
+	return main.factory.requests.new_count()
 
 
 # ---------- 매 프레임 ----------

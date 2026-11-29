@@ -18,5 +18,10 @@ static func from_dict(d: Dictionary) -> Item:
 		for k in req.get("items", {}):
 			items[str(k)] = int(req["items"][k])
 		it.request = {"items": items, "fragile": bool(req.get("fragile", false)), "gift": bool(req.get("gift", false))}
+		if req.has("id"):   # 배달 요청함의 요청서 (요청 번호 · 출력 번호)
+			it.request["id"] = int(req["id"])
+			it.request["serial"] = int(req.get("serial", 0))
+		if req.get("test", false):
+			it.request["test"] = true
 	it.cushion = bool(d.get("cushion", false))
 	return it

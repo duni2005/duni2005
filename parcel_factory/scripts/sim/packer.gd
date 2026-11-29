@@ -3,7 +3,7 @@ extends Building
 ## 포장기: 입력 2(테이프, 박스), 출력 1. 3초, 테이프 2개.
 ##  - 요청서가 붙은 박스 → '택배' (내용물·요청 유지)
 ##  - 요청서 없이 같은 온전한 물건 4개가 든 박스 → '판매용 ○○'
-##  - 그 밖의 박스 → '택배' (요청 없음, 출하하면 오배송으로 세요)
+##  봉함은 요청이 다 찬 박스(내용물이 정확히 맞음)나 판매용 박스만. 덜 찬 요청 박스·빈 박스는 받지 않아요(앞 레일이 기다려요).
 
 var tape := 0
 var boxes: Array = []
@@ -18,7 +18,7 @@ func try_insert(it: Item, _from_cell: Vector2i) -> bool:
 			return false
 		tape += 1
 		return true
-	if DB.is_box(it.id) and boxes.size() < 4:
+	if DB.is_box(it.id) and boxes.size() < 4 and ((it.has_request() and it.contents_match()) or (not it.has_request() and it.sale_ready())):
 		boxes.append(it)
 		return true
 	return false

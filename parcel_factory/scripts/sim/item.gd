@@ -5,7 +5,7 @@ extends RefCounted
 
 var id: String = ""
 var contents: Array = []       # 박스·택배 안의 물건 이름들
-var request: Dictionary = {}   # {"items": {이름: 개수}, "fragile": bool, "gift": bool}
+var request: Dictionary = {}   # {"items": {이름: 개수}, "fragile": bool, "gift": bool, "id": 요청 번호, "serial": 출력 번호}
 var cushion: bool = false      # 완충재가 들어갔는지
 
 
@@ -39,6 +39,19 @@ func need_of(n: String) -> int:
 		return 0
 	var want: int = int(request["items"].get(n, 0))
 	return maxi(0, want - count_of(n))
+
+
+func contents_match() -> bool:
+	## 내용물이 요청과 정확히 같은지 (완충재는 따지지 않아요: 깨지기 쉬운데 없으면 보상이 절반)
+	if request.is_empty():
+		return false
+	var want: Dictionary = request["items"]
+	var total := 0
+	for n in want:
+		if count_of(n) != int(want[n]):
+			return false
+		total += int(want[n])
+	return contents.size() == total
 
 
 func request_done() -> bool:

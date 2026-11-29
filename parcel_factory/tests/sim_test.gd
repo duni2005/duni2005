@@ -37,6 +37,7 @@ func _ready() -> void:
 	_test_nav_grid()
 	_test_group_move_blocked()
 	_test_save_rail_items()
+	_test_requests()
 	_test_floor_items()
 	_test_demos()
 	_test_save_roundtrip()
@@ -631,7 +632,7 @@ func _test_breakdown_delivery() -> void:
 	var s: Shelf = f.place("출하대", Vector2i(30, 30), 0)
 	for i in 3:
 		var good := Item.new("택배")   # 요청대로 담긴 택배 = 정상
-		good.request = {"items": {"종이": 1}}
+		good.request = {"items": {"종이": 1}, "test": true}   # 시험 요청서 (정상/오배송을 세는 길)
 		good.contents = ["종이"]
 		s.try_insert(good, Vector2i(29, 30))
 	f.courier_count = 1
@@ -639,7 +640,7 @@ func _test_breakdown_delivery() -> void:
 	var held: bool = s.stack.size() == 3 and s.shipped == 0
 	var got: Array = f.take_parcels(s, 2)
 	var bad := Item.new("택배")   # 요청과 내용물이 다름 = 오배송
-	bad.request = {"items": {"종이": 2}}
+	bad.request = {"items": {"종이": 2}, "test": true}
 	got.append(bad)
 	var ok_n := f.deliver(got)
 	var counted: bool = ok_n == 2 and f.today_ok == 2 and f.today_bad == 1 and s.stack.size() == 1
@@ -717,6 +718,116 @@ func _test_save_rail_items() -> void:
 	var r2: Conveyor = b.get_at(Vector2i(20, 20))
 	var ok: bool = r2 != null and r2.item != null and r2.item.id == "택배" and r2.item.contents.size() == 2 and r2.item.request_done() and is_equal_approx(r2.progress, 0.4)
 	_check("저장: 레일 위 물건 (내용물·요청·진행)", ok, "%s" % (r2.item.describe() if r2 != null and r2.item != null else "없음"))
+	f.free()
+	b.free()
+
+
+func _parcel_for(r: Dictionary, sheet: Item, cushion := false) -> Item:
+	## 요청서 → 박스(요청 붙음) → 내용물 채우기 → 포장된 택배
+	var p := Item.new("택배")
+	p.request = sheet.request.duplicate(true)
+	for n in r["items"]:
+		for i in int(r["items"][n]):
+			p.contents.append(n)
+	p.cushion = cushion
+	return p
+
+
+func _test_requests() -> void:
+	## 배달 요청: 1일차 09:00 필수 40 + 일반 30 · 품목·개수 규칙 · 출력(인벤토리) · 다시 출력 = 예전 요청서 무효 ·
+	## 포장기는 다 찬 요청 박스만 · 출하대는 유효한 요청의 택배만 · 배송 중 → 완료 · 보상 → 미정산 · 18:00 최대치 넘으면 소멸 · 저장
+	var f := _new_room_factory()
+	f.clear_all()   # 새 게임: 1일 09:00 → 첫날 요청
+	f.room.build_fixed(f)
+	f.room.build_given(f)
+	var rb: RequestBoard = f.requests
+	var inv := Inventory.new()
+	rb.player_inv = inv
+	rb.print_to = "inventory"
+	var normal := 0
+	var required := 0
+	var rules := true
+	for r in rb.requests:
+		if r["kind"] == "required":
+			required += 1
+		else:
+			normal += 1
+		var total := 0
+		for n in r["items"]:
+			total += int(r["items"][n])
+			rules = rules and rb.today_items.has(n)
+		rules = rules and r["items"].size() == 1 and total >= 1 and total <= 3 and r["state"] == "waiting" and r["reward"] >= RequestBoard.BASE_FARE
+	var counts: bool = required == 40 and normal == 30 and rb.today_items.size() == 3 and rb.required_progress() == Vector2i(0, 40)
+	# 출력 → 인벤토리, 다시 출력 → 예전 요청서 '무효 요청서'
+	var r: Dictionary = rb.requests[0]
+	var where := rb.print_sheet(r["id"])
+	var sheet1: Item = inv.slots[0]["item"] if inv.slots[0] != null else null
+	var printed: bool = where == "인벤토리" and sheet1 != null and sheet1.id == "요청서" and r["state"] == "printed" and rb.print_sheet(r["id"]) == ""
+	var box_old := _parcel_for(r, sheet1)
+	rb.print_sheet(r["id"], true)
+	var reprinted: bool = sheet1.id == "무효 요청서" and r["serial"] == 2 and rb.check_parcel(box_old) == "무효 요청서의 택배"
+	var sheet2: Item = null
+	for sl in inv.slots:
+		if sl != null and sl["item"] != null and sl["item"].id == "요청서":
+			sheet2 = sl["item"]
+	# 포장기: 덜 찬 요청 박스는 안 받고, 다 찬 요청 박스는 받아요
+	var packer: Packer = f.place("포장기", Vector2i(20, 20), 0)
+	var half := Item.new("작은 택배 박스")
+	half.request = sheet2.request.duplicate(true)
+	var full := Item.new("작은 택배 박스")
+	full.request = sheet2.request.duplicate(true)
+	for n in r["items"]:
+		for i in int(r["items"][n]):
+			full.contents.append(n)
+	var packer_ok: bool = not packer.try_insert(half, Vector2i(19, 20)) and packer.try_insert(full, Vector2i(19, 20))
+	# 출하대: 유효한 택배만 · 직원 배송(나감 = 배송 중) → 완료 → 보상이 미정산 금액에
+	var shelf: Shelf = f.place("출하대", Vector2i(25, 20), 0)
+	var good := _parcel_for(r, sheet2)
+	var wrong := _parcel_for(r, sheet2)
+	wrong.contents.append("바위")
+	var no_req := Item.new("택배")
+	var shelf_ok: bool = not shelf.try_insert(box_old, Vector2i(24, 20)) and shelf.last_reject == "무효 요청서의 택배" \
+		and not shelf.try_insert(wrong, Vector2i(24, 20)) and not shelf.try_insert(no_req, Vector2i(24, 20)) and shelf.try_insert(good, Vector2i(24, 20))
+	f.courier_count = 1
+	var taken: Array = f.take_parcels(shelf, 1)
+	rb.mark_shipping(taken)
+	var shipping: bool = r["state"] == "shipping" and rb.locate(r["id"]) == "배송 중"
+	var before := rb.unsettled
+	f.deliver(taken)
+	var done: bool = r["state"] == "done" and rb.unsettled - before == r["paid"] and r["paid"] == rb.reward_of(r, true, false) and rb.today_done == 1 \
+		and f.wallet.money == Wallet.START_MONEY and rb.check_parcel(_parcel_for(r, sheet2)) == "이미 완료된 요청"
+	# 보상 계산: 기본 2,000 + 가치 × (혼합 3종 ×1.3 · 급송 ×1.5 · 선물 ×2), 깨지기 쉬운데 완충재 없으면 절반, 늦은 급송 0
+	var test_r := {"items": {"장난감": 1, "종이": 1, "바위": 1}, "tags": ["urgent", "gift", "fragile"]}
+	var v := DB.item_value("장난감") + DB.item_value("종이") + DB.item_value("바위")
+	var want_full := int(round(2000.0 + v * 1.3 * 1.5 * 2.0))
+	var reward_ok: bool = rb.reward_of(test_r, true, true) == want_full and rb.reward_of(test_r, true, false) == int(round(want_full * 0.5)) and rb.reward_of(test_r, false, true) == 0
+	# 18:00: 최대치(60)를 넘은 일반 요청이 오래된 것부터 소멸 (필수는 그대로), 내일 품목 공개
+	for i in 40:
+		rb.requests.append(rb._make("normal", f.grade_info()))
+	var open_before: int = rb.open_normal().size()
+	var doomed: Array = rb.doomed()
+	var oldest_normal = rb.open_normal()[0]
+	f.day_cycle.start_night()
+	var expired := 0
+	for e in rb.requests:
+		if e["state"] == "expired":
+			expired += 1
+	# 완료한 건 필수 요청이라 열린 일반 요청은 30 + 40 = 70 → 60을 넘은 10개 소멸
+	var night_ok: bool = open_before == 70 and doomed.size() == 10 and expired == 10 and oldest_normal["state"] == "expired" \
+		and rb.open_normal().size() == 60 and rb.required_progress().y == 40 and rb.tomorrow_items.size() == 3
+	# 다음 날: 어제 공개한 품목이 오늘 품목, 새 일반 요청 30 (필수는 다시 안 와요)
+	var tomorrow: Array = rb.tomorrow_items.duplicate()
+	var n_before: int = rb.requests.size()
+	f.day_cycle.settle()
+	f.day_cycle.start_next_day()
+	var day2: bool = rb.today_items == tomorrow and rb.requests.size() - n_before == 30
+	# 저장
+	var b := _new_factory()
+	b.load_save(JSON.parse_string(JSON.stringify(f.to_save())))
+	var saved: bool = b.requests.requests.size() == rb.requests.size() and b.requests.unsettled == rb.unsettled and b.requests.get_req(r["id"])["state"] == "done"
+	_check("배달 요청: 1일차 필수 40 + 일반 30 · 품목·개수 · 출력·다시 출력(무효) · 포장기·출하대 판정 · 배송 중 → 완료 · 보상·미정산 · 18:00 소멸 · 다음 날 품목 · 저장",
+		counts and rules and printed and reprinted and packer_ok and shelf_ok and shipping and done and reward_ok and night_ok and day2 and saved,
+		"개수 %s(필수 %d·일반 %d) · 규칙 %s · 출력 %s · 다시 출력 %s · 포장기 %s · 출하대 %s · 배송 중 %s · 완료 %s · 보상식 %s · 소멸 %s · 다음 날 %s · 저장 %s" % [str(counts), required, normal, str(rules), str(printed), str(reprinted), str(packer_ok), str(shelf_ok), str(shipping), str(done), str(reward_ok), str(night_ok), str(day2), str(saved)])
 	f.free()
 	b.free()
 

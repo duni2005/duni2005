@@ -47,6 +47,7 @@ const ITEMS := {
 	"유리": ["glass", P.CYAN, P.PAPER],
 	"물 양동이": ["bucket", P.G4, P.BLUE],
 	"요청서": ["request", P.PAPER, P.RED],
+	"무효 요청서": ["request", P.G4, P.G2],   # 다시 출력해서 무효가 된 요청서 (회색)
 	"박스 테이프": ["tape", P.CARD, P.ORANGE_L],
 	"작은 택배 박스": ["box_s", P.CARD, P.BROWN],
 	"큰 택배 박스": ["box_l", P.CARD, P.BROWN],

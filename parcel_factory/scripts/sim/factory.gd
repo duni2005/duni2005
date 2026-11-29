@@ -61,6 +61,7 @@ var paused := false            # 일시정지·속도는 낮에만 의미가 있
 var speed := 1.0
 var day_cycle: DayCycle = null # 하루의 중심 (이 노드 아래). 시계·날짜·낮/밤
 var wallet := Wallet.new()     # 돈
+var requests := RequestBoard.new()   # 배달 요청함 (매일 요청 · 요청서 출력 · 완료 · 미정산 금액)
 var grade := GRADE_MIN         # 공장 등급 1~5 (값은 data/grades.json, 승급은 아직 없어요)
 var seed_fixed := false        # 디버그: 무작위 고정
 ## 오늘 09:00부터 흐른 게임 시간(초) — DayCycle.time을 그대로 써요
@@ -82,6 +83,7 @@ var today_bad := 0        # 오늘 오배송
 var courier_count := 0    # 배달 아르바이트 수 (1명 이상이면 출하대 자동 배달이 꺼져요)
 var _acc := 0.0
 var _dirty := true
+var _dying := false
 
 
 func _init() -> void:
@@ -91,6 +93,7 @@ func _init() -> void:
 	wallet.cycle = day_cycle
 	day_cycle.night_started.connect(_on_night)
 	day_cycle.day_started.connect(_on_day)
+	requests.setup(self)   # 09:00 요청 도착 · 18:00 소멸은 DayCycle 신호로
 
 
 func is_night() -> bool:
@@ -156,12 +159,14 @@ func step(dt: float) -> void:
 	for b in buildings:
 		if not held.has(b) and not b.broken:
 			b.tick(dt)
+	requests.tick(dt)
 	day_cycle.advance(dt)   # 정시마다 hour_changed, 18:00이 되면 밤
 	tick_count += 1
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		_dying = true
 		clear_all()
 
 
@@ -566,10 +571,15 @@ func take_parcels(s: Shelf, n: int) -> Array:
 
 
 func deliver(parcels: Array) -> int:
-	## 직원이 배달을 마친 순간: 하나하나 정상/오배송을 세요. 정상 수를 돌려줘요
+	## 배달을 마친 순간: 요청의 택배는 '완료' + 보상이 미정산 금액에 (오배송 없음).
+	## 시험 요청서(디버그 '주문 설정')의 택배만 예전처럼 정상/오배송을 세요. 정상 수를 돌려줘요
 	var ok_n := 0
 	for p in parcels:
-		var ok := Shelf.parcel_ok(p)
+		var ok := false
+		if p.has_request() and p.request.get("test", false):
+			ok = Shelf.parcel_ok(p)
+		else:
+			ok = requests.complete(p) >= 0
 		record_shipment(p, ok)
 		if ok:
 			ok_n += 1
@@ -632,8 +642,9 @@ func clear_all() -> void:
 	today_bad = 0
 	wallet.reset()
 	grade = GRADE_MIN
-	if is_instance_valid(day_cycle):
-		day_cycle.reset()   # 새 게임: 1일 09:00
+	requests.reset()
+	if is_instance_valid(day_cycle) and not _dying:
+		day_cycle.reset()   # 새 게임: 1일 09:00 (→ 첫날 요청이 들어와요)
 	mark_dirty()
 
 
@@ -787,6 +798,7 @@ func to_save() -> Dictionary:
 		"water": _cells_to_list(water),
 		"floor_items": floor_items.to_save(),
 		"cycle": day_cycle.to_save(),
+		"requests": requests.to_save(),
 		"today": {"ok": today_ok, "bad": today_bad},
 		"wallet": wallet.to_save(),
 		"grade": grade,
@@ -840,6 +852,9 @@ func load_save(d) -> bool:
 	if wd is Dictionary and not wd.is_empty():
 		wallet.load_save(wd)
 	set_grade(int(d.get("grade", GRADE_MIN)))
+	var rq = d.get("requests", {})
+	if rq is Dictionary and not rq.is_empty():
+		requests.load_save(rq)
 	if bool(d.get("seed_fixed", false)):
 		set_seed_fixed(true)
 	mark_dirty()

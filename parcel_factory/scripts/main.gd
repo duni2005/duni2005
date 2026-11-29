@@ -106,6 +106,7 @@ func _ready() -> void:
 	view.add_actor(workers)
 	player = Player.new()
 	player.factory = factory
+	factory.requests.player_inv = player.inventory   # 요청서 출력 위치 '내 인벤토리'
 	player.position = PLAYER_START * TILE
 	view.add_actor(player)
 	var marker := TargetMarker.new()
@@ -224,6 +225,20 @@ func debug_time(kind: String) -> void:
 				hud.show_message("이미 낮이에요")
 				return
 	hud.show_message("%d일차 %s" % [c.day_index, "밤" if c.is_night() else GameClock.text(c.time)])
+
+
+func debug_order_settings() -> void:
+	## 예전 작업 컴퓨터 '주문 설정'(시험 요청서 자동 출력)은 디버그로: 작업 컴퓨터 정보창을 바로 열어요
+	for b in factory.buildings:
+		if b is WorkComputer:
+			hud.open_info(b)
+			return
+	hud.show_message("작업 컴퓨터가 없어요")
+
+
+func debug_auto_print() -> void:
+	factory.requests.auto_unlocked = not factory.requests.auto_unlocked
+	hud.show_message("자동·전부 출력 잠금 %s" % ("풀림 (디버그)" if factory.requests.auto_unlocked else "등급대로"))
 
 
 func debug_money(amount: int) -> void:

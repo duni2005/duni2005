@@ -340,6 +340,7 @@ func _arrive() -> void:
 			# 밖으로 나가요: 왕복 시간에서 실제로 걸은 시간(나간 길 × 2)을 뺀 만큼 밖에 있어요
 			visible = false
 			outside_t = maxf(0.0, round_trip - walk_t * 2.0)
+			factory.requests.mark_shipping(carried)   # 정문을 나가는 순간 '배송 중'
 			state = S.OUTSIDE
 		S.GO_REPAIR:
 			state = S.REPAIR

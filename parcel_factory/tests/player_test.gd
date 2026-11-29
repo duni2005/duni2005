@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _test_day_hud()
 	await _test_hud15()
 	await _test_computer()
+	await _test_request_flow()
 	await _test_workers()
 	await _test_repair_worker()
 	await _test_courier3()
@@ -770,16 +771,30 @@ func _test_day_hud() -> void:
 		night_ok and day2 and t1759 and to_night and plus_hour and rich and floor0 and g3 and seeded and reset and loaded,
 		"밤 %s · 다음 날 %s · 17:59 %s · +1시간→밤 %s · +1시간 %s · 돈 %s/%s · 등급 %s · 시드 %s · 새 게임 %s · 불러오기 %s" % [str(night_ok), str(day2), str(t1759), str(to_night), str(plus_hour), str(rich), str(floor0), str(g3), str(seeded), str(reset), str(loaded)])
 
+var _feed: Shelf = null   # 이 출하대를 시험 택배로 계속 채워요 (_physics_process)
+
+
+func _test_parcel() -> Item:
+	## 시험 요청서 택배 (디버그 '주문 설정'과 같은 길: 출하대가 받아요). 진짜 요청은 17단계 테스트에서 따로
+	var p := Item.new("택배")
+	p.request = {"items": {}, "fragile": false, "gift": false, "test": true}
+	return p
+
+
+func _physics_process(_dt: float) -> void:
+	if _feed != null and f != null and f.buildings.has(_feed):
+		while _feed.stack.size() < 8:
+			_feed.stack.append(_test_parcel())
+
+
 func _parcel_line() -> Shelf:
-	## 무한 공급기(택배) → 레일 → 지급 출하대(정문 옆)
-	var src = f.place("무한 공급기", Vector2i(44, 19), 0)
-	src.item_id = "택배"
-	src.per_sec = 4.0
-	f.place("레일 Mk1", Vector2i(45, 19), 0)
-	return f.get_at(Vector2i(46, 19))
+	## 지급 출하대(정문 옆)를 시험 택배로 계속 채워요 (17단계부터 출하대는 요청의 택배만 받아서)
+	_feed = f.get_at(Vector2i(46, 19))
+	return _feed
 
 
 func _clear_workers() -> void:
+	_feed = null
 	for w in main.workers.workers:
 		w.queue_free()
 	main.workers.workers.clear()
@@ -835,12 +850,13 @@ func _test_workers() -> void:
 	# 길이 막히면: 출하대를 창고 블록으로 둘러싸요 → 1초마다 다시, 3번 실패하면 말풍선
 	f.remove_at(Vector2i(44, 19))
 	f.remove_at(Vector2i(45, 19))
+	_feed = null   # 이제 출하대를 채우지 않아요 (직원이 막힌 출하대로 가게)
 	shelf.stack.clear()
 	var s2: Shelf = f.place("출하대", Vector2i(20, 20), 0)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		f.place("창고 블록", Vector2i(20, 20) + d, 0)
 	for i in 3:
-		s2.try_insert(Item.new("택배"), Vector2i(19, 20))
+		s2.try_insert(_test_parcel(), Vector2i(19, 20))
 	await _frames(int(3.0 * PHYS_FPS))
 	var bubble: bool = (w.blocked and w.state_text() == "길이 막혔어요") or (w2.blocked and w2.state_text() == "길이 막혔어요")
 	# 막힌 걸 치우면 다시 가요
@@ -890,7 +906,7 @@ func _test_courier3() -> void:
 	var a: Shelf = f.get_at(Vector2i(46, 19))
 	var b: Shelf = f.place("출하대", Vector2i(30, 30), 0)
 	for i in 5:
-		b.try_insert(Item.new("택배"), Vector2i(29, 30))
+		b.try_insert(_test_parcel(), Vector2i(29, 30))
 	var w = main.workers.hire("배달 아르바이트")
 	await _frames(int(0.3 * PHYS_FPS))
 	var aimed: bool = w.target == b and w.state == w.S.GO_PICK
@@ -1103,4 +1119,72 @@ func _test_computer() -> void:
 	_check("게임 속 컴퓨터: 작업 컴퓨터 탭 → 바탕화면 · 플레이어 멈춤·시간 흐름 · 낮 흑백/밤 컬러 · 이유 말풍선 · 앱 열고 닫기·탭 · 정산 배지 · Esc·뒤로 가기로 닫기",
 		opened and stopped and flows and day_ok and refused and apps_ok and closed_one and night_ok and settle_open and after and esc_closed and back_closed,
 		"열림 %s · 멈춤 %s · 시간 %s · 낮 %s · 말풍선 %s · 앱 %s · 하나 닫기 %s · 밤 %s · 정산 열림 %s · 정산 후 %s · Esc %s · 뒤로 %s" % [str(opened), str(stopped), str(flows), str(day_ok), str(refused), str(apps_ok), str(closed_one), str(night_ok), str(settle_open), str(after), str(esc_closed), str(back_closed)])
+
+
+# ---------- 17단계: 배달 요청 흐름 ----------
+
+func _test_request_flow() -> void:
+	## 1일차 09:00 필수 40 + 일반 30이 앱에 · 출력한 요청서로 만든 택배를 출하대에 → 배달 직원 → 완료 · 미정산 금액 · 18:00 소멸
+	var hud = main.hud
+	main.new_room(false)
+	_clear_workers()
+	var rb: RequestBoard = f.requests
+	hud.open_computer()
+	var c = hud.computer
+	var badge_ok: bool = c.badge(c.app_def("delivery")) == "70"
+	c.open_app("delivery")
+	await _frames(int(0.7 * PHYS_FPS))
+	var app = c.windows["delivery"]
+	var listed: bool = app.cards.get_child_count() == 70 and app._summary.text.contains("받은 요청 30 / 60") and app._summary.text.contains("필수 0 / 40")
+	# 출력(내 인벤토리) → 요청서로 택배 만들기 → 출하대(지급, 정문 옆)
+	player.inventory.clear()
+	rb.print_to = "inventory"
+	var r: Dictionary = rb.requests[45]
+	var n_cards: int = app.cards.get_child_count()
+	rb.print_sheet(r["id"])   # 카드의 [출력] 버튼과 같아요
+	await _frames(int(0.7 * PHYS_FPS))
+	var sheet: Item = null
+	for sl in player.inventory.slots:
+		if sl != null and sl["item"] != null and sl["item"].id == "요청서":
+			sheet = sl["item"]
+	var printed: bool = sheet != null and r["state"] == "printed" and rb.locate(r["id"]) == "인벤토리"
+	hud.close_computer()
+	var parcel := Item.new("택배")
+	parcel.request = sheet.request.duplicate(true)
+	for n in r["items"]:
+		for i in int(r["items"][n]):
+			parcel.contents.append(n)
+	player.inventory.remove("요청서", 1)   # 요청서는 결합기가 박스에 붙이며 써요
+	var shelf: Shelf = f.get_at(Vector2i(46, 19))
+	var onto: bool = shelf.try_insert(parcel, Vector2i(45, 19)) and rb.locate(r["id"]) == "출하대"
+	f.paused = false
+	f.speed = 4.0
+	var w = main.workers.hire("초보 배달 아르바이트")
+	w.round_trip = 8.0
+	var saw_shipping := false
+	for i in int(5.0 * PHYS_FPS):
+		await get_tree().physics_frame
+		saw_shipping = saw_shipping or r["state"] == "shipping"
+		if r["state"] == "done":
+			break
+	var done: bool = saw_shipping and r["state"] == "done" and rb.unsettled == r["paid"] and r["paid"] > 0 and f.wallet.money == Wallet.START_MONEY
+	_clear_workers()
+	# 18:00: 최대치 60을 넘은 일반 요청이 소멸 (낮엔 '오늘 밤 소멸' 표시 대상)
+	for i in 35:
+		rb.requests.append(rb._make("normal", f.grade_info()))
+	var doomed_n: int = rb.doomed().size()
+	main.debug_time("1759")
+	await _frames(int(1.5 * PHYS_FPS))
+	var expired := 0
+	for e in rb.requests:
+		if e["state"] == "expired":
+			expired += 1
+	# 완료한 #46은 일반 요청이라 열린 일반 = 29 + 35 = 64 → 60을 넘은 4개 소멸
+	var night_ok: bool = f.is_night() and doomed_n == 4 and expired == 4 and rb.open_normal().size() == 60
+	main.debug_time("day")
+	f.speed = 1.0
+	f.paused = true
+	_check("배달 요청 흐름: 1일차 필수 40 + 일반 30이 앱에 · 출력(인벤토리) · 택배를 출하대에 → 배달 직원 → 배송 중 → 완료 · 미정산 금액 · 18:00 소멸",
+		badge_ok and listed and printed and onto and done and night_ok,
+		"배지 %s · 앱 목록 %s(%d장) · 출력 %s · 출하대 %s · 완료 %s(미정산 %d) · 소멸 %s(%d)" % [str(badge_ok), str(listed), n_cards, str(printed), str(onto), str(done), rb.unsettled, str(night_ok), expired])
 

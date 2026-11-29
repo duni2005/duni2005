@@ -753,6 +753,8 @@ func _build_menu() -> void:
 		["고용: 배달 아르바이트", _menu_call.bind(main.hire_worker.bind("배달 아르바이트"))],
 		["고용: 초보 정비 아르바이트", _menu_call.bind(main.hire_worker.bind("초보 정비 아르바이트"))],
 		["무작위 고장 일으키기", _menu_call.bind(main.break_random)],
+		["작업 컴퓨터 주문 설정 (시험 요청서)", _menu_call.bind(main.debug_order_settings)],
+		["autoprint", _debug.bind(main.debug_auto_print)],
 		["시간 +1시간", _debug.bind(main.debug_time.bind("hour"))],
 		["17:59로", _debug.bind(main.debug_time.bind("1759"))],
 		["바로 밤", _debug.bind(main.debug_time.bind("night"))],
@@ -798,6 +800,8 @@ func _refresh_menu_labels() -> void:
 	if _menu_labels.has("input_mode"):
 		var names := {"auto": "자동 (터치·키보드)", "touch": "터치", "keyboard": "키보드·마우스"}
 		_menu_labels["input_mode"].text = "조작: %s" % names[settings.input_mode]
+	if _menu_labels.has("autoprint"):
+		_menu_labels["autoprint"].text = "자동 출력 잠금: %s" % ("풀림" if main.factory.requests.auto_unlocked else "등급대로")
 	if _menu_labels.has("grade"):
 		_menu_labels["grade"].text = "공장 등급: %d (바꾸기)" % main.factory.grade
 	if _menu_labels.has("seed"):

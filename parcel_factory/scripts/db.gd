@@ -67,12 +67,20 @@ func _load_json(path: String):
 	return data
 
 
+var value := {}            # 아이템 가치 (부록 C-2, 요청 보상 계산)
+
+
+func item_value(n: String) -> int:
+	return int(value.get(n, 0))
+
+
 func _load_items() -> void:
 	var d = _load_json("res://data/items.json")
 	fragile = d["fragile"]
 	box_capacity = d["box_capacity"]
 	sale_map = d["sale_map"]
 	short_names = d["short"]
+	value = d.get("value", {})
 	for cat in d["categories"]:
 		item_categories.append(cat)
 		for n in cat["items"]:

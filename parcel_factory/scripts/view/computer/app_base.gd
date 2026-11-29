@@ -20,6 +20,8 @@ var url := ""
 var color := Palette.BLUE        # 사이트 테마 색 (팔레트 번호)
 var accent := Palette.CYAN
 var cards: VBoxContainer         # 내용 카드 목록 (세로 스크롤)
+var top: VBoxContainer           # 사이트 머리와 목록 사이 고정 줄 (요약·버튼·탭: 상속한 앱이 채워요)
+var header_right: HBoxContainer  # 사이트 머리 오른쪽 (요약 숫자 등)
 var url_label: Label
 var _t := 0.0
 
@@ -48,6 +50,13 @@ func _ready() -> void:
 	add_child(v)
 	v.add_child(_chrome())
 	v.add_child(_header())
+	top = VBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	var top_pad := MarginContainer.new()
+	for side in ["left", "right", "top"]:
+		top_pad.add_theme_constant_override("margin_" + side, 16)
+	top_pad.add_child(top)
+	v.add_child(top_pad)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -161,6 +170,12 @@ func _header() -> Control:
 	s.add_theme_font_size_override("font_size", 20)
 	s.add_theme_color_override("font_color", Palette.c(Palette.G1) if dark else Palette.c(accent))
 	v.add_child(s)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp)
+	header_right = HBoxContainer.new()
+	header_right.add_theme_constant_override("separation", 16)
+	h.add_child(header_right)
 	return head
 
 

@@ -1,13 +1,15 @@
 class_name WorkComputer
 extends Building
-## 작업 컴퓨터 (샌드박스용): 주문 품목 목록에서 요청서를 1초에 1장 만들어 출력해요.
+## 작업 컴퓨터: 배달 요청 앱에서 '컴퓨터 출력구'로 출력한 요청서가 buffer에 쌓였다가 나가요 (RequestBoard).
 ## 출구를 붙이거나, 둘레에 바깥쪽으로 향한 레일을 두면 나가요.
+## 시험 요청서(디버그 '주문 설정'): printing을 켜면 주문 품목 목록에서 무작위 요청서를 1초에 1장 (request.test = 출하대가 받아요).
 
 var order_items: Array = ["장난감", "나뭇가지", "바위"]
 var max_kinds := 2
 var max_total := 3
 var gift := false
-var printing := true
+var printing := false          # 시험 요청서 자동 출력 (디버그 메뉴 → 작업 컴퓨터 주문 설정)
+const BUFFER_MAX := 10
 var buffer: Array = []
 var _t := 0.0
 var printed := 0
@@ -29,7 +31,7 @@ func load_state(d: Dictionary) -> void:
 	max_kinds = int(d.get("max_kinds", max_kinds))
 	max_total = int(d.get("max_total", max_total))
 	gift = bool(d.get("gift", false))
-	printing = bool(d.get("printing", true))
+	printing = bool(d.get("printing", false))
 
 
 func make_request() -> Item:
@@ -53,12 +55,12 @@ func make_request() -> Item:
 	for n in items:
 		if DB.is_fragile(n):
 			fr = true
-	p.request = {"items": items, "fragile": fr, "gift": gift}
+	p.request = {"items": items, "fragile": fr, "gift": gift, "test": true}
 	return p
 
 
 func tick(dt: float) -> void:
-	if printing and buffer.size() < 10:
+	if printing and buffer.size() < BUFFER_MAX:
 		_t += dt
 		if _t >= 1.0:
 			_t = 0.0
@@ -67,7 +69,7 @@ func tick(dt: float) -> void:
 				buffer.append(p)
 				printed += 1
 	pump_outputs(dt)
-	status = "요청서 출력 %s" % ("중" if printing else "멈춤")
+	status = ("시험 요청서 출력 중" if printing else "대기 %d장" % buffer.size())
 
 
 func try_extract() -> Item:

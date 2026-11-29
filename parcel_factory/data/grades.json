@@ -1,23 +1,175 @@
 {
-  "_note": "공장 등급(1~5)이 정하는 값을 모두 여기에 모아요. ※ 기획서 부록 C-1을 아직 받지 못해서 숫자는 임시값이에요. 부록 C-1 표가 오면 숫자만 바꾸면 돼요.",
+  "_note": "공장 등급(1~5)이 정하는 값을 모두 여기에 모아요. ※ 기획서 부록 C-1을 아직 받지 못해서 숫자는 임시값이에요 (1등급의 하루 요청 30 · 필수 40 · 보유 최대치 60은 17단계 완료 기준에 맞췄어요). 부록 C-1 표가 오면 숫자만 바꾸면 돼요.",
   "_fields": {
     "daily_requests": "하루 요청 수",
     "max_hold": "보유 최대치 (쌓아 둘 수 있는 요청 수)",
-    "required_requests": "필수 요청 수 (하루에 꼭 처리해야 하는 수)",
+    "required_requests": "필수 요청 수 (그 등급이 되는 날 한꺼번에 들어와요. 최대치에 들지 않고 소멸하지 않아요)",
     "hire_limit": "고용 가능 인원",
     "workers": "열리는 직원 (data/workers.json 이름)",
-    "events": "사건: breakdown 돌발 고장, fire 화재"
+    "events": "사건: breakdown 돌발 고장, fire 화재",
+    "items": "이 등급에서 새로 주문되는 품목 풀",
+    "today_kinds": "오늘의 주문 품목 수 (그날 품목 풀에서 뽑아 고정, 다음 날 품목은 밤에 미리 공개)",
+    "complex_ratio": "일반 요청 중 복합 요청 비율 (2종 이상 또는 태그)",
+    "qty": "표준 요청 개수 범위 [최소, 최대]",
+    "urgent_ratio": "복합 요청에 급송이 붙을 확률",
+    "gift_ratio": "복합 요청에 선물이 붙을 확률",
+    "auto_print": "자동 출력·전부 출력이 열리는지"
   },
   "grades": [
-    {"grade": 1, "daily_requests": 10, "max_hold": 15, "required_requests": 5, "hire_limit": 2,
-     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트"], "events": {"breakdown": false, "fire": false}},
-    {"grade": 2, "daily_requests": 15, "max_hold": 20, "required_requests": 8, "hire_limit": 3,
-     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": false}},
-    {"grade": 3, "daily_requests": 20, "max_hold": 30, "required_requests": 12, "hire_limit": 4,
-     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}},
-    {"grade": 4, "daily_requests": 28, "max_hold": 40, "required_requests": 16, "hire_limit": 6,
-     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}},
-    {"grade": 5, "daily_requests": 36, "max_hold": 50, "required_requests": 20, "hire_limit": 8,
-     "workers": ["초보 배달 아르바이트", "초보 정비 아르바이트", "배달 아르바이트"], "events": {"breakdown": true, "fire": true}}
+    {
+      "grade": 1,
+      "daily_requests": 30,
+      "max_hold": 60,
+      "required_requests": 40,
+      "hire_limit": 2,
+      "workers": [
+        "초보 배달 아르바이트",
+        "초보 정비 아르바이트"
+      ],
+      "events": {
+        "breakdown": false,
+        "fire": false
+      },
+      "today_kinds": 3,
+      "complex_ratio": 0.0,
+      "qty": [
+        1,
+        3
+      ],
+      "urgent_ratio": 0.0,
+      "gift_ratio": 0.0,
+      "auto_print": false,
+      "items": [
+        "장난감",
+        "나뭇가지",
+        "바위",
+        "헌옷",
+        "종이"
+      ]
+    },
+    {
+      "grade": 2,
+      "daily_requests": 35,
+      "max_hold": 70,
+      "required_requests": 40,
+      "hire_limit": 3,
+      "workers": [
+        "초보 배달 아르바이트",
+        "초보 정비 아르바이트",
+        "배달 아르바이트"
+      ],
+      "events": {
+        "breakdown": true,
+        "fire": false
+      },
+      "today_kinds": 4,
+      "complex_ratio": 0.2,
+      "qty": [
+        1,
+        4
+      ],
+      "urgent_ratio": 0.3,
+      "gift_ratio": 0.0,
+      "auto_print": false,
+      "items": [
+        "플라스틱",
+        "조약돌",
+        "고철",
+        "섬유",
+        "유리"
+      ]
+    },
+    {
+      "grade": 3,
+      "daily_requests": 40,
+      "max_hold": 80,
+      "required_requests": 40,
+      "hire_limit": 4,
+      "workers": [
+        "초보 배달 아르바이트",
+        "초보 정비 아르바이트",
+        "배달 아르바이트"
+      ],
+      "events": {
+        "breakdown": true,
+        "fire": true
+      },
+      "today_kinds": 4,
+      "complex_ratio": 0.35,
+      "qty": [
+        1,
+        4
+      ],
+      "urgent_ratio": 0.35,
+      "gift_ratio": 0.15,
+      "auto_print": true,
+      "items": [
+        "온전한 장난감",
+        "온전한 옷",
+        "온전한 음식",
+        "페트병"
+      ]
+    },
+    {
+      "grade": 4,
+      "daily_requests": 45,
+      "max_hold": 90,
+      "required_requests": 40,
+      "hire_limit": 6,
+      "workers": [
+        "초보 배달 아르바이트",
+        "초보 정비 아르바이트",
+        "배달 아르바이트"
+      ],
+      "events": {
+        "breakdown": true,
+        "fire": true
+      },
+      "today_kinds": 5,
+      "complex_ratio": 0.45,
+      "qty": [
+        1,
+        4
+      ],
+      "urgent_ratio": 0.4,
+      "gift_ratio": 0.2,
+      "auto_print": true,
+      "items": [
+        "도시락",
+        "생수",
+        "통조림",
+        "온전한 가전"
+      ]
+    },
+    {
+      "grade": 5,
+      "daily_requests": 50,
+      "max_hold": 100,
+      "required_requests": 40,
+      "hire_limit": 8,
+      "workers": [
+        "초보 배달 아르바이트",
+        "초보 정비 아르바이트",
+        "배달 아르바이트"
+      ],
+      "events": {
+        "breakdown": true,
+        "fire": true
+      },
+      "today_kinds": 5,
+      "complex_ratio": 0.55,
+      "qty": [
+        1,
+        4
+      ],
+      "urgent_ratio": 0.45,
+      "gift_ratio": 0.25,
+      "auto_print": true,
+      "items": [
+        "스탠드 조명",
+        "신품 가전",
+        "콘크리트 양동이"
+      ]
+    }
   ]
 }

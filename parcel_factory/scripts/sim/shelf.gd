@@ -9,6 +9,7 @@ var auto_deliver := true
 var _t := 0.0
 var shipped := 0
 var shipped_ok := 0
+var last_reject := ""            # 마지막으로 못 받은 이유 (정보창에 보여줘요)
 
 
 func save_state() -> Dictionary:
@@ -20,10 +21,16 @@ func load_state(d: Dictionary) -> void:
 
 
 func try_insert(it: Item, _from_cell: Vector2i) -> bool:
+	## 유효한 요청의 택배만 (무효 요청서·이미 완료·소멸된 요청의 택배는 안 올라가요)
 	if it.id != "택배" and it.id != "선물용 택배":
+		return false
+	var why: String = factory.requests.check_parcel(it)
+	if why != "":
+		last_reject = why
 		return false
 	if stack.size() >= int(def.get("cap", 10.0)):
 		return false
+	last_reject = ""
 	stack.append(it)
 	return true
 
@@ -46,14 +53,15 @@ func tick(dt: float) -> void:
 		_t = 0.0
 		var p: Item = stack.pop_front()
 		shipped += 1
-		var ok := parcel_ok(p)
-		if ok:
-			shipped_ok += 1
-		factory.record_shipment(p, ok)
+		shipped_ok += 1
+		factory.deliver([p])   # 직원 없이 자동 배달 (테스트용): 바로 완료
 
 
 func info() -> String:
-	return super.info() + "\n쌓인 택배 %d/%d · 자동 배달 %s\n배달 %d (정상 %d · 오배송 %d)" % [stack.size(), int(def.get("cap", 10.0)), "켬" if auto_deliver else "끔", shipped, shipped_ok, shipped - shipped_ok]
+	var s: String = super.info() + "\n쌓인 택배 %d/%d · 자동 배달 %s\n배달 %d" % [stack.size(), int(def.get("cap", 10.0)), "켬" if auto_deliver else "끔", shipped]
+	if last_reject != "":
+		s += "\n못 받음: " + last_reject
+	return s
 
 
 func contents() -> Array:
