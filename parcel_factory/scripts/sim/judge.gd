@@ -27,6 +27,10 @@ func move_speed() -> float:
 	return speed * power_mult()
 
 
+func out_cells() -> Array:
+	return [front_cell(), right_cell()]
+
+
 func deliver() -> bool:
 	if is_done(item):
 		if push_to(right_cell(), item):

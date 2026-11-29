@@ -16,7 +16,7 @@ const GEN_DIR := "res://assets/gen/"
 const BUILDINGS := {
 	"레일 Mk1": "rail_mk1", "레일 Mk2": "rail_mk2", "레일 Mk3": "rail_mk3",
 	"출구": "exit", "입구": "entrance", "창고 블록": "storage", "분류기": "sorter",
-	"분배기": "splitter", "병합기": "merger", "레일 다리": "bridge",
+	"분배기": "splitter", "병합기": "merger", "레일 교차로": "crossing",
 	"출하대": "shelf", "포장기": "packer", "요청 결합기": "combiner", "요청 감지기": "detector",
 	"완료 판정기": "judge", "출하 도크": "dock", "선물 포장기": "gift_packer", "작업 컴퓨터": "computer",
 	"설비 제작대": "workbench", "분해기": "disassembler", "가공기": "processor", "제작기": "crafter",
@@ -28,7 +28,7 @@ const BUILDINGS := {
 	"엄청난 쓰레기 더미": "trash_heap",
 }
 ## 설비 방향대로 돌려 그리는 스프라이트 (나머지는 방향과 상관없이 똑바로)
-const DIRECTIONAL := ["exit", "entrance", "sorter", "splitter", "merger", "bridge", "detector", "judge", "injector", "combiner", "source", "dock"]
+const DIRECTIONAL := ["exit", "entrance", "sorter", "splitter", "merger", "detector", "judge", "injector", "combiner", "source", "dock"]
 const OTHER_SHEETS := ["tiles", "items8", "items16", "trash_heap", "player", "ui_icons", "worker_delivery", "worker_repair",
 	"ui_frames", "ui16", "worker_faces", "app_icons", "wallpaper"]
 

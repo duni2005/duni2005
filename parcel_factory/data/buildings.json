@@ -10,7 +10,7 @@
     {"name": "분류기", "short": "분류", "cat": "물류", "kind": "sorter", "size": [1, 1], "desc": "입력 1, 출력 2. 고른 품목만 옆으로"},
     {"name": "분배기", "short": "분배", "cat": "물류", "kind": "splitter", "size": [1, 1], "desc": "입력 1, 출력 3. 차례로 나눠요"},
     {"name": "병합기", "short": "병합", "cat": "물류", "kind": "merger", "size": [1, 1], "speed": 4, "desc": "뒤·양옆 입력을 앞으로 합쳐요"},
-    {"name": "레일 다리", "short": "다리", "cat": "물류", "kind": "bridge", "size": [1, 1], "desc": "앞쪽 2~5칸 안의 같은 방향 다리로 건너뛰어요"},
+    {"name": "레일 교차로", "short": "교차로", "cat": "물류", "kind": "crossing", "size": [1, 1], "desc": "가로·세로 두 줄이 한 칸에서 서로 막지 않고 곧게 지나가요"},
 
     {"name": "출하대", "short": "출하대", "cat": "택배 라인", "kind": "shelf", "size": [1, 1], "cap": 10, "rate": 0.5, "desc": "택배 10개 보관. 자동 배달(테스트용) 2초에 1개"},
     {"name": "포장기", "short": "포장", "cat": "택배 라인", "kind": "packer", "size": [2, 2], "power": 4, "time": 3, "desc": "박스 + 테이프 2 → 택배 / 판매용 상품"},

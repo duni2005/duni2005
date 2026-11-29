@@ -63,6 +63,17 @@ func _draw() -> void:
 		if it.has_request():
 			# 요청서가 붙은 박스: 위에 흰 쪽지 (다 차면 연두)
 			draw_rect(Rect2(p + Vector2(-5, -10), Vector2(10, 4)), done if it.request_done() else paper)
+	# 레일 교차로: 가로·세로 줄마다 물건 하나가 맞은편으로 곧게 지나가요
+	for e in world.buildings.crossings:
+		var cr = e[0]
+		var cc: Vector2 = e[1]
+		if not vis.has_point(cc):
+			continue
+		for ln in cr.lanes:
+			if ln == null:
+				continue
+			var q: Vector2 = (cc + Vector2(ln["dir"]) * ((float(ln["p"]) - 0.5) * step)).round()
+			draw_texture_rect_region(tex, Rect2(q - half, size), Art.item_region(ln["item"].id, 8))
 	for pop in _pops:
 		var t: float = pop["t"]
 		var a := 1.0 - clampf((t - POP_SEC * 0.6) / (POP_SEC * 0.4), 0.0, 1.0)

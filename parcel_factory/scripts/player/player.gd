@@ -263,7 +263,7 @@ static func has_window(b) -> bool:
 	if b is ItemPile and b.is_giant():
 		return false
 	if b is Conveyor:
-		return b is Sorter or b is RailBridge or b is Detector or b is Injector
+		return b is Sorter or b is Detector or b is Injector
 	return true
 
 

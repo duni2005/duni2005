@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _test_day_hud()
 	await _test_hud15()
 	await _test_mobile_ui()
+	_test_exit_autorot()
 	await _test_computer()
 	await _test_request_flow()
 	await _test_workers()
@@ -1107,6 +1108,18 @@ func _test_mobile_ui() -> void:
 	hud.computer.close()
 	await _frames(20)
 	_check("모바일: 목록은 버튼 위에서 끌어도 넘어감 · 탭은 그대로", y1 > y0 and pr1 == pr0 and pr2 == pr1 + 1, "스크롤 %d → %d · 끌기 출력 %d → %d · 탭 출력 %d" % [y0, y1, pr0, pr1, pr2])
+
+
+func _test_exit_autorot() -> void:
+	## 설치 방향을 돌려 둔 채 더미 출구 자리·창고 옆에 출구를 놓아도 저절로 꺼낼 곳을 등지게 돌아가요
+	var b = main.build
+	var at_pile: int = b.auto_rot("출구", Vector2i(4, 15), 2)
+	f.place("창고 블록", Vector2i(30, 31), 0)
+	var at_store: int = b.auto_rot("출구", Vector2i(31, 31), 1)       # 창고가 왼쪽 → 오른쪽(0)을 봐요
+	var keep: int = b.auto_rot("레일 Mk1", Vector2i(31, 31), 1)
+	var entrance: int = b.auto_rot("입구", Vector2i(29, 31), 3)       # 창고가 오른쪽 → 오른쪽(0)을 봐요
+	f.remove_at(Vector2i(30, 31))
+	_check("출구·입구 자동 방향: 더미 출구 자리 · 창고 옆 (레일은 그대로)", at_pile == 0 and at_store == 0 and keep == 1 and entrance == 0, "더미 %d · 창고 %d · 레일 %d · 입구 %d" % [at_pile, at_store, keep, entrance])
 
 
 func _test_hud15() -> void:

@@ -1,6 +1,6 @@
 class_name Sorter
 extends Conveyor
-## 분류기: 입력 1, 출력 2 (앞, 옆).
+## 분류기 (상자형 설비): 입력 1(뒤), 출력 2 (앞, 옆).
 ## 모드  filter  : 고른 품목만 옆으로
 ##       overflow: 앞으로 보내다가 막히면 옆으로
 ##       inverse : 고른 품목만 앞으로, 나머지는 옆으로
@@ -30,7 +30,12 @@ func side_cell() -> Vector2i:
 
 
 func accepts_from(from_cell: Vector2i) -> bool:
-	return from_cell != front_cell() and from_cell != side_cell()
+	## 상자형 분류기: 뒤에서만 받아요 (내보내는 앞·옆 레일도 이 분류기에서 멀어지는 방향이어야 받아요)
+	return from_cell == back_cell()
+
+
+func out_cells() -> Array:
+	return [front_cell(), side_cell()]
 
 
 func matches(it: Item) -> bool:

@@ -454,14 +454,17 @@ static func _draw_building(c: PixelCanvas, key: String, f: int, w: int, h: int, 
 			c.rect(12, 4, 3, 7, P.INK)
 			_arrow_r(c, 5, 7, P.YELLOW)
 		"sorter":
-			outline = false
-			_belt_base(c, f)
-			_post_pair(c, 5, -1)
-			# 옆으로 미는 주황 날개: row 0 = 오른쪽(화면 아래), row 1 = 왼쪽(화면 위)
+			# 상자형 설비 (분배기·병합기와 같은 몸통): 주황 깔때기 = 고른 품목, 노란 화살표 = 앞 출력,
+			# 노란 문 = 옆 출력 (row 0 = 오른쪽 · 화면 아래, row 1 = 왼쪽 · 화면 위)
+			_cab(c, 1, 1, 14, 14, METAL, 3)
+			_inset(c, 3, 3, 8, 7, P.G2, P.G1, P.G4)
+			c.rect(4, 4, 6, 1, P.ORANGE)
+			c.rect(5, 5, 4, 1, P.ORANGE)
+			c.rect(6, 6, 2, 2, P.ORANGE_L if on and ph != 1 else P.ORANGE)
+			_arrow_r(c, 12, 6, P.YELLOW)
 			var down := row == 0
-			c.rect(6, 4 if down else 6, 4, 6, P.ORANGE if not on else P.ORANGE_L)
-			c.rect(6, 4 if down else 11, 4, 1, P.BROWN)
-			c.rect(7, 13 if down else 0, 2, 3, P.YELLOW)
+			c.rect(5, 12 if down else 0, 4, 3, P.YELLOW)
+			c.rect(6, 13 if down else 1, 2, 1, P.INK)
 		"detector":
 			outline = false
 			_belt_base(c, f)
@@ -484,13 +487,16 @@ static func _draw_building(c: PixelCanvas, key: String, f: int, w: int, h: int, 
 			c.rect(5, 1, 6, 1, P.CYAN)
 			if on:
 				c.rect(7, 7 + ph * 2, 2, 2, P.CYAN)
-		"bridge":
+		"crossing":
+			# 레일 교차로: 세로 벨트 위로 가로 벨트가 다리처럼 지나가요 (방향 없음)
 			outline = false
-			_belt_base(c, f)
-			_cab(c, 2, 2, 12, 12, METAL, 3)
-			_hazard_band(c, 2, 2, 2, 9)
-			_hazard_band(c, 12, 2, 2, 9)
-			_arrow_r(c, 8, 6, P.INK)
+			var vb := _belt(f, 1, false)
+			vb.rotate_90(CLOCKWISE)
+			c.img.blit_rect(vb, Rect2i(0, 0, 16, 16), Vector2i(c.ox, c.oy))
+			_cab(c, 0, 2, 16, 12, DARK, 2)
+			c.img.blit_rect(_belt(f, 1, false), Rect2i(0, 4, 16, 7), Vector2i(c.ox, c.oy + 4))
+			_hazard_band(c, 0, 2, 16, 1)
+			_hazard_band(c, 0, 11, 16, 1)
 		"splitter":
 			_cab(c, 1, 1, 14, 14, METAL, 3)
 			_inset(c, 4, 3, 8, 7, P.G2, P.G1, P.G4)

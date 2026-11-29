@@ -22,7 +22,12 @@ func tick(dt: float) -> void:
 	if item == null and _cd <= 0.0:
 		var src = factory.get_at(back_cell())
 		# 엄청난 쓰레기 더미는 정해진 출구 자리에서만 꺼낼 수 있어요
-		if src != null and not src.is_conveyor() and not (src is ItemPile and not src.accepts_exit_at(pos)):
+		if src == null or src.is_conveyor():
+			status = "뒤에 꺼낼 곳이 없어요 (방향 확인)"
+		elif src is ItemPile and not src.accepts_exit_at(pos):
+			status = "더미의 출구 자리가 아니에요"
+		else:
+			status = ""
 			var it: Item = src.try_extract()
 			if it != null:
 				item = it

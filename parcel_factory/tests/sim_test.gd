@@ -43,6 +43,7 @@ func _ready() -> void:
 	_test_floor_items()
 	_test_demos()
 	_test_demo_factory()
+	_test_logistics_rules()
 	_test_save_roundtrip()
 	print("=== 결과: %s (실패 %d) ===" % ["통과" if _fails == 0 else "실패", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -943,6 +944,90 @@ func _test_demo_factory() -> void:
 	_check("쓰레기 더미 공장: 전력 내내 100%", min_sat >= 1.0, "최저 충족률 %d%%" % int(min_sat * 100.0))
 	var st: StorageBlock = f.get_at(Vector2i(9, 34))
 	_check("쓰레기 더미 공장: 남는 물건은 큰 창고로 (아직 여유)", st.group.items.size() > 0 and st.group.items.size() < st.group.cap, "%d / %d" % [st.group.items.size(), st.group.cap])
+	f.free()
+
+
+func _src(f: Factory, p: Vector2i, r: int, id: String) -> InfiniteSource:
+	var s: InfiniteSource = f.place("무한 공급기", p, r)
+	s.item_id = id
+	return s
+
+
+func _test_logistics_rules() -> void:
+	# 1) 이미 이어진 레일엔 옆에서 레일로 넣을 수 없어요 → 그 자리를 병합기로 바꾸면 합쳐져요
+	var f := _new_factory()
+	_src(f, Vector2i(0, 0), 0, "바위")
+	for x in range(1, 6):
+		f.place("레일 Mk1", Vector2i(x, 0), 0)
+	var sink: VoidSink = f.place("소각기", Vector2i(6, 0), 0)
+	_src(f, Vector2i(3, 2), 3, "나뭇가지")
+	f.place("레일 Mk1", Vector2i(3, 1), 3)   # (3,0) 레일의 옆을 가리켜요
+	_run(f, 10.0)
+	var side_blocked: bool = not sink.counts.has("나뭇가지") and sink.counts.get("바위", 0) > 0
+	f.remove_at(Vector2i(3, 0))
+	f.place("병합기", Vector2i(3, 0), 0)
+	_run(f, 10.0)
+	var merged: bool = sink.counts.get("나뭇가지", 0) > 0
+	# 꺾인 레일(뒤가 비고 옆 한쪽에서만 들어옴)은 그대로 이어져요
+	_src(f, Vector2i(0, 5), 0, "장난감")
+	f.place("레일 Mk1", Vector2i(1, 5), 0)
+	f.place("레일 Mk1", Vector2i(2, 5), 1)
+	f.place("레일 Mk1", Vector2i(2, 6), 1)
+	var sink2: VoidSink = f.place("소각기", Vector2i(2, 7), 0)
+	_run(f, 6.0)
+	_check("레일: 이어진 레일 옆 끼워 넣기 막힘 · 병합기로 합치기 · 꺾인 레일은 그대로", side_blocked and merged and sink2.total > 0, "옆 막힘 %s · 병합기 %s · 꺾임 %d개" % [side_blocked, merged, sink2.total])
+	f.free()
+	# 2) 분배기: 출력 칸의 레일은 분배기에서 멀어지는(입구가 분배기를 보는) 방향이어야 받아요
+	f = _new_factory()
+	_src(f, Vector2i(0, 0), 0, "바위").per_sec = 4.0
+	f.place("레일 Mk1", Vector2i(1, 0), 0)
+	f.place("분배기", Vector2i(2, 0), 0)
+	f.place("레일 Mk1", Vector2i(3, 0), 0)            # 앞: 맞는 방향
+	var s_front: VoidSink = f.place("소각기", Vector2i(4, 0), 0)
+	f.place("레일 Mk1", Vector2i(2, 1), 3)            # 아래: 분배기를 향해 거꾸로 → 못 받아요
+	var s_wrong: VoidSink = f.place("소각기", Vector2i(2, 2), 0)
+	f.place("레일 Mk1", Vector2i(2, -1), 3)           # 위: 분배기에서 멀어지는 방향 → 받아요
+	var s_up: VoidSink = f.place("소각기", Vector2i(2, -2), 0)
+	_run(f, 10.0)
+	_check("분배기: 방향이 맞는 레일로만 나눠요", s_front.total > 0 and s_up.total > 0 and s_wrong.total == 0, "앞 %d · 위 %d · 거꾸로 %d" % [s_front.total, s_up.total, s_wrong.total])
+	f.free()
+	# 3) 레일 교차로: 가로·세로 줄이 서로 막지 않고 맞은편으로 곧게 지나가요
+	f = _new_factory()
+	_src(f, Vector2i(0, 2), 0, "바위").per_sec = 2.0
+	f.place("레일 Mk1", Vector2i(1, 2), 0)
+	f.place("레일 교차로", Vector2i(2, 2), 0)
+	f.place("레일 Mk1", Vector2i(3, 2), 0)
+	var s_h: VoidSink = f.place("소각기", Vector2i(4, 2), 0)
+	_src(f, Vector2i(2, 0), 1, "나뭇가지").per_sec = 2.0
+	f.place("레일 Mk1", Vector2i(2, 1), 1)
+	f.place("레일 Mk1", Vector2i(2, 3), 1)
+	var s_v: VoidSink = f.place("소각기", Vector2i(2, 4), 0)
+	_run(f, 20.0)
+	var only_h: bool = s_h.total > 0 and s_h.counts.get("바위", 0) == s_h.total
+	var only_v: bool = s_v.total > 0 and s_v.counts.get("나뭇가지", 0) == s_v.total
+	# 1분 레일(60개/분)을 거의 그대로 지나가요
+	_check("레일 교차로: 가로·세로 줄이 엇갈려 곧게 지나감", only_h and only_v and s_h.total >= 15 and s_v.total >= 15, "가로 %d(바위만 %s) · 세로 %d(나뭇가지만 %s)" % [s_h.total, only_h, s_v.total, only_v])
+	f.free()
+	# 4) 상자형 분류기: 뒤에서만 받아요
+	f = _new_factory()
+	var so: Sorter = f.place("분류기", Vector2i(5, 5), 0)
+	var back_ok: bool = so.try_insert(Item.new("바위"), Vector2i(4, 5))
+	so.item = null
+	var side_no: bool = not so.try_insert(Item.new("바위"), Vector2i(5, 4))
+	_check("분류기(상자): 뒤에서만 받고 옆에선 안 받아요", back_ok and side_no, "뒤 %s · 옆 거부 %s" % [back_ok, side_no])
+	f.free()
+	# 5) 더미 출구: 방향이 틀리면 이유를 알려 주고, 맞으면 물건이 나와요
+	f = _new_room_factory()
+	var bad: ExitPort = f.place("출구", Vector2i(4, 15), 2)
+	var good: ExitPort = f.place("출구", Vector2i(4, 25), 0)
+	for x in range(5, 8):
+		f.place("레일 Mk1", Vector2i(x, 25), 0)
+	_run(f, 6.0)
+	var out := 0
+	for x in range(5, 8):
+		if f.get_at(Vector2i(x, 25)).item != null:
+			out += 1
+	_check("더미 출구: 거꾸로 놓으면 '뒤에 꺼낼 곳이 없어요', 바로 놓으면 나와요", bad.status.begins_with("뒤에 꺼낼 곳") and bad.item == null and good.item != null and out > 0, "거꾸로 '%s' · 바로 놓은 줄 물건 %d" % [bad.status, out])
 	f.free()
 
 

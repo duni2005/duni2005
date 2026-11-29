@@ -37,6 +37,11 @@ func try_insert(it: Item, from_cell: Vector2i) -> bool:
 	return false
 
 
+func accepts_from(from_cell: Vector2i) -> bool:
+	## 박스는 뒤에서만 (옆은 고른 아이템 보관용 입력이라 try_insert가 따로 받아요)
+	return from_cell == back_cell()
+
+
 func needs(box: Item) -> bool:
 	if selected == "" or not DB.is_box(box.id):
 		return false

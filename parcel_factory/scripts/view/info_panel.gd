@@ -475,11 +475,6 @@ func _extra_text(b) -> String:
 		return "보관 %d/%d (블록 %d개)" % [b.group.items.size(), b.group.cap, b.group.members.size()]
 	if b is ItemPile:
 		return "Lv%d · %d개/분 · 다음에 나올 것:" % [b.level, int(b.rate_per_min())]
-	if b is RailBridge:
-		var p = b.partner()
-		if p == null:
-			return "짝 다리 없음 (앞쪽 2~5칸에 같은 방향 다리를 놓아요)"
-		return "짝 다리 있음 · %d칸 앞" % (absi(p.pos.x - b.pos.x) + absi(p.pos.y - b.pos.y))
 	if b is Shelf:
 		return "오늘 배달 %d (정상 %d · 오배송 %d)" % [b.shipped, b.shipped_ok, b.shipped - b.shipped_ok]
 	if b is Detector:

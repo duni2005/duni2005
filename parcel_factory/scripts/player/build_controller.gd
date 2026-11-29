@@ -71,6 +71,24 @@ func rot_of(def_name: String) -> int:
 	return _rot_by_def.get(def_name, 0)
 
 
+func auto_rot(def_name: String, p: Vector2i, r: int) -> int:
+	## 출구는 뒤에 꺼낼 곳(더미 출구 자리·창고·설비)이, 입구는 앞에 넣을 곳이 오게 저절로 돌려요.
+	## (다른 설비를 설치하느라 돌려 둔 방향 때문에 더미 앞 출구가 엉뚱한 쪽을 보던 문제)
+	var k: String = DB.buildings[def_name]["kind"]
+	if k != "exit" and k != "entrance":
+		return r
+	var order := [r, (r + 1) % 4, (r + 2) % 4, (r + 3) % 4]
+	for rr in order:
+		var c: Vector2i = p - Building.DIRV[rr] if k == "exit" else p + Building.DIRV[rr]
+		var n = factory.get_at(c)
+		if n == null or n.is_conveyor():
+			continue
+		if n is ItemPile and not n.accepts_exit_at(p):
+			continue
+		return rr
+	return r
+
+
 func busy() -> bool:
 	## 설치 쪽이 입력을 가져가는 중인지 (월드 탭이 정보창 열기로 가지 않게)
 	return held_def() != "" and main.play_mode.mode == PlayMode.Mode.NORMAL
@@ -158,7 +176,8 @@ func make_plan(d: String, b: Vector2i) -> Dictionary:
 				r = Building.DIRV.find(nxt - c)
 			cells.append({"pos": c, "rot": r, "row": _rail_row(path, i, r)})
 	else:
-		cells.append({"pos": b, "rot": rot_of(d), "row": rot_of(d)})
+		var r1 := auto_rot(d, b, rot_of(d))
+		cells.append({"pos": b, "rot": r1, "row": r1})
 	var need := 0
 	var bad := ""
 	for e in cells:

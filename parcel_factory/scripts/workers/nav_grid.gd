@@ -46,7 +46,7 @@ func _walkable(c: Vector2i) -> bool:
 	if factory.room != null and factory.room.terrain_at(c) == Room.T.WALL:
 		return false
 	var b = factory.get_at(c)
-	return b == null or b.is_conveyor()
+	return b == null or b.is_conveyor() or b is RailCrossing   # 레일·교차로 위는 걸어 다녀요
 
 
 func walkable(c: Vector2i) -> bool:

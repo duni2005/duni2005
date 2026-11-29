@@ -13,6 +13,10 @@ func accepts_from(from_cell: Vector2i) -> bool:
 	return from_cell == back_cell()
 
 
+func out_cells() -> Array:
+	return [front_cell(), left_cell(), right_cell()]
+
+
 func deliver() -> bool:
 	var outs := [front_cell(), left_cell(), right_cell()]
 	for i in 3:

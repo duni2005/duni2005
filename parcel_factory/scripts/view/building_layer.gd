@@ -19,6 +19,7 @@ var _anim: Array = []
 var _rails: Array = []
 ## 레일 계열 목록 한 줄: [설비, 칸 가운데, 들어오는 방향, 나가는 방향]
 var conveyors: Array = []
+var crossings: Array = []   # 레일 교차로 (줄 두 개의 물건을 item_layer가 그려요)
 ## 레일이 아닌 설비 목록 한 줄: [설비, 칸 사각형]
 var others: Array = []
 
@@ -106,6 +107,7 @@ func _sync(f: Factory) -> void:
 	_anim.clear()
 	_rails.clear()
 	conveyors.clear()
+	crossings.clear()
 	others.clear()
 	for b in f.buildings:
 		if _sprites.has(b):
@@ -212,25 +214,20 @@ func _place(f: Factory, b: Building, s: Sprite2D) -> void:
 	elif b is Sorter:
 		kind = K.SORTER
 	_anim.append([b, s, sh, kind, row])
-	if b is Conveyor:
+	# 상자형(분류기·분배기·병합기) 안을 지나는 물건은 숨겨요 (상자에 들어갔다 다음 레일로 나와요)
+	if b is Conveyor and not (b is Sorter or b is Splitter or b is Merger):
 		conveyors.append([b, center, entry, out])
+	if b is RailCrossing:
+		crossings.append([b, center])
 	others.append([b, Rect2(Vector2(b.pos) * TILE, Vector2(b.size) * TILE)])
 
 
-func _feeds(f: Factory, b: Building, cell: Vector2i) -> bool:
-	var n = f.get_at(cell)
-	return n != null and n != b and n.is_conveyor() and n.size == Vector2i.ONE and n.front_cell() == b.pos
-
-
-func _curve_side(f: Factory, b: Building):
-	## 뒤에서 받으면 직선(null), 뒤가 비고 한쪽 옆에서만 받으면 그 옆 칸 → 그쪽으로 꺾인 모양
-	if _feeds(f, b, b.back_cell()):
+func _curve_side(_f: Factory, b: Building):
+	## 꺾인 레일이면 들어오는 옆 칸, 곧은 레일이면 null. 시뮬레이션과 같은 규칙(Conveyor.find_in_cell)을 그대로 써요
+	if not (b is Conveyor):
 		return null
-	var lf := _feeds(f, b, b.left_cell())
-	var rf := _feeds(f, b, b.right_cell())
-	if lf == rf:
-		return null
-	return b.left_cell() if lf else b.right_cell()
+	var c: Vector2i = b.find_in_cell()
+	return null if c == b.back_cell() else c
 
 
 func _fill_frame(n: int, cap: int) -> int:

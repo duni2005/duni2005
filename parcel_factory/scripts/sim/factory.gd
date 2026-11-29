@@ -24,7 +24,7 @@ const KINDS := {
 	"sorter": preload("res://scripts/sim/sorter.gd"),
 	"splitter": preload("res://scripts/sim/splitter.gd"),
 	"merger": preload("res://scripts/sim/merger.gd"),
-	"bridge": preload("res://scripts/sim/bridge.gd"),
+	"crossing": preload("res://scripts/sim/crossing.gd"),
 	"shelf": preload("res://scripts/sim/shelf.gd"),
 	"packer": preload("res://scripts/sim/packer.gd"),
 	"combiner": preload("res://scripts/sim/combiner.gd"),

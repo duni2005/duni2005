@@ -10,12 +10,12 @@ extends RefCounted
 ##   ② 종이 라인: 나뭇가지 → 분배기 → (나뭇가지 감지기 줄 / 분해기 → 종이)
 ##                종이 → 분배기 → 가공기(작은 택배 박스) · 제작기(박스 테이프) · 종이 감지기 줄
 ##   ③ 접착제 라인: 쓰레기 → 분해기(고무) → 가공기(접착제) → 제작기
-##  가운데 (맨 윗줄의 나머지 → x=30에서 다리로 위쪽 줄 4개를 건너 아래로)
+##  가운데 (맨 윗줄의 나머지 → x=30에서 레일 교차로 4개로 위쪽 줄과 엇갈려 아래로)
 ##   ④ 원재료 분류: 장난감 · 바위 · 헌옷을 한 줄씩 감지기로, 나머지는 맨 아래 큰 창고로
 ##  오른쪽
-##   ⑤ 요청 포장 루프: 작업 컴퓨터 → (다리) → 요청 결합기 → 병합기 → 감지기 5개 → 완료 판정기
+##   ⑤ 요청 포장 루프: 작업 컴퓨터 → (교차로) → 요청 결합기 → 병합기 → 감지기 5개 → 완료 판정기
 ##      → 덜 찬 박스는 루프로 다시, 다 찬 박스는 포장기 → 출하대
-## 분기마다 '넘침' 분류기가 있어서, 갈래가 꽉 차면 그 물건은 큰 줄로 돌아가 맨 아래 창고에 쌓여요.
+## 분기마다 '넘침' 분류기가 있어서, 갈래가 꽉 차면 그 물건은 병합기로 큰 줄에 돌아가 맨 아래 창고에 쌓여요.
 ## 그래서 한 갈래가 막혀도 전력소·종이 라인이 멈추지 않아요 (맨 아래 창고가 꽉 차면 비워 주세요).
 
 const R := 0   # →
@@ -78,6 +78,9 @@ static func _machine(f, n: String, p: Vector2i, out_name: String, in_name := "")
 
 
 static func build(f) -> void:
+	# 레일 교차로: 가로 줄과 세로 줄이 한 칸에서 엇갈리는 곳 (줄을 깔기 전에 먼저 놓아요)
+	for c in [Vector2i(30, 7), Vector2i(30, 8), Vector2i(30, 9), Vector2i(30, 10), Vector2i(43, 9)]:
+		_put(f, "레일 교차로", c, 0)
 	_top_line(f)
 	_raw_rows(f)
 	_request_loop(f)
@@ -93,6 +96,7 @@ static func _top_line(f) -> void:
 	_sorter(f, Vector2i(6, 0), R, "먹다 남은 음식", true)
 	_sorter(f, Vector2i(6, 1), D, "", false, "overflow")   # 넘치면 옆(동쪽) → 큰 줄로 돌아가요
 	_put(f, "레일 Mk1", Vector2i(7, 1), U)
+	_put(f, "병합기", Vector2i(7, 0), R)                       # 이어진 레일엔 옆으로 못 넣어요 → 병합기
 	_run(f, Vector2i(6, 2), Vector2i(6, 3), D)
 	_machine(f, "분해기", Vector2i(6, 4), "유기물")
 	_put(f, "레일 Mk1", Vector2i(8, 5), R)
@@ -108,6 +112,7 @@ static func _top_line(f) -> void:
 	_sorter(f, Vector2i(14, 0), R, "나뭇가지", true)
 	_sorter(f, Vector2i(14, 1), D, "", false, "overflow")
 	_put(f, "레일 Mk1", Vector2i(15, 1), U)
+	_put(f, "병합기", Vector2i(15, 0), R)
 	_put(f, "분배기", Vector2i(14, 2), D)
 	_run(f, Vector2i(13, 2), Vector2i(13, 9), D)          # 나뭇가지 줄: 아래로
 	_run(f, Vector2i(13, 10), Vector2i(34, 10), R)
@@ -141,6 +146,7 @@ static func _top_line(f) -> void:
 	_sorter(f, Vector2i(24, 0), R, "쓰레기", true)
 	_sorter(f, Vector2i(24, 1), D, "", false, "overflow")
 	_put(f, "레일 Mk1", Vector2i(25, 1), U)
+	_put(f, "병합기", Vector2i(25, 0), R)
 	_run(f, Vector2i(24, 2), Vector2i(24, 3), D)
 	_put(f, "레일 Mk1", Vector2i(24, 4), L)
 	_machine(f, "분해기", Vector2i(22, 4), "고무", "쓰레기")
@@ -153,28 +159,26 @@ static func _top_line(f) -> void:
 
 
 static func _raw_rows(f) -> void:
-	# ④ 맨 윗줄 나머지 → x=30을 따라 아래로. 테이프·박스·종이·나뭇가지 줄(y=7~10)은 레일 다리로 건너요
-	_run(f, Vector2i(30, 0), Vector2i(30, 5), D)
-	_put(f, "레일 다리", Vector2i(30, 6), D)
-	_put(f, "레일 다리", Vector2i(30, 11), D)
+	# ④ 맨 윗줄 나머지 → x=30을 따라 아래로. 테이프·박스·종이·나뭇가지 줄(y=7~10)과는 레일 교차로로 엇갈려요
+	#   (교차로는 build()가 위쪽 줄보다 먼저 놓아요)
 	for row in [[16, "장난감"], [18, "바위"], [20, "헌옷"]]:
 		var y: int = row[0]
 		_sorter(f, Vector2i(30, y), D, row[1], false)              # 고른 품목 → 동쪽 줄
 		_sorter(f, Vector2i(31, y), R, "", true, "overflow")       # 줄이 꽉 차면 아래로 → 다시 x=30 줄
 		_put(f, "레일 Mk1", Vector2i(31, y + 1), L)
+		_put(f, "병합기", Vector2i(30, y + 1), D)                 # 넘친 물건이 x=30 줄로 돌아오는 곳
 		_run(f, Vector2i(32, y), Vector2i(40, y), R)
-	_run(f, Vector2i(30, 12), Vector2i(30, 33), D)
+	_run(f, Vector2i(30, 0), Vector2i(30, 33), D)
 	# 나머지 → 맨 아래 큰 창고 (126칸 · 2520개)
 	_put(f, "레일 Mk1", Vector2i(30, 34), L)
 	_store(f, Vector2i(9, 34), Vector2i(29, 39))
 
 
 static func _request_loop(f) -> void:
-	# ⑤ 작업 컴퓨터(44,11) 위쪽 출력 → 다리로 테이프 줄을 건너 결합기로
+	# ⑤ 작업 컴퓨터(44,11) 위쪽 출력 → 교차로(43,9)에서 테이프 줄과 엇갈려 결합기로
 	_put(f, "레일 Mk1", Vector2i(45, 10), U)
-	_put(f, "레일 Mk1", Vector2i(45, 9), L)
-	_put(f, "레일 다리", Vector2i(44, 9), L)
-	_put(f, "레일 다리", Vector2i(42, 9), L)
+	_run(f, Vector2i(45, 9), Vector2i(44, 9), L)
+	_put(f, "레일 Mk1", Vector2i(42, 9), L)
 	_put(f, "요청 결합기", Vector2i(41, 9), D)
 	_put(f, "병합기", Vector2i(41, 10), D)
 	_put(f, "레일 Mk1", Vector2i(41, 11), D)
