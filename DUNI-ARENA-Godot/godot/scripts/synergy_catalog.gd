@@ -215,8 +215,8 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		if active.has(MONSTER) and guild != null:
 			battle.synergy_waiting[team] = maxi(0, guild.living_members().size() - units.size())
 ## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
-const BEAST_HP = [1.0, 2.2, 4.0]
-const BEAST_ATTACK = [1.0, 1.7, 2.8]
+const BEAST_HP = [1.0, 1.6, 2.4]
+const BEAST_ATTACK = [1.0, 1.35, 1.8]
 static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -> void:
 	var data: UnitData = CharacterCatalog.all()[CharacterCatalog.WILD_BEAST]
 	var entry := EnemySpawnEntry.new();entry.unit_type_id = CharacterCatalog.WILD_BEAST

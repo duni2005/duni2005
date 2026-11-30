@@ -5,7 +5,7 @@ extends CharacterAbility
 ## away. With no guild unit of its side left standing it goes back to the forest.
 const ROAR_EVERY: float = 7.0
 const ROAR_RADIUS: float = 230.0
-const ROAR_HEAL = [.04, .06, .09]
+const ROAR_HEAL = [.03, .045, .06]
 const SLAM_RADIUS: float = 150.0
 const SLAM_PUSH: float = 420.0
 
