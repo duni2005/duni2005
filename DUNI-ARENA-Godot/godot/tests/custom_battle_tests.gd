@@ -2371,7 +2371,7 @@ func wild_beast(tree: SceneTree) -> void:
 			step(b,.05)
 			verify(not beasts[0].alive and int(b.combat_event_counts.get(&"beast_fade",0))==1,"with its guild units down it goes back to the forest")
 		b.free()
-	verify(hp[1]>=hp[0]*2,"step 2: 매우 강해진 신수 (HP %d → %d)"%[hp[0],hp[1]])
+	verify(is_equal_approx(hp[1],roundf(hp[0]*SynergyCatalog.BEAST_HP[1])),"step 2: 매우 강해진 신수 (HP %d → %d)"%[hp[0],hp[1]])
 
 ## 크리스마스 (0.99.29): a gift after every battle from the table; step 2 doubles amounts and lifts
 ## item grades.

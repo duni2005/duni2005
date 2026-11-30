@@ -171,7 +171,7 @@ func _build_tower_result() -> void:
 	var summary:=PanelContainer.new();summary.custom_minimum_size.x=260;var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=20;summary_style.content_margin_right=20;summary_style.content_margin_top=14;summary_style.content_margin_bottom=14;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
 	result_detail=VBoxContainer.new();result_detail.add_theme_constant_override("separation",12);summary.add_child(result_detail)
 	result_losses=Label.new();result_losses.add_theme_color_override("font_color",Color("ff8088"));result_detail.add_child(result_losses)
-	result_rewards=Label.new();result_rewards.add_theme_color_override("font_color",ArenaUI.HP);result_detail.add_child(result_rewards)
+	result_rewards=Label.new();result_rewards.add_theme_color_override("font_color",ArenaUI.HP);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=240;result_detail.add_child(result_rewards)
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
 	next_button.custom_minimum_size.x=210;ArenaUI.with_icon(next_button,"play",14,true)
@@ -206,22 +206,25 @@ func _format_result(result: BattleResult) -> void:
 	if not lunch.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"망고 도시락 · %d명 HP +%d"%[lunch.size(),roundi(lunch.values().reduce(func(x,y):return x+float(y),0.0))];result_rewards.visible=true
 		if not result_rewards.has_node("LunchHeal"):var heal:=LunchHeal.new();heal.name="LunchHeal";result_rewards.add_child(heal)
-	# 크리스마스 선물: the gift, with a box popping open over the result.
+	# 시너지 results on one line (크리스마스 선물, 빛의 시련, 월급, 마법 토큰), each with its own effect.
+	var syn_parts: Array=[]
 	var gift: Dictionary=battle.get_meta("christmas_gift",{}) if is_instance_valid(battle) else {}
 	if not gift.is_empty():
-		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"크리스마스 선물 · "+String(gift.text);result_rewards.visible=true
+		syn_parts.append("선물 "+String(gift.text))
 		if not result_rewards.has_node("GiftPop"):var pop:=GiftPop.new();pop.name="GiftPop";result_rewards.add_child(pop)
-	# 빛의 시련: progress, or the reward with a burst of light.
 	var light: Dictionary=battle.get_meta("light_result",{}) if is_instance_valid(battle) else {}
 	if not light.is_empty():
-		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+("빛의 시련 완수! · "+String(light.reward) if light.done else "빛의 시련 · "+String(light.text));result_rewards.visible=true
+		var trial: Dictionary=SynergyCatalog.light_trial(guild.state)
+		syn_parts.append("빛의 시련 완수! "+String(light.reward) if light.done else "빛의 시련 %d/%d"%[mini(int(trial.get("progress",0)),int(trial.get("goal",0))),int(trial.get("goal",0))])
 		if light.done and not result_rewards.has_node("LightPop"):var glow:=LightPop.new();glow.name="LightPop";result_rewards.add_child(glow)
-	# 도시 월급 and 마법 토큰; the 마법 토큰 상점 button when it is open.
-	for meta in ["city_result","magic_result"]:
-		var line: Dictionary=battle.get_meta(meta,{}) if is_instance_valid(battle) else {}
-		if line.has("text"):
-			result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+String(line.text);result_rewards.visible=true
-			if meta=="city_result" and line.get("paid",false) and not result_rewards.has_node("CoinPop"):var coins:=CoinPop.new();coins.name="CoinPop";result_rewards.add_child(coins)
+	var city: Dictionary=battle.get_meta("city_result",{}) if is_instance_valid(battle) else {}
+	if city.has("text"):
+		syn_parts.append(String(city.text))
+		if city.get("paid",false) and not result_rewards.has_node("CoinPop"):var coins:=CoinPop.new();coins.name="CoinPop";result_rewards.add_child(coins)
+	var magic: Dictionary=battle.get_meta("magic_result",{}) if is_instance_valid(battle) else {}
+	if magic.has("text"):syn_parts.append(String(magic.text))
+	if not syn_parts.is_empty():
+		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+" · ".join(syn_parts);result_rewards.visible=true
 	var magic_open: bool=SynergyCatalog.magic_shop(guild.state).get("open",false)
 	var shop_button: Button=result_actions.get_node_or_null("MagicShop")
 	if magic_open and shop_button==null:

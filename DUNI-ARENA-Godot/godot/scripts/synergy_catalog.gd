@@ -351,7 +351,7 @@ static func settle_city(guild: GuildManager, battle, end_reason: int, room: Room
 		var boss: bool = room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS]
 		var add: int = int(DEFS[CITY].boss[step - 1] if boss else DEFS[CITY].win[step - 1])
 		run.synergy_state["salary"] = stack + add
-		return {"text": "월급 +%d (모인 월급 %d)" % [add, stack + add], "paid": false}
+		return {"text": "월급 +%d (%d)" % [add, stack + add], "paid": false}
 	if stack <= 0 or not end_reason in [BattleEndReason.Value.DEFEAT, BattleEndReason.Value.RETREAT]:return {}
 	run.synergy_state["salary"] = 0
 	var row: Array = SALARY_PAY[-1]
@@ -390,7 +390,7 @@ static func settle_magic(guild: GuildManager, battle, end_reason: int, room: Roo
 		var won: bool = end_reason == BattleEndReason.Value.VICTORY
 		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1])
 		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
-		out.text = "마법 토큰 +%d (보유 %d)" % [add, magic_tokens(run)]
+		out.text = "마법 토큰 +%d (%d)" % [add, magic_tokens(run)]
 	if end_reason == BattleEndReason.Value.VICTORY and room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS] and magic_tokens(run) > 0:
 		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, room.floor_index, rng)}
 		out.shop = true
