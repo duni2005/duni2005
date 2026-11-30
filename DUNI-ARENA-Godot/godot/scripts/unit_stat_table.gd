@@ -70,6 +70,7 @@ const STATS = {
 	"fumble":[&"physical", 40, 0, 0, 24, 8],
 	"shotgun_master":[&"physical", 48, 8, 8, 64, 8],
 	"royal_warrior":[&"physical", 60, 10, 10, 34, 10],
+	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 }
 
 const DAMAGE = {
@@ -231,6 +232,9 @@ const DAMAGE = {
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],
 		&"ult_slash":[&"ultimate", &"physical", 15, 3.4, [&"area", &"melee"], "왕실 대참격"],
 		&"ult_wave":[&"ultimate", &"physical", 0, 2.4, [&"projectile"], "왕실 검기 (3줄기)"]},
+	"wild_beast":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "물어뜯기"],
+		&"ult_slam":[&"ultimate", &"physical", 10, 2.4, [&"area", &"melee"], "신수의 돌진"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

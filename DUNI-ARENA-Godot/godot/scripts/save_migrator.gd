@@ -19,8 +19,8 @@ extends RefCounted
 ## v11: card kinds (active / passive) and five passive cards (0.99): owned cards, cooldowns and
 ## loadouts are kept as they are.
 ## v12: tower enemies wear items (0.99.7): enemies already generated wear none.
-const CURRENT_VERSION=14
-const MIGRATION_LABEL="field-objects-v14"
+const CURRENT_VERSION=15
+const MIGRATION_LABEL="synergy-state-v15"
 static func prepare(value: Variant) -> SaveLoadResult:
 	if not value is Dictionary or not SaveValueCodec.integer(value.get("schema_version")):
 		return SaveLoadResult.failure(SaveLoadResult.Code.VALIDATION_ERROR,"schema_required")
@@ -38,6 +38,7 @@ static func prepare(value: Variant) -> SaveLoadResult:
 	if int(document.schema_version)==11:document=v11_to_v12(document)
 	if int(document.schema_version)==12:document=v12_to_v13(document)
 	if int(document.schema_version)==13:document=v13_to_v14(document)
+	if int(document.schema_version)==14:document=v14_to_v15(document)
 	if int(document.schema_version)!=CURRENT_VERSION:return SaveLoadResult.failure(SaveLoadResult.Code.UNSUPPORTED_VERSION,"unsupported_schema")
 	var result:=SaveLoadResult.new();result.document=document;return result
 ## Levels become the experience that reaches them, runs start without sortie upgrades, and a
@@ -194,6 +195,11 @@ static func v13_to_v14(source: Dictionary) -> Dictionary:
 	var run=document.get("run");var tower=run.get("tower") if run is Dictionary else null;var map=tower.get("map") if tower is Dictionary else null
 	for room in map.get("rooms",[]) if map is Dictionary and map.get("rooms") is Array else []:
 		if room is Dictionary and not room.has("field_objects"):room["field_objects"]=[]
+	return document
+## Runs start without synergy progress (빛의 시련, 월급, 마법 토큰).
+static func v14_to_v15(source: Dictionary) -> Dictionary:
+	var document: Dictionary=source.duplicate(true);document.schema_version=15;document.migration_version=MIGRATION_LABEL
+	if document.get("run") is Dictionary and not document.run.has("synergy_state"):document.run["synergy_state"]={}
 	return document
 ## "아이템 개편으로 사라진 조합 아이템 2개를 회수하고 520 G를 돌려드렸습니다." (empty when nothing changed)
 static func refund_notice(kinds: Array,gold: int) -> String:

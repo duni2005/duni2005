@@ -66,10 +66,10 @@ const DEFS = {
 		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [18, 32, 40], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.08, .20, .80], "own": [.12, .30, 1.0], "chain": CHAIN_TARGETS,
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
-	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41], "steps": [2, 4], "effect": &"none",
-		"text": "크리스마스 유닛. 전투가 끝날 때마다 무작위 선물을 받습니다.", "later": "전투 종료 선물(골드 · 토큰 · 아이템 · 전략카드 · 회복). 4단계에서 선물이 더 좋아집니다."},
+	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41], "steps": [2, 4], "effect": &"gift",
+		"text": "크리스마스 유닛. 전투가 끝날 때마다(승리 · 패배 · 후퇴) 무작위 선물을 받습니다: 골드 · 토큰 · 아이템 · 전략카드 · 생존 유닛 회복.", "later": ""},
 	LIGHT: {"name": "빛의 시련", "glyph": "빛", "color": Color("ffe27a"), "units": [5, 16, 21, 28], "steps": [2, 4, 7], "effect": &"tag", "tag": &"light", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "빛 유닛. 아군이 빛 속성 피해 증가를 얻습니다. 빛의 시련 유닛은 더 많이 얻습니다.", "later": "층마다 빛의 시련을 받고, 완수하면 보상을 받습니다."},
+		"text": "빛 유닛. 아군이 빛 속성 피해 증가를 얻습니다. 빛의 시련 유닛은 더 많이 얻습니다.\n층마다 빛의 시련(빛으로 처치 · 빛 피해 · 치유 · 승리 중 하나)을 받고, 완수하면 그 층에서 도달한 최고 단계에 따라 보상(골드 · 토큰 · 영웅/전설 아이템)을 받습니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [43, 30, 21, 26], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
 	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "units": [25, 45, 38, 37, 19], "steps": [2], "effect": &"cursed",
@@ -156,6 +156,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"gear":
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
+		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
 		&"cursed":return "잃은 플레이어 HP 1당 피해 +%.1f%% (최대 +%d%%)" % [FORBIDDEN_PER_HP * 100, roundi(FORBIDDEN_MAX * 100)]
 	return "준비 중"
 
@@ -185,6 +186,13 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 야생: healing received, set once on every ally.
 		if active.has(WILD):
 			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(WILD, active[WILD], u)
+		if active.has(WILD):summon_beast(battle, units, int(active[WILD]), guild)
+		if active.has(LIGHT) and guild != null and team == 0 and guild.state.tower != null:
+			var room: RoomState = guild.state.tower.map.get_room(battle.room_id) if guild.state.tower.map != null else null
+			if room != null:
+				var trial: Dictionary = begin_light_trial(guild.state, room.floor_index, int(active[LIGHT]))
+				battle.set_meta("light_trial", trial.duplicate())
+				battle.emit_combat_event(&"light_trial", units[0].position, {"text": ("빛의 시련 · " + light_text(trial)) if not trial.done else "빛의 시련 · 이번 층 완수", "done": trial.done})
 		# 강인한 결의: extra max HP, filled at the start; it comes off again when the battle is saved.
 		if active.has(RESOLVE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):
@@ -195,6 +203,27 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 몬스터: the guild's living units left out of the battle.
 		if active.has(MONSTER) and guild != null:
 			battle.synergy_waiting[team] = maxi(0, guild.living_members().size() - units.size())
+## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
+const BEAST_HP = [1.0, 2.2, 4.0]
+const BEAST_ATTACK = [1.0, 1.7, 2.8]
+static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -> void:
+	var data: UnitData = CharacterCatalog.all()[CharacterCatalog.WILD_BEAST]
+	var entry := EnemySpawnEntry.new();entry.unit_type_id = CharacterCatalog.WILD_BEAST
+	var level: float = 0
+	if guild != null:
+		for u in units:
+			var m: GuildMemberState = guild.get_member(u.source_member_id)
+			if m != null:level += m.level
+		level /= maxf(1, units.size())
+	entry.level = roundi(level)
+	var stats: UnitCombatStats = TowerEnemyStatsAssembler.assemble(data, entry)
+	stats.max_hp = roundf(stats.max_hp * BEAST_HP[step - 1]);stats.attack *= BEAST_ATTACK[step - 1]
+	# An ally, not a leveled enemy (the unit sheet reads a level as an enemy's).
+	stats.level = -1
+	var mid := Vector2.ZERO
+	for u in units:mid += u.position
+	mid /= maxf(1, units.size())
+	battle.queue_spawn(units[0], mid + Vector2(-60, 0), stats, {"beastStep": float(step)}, Vector2.ZERO, data)
 ## 장비 and 금단의 기술: one attack factor for the whole side.
 static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) -> float:
 	var factor: float = 1
@@ -274,6 +303,102 @@ static func after_hit(source, target, spec: Dictionary, options: Dictionary) -> 
 	var rule: Array = SUPPORT_RULE[step - 1];var speed: float = maxf(0, (source.combat_stats.attack_speed if source.combat_stats != null else 1.0) - 1) * 100
 	var shots: int = mini(SUPPORT_MAX, 1 + int(rule[1]) * floori(speed / float(rule[0])))
 	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE)
+## 크리스마스: a gift after every battle (won, lost or left). [kind, weight %, amount]; at step 2
+## (4 units) the amounts double, items are a grade higher and the heal is larger.
+const GIFTS = [[&"gold", 41.0, 150], [&"gold", 10.0, 350], [&"tokens", 20.0, 1], [&"tokens", 7.0, 3], [&"item_common", 4.0, 1], [&"item_rare", 1.5, 1], [&"item_epic", 1.0, 1], [&"item_legendary", .5, 1], [&"card", 5.0, 1], [&"heal", 10.0, .3]]
+const GIFT_GRADES = [&"common", &"rare", &"epic", &"legendary"]
+## Rolls and gives the gift; returns {kind, text} ({} without the synergy).
+static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerator) -> Dictionary:
+	if not is_instance_valid(battle):return {}
+	var step: int = int(battle.synergy_tiers.get(0, {}).get(CHRISTMAS, 0))
+	if step <= 0:return {}
+	var pick: float = rng.randf() * 100.0;var gift: Array = GIFTS[0]
+	for row in GIFTS:
+		pick -= float(row[1])
+		if pick < 0:gift = row;break
+	var kind: StringName = gift[0];var big: bool = step >= 2
+	match kind:
+		&"gold":
+			var gold: int = int(gift[2]) * (2 if big else 1);guild.state.gold += gold
+			return {"kind": kind, "text": "골드 +%d G" % gold}
+		&"tokens":
+			var tokens: int = int(gift[2]) * (2 if big else 1);guild.state.tokens += tokens
+			return {"kind": kind, "text": "토큰 +%d" % tokens}
+		&"card":
+			var keys: Array = StrategyCardCatalog.DEFINITIONS.keys();var names: Array = []
+			for n in range(2 if big else 1):names.append(StrategyCardCatalog.get_card(guild.state.give_strategy_card(keys[rng.randi_range(0, keys.size() - 1)]).kind).display_name)
+			return {"kind": kind, "text": "전략카드 " + " · ".join(names)}
+		&"heal":
+			var share: float = float(gift[2]) * (2 if big else 1)
+			for m in guild.living_members():GuildMemberCombatStats.heal(guild, m, guild.member_max_hp(m) * share)
+			return {"kind": kind, "text": "모든 생존 유닛 HP +%d%%" % roundi(share * 100)}
+	# An item of the rolled grade (a grade higher at step 2); 전설 already owned never comes again.
+	var grade: StringName = StringName(String(kind).trim_prefix("item_"))
+	if big:grade = GIFT_GRADES[mini(GIFT_GRADES.find(grade) + 1, GIFT_GRADES.size() - 1)]
+	var picked: Array[StringName] = ItemRewards.roll(rng, {grade: 100.0}, 1, ItemRewards.owned_legendaries(guild.state))
+	if picked.is_empty():guild.state.gold += 500;return {"kind": &"gold", "text": "골드 +500 G"}
+	InventoryService.new(guild.state).give(picked[0])
+	return {"kind": kind, "text": "%s %s" % [ItemCatalog.grade_name(picked[0]), ItemCatalog.get_item(picked[0]).display_name]}
+## 빛의 시련: the first battle of a floor with 빛의 시련 on the side gives the floor's trial (one of
+## LIGHT_TRIALS, seeded by the run and floor); its progress counts in battles with the synergy on,
+## and finishing it pays LIGHT_REWARDS for the best step reached on the floor. A new floor
+## replaces an unfinished trial.
+const LIGHT_TRIALS = {
+	&"light_kills": {"text": "빛 피해로 적 %d명 처치", "base": 5, "per_floor": .25},
+	&"light_wins": {"text": "빛의 시련을 켜고 전투 %d번 승리", "base": 2, "per_floor": 0.0},
+	&"light_damage": {"text": "빛 피해 %d 주기", "base": 1200, "per_floor": 500.0},
+	&"healing": {"text": "아군 치유 %d", "base": 600, "per_floor": 250.0},
+}
+## Best step → [gold, tokens, item grade ("" none)].
+const LIGHT_REWARDS = [[400, 1, &""], [800, 2, &"epic"], [1500, 4, &"legendary"]]
+static func light_trial(run: RunState) -> Dictionary:return run.synergy_state.get("light", {})
+static func light_text(trial: Dictionary) -> String:
+	if trial.is_empty():return ""
+	return (LIGHT_TRIALS[StringName(trial.kind)].text % int(trial.goal)) + " (%d/%d)" % [mini(int(trial.progress), int(trial.goal)), int(trial.goal)]
+## The floor's trial, made when a 빛의 시련 battle starts on a floor without one.
+static func begin_light_trial(run: RunState, floor_index: int, step: int) -> Dictionary:
+	var trial: Dictionary = light_trial(run)
+	if trial.is_empty() or int(trial.floor) != floor_index:
+		var rng := RandomNumberGenerator.new();rng.seed = hash("%s:light:%d" % [run.run_id, floor_index])
+		var kinds: Array = LIGHT_TRIALS.keys();var kind: StringName = kinds[rng.randi_range(0, kinds.size() - 1)];var d: Dictionary = LIGHT_TRIALS[kind]
+		trial = {"floor": floor_index, "kind": String(kind), "goal": roundi(float(d.base) + float(d.per_floor) * floor_index), "progress": 0, "done": false, "best": 0}
+	trial.best = maxi(int(trial.best), step)
+	run.synergy_state["light"] = trial
+	return trial
+## Counts one battle's progress (light kills, light damage, healing, a win); returns
+## {text, done, reward} for the result page ({} without the synergy).
+static func settle_light(guild: GuildManager, battle, victory: bool, rng: RandomNumberGenerator) -> Dictionary:
+	if not is_instance_valid(battle) or int(battle.synergy_tiers.get(0, {}).get(LIGHT, 0)) <= 0:return {}
+	var trial: Dictionary = light_trial(guild.state)
+	if trial.is_empty() or trial.done:return {"text": light_text(trial), "done": false} if not trial.is_empty() else {}
+	var counts: Dictionary = battle.synergy_counts
+	match StringName(trial.kind):
+		&"light_kills":trial.progress = int(trial.progress) + int(counts.get("light_kills", 0))
+		&"light_damage":trial.progress = int(trial.progress) + roundi(float(counts.get("light_damage", 0)))
+		&"healing":trial.progress = int(trial.progress) + roundi(float(counts.get("healing", 0)))
+		&"light_wins":trial.progress = int(trial.progress) + int(victory)
+	var out: Dictionary = {"text": light_text(trial), "done": false}
+	if int(trial.progress) >= int(trial.goal):
+		trial.done = true;var reward: Array = LIGHT_REWARDS[clampi(int(trial.best), 1, 3) - 1]
+		guild.state.gold += int(reward[0]);guild.state.tokens += int(reward[1])
+		var parts: Array = ["골드 +%d G" % int(reward[0]), "토큰 +%d" % int(reward[1])]
+		if reward[2] != &"":
+			var picked: Array[StringName] = ItemRewards.roll(rng, {reward[2]: 100.0}, 1, ItemRewards.owned_legendaries(guild.state))
+			if not picked.is_empty():InventoryService.new(guild.state).give(picked[0]);parts.append(ItemCatalog.get_item(picked[0]).display_name)
+		out.done = true;out.reward = " · ".join(parts)
+	guild.state.synergy_state["light"] = trial
+	return out
+## Battle counts some synergies need (빛의 시련): `key` += amount for `team`'s side.
+static func count(battle, team: int, key: String, amount: float) -> void:
+	if not is_instance_valid(battle) or team != 0 or amount <= 0 or int(battle.synergy_tiers.get(0, {}).get(LIGHT, 0)) <= 0:return
+	battle.synergy_counts[key] = float(battle.synergy_counts.get(key, 0)) + amount
+	var trial: Dictionary = battle.get_meta("light_trial", {})
+	if trial.is_empty() or trial.done or battle.has_meta("light_trial_met"):return
+	var now: float = float(trial.progress) + float(battle.synergy_counts.get({"light_kills": "light_kills", "light_damage": "light_damage", "healing": "healing"}.get(String(trial.kind), "-"), 0))
+	if now >= float(trial.goal):
+		battle.set_meta("light_trial_met", true)
+		var side: Array = battle.units.filter(func(u):return u.alive and u.team == 0)
+		battle.emit_combat_event(&"light_trial_met", side[0].position if not side.is_empty() else Vector2(400, 400), {"text": "빛의 시련 완수!"})
 ## 열정 (강인한 결의): a won battle gives every unit that fought in it (fallen ones too) EXP.
 ## Returns the EXP each got (0: none).
 static func settle_victory(guild: GuildManager, result: BattleResult, battle) -> int:

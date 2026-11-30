@@ -30,6 +30,8 @@ var synergy_tiers: Dictionary = {}
 var synergy_attack: Dictionary = {}
 ## 몬스터: team → the guild's living units left waiting.
 var synergy_waiting: Dictionary = {}
+## Counts this battle for 빛의 시련 (light_kills, light_damage, healing).
+var synergy_counts: Dictionary = {}
 var synergy_guild: GuildManager = null
 var field_objects: Array = []
 var field_layout: Array = []

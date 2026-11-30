@@ -5,7 +5,7 @@ extends Control
 ## card grid (the only part that scrolls) above a fixed detail panel (beside it on wide screens).
 ## Read-only: built from the same catalogues the game plays with.
 signal closed
-const TABS = [["unit","유닛"],["item","아이템"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"]]
+const TABS = [["unit","유닛"],["item","아이템"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"],["synergy","시너지"]]
 ## 시련: what each kind does on top of its own description.
 const TRIAL_RULES = {&"counter":"적이 받는 해당 피해가 방어 경감 뒤 60% 줄어든다. 한 피해가 여러 카운터에 해당해도 한 번만 줄어든다.", &"environment":"아군 · 적 모두에게 적용된다. 시련이 주는 피해는 방어만 적용되고 회색 숫자로 보인다.", &"empower":"그 방의 적에게만 적용된다.", &"reward":"방이 어려워지는 대신 보상이 늘어난다. 한 방에 하나까지.", &"constraint":"플레이어의 선택지를 줄인다. 한 방에 하나까지, 4층부터.", &"structure":"필드에 구조물을 놓는다. 배치 화면에서도 보이고 그 자리에는 유닛을 놓을 수 없다. 한 방에 하나까지, 2층부터."}
 ## 적 특수전략: how grades are used, shown under every strategy.
@@ -56,6 +56,8 @@ var detail_units: HFlowContainer
 var detail_action: Button
 var icon_kind: String = ""
 var icon_unit: int = -1
+## 시너지 tab: the emblem shown in the detail panel.
+var icon_synergy: StringName = &""
 ## Unit whose full info sheet the detail panel's button opens (-1: none).
 var info_type: int = -1
 
@@ -99,6 +101,7 @@ func _build_detail(wide: bool) -> void:
 
 func _draw_detail_icon() -> void:
 	var c := Vector2(26, 26)
+	if icon_synergy != &"":SynergyCatalog.draw_badge(detail_icon, c, 24, icon_synergy, true, 20);return
 	if icon_unit >= 0:
 		detail_icon.draw_circle(c, 25, Color("0b1120"));UnitIcon.draw(detail_icon, Rect2(c - Vector2(22, 22), Vector2(44, 44)), icon_unit)
 		detail_icon.draw_arc(c, 25, 0, TAU, 40, UnitRarity.color(icon_unit), 2, true)
@@ -159,6 +162,9 @@ func show_tab(key: String) -> void:
 			grid.columns = maxi(3, int(width / 96))
 			for kind in TrialCatalog.KINDS:
 				for id in TrialCatalog.of_kind(kind):_card(String(id), "slot", str(TrialCatalog.info(id).icon), TrialCatalog.name_of(id), TrialCatalog.KIND_NAMES[kind], TrialCatalog.KIND_COLORS[kind], Vector2(86, 72))
+		"synergy":
+			grid.columns = maxi(3, int(width / 96))
+			for syn in SynergyCatalog.ORDER:_card(String(syn), "synergy", String(syn), SynergyCatalog.name_of(syn), "%d종 · %s" % [SynergyCatalog.units_of(syn).size(), " / ".join(SynergyCatalog.steps(syn).map(func(n):return str(n)))], SynergyCatalog.color_of(syn), Vector2(86, 80))
 		"plan":
 			grid.columns = maxi(3, int(width / 96))
 			for grade in StrategyCardTuning.TIER_ORDER:
@@ -192,19 +198,21 @@ func _select(node_name: String) -> void:
 		child.set_pressed_no_signal(String(child.name) == node_name);child.selected = String(child.name) == node_name;child.queue_redraw()
 	var card: ArenaCard = grid.get_node_or_null(NodePath(node_name))
 	if card == null:return
-	icon_unit = -1;icon_kind = "";info_type = -1;detail_action.visible = false
+	icon_unit = -1;icon_kind = "";icon_synergy = &"";info_type = -1;detail_action.visible = false
 	for child in detail_units.get_children():child.queue_free()
 	var key: String = card.get_meta("key", node_name)
 	match tab:
 		"unit", "boss":
 			var type: int = card.type_id;var data: UnitData = CharacterCatalog.all()[type];icon_unit = type
 			detail_title.text = data.display_name
-			detail_sub.text = ("보스 · 영입 불가 · %s 피해" % CharacterCatalog.damage_label(type)) if type in CharacterCatalog.BOSS_TYPES else "%s · 영입 %d토큰 · %s 피해" % [UnitRarity.label(type), UnitRarity.price(type), CharacterCatalog.damage_label(type)]
+			detail_sub.text = ("보스 · 영입 불가 · %s 피해" % CharacterCatalog.damage_label(type)) if type in CharacterCatalog.BOSS_TYPES else ("소환수 · 영입 불가 · %s 피해" % CharacterCatalog.damage_label(type)) if type in CharacterCatalog.SUMMON_TYPES else "%s · 영입 %d토큰 · %s 피해" % [UnitRarity.label(type), UnitRarity.price(type), CharacterCatalog.damage_label(type)]
 			var lines: Array[String] = []
 			if tab == "boss":
 				lines.append("챕터 보스 · 5 · 10 · 15층 보스 방에 혼자 나온다(영입 불가, 층이 높을수록 레벨이 높다). HP 50% 이하에서 2페이즈: 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복. 터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 쓴다. HP ×3.6 · 공격 ×2.15 · 방어 ×2" if type in TowerMapGenerator.CHAPTER_BOSS.values() else "챕터 보스 후보 · 지금은 모든 챕터 보스가 왕실 전사라 나오지 않는다. HP ×3.6 · 공격 ×2.15 · 방어 ×2 · 이동 ×1.12 · 몸집 ×1.85" if card.kind == "boss" else ("보스 유닛 · 모든 챕터 미니보스 방에 반드시 정예로 나온다(영입 불가, 층이 높을수록 레벨이 높다). 터닝포인트마다 전용 특수전략 '폭발 슬러그 탄약'을 쓴다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5" if type in TowerMapGenerator.MINIBOSS_TYPES else "미니보스(정예) 후보 · 지금은 모든 챕터 미니보스가 강화된 샷건 마스터라 나오지 않는다. HP ×2.5 · 공격 ×1.65 · 방어 ×1.5 · 이동 ×1.08 · 몸집 ×1.5"))
 			lines.append("“%s”" % UnitLore.story(type))
 			lines.append("HP %d · %s" % [int(UnitBalance.max_hp(data)), " / ".join(data.tags)])
+			if not SynergyCatalog.of(type).is_empty():lines.append("시너지 · " + " · ".join(SynergyCatalog.of(type).map(func(k):return SynergyCatalog.name_of(k))))
+			if type == CharacterCatalog.WILD_BEAST:lines.append("소환수 · 야생 시너지가 켜진 전투마다 참전한다(출정 칸 제외). 단계가 오를수록 매우 강해진다.")
 			detail_text.text = "\n".join(lines)
 			detail_action.visible = true;info_type = type
 		"item":
@@ -251,5 +259,16 @@ func _select(node_name: String) -> void:
 			detail_title.text = TrialCatalog.name_of(id);detail_title.add_theme_color_override("font_color", TrialCatalog.color_of(id))
 			detail_sub.text = "%s 시련 · %d층부터 등장%s" % [TrialCatalog.KIND_NAMES[kind], TrialCatalog.first_floor(id), " · 미니보스 · 보스 방은 카운터 1개까지" if kind == TrialCatalog.COUNTER else ""]
 			detail_text.text = "%s\n%s" % [TrialCatalog.info(id).text, TRIAL_RULES[kind]]
-	if tab not in ["item", "status", "plan", "trial"]:detail_title.remove_theme_color_override("font_color")
+		"synergy":
+			var syn := StringName(key);var d: Dictionary = SynergyCatalog.DEFS[syn];icon_synergy = syn
+			detail_title.text = d.name + " 시너지";detail_title.add_theme_color_override("font_color", d.color.lightened(.3))
+			detail_sub.text = "유닛 %d종 · 단계 %s명" % [d.units.size(), " / ".join(d.steps.map(func(n):return str(n)))]
+			var lines: Array = [d.text, "출전한 유닛 수로 단계가 오릅니다(같은 유닛도 각각 셉니다)."]
+			for i in range(d.steps.size()):lines.append("(%d) %s" % [int(d.steps[i]), SynergyCatalog.step_text(syn, i + 1)])
+			if not String(d.get("later", "")).is_empty():lines.append("준비 중 · " + d.later)
+			detail_text.text = "\n".join(lines)
+			for type in d.units:
+				var face := Control.new();face.custom_minimum_size = Vector2(26, 26);var t: int = type;face.tooltip_text = CharacterCatalog.all()[t].display_name
+				face.draw.connect(func():UnitIcon.draw(face, Rect2(Vector2.ZERO, Vector2(26, 26)), t));detail_units.add_child(face)
+	if tab not in ["item", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()

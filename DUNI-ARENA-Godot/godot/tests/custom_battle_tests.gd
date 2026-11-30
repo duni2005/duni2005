@@ -78,6 +78,9 @@ func run(tree: SceneTree) -> void:
 	royal_warrior(tree)
 	synergy(tree)
 	synergy_more(tree)
+	wild_beast(tree)
+	christmas_gifts(tree)
+	light_trials(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -110,7 +113,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==49 and CharacterCatalog.playable().size()==46,"49 characters in the catalog (one test unit, two boss units)")
+	verify(CharacterCatalog.all().size()==50 and CharacterCatalog.playable().size()==46,"50 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -512,7 +515,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==49,"all 49 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==50,"all 50 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1533,7 +1536,7 @@ func items_0940(tree: SceneTree) -> void:
 	var loaded: SaveLoadResult=SaveSnapshotLoader.restore(doc)
 	verify(loaded.ok() and loaded.run.gold==gold_before+260 and loaded.run.inventory.all(func(i):return String(i.kind)!="woodSword+staff"),"v6 save: removed combination refunded 260 G")
 	verify(loaded.ok() and loaded.run.item_notice.contains("마검") and loaded.run.item_notice.contains("260 G"),"one-time notice names the item and the gold")
-	verify(SaveMigrator.CURRENT_VERSION==14,"save version 14")
+	verify(SaveMigrator.CURRENT_VERSION==15,"save version 15")
 
 ## 0.95: fifty more items (ten per grade) and their twenty statuses.
 func _spec(skill: StringName,kind: StringName,tags: Array) -> Dictionary:return {"key":&"basic","skill":skill,"kind":kind,"base":0.0,"ratio":1.0,"tags":tags,"label":""}
@@ -2348,4 +2351,81 @@ func synergy_more(tree: SceneTree) -> void:
 	var waiting: int=t.guild.living_members().size()-2
 	verify(int(g.synergy_waiting[0])==waiting and is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1.10*(1+.05*waiting)),"몬스터 2: +5%% per waiting unit (%d) and area +10%%"%waiting)
 	g.free()
+
+## 야생의 신수 (0.99.29): joins the 야생 side, outside the sortie; stronger per step; leaves when
+## the side's guild units are all down.
+func wild_beast(tree: SceneTree) -> void:
+	verify(not CharacterCatalog.WILD_BEAST in CharacterCatalog.playable() and SynergyCatalog.of(CharacterCatalog.WILD_BEAST).is_empty(),"the 신수 is never recruited and has no synergy")
+	var hp: Array=[]
+	for rows in [[[24,0,Vector2(150,300)],[11,0,Vector2(150,450)],[0,1,Vector2(650,400)]],[[24,0,Vector2(150,250)],[11,0,Vector2(150,350)],[36,0,Vector2(150,450)],[12,0,Vector2(150,550)],[0,1,Vector2(650,400)]]]:
+		var b:=duel(tree,rows)
+		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+		var before: int=b.units.size()
+		SynergyCatalog.apply(b);step(b,.05)
+		var beasts: Array=b.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST)
+		verify(b.units.size()==before+1 and beasts.size()==1 and beasts[0].team==0 and beasts[0].source_member_id.is_empty() and int(b.combat_event_counts.get(&"beast_summon",0))==1,"야생 %d단계: one 신수 joins the side (no guild member, not in the sortie)"%int(b.synergy_tiers[0][SynergyCatalog.WILD]))
+		hp.append(beasts[0].max_hp)
+		if rows.size()==3:
+			for u in b.units.filter(func(v):return v.team==0 and not v.source_member_id.is_empty()):u.receive_damage(9999,null)
+			step(b,.05)
+			verify(not beasts[0].alive and int(b.combat_event_counts.get(&"beast_fade",0))==1,"with its guild units down it goes back to the forest")
+		b.free()
+	verify(hp[1]>=hp[0]*2,"step 2: 매우 강해진 신수 (HP %d → %d)"%[hp[0],hp[1]])
+
+## 크리스마스 (0.99.29): a gift after every battle from the table; step 2 doubles amounts and lifts
+## item grades.
+func christmas_gifts(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(19,73)
+	var b:=duel(tree,[[42,0,Vector2(150,300)],[41,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	verify(SynergyCatalog.christmas_gift(t.guild,b,RandomNumberGenerator.new()).is_empty(),"no 크리스마스 on the side: no gift")
+	b.synergy_tiers[0]={SynergyCatalog.CHRISTMAS:1}
+	var rng:=RandomNumberGenerator.new();rng.seed=7;var kinds: Dictionary={};var golds: Array=[]
+	for n in range(1000):
+		var before: int=t.guild.state.gold
+		var g: Dictionary=SynergyCatalog.christmas_gift(t.guild,b,rng);kinds[g.kind]=int(kinds.get(g.kind,0))+1
+		if g.kind==&"gold":golds.append(t.guild.state.gold-before)
+	print("CHRISTMAS ",kinds)
+	verify(absf(kinds.get(&"gold",0)/1000.0-.51)<.05 and absf(kinds.get(&"tokens",0)/1000.0-.27)<.05 and absf(kinds.get(&"heal",0)/1000.0-.10)<.03 and golds.all(func(x):return x in [150,350,500]),"step 1: gold 51% (150 / 350), tokens 27%, heal 10%")
+	b.synergy_tiers[0]={SynergyCatalog.CHRISTMAS:2};golds.clear();var items: Array=[]
+	for n in range(600):
+		var before: int=t.guild.state.gold;var count: int=t.guild.state.inventory.size()
+		var g: Dictionary=SynergyCatalog.christmas_gift(t.guild,b,rng)
+		if g.kind==&"gold":golds.append(t.guild.state.gold-before)
+		if t.guild.state.inventory.size()>count:items.append(ItemCatalog.grade_of(t.guild.state.inventory.back().kind))
+	verify(golds.all(func(x):return x in [300,700,500]) and not items.is_empty() and not items.has(&"common"),"step 2: gold doubled (300 / 700), items a grade higher (no 일반)")
+	b.free()
+
+## 빛의 시련 (0.99.29): one trial per floor, progress from battles with the synergy on, a reward by
+## the best step reached on the floor; saved with the run.
+func light_trials(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
+	var first: Dictionary=SynergyCatalog.begin_light_trial(run,0,1).duplicate()
+	verify(SynergyCatalog.LIGHT_TRIALS.has(StringName(first.kind)) and int(first.goal)>0 and SynergyCatalog.begin_light_trial(run,0,2).kind==first.kind and int(SynergyCatalog.light_trial(run).best)==2,"one trial per floor; the best step is kept")
+	verify(int(SynergyCatalog.begin_light_trial(run,1,1).floor)==1 and int(SynergyCatalog.light_trial(run).best)==1,"a new floor brings a new trial")
+	run.synergy_state["light"]={"floor":1,"kind":"light_kills","goal":5,"progress":3,"done":false,"best":2}
+	var b:=duel(tree,[[5,0,Vector2(150,300)],[16,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	b.synergy_tiers[0]={SynergyCatalog.LIGHT:1};b.synergy_counts={"light_kills":1}
+	var gold: int=run.gold;var tokens: int=run.tokens;var items: int=run.inventory.size()
+	var out: Dictionary=SynergyCatalog.settle_light(t.guild,b,true,RandomNumberGenerator.new())
+	verify(not out.done and int(SynergyCatalog.light_trial(run).progress)==4 and run.gold==gold,"progress 4/5: not yet")
+	b.synergy_counts={"light_kills":2};out=SynergyCatalog.settle_light(t.guild,b,false,RandomNumberGenerator.new())
+	verify(out.done and SynergyCatalog.light_trial(run).done and run.gold==gold+800 and run.tokens==tokens+2 and run.inventory.size()==items+1 and ItemCatalog.grade_of(run.inventory.back().kind)==&"epic","done: best step 2 pays 800 G, 2 tokens and a 영웅 item")
+	verify(not SynergyCatalog.settle_light(t.guild,b,true,RandomNumberGenerator.new()).get("done",false) and run.gold==gold+800,"…once")
+	run.synergy_state["light"]={"floor":2,"kind":"light_wins","goal":2,"progress":0,"done":false,"best":1};b.synergy_counts={}
+	SynergyCatalog.settle_light(t.guild,b,false,RandomNumberGenerator.new());SynergyCatalog.settle_light(t.guild,b,true,RandomNumberGenerator.new())
+	verify(int(SynergyCatalog.light_trial(run).progress)==1,"승리 trial: only wins count")
+	b.free()
+	# Light damage and kills are counted in battle for the side with the synergy.
+	var c:=duel(tree,[[5,0,Vector2(150,300)],[16,0,Vector2(150,450)],[0,1,Vector2(400,400)]])
+	for u in c.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	SynergyCatalog.apply(c)
+	var foe: BattleUnit=c.units[2];foe.current_hp=5
+	c.damage_resolver.resolve(c.units[1],foe,200,{"dmg":&"basic","critical":false,"impulse":0})
+	verify(float(c.synergy_counts.get("light_damage",0))>0 and int(c.synergy_counts.get("light_kills",0))==1,"성기사's light hit counts as light damage and a light kill")
+	c.free()
+	# Saved with the run.
+	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"light",1).document))
+	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc)
+	verify(back.ok() and SynergyCatalog.light_trial(back.run).get("kind","")=="light_wins" and int(SynergyCatalog.light_trial(back.run).progress)==1,"the floor's trial is saved with the run")
+	verify(SaveMigrator.v14_to_v15({"schema_version":14,"run":{}}).run.synergy_state=={},"older saves start without synergy progress")
 

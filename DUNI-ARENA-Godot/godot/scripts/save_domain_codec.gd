@@ -2,7 +2,7 @@ class_name SaveDomainCodec
 extends RefCounted
 ## Explicit domain schema (save version SaveMigrator.CURRENT_VERSION). Never reflects arbitrary Objects or instantiates scripts from a save.
 const SCALARS = {
-	"run":{"run_id":"s","next_member_number":"i","settled_battle_ids":"d","player_max_hp":"f","player_hp":"f","game_over":"b","game_over_reason":"i","death_losses_by_result_id":"d","next_strategy_card_number":"i","strategy_use_receipts":"d","gold":"i","tokens":"i","next_item_number":"i","inventory_receipts":"d","transaction_receipts":"d","content_receipts":"d","sortie_level":"i","mango_faith":"i","roster_level":"i","odds_level":"i","item_notice":"s","card_loadout":"ai","last_card_loadout":"ai"},
+	"run":{"run_id":"s","next_member_number":"i","settled_battle_ids":"d","player_max_hp":"f","player_hp":"f","game_over":"b","game_over_reason":"i","death_losses_by_result_id":"d","next_strategy_card_number":"i","strategy_use_receipts":"d","gold":"i","tokens":"i","next_item_number":"i","inventory_receipts":"d","transaction_receipts":"d","content_receipts":"d","sortie_level":"i","mango_faith":"i","synergy_state":"d","roster_level":"i","odds_level":"i","item_notice":"s","card_loadout":"ai","last_card_loadout":"ai"},
 	"member":{"member_id":"s","unit_type_id":"i","total_exp":"i","stars":"i","current_hp":"f","energy":"i","ultimate_gauge":"f","transcendence_gauge":"f","stance":"n","character_specific_state":"d","fang_kills":"i"},
 	"item":{"item_id":"i","kind":"n","equipped_to_member_id":"s","consumed":"b","enhance":"i","variant":"n","growth":"i"},
 	"card":{"card_id":"i","kind":"n","wins_left":"i","consumed":"b"},

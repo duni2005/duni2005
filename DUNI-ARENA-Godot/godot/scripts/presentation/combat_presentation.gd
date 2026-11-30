@@ -286,7 +286,7 @@ func _damage(source,target,out: DamageOutcome) -> void:
 	if is_instance_valid(source) and source.data.attack_profile.kind==AttackData.Kind.PROJECTILE:add_effect("projectile_hit",target.position,source.team_color(),18)
 func _death(u,source) -> void:
 	# A guard taken back by 왕실 전사 leaves no death show or notice (royal_absorb draws it).
-	if u.state_value("royalAbsorbed")>0:return
+	if u.state_value("royalAbsorbed")>0 or u.state_value("beastGone")>0:return
 	if not battle.trials.is_empty():trial_fx.death(u)
 	if u.data.type_id==13 and u.state_value("bomberFuse",1)<=0:_explosion_once(-u.battle_id,u.position,165*u.combat_scale())
 	add_effect("death",u.position,u.team_color(),115*u.combat_scale(),.72)
@@ -631,6 +631,44 @@ func advance(delta: float) -> void:
 						if who==null:continue
 						add_effect("synergy_hex",who.position,tint,30,1.3);effects[-1]["key"]=key;mid+=who.position;n+=1
 					if n>0:add_effect("gift_text",mid/n+Vector2(0,-60),tint,0,1.8);effects[-1]["text"]="%s 시너지 %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+				"light_trial":
+					# 빛의 시련 of the floor: a soft golden column over the side and its task.
+					add_effect("heal",e.point,Color("ffe27a"),44,1.0);add_effect("slime_ring",e.point,Color("fff3c0"),90,.8)
+					particles.burst(e.point,Color("ffe27a"),12,160,-PI*.5,"mote",true)
+					add_effect("gift_text",e.point+Vector2(0,-84),Color("ffe27a"),0,2.4);effects[-1]["text"]=String(e.metadata.get("text",""))
+				"light_trial_met":
+					# The trial done mid-battle: a burst of light.
+					add_effect("hero_shock",e.point,Color("ffe9a0"),260,1.0);add_effect("slime_ring",e.point,Color("ffffff"),180,.7)
+					particles.burst(e.point,Color("fff3c0"),36,420,0,"spark",true);particles.burst(e.point,Color("ffe27a"),20,200,-PI*.5,"mote",true)
+					if use_shader_fx:shader_fx.shock(e.point,220,.7,Color("ffe27a"))
+					add_effect("gift_text",e.point+Vector2(0,-90),Color("fff3c0"),0,2.2);effects[-1]["text"]=String(e.metadata.get("text","빛의 시련 완수!"))
+					camera.impact(6,e.point)
+				"beast_summon":
+					# 야생의 신수 arrives: a ring of leaves spirals in, a green pillar, a howl ring.
+					var step: int=int(e.metadata.get("step",1));var br: float=70+20*step
+					add_effect("hero_shock",e.point,Color("7fd36b"),br*1.6,.9)
+					add_effect("slime_ring",e.point,Color("c8f5a8"),br,.7)
+					add_effect("heal",e.point,Color("b9f08f"),46,.9)
+					particles.burst(e.point,Color("7fd36b"),18+8*step,260,-PI*.5,"heal",true);particles.burst(e.point,Color("e8ffd8"),10+6*step,200,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,br*1.3,.6,Color("9fe07a"))
+					add_effect("gift_text",e.point+Vector2(0,-70),Color("b9f08f"),0,1.6);effects[-1]["text"]="야생의 신수 참전!" if step<2 else "야생의 신수 참전! (%s)"%("매우 강함" if step==2 else "엄청나게 강함")
+					camera.impact(5+3*step,e.point)
+				"beast_roar":
+					# 야생의 포효: green rings roll out; the allies it reaches glow.
+					var rr: float=float(e.metadata.get("radius",230))
+					add_effect("slime_ring",e.point,Color("9fe07a"),rr,.7);add_effect("slime_ring",e.point,Color("e8ffd8"),rr*.6,.5)
+					particles.burst(e.point,Color("b9f08f"),14,rr,-PI*.5,"heal",true)
+				"beast_slam":
+					# 신수의 돌진: a leap streak, then a green-gold ground slam.
+					var leap_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("bounty_tracer",leap_from,Color("c8f5a8"),0,.3);effects[-1]["to"]=e.point
+					var sr2: float=float(e.metadata.get("radius",150))
+					add_effect("hero_shock",e.point,Color("b9f08f"),sr2*1.3,.6);add_effect("slime_ring",e.point,Color("ffe08a"),sr2,.45)
+					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
+					impact_pause(70);camera.impact(9,e.point)
+				"beast_fade":
+					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":
 					# 일제사격 · 보조사격: a quick tracer to the target.
 					var shot_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)

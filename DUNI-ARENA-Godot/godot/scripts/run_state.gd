@@ -41,6 +41,8 @@ var roster_level: int = 0
 var odds_level: int = 0
 ## Mango faith stacks from offerings at mango saplings; a blessing spends them all.
 var mango_faith: int = 0
+## 시너지 progress that outlives a battle (SynergyCatalog): 빛의 시련 of the floor, and later more.
+var synergy_state: Dictionary = {}
 ## A one-time note from the save conversion (removed items refunded), shown after continuing.
 var item_notice: String = ""
 func give_strategy_card(kind: StringName) -> StrategyCardInstance:

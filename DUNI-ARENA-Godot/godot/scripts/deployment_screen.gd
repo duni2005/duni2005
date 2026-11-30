@@ -270,6 +270,7 @@ func _process(_delta: float) -> void:
 ## The tracker follows the placed units and sits at the screen's right edge, from the board's top.
 func _update_synergies() -> void:
 	if synergy_tracker==null:return
+	SynergyView.run=guild.state
 	var placing: bool=board.editing and plan!=null
 	if not placing:synergy_tracker.visible=false;return
 	var types: Array=[]

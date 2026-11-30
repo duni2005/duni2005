@@ -384,6 +384,14 @@ func _draw() -> void:
 		else:write(Vector2(0,size.y-7),UnitRarity.label(type_id),9,UnitRarity.color(type_id).lightened(.2),size.x,true)
 		if kind in ["boss","miniboss"]:ArenaIcon.draw(self,Vector2(size.x-11,12),kind,15,Color.WHITE)
 		return
+	if card_type=="synergy":
+		# 도감 · 시너지: its emblem, name and unit count.
+		var key: StringName=StringName(kind);var col: Color=SynergyCatalog.color_of(key)
+		VfxArt.glow(self,Vector2(size.x*.5,26),26,col,.18)
+		SynergyCatalog.draw_badge(self,Vector2(size.x*.5,26),17,key,true,15)
+		write(Vector2(0,58),title,11,col.lightened(.3),size.x,true)
+		write(Vector2(0,size.y-6),price,9,muted,size.x,true)
+		return
 	if card_type=="slot" and slot_kind in ["strategy","cooldown"]:
 		# Inventory strategy card: the card itself (small), dimmed with its hourglass while waiting.
 		var cw: float=minf(size.x-4,(size.y-4)*.78)

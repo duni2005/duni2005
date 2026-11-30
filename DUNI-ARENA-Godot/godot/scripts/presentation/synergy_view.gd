@@ -22,6 +22,8 @@ class Chip extends Control:
 		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
 			accept_event();SynergyView.open_detail(self, key, count)
 
+## The run on screen (set by the deployment screen), for the run-long synergy lines.
+static var run: RunState = null
 ## A row of chips for a unit's synergies.
 static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 	var row := HFlowContainer.new();row.add_theme_constant_override("h_separation", 6);row.add_theme_constant_override("v_separation", 4)
@@ -51,6 +53,11 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var sub := Label.new();sub.text = ("출전 %d종 · " % count if count >= 0 else "") + "보유 유닛 %d종" % units.size();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
 	var close := ArenaUI.nav_button("close", sheet.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	var text := Label.new();text.text = _text(key);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 13);text.add_theme_color_override("font_color", Color("dfe5f5"));box.add_child(text)
+	# 빛의 시련: this floor's trial and its progress.
+	if key == SynergyCatalog.LIGHT and run != null and not SynergyCatalog.light_trial(run).is_empty():
+		var trial: Dictionary = SynergyCatalog.light_trial(run)
+		var task := Label.new();task.text = "%d층 빛의 시련 · %s%s" % [int(trial.floor) + 1, SynergyCatalog.light_text(trial), " · 완수" if trial.done else ""];task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		task.add_theme_font_size_override("font_size", 12);task.add_theme_color_override("font_color", Color("ffe27a"));box.add_child(task)
 	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
 	if not later.is_empty():
 		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)

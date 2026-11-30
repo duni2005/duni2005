@@ -206,6 +206,16 @@ func _format_result(result: BattleResult) -> void:
 	if not lunch.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"망고 도시락 · %d명 HP +%d"%[lunch.size(),roundi(lunch.values().reduce(func(x,y):return x+float(y),0.0))];result_rewards.visible=true
 		if not result_rewards.has_node("LunchHeal"):var heal:=LunchHeal.new();heal.name="LunchHeal";result_rewards.add_child(heal)
+	# 크리스마스 선물: the gift, with a box popping open over the result.
+	var gift: Dictionary=battle.get_meta("christmas_gift",{}) if is_instance_valid(battle) else {}
+	if not gift.is_empty():
+		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"크리스마스 선물 · "+String(gift.text);result_rewards.visible=true
+		if not result_rewards.has_node("GiftPop"):var pop:=GiftPop.new();pop.name="GiftPop";result_rewards.add_child(pop)
+	# 빛의 시련: progress, or the reward with a burst of light.
+	var light: Dictionary=battle.get_meta("light_result",{}) if is_instance_valid(battle) else {}
+	if not light.is_empty():
+		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+("빛의 시련 완수! · "+String(light.reward) if light.done else "빛의 시련 · "+String(light.text));result_rewards.visible=true
+		if light.done and not result_rewards.has_node("LightPop"):var glow:=LightPop.new();glow.name="LightPop";result_rewards.add_child(glow)
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
 ## The clear reward of a won room. While it waits for a pick the page shows the three cards with
@@ -247,6 +257,43 @@ func _finish_retreat_presentation() -> void:
 
 ## 망고 도시락's heal on the result: green light and rising plus signs over the rewards (1.6 s;
 ## shown at once and still with UI animation off).
+## 빛의 시련 완수: golden rays sweep the reward lines.
+class LightPop extends Control:
+	var age: float = 0
+	func _ready() -> void:
+		mouse_filter=Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
+		if not GameSettings.motion:age=1.2
+	func _process(dt: float) -> void:
+		if GameSettings.motion:age+=dt
+		if age>2.4:set_process(false)
+		queue_redraw()
+	func _draw() -> void:
+		var a: float=sin(clampf(age/2.4,0,1)*PI);var mid:=Vector2(size.x*.5,size.y-14)
+		VfxArt.glow(self,mid,size.x*.5,Color("ffe27a"),.3*a)
+		for i in range(7):
+			var ang: float=-PI*.5+(i-3)*.3+age*.3;draw_line(mid,mid+Vector2.from_angle(ang)*(60+20*a),Color(Color("fff3c0"),.5*a),2)
+		VfxArt.star(self,mid+Vector2(-size.x*.3,-10),9*a,Color("fff3c0"),a);VfxArt.star(self,mid+Vector2(size.x*.32,-16),7*a,Color("ffe27a"),a)
+## 크리스마스 선물: a red gift box hops up, its lid flies off and gold sparkles burst out.
+class GiftPop extends Control:
+	var age: float = 0
+	func _ready() -> void:
+		mouse_filter=Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
+		if not GameSettings.motion:age=1.0
+	func _process(dt: float) -> void:
+		if GameSettings.motion:age+=dt
+		if age>2.2:set_process(false)
+		queue_redraw()
+	func _draw() -> void:
+		var k: float=clampf(age/.5,0,1);var open: float=clampf((age-.45)/.35,0,1);var fade: float=1-clampf((age-1.6)/.6,0,1)
+		var at:=Vector2(size.x-26,size.y-16-sin(k*PI)*10);var box:=Rect2(at-Vector2(11,9),Vector2(22,18))
+		draw_rect(box,Color("d8344a"));draw_rect(Rect2(at.x-2,box.position.y,4,18),Color("ffd65c"))
+		var lid:=Rect2(at+Vector2(-13,-14)+Vector2(10,-26)*open,Vector2(26,6));draw_set_transform(lid.get_center(),open*.9,Vector2.ONE)
+		draw_rect(Rect2(-lid.size*.5,lid.size),Color("e8485e"));draw_rect(Rect2(Vector2(-2,-3),Vector2(4,6)),Color("ffd65c"));draw_set_transform(Vector2.ZERO)
+		if open>0 and fade>0:
+			VfxArt.glow(self,at+Vector2(0,-8),40,Color("ffd65c"),.4*fade)
+			for i in range(9):
+				var a: float=-PI*.5+(i-4)*.32;var p: Vector2=at+Vector2(0,-8)+Vector2.from_angle(a)*(8+46*open)
+				VfxArt.star(self,p,5*fade,Color("fff1c8"),fade)
 class LunchHeal extends Control:
 	var age: float = 0
 	func _ready() -> void:
