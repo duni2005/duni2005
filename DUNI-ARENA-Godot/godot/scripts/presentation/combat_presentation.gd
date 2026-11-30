@@ -631,6 +631,11 @@ func advance(delta: float) -> void:
 						if who==null:continue
 						add_effect("synergy_hex",who.position,tint,30,1.3);effects[-1]["key"]=key;mid+=who.position;n+=1
 					if n>0:add_effect("gift_text",mid/n+Vector2(0,-60),tint,0,1.8);effects[-1]["text"]="%s 시너지 %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+				"synergy_shot":
+					# 일제사격 · 보조사격: a quick tracer to the target.
+					var shot_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
+					add_effect("bounty_tracer",e.point,Color("ffe6a0"),0,.25);effects[-1]["to"]=shot_to
+					particles.burst(shot_to,Color("fff1c8"),4,160,(shot_to-e.point).angle(),"spark",false)
 				"synergy_chain":
 					# 연쇄발화: a fire streak from the fallen to the next enemy.
 					var chain_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)

@@ -25,6 +25,8 @@ func capture_member(unit: BattleUnit) -> void:
 		surviving_member_ids.append(member_id)
 	else:
 		dead_member_ids.append(member_id)
+	# 강인한 결의's battle-only max HP comes off first.
+	if unit.synergy_hp > 0 and unit.combat_stats != null:unit.combat_stats.max_hp -= unit.synergy_hp;unit.current_hp = minf(unit.current_hp, unit.max_hp);unit.synergy_hp = 0
 	final_hp_by_member_id[member_id] = unit.current_hp
 	member_states[member_id] = UnitStateCodec.snapshot(unit)
 	member_victory_gold[member_id]=unit.victory_gold

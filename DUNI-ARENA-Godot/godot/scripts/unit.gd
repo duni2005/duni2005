@@ -58,6 +58,11 @@ var ultimate := UltimateController.new()
 var original_team: int = 0
 ## Active 시너지 → step, set at battle start (SynergyCatalog.apply); this battle only, never saved.
 var synergies: Dictionary = {}
+## 강인한 결의 max HP added this battle (taken off again when the battle is saved); 사수 보조사격
+## counts basic attacks (one per attack token).
+var synergy_hp: float = 0
+var synergy_hits: int = 0
+var synergy_token = null
 var deployment_position: Vector2 = Vector2.ZERO
 var healing_power: float = 1
 var healing_received: float = 1

@@ -277,7 +277,7 @@ func _update_synergies() -> void:
 		var member: GuildMemberState=guild.get_member(entry.member_id)
 		if member!=null:types.append(member.unit_type_id)
 	var view: Vector2=get_viewport_rect().size
-	synergy_tracker.show_types(types,view.x>=700);synergy_tracker.visible=not synergy_tracker.rows.is_empty()
+	synergy_tracker.show_types(types,view.x>=700,board.get_global_rect().size.y-40);synergy_tracker.visible=not synergy_tracker.rows.is_empty()
 	synergy_tracker.reset_size()
 	synergy_tracker.position=Vector2(view.x-synergy_tracker.size.x-6,board.get_global_rect().position.y+28)
 	if is_instance_valid(battle) and battle.started and not battle.finished:

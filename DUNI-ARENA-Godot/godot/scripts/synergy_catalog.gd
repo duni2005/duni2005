@@ -10,6 +10,10 @@ extends RefCounted
 ##   &"heal"  — 아군 healing received: `ally` / `own`.
 ##   &"gear"  — 아군 attack +% per item worn by the deployed units (by grade; enhanced items more).
 ##   &"cursed"— 아군 damage grows with the player's missing HP (FORBIDDEN_PER_HP, up to FORBIDDEN_MAX).
+##   &"pressure" — 아군 damage over time (`dot`) and critical damage (`crit_damage`).
+##   &"squad" — 아군 ultimate charge and critical chance; 일제사격 on an ally's ultimate.
+##   &"monster" — its units +`per_wait` damage per guild unit left waiting; 아군 area damage.
+##   &"resolve" — 아군 max HP (`ally` / `own`); a won battle gives every unit in it `exp` EXP.
 ##   &"none"  — no battle effect yet.
 ## `later`: parts of the synergy still to be made (shown greyed in its sheet).
 
@@ -26,6 +30,20 @@ const CITY: StringName = &"city"
 const STORM: StringName = &"storm"
 const JET: StringName = &"jet"
 const MAGIC: StringName = &"magic"
+const PRESSURE: StringName = &"pressure"
+const SQUAD: StringName = &"squad"
+const FROST: StringName = &"frost"
+const MONSTER: StringName = &"monster"
+const RESOLVE: StringName = &"resolve"
+const MARKSMAN: StringName = &"marksman"
+const SPARK: StringName = &"spark"
+## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
+const VOLLEY_SHARE: float = .4
+const SUPPORT_SHARE: float = .25
+## 사수 보조사격 at each step: [attack speed % per extra shot group, shots per group]; at most
+## SUPPORT_MAX shots.
+const SUPPORT_RULE = [[15, 1], [10, 1], [8, 2]]
+const SUPPORT_MAX: int = 10
 
 const TIERED_ALLY = [.10, .25, 1.0]
 const TIERED_OWN = [.15, .40, 1.6]
@@ -68,9 +86,23 @@ const DEFS = {
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.", "later": "전투 시작 시 중앙 마법진 위의 아군 한 명을 바쳐 '재물' 스택을 얻고, 스택당 공격력이 5% / 10% / 20% 오릅니다."},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.", "later": "전투 결과에 따라 마법 토큰을 얻고(승리 3 / 6 / 20, 패배 9 / 12 / 40), 미니보스 · 챕터 보스가 끝나면 마법 토큰 상점이 열립니다."},
+	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
+		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
+	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
+		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
+	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [41, 39, 31], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
+	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "units": [33, 39, 12, 35], "steps": [2, 4, 7], "effect": &"monster", "per_wait": [.05, .10, .20], "area": [.10, .30, .90],
+		"text": "몬스터 유닛. 참전하지 않고 대기 중인 길드원 수만큼 몬스터 유닛의 피해량이 증가하고, 아군의 범위 피해가 증가합니다.", "later": ""},
+	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 17], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.10, .15, .30, .90], "own": [.15, .20, .40, 1.2], "exp": [30, 50, 80, 130],
+		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
+	MARKSMAN: {"name": "사수", "glyph": "사", "color": Color("d8b070"), "units": [44, 34, 23, 6], "steps": [2, 4, 7], "effect": &"tag", "tag": &"projectile", "ally": TIERED_ALLY, "own": TIERED_OWN, "support": SUPPORT_RULE,
+		"text": "투사체 유닛. 아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
+	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [20, 15, 30], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -114,7 +146,12 @@ static func step_text(key: StringName, step: int) -> String:
 			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
+			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
 			return text
+		&"pressure":return "지속 피해 +%d%% · 치명타 피해 +%d%%" % [roundi(d.dot[i] * 100), roundi(d.crit_damage[i] * 100)]
+		&"squad":return "궁극기 충전 +%d%% · 치명타 확률 +%d%% · 일제사격 %d회" % [roundi(d.ult[i] * 100), roundi(d.crit[i] * 100), int(d.volley[i])]
+		&"monster":return "대기 유닛당 몬스터 피해 +%d%% · 범위 피해 +%d%%" % [roundi(d.per_wait[i] * 100), roundi(d.area[i] * 100)]
+		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
 		&"heal":return "받는 치유량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"gear":
 			var g: Array = GEAR_PER_ITEM[i]
@@ -148,6 +185,16 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 야생: healing received, set once on every ally.
 		if active.has(WILD):
 			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(WILD, active[WILD], u)
+		# 강인한 결의: extra max HP, filled at the start; it comes off again when the battle is saved.
+		if active.has(RESOLVE):
+			for u in battle.units.filter(func(v):return v.team == team and v.alive):
+				var extra: float = roundf(u.max_hp * _share(RESOLVE, active[RESOLVE], u))
+				var stats: UnitCombatStats = ItemEffects._own(u)
+				if stats == null:continue
+				stats.max_hp += extra;u.current_hp += extra;u.synergy_hp += extra
+		# 몬스터: the guild's living units left out of the battle.
+		if active.has(MONSTER) and guild != null:
+			battle.synergy_waiting[team] = maxi(0, guild.living_members().size() - units.size())
 ## 장비 and 금단의 기술: one attack factor for the whole side.
 static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) -> float:
 	var factor: float = 1
@@ -177,10 +224,69 @@ static func damage_factor(source, spec: Dictionary) -> float:
 	if active.is_empty():return 1.0
 	var tags: Array = spec.get("tags", []);var magic: bool = spec.get("kind", &"physical") == &"magic";var factor: float = 1
 	for key in active:
-		var d: Dictionary = DEFS[key]
-		if d.effect != &"tag":continue
-		if (d.tag == &"magic" and magic) or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
+		var d: Dictionary = DEFS[key];var i: int = int(active[key]) - 1
+		match d.effect:
+			&"tag":
+				if (d.tag == &"magic" and magic) or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
+			&"pressure":
+				if &"dot" in tags:factor *= 1 + float(d.dot[i])
+			&"monster":
+				if &"area" in tags:factor *= 1 + float(d.area[i])
+				if key in of(source.data.type_id):factor *= 1 + float(d.per_wait[i]) * int(source.battle.synergy_waiting.get(source.team, 0))
 	return factor
+## The side's step of `key` for `unit` (0: none).
+static func step_of(unit, key: StringName) -> int:
+	if not is_instance_valid(unit) or not is_instance_valid(unit.battle):return 0
+	return int(unit.battle.synergy_tiers.get(unit.team, {}).get(key, 0))
+## 특수부대 critical chance and ultimate charge; 압박 critical damage.
+static func crit_chance(unit) -> float:
+	var step: int = step_of(unit, SQUAD);return float(DEFS[SQUAD].crit[step - 1]) if step > 0 else 0.0
+static func ult_charge(unit) -> float:
+	var step: int = step_of(unit, SQUAD);return float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0
+static func crit_damage(unit) -> float:
+	var step: int = step_of(unit, PRESSURE);return float(DEFS[PRESSURE].crit_damage[step - 1]) if step > 0 else 0.0
+
+## A synergy shot (일제사격, 보조사격): `share` of the shooter's basic damage with its attack and
+## projectile bonuses, against the target's defense; a streak shows it.
+static func _shot(battle, shooter, target, share: float) -> void:
+	if not is_instance_valid(target) or not target.alive:return
+	var damage: float = UnitStatTable.raw(shooter, &"basic") * CombatRules.attack_factor(shooter) * share * damage_factor(shooter, {"tags": [&"projectile"], "kind": &"physical"})
+	battle.emit_combat_event(&"synergy_shot", shooter.position, {"to": CharacterPersistence.point(target.position)})
+	battle.damage_resolver.resolve(shooter, target, damage, {"dmg": &"basic", "plain": true, "synergy_shot": true, "critical": false, "impulse": 0})
+## 일제사격: an ally's ultimate makes every 특수부대 unit on its side shoot random enemies.
+static func on_ultimate(battle, caster) -> void:
+	var step: int = step_of(caster, SQUAD)
+	if step <= 0:return
+	var shooters: Array = battle.units.filter(func(v):return v.alive and v.team == caster.team and SQUAD in of(v.data.type_id))
+	for shooter in shooters:
+		for n in range(int(DEFS[SQUAD].volley[step - 1])):
+			var foes: Array = battle.units.filter(func(v):return v.alive and v.team != caster.team and not v.unavailable())
+			if foes.is_empty():return
+			_shot(battle, shooter, foes[battle.rng.randi_range(0, foes.size() - 1)], VOLLEY_SHARE)
+## 사수 보조사격: every third basic attack that lands (one per attack) adds shots at the target.
+static func after_hit(source, target, spec: Dictionary, options: Dictionary) -> void:
+	var step: int = step_of(source, MARKSMAN)
+	if step <= 0 or options.get("synergy_shot", false) or options.get("synergy_chain", false) or spec.get("skill", &"") != &"basic" or StringName(options.get("status", &"")) != &"":return
+	var token = options.get("attack_token", null)
+	if token != null and token == source.synergy_token:return
+	source.synergy_token = token;source.synergy_hits += 1
+	if source.synergy_hits % 3 != 0:return
+	var rule: Array = SUPPORT_RULE[step - 1];var speed: float = maxf(0, (source.combat_stats.attack_speed if source.combat_stats != null else 1.0) - 1) * 100
+	var shots: int = mini(SUPPORT_MAX, 1 + int(rule[1]) * floori(speed / float(rule[0])))
+	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE)
+## 열정 (강인한 결의): a won battle gives every unit that fought in it (fallen ones too) EXP.
+## Returns the EXP each got (0: none).
+static func settle_victory(guild: GuildManager, result: BattleResult, battle) -> int:
+	if result.end_reason != BattleEndReason.Value.VICTORY or not is_instance_valid(battle):return 0
+	var step: int = int(battle.synergy_tiers.get(0, {}).get(RESOLVE, 0))
+	if step <= 0:return 0
+	var gained: int = int(DEFS[RESOLVE].exp[step - 1])
+	for id in result.participating_member_ids:
+		var m: GuildMemberState = guild.get_member(id)
+		if m == null:continue
+		var old_max: float = guild.member_max_hp(m);m.total_exp += gained
+		if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
+	return gained
 ## 연쇄발화: a fire kill by the 타오르는 힘 side sets the nearest enemies alight.
 static func on_fire_kill(battle, source, victim) -> void:
 	var active: Dictionary = battle.synergy_tiers.get(source.team, {})

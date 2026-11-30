@@ -144,6 +144,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	var room: RoomState=current_room()
 	# 0.97 items: victory healing, EXP and gold, item growth (승전의 술잔, 신참의 배지, 황금 거위...).
 	var items: Dictionary=BuildItems.settle(guild,result)
+	SynergyCatalog.settle_victory(guild,result,battle)
 	# Strategy cards: a won room brings every cooldown one win closer (retreats and defeats do not);
 	# the next entry chooses its cards again.
 	if result.end_reason==BattleEndReason.Value.VICTORY:guild.state.count_card_win(battle.turning.hand if is_instance_valid(battle) and battle.turning!=null else [])

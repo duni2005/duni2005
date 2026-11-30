@@ -79,17 +79,20 @@ static func _text(key: StringName) -> String:return SynergyCatalog.DEFS[key].tex
 ## The deployment screen's synergy list, down the right edge: every synergy of the placed units,
 ## active ones lit with their count; on a wide screen also the name and the steps. Tapping one
 ## opens its description with the current count.
-class Tracker extends VBoxContainer:
+## More synergies than fit down `height` wrap into more columns (growing to the left).
+class Tracker extends GridContainer:
 	var rows: Array = []
 	var signature: String = "-"
 	var wide: bool = false
 	func _init() -> void:
-		name = "SynergyTracker";mouse_filter = Control.MOUSE_FILTER_IGNORE;add_theme_constant_override("separation", 4);z_index = 5
-	## `types`: the unit types placed now.
-	func show_types(types: Array, wide_view: bool) -> void:
-		var next: Array = SynergyCatalog.summary(types);var sig: String = str(next) + str(wide_view)
+		name = "SynergyTracker";mouse_filter = Control.MOUSE_FILTER_IGNORE;add_theme_constant_override("h_separation", 4);add_theme_constant_override("v_separation", 4);z_index = 5
+	## `types`: the unit types placed now; `height`: the room down the screen.
+	func show_types(types: Array, wide_view: bool, height: float = 1e6) -> void:
+		var next: Array = SynergyCatalog.summary(types);var per_column: int = maxi(1, floori((height + 4) / ((38 if wide_view else 50) + 4)))
+		var sig: String = str(next) + str(wide_view) + str(per_column)
 		if sig == signature:return
 		signature = sig;rows = next;wide = wide_view
+		columns = maxi(1, ceili(rows.size() / float(per_column)))
 		for child in get_children():remove_child(child);child.queue_free()
 		for row in rows:add_child(Entry.new(row, wide))
 class Entry extends Control:

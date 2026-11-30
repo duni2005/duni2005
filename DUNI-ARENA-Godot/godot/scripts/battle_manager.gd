@@ -28,6 +28,8 @@ var trial_state: Dictionary = {}
 var synergies: Dictionary = {}
 var synergy_tiers: Dictionary = {}
 var synergy_attack: Dictionary = {}
+## 몬스터: team → the guild's living units left waiting.
+var synergy_waiting: Dictionary = {}
 var synergy_guild: GuildManager = null
 var field_objects: Array = []
 var field_layout: Array = []
@@ -395,6 +397,9 @@ func emit_combat_event(kind: StringName, point: Vector2, metadata: Dictionary) -
 	combat_event_counts[kind] = int(combat_event_counts.get(kind,0))+1
 	if kind == &"ultimate":stats.ultimate(find_actor(String(metadata.get("actor",""))))
 	combat_events.append({"kind":kind,"point":point,"metadata":metadata.duplicate(true),"time":clock.elapsed})
+	if kind == &"ultimate" and not synergy_tiers.is_empty():
+		var caster: BattleUnit=find_actor(String(metadata.get("actor","")))
+		if caster!=null:SynergyCatalog.on_ultimate(self,caster)
 	if not field_objects.is_empty():FieldObjects.on_event(self,kind,point,metadata)
 	if combat_events.size() > 64: combat_events.pop_front()
 func spawn_melee_strike(unit: BattleUnit, profile: AttackData, damage: float) -> AttackInstance:

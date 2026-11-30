@@ -77,6 +77,7 @@ func run(tree: SceneTree) -> void:
 	view_zoom(tree)
 	royal_warrior(tree)
 	synergy(tree)
+	synergy_more(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2264,8 +2265,8 @@ func clear_reward_choices() -> void:
 ## that side for that battle only; enemies and bosses have none.
 func synergy(tree: SceneTree) -> void:
 	var glad: StringName=SynergyCatalog.GLADIATOR
-	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty() and SynergyCatalog.of(4).is_empty(),"0~3 synergies per unit (bosses and 수호자 none)")
-	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad] and SynergyCatalog.of(32)==[SynergyCatalog.BLAZE],"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
+	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"0~3 synergies per unit (bosses none)")
+	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
 	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"copies count; 검투사 steps 2 / 4 / 7")
 	# 검투사 2: melee hits +10% for allies, +15% for 검투사 units; enemies untouched.
 	var b:=duel(tree,[[0,0,Vector2(200,300)],[3,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
@@ -2306,3 +2307,45 @@ func synergy(tree: SceneTree) -> void:
 	f.damage_resolver.resolve(tank,victim,500,{"dmg":&"basic","critical":false,"impulse":0})
 	verify(not victim.alive and near.current_hp<hp_near and near.state_value("burnStacks")>=SynergyCatalog.CHAIN_BURN and far.current_hp==hp_far and int(f.combat_event_counts.get(&"synergy_chain",0))==1,"연쇄발화: the nearest enemy takes fire and 화상; the far one does not")
 	f.free()
+
+## 0.99.28 synergies: 압박, 특수부대, 서리, 몬스터, 강인한 결의, 사수, 짜릿한 힘.
+func synergy_more(tree: SceneTree) -> void:
+	verify(SynergyCatalog.of(18).size()==3 and SynergyCatalog.of(7).has(SynergyCatalog.PRESSURE) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27).is_empty() and SynergyCatalog.of(46).is_empty(),"탱크 three synergies; 샷건 압박 + 특수부대; 기관사 · 놓침 none")
+	var side:=func(b: BattleManager):
+		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	# 압박 2 (은하 + 역병): damage over time +8%, critical damage +35%.
+	var p:=duel(tree,[[22,0,Vector2(200,300)],[38,0,Vector2(200,500)],[0,1,Vector2(600,400)]]);side.call(p);SynergyCatalog.apply(p)
+	verify(is_equal_approx(SynergyCatalog.damage_factor(p.units[0],{"tags":[&"dot"],"kind":&"magic"}),1.08) and is_equal_approx(SynergyCatalog.crit_damage(p.units[0]),.35) and is_equal_approx(SynergyCatalog.crit_damage(p.units[2]),0.0),"압박 2: 지속 +8%, 치명타 피해 +35%")
+	p.free()
+	# 특수부대 3: crit chance and ultimate charge +5%; 일제사격 once per 특수부대 unit.
+	var q:=duel(tree,[[6,0,Vector2(150,300)],[23,0,Vector2(150,450)],[15,0,Vector2(150,600)],[0,0,Vector2(200,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,500)]]);side.call(q);SynergyCatalog.apply(q)
+	for u in q.units:u.combat.cooldown=999
+	verify(is_equal_approx(SynergyCatalog.crit_chance(q.units[3]),.05) and is_equal_approx(SynergyCatalog.ult_charge(q.units[3]),.05),"특수부대 3: 치명타 확률 · 궁극기 충전 +5%")
+	q.emit_combat_event(&"ultimate",q.units[3].position,{"actor":q.units[3].actor_id(),"type":0})
+	verify(int(q.combat_event_counts.get(&"synergy_shot",0))==3,"일제사격: each of the three 특수부대 units shoots once")
+	q.free()
+	# 강인한 결의 2 (수호자 + 성기사): max HP +15% / +10%, taken off again when the battle is saved.
+	var r:=duel(tree,[[4,0,Vector2(150,300)],[16,0,Vector2(150,450)],[1,0,Vector2(150,600)],[0,1,Vector2(600,400)]]);side.call(r)
+	var hp: Array=r.units.map(func(u):return u.max_hp)
+	SynergyCatalog.apply(r)
+	verify(is_equal_approx(r.units[0].max_hp,hp[0]+roundf(hp[0]*.15)) and is_equal_approx(r.units[2].max_hp,hp[2]+roundf(hp[2]*.10)) and r.units[0].current_hp==r.units[0].max_hp and is_equal_approx(r.units[3].max_hp,hp[3]),"강인한 결의 2: 최대 HP +15% / +10%, filled")
+	var result:=BattleResult.new();result.capture_member(r.units[0])
+	verify(is_equal_approx(r.units[0].max_hp,hp[0]) and float(result.final_hp_by_member_id[r.units[0].source_member_id])<=hp[0],"…and it comes off when the battle is saved")
+	r.free()
+	# 사수 2 (석궁 + 바운티 헌터): every third basic attack adds a shot.
+	var m:=duel(tree,[[34,0,Vector2(150,300)],[44,0,Vector2(150,500)],[0,1,Vector2(400,400)]]);side.call(m);SynergyCatalog.apply(m)
+	var archer: BattleUnit=m.units[0];var foe: BattleUnit=m.units[2];foe.max_hp=9999;foe.current_hp=9999
+	for n in range(3):SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":100+n})
+	verify(int(m.combat_event_counts.get(&"synergy_shot",0))==1 and foe.current_hp<9999,"보조사격: the third basic attack fires one more shot")
+	SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":102})
+	verify(archer.synergy_hits==3,"…one count per attack, not per target hit")
+	m.free()
+	# 몬스터 2: its units +5% per waiting guild unit; area damage +10% for the side.
+	var t:=TowerController.new();t.new_run(19,73)
+	var g:=duel(tree,[[35,0,Vector2(150,300)],[33,0,Vector2(150,500)],[0,1,Vector2(600,400)]])
+	for u in g.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	SynergyCatalog.apply(g,t.guild)
+	var waiting: int=t.guild.living_members().size()-2
+	verify(int(g.synergy_waiting[0])==waiting and is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1.10*(1+.05*waiting)),"몬스터 2: +5%% per waiting unit (%d) and area +10%%"%waiting)
+	g.free()
+

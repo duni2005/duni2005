@@ -78,7 +78,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	var kind: StringName=spec.get("kind",&"physical")
 	var plain: bool=recoil or options.get("mirror_raw",false) or options.get("plain",false)
 	if not collision:
-		var chance: float=(EquipmentCombatEffects.crit(source)+source.ability.critical_bonus(source,target)) if full else source.data.critical_chance+EquipmentCombatEffects.crit(source)
+		var chance: float=(EquipmentCombatEffects.crit(source)+source.ability.critical_bonus(source,target)+SynergyCatalog.crit_chance(source)) if full else source.data.critical_chance+EquipmentCombatEffects.crit(source)
 		# 반격의 방패: an armed sure critical is spent by the next attack.
 		out.critical = options.get("critical", true) and ((full and not status and ItemEffects.sure_crit(source,options,target)) or rng.randf() < clampf(chance,0,1))
 		if not full:damage *= (CRITICAL_MULTIPLIER if out.critical else 1.0)*EquipmentCombatEffects.damage_factor(source,options)
@@ -86,7 +86,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			var stats: UnitCombatStats=source.combat_stats
 			damage*=CombatRules.attack_factor(source)*(1+UnitStatTable.tag_bonus(stats,spec.tags))*SynergyCatalog.damage_factor(source,spec)
 			if UnitStatTable.has_element(spec.tags):damage*=stats.element_power if stats!=null else 1.0
-			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)
+			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)+SynergyCatalog.crit_damage(source)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0
 			if not status:damage*=StanceRules.spend_counter(source)
 	if battle.full_characters_enabled:
@@ -201,6 +201,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		CharacterCombat.apply_shares(target,shares)
 		target.ability.after_damage(target,source,out.hp_damage,options)
 	if warrior_defended and target.alive: target.combat.start_counter(target,source)
-	if full and not collision and (out.hp_damage > 0 or out.shield_absorbed > 0):ElementEffects.on_hit(source,target,out,spec,options);ItemEffects.after_hit(source,target,out,spec,options)
+	if full and not collision and (out.hp_damage > 0 or out.shield_absorbed > 0):
+		ElementEffects.on_hit(source,target,out,spec,options);ItemEffects.after_hit(source,target,out,spec,options)
+		if is_instance_valid(source) and source.team!=target.team:SynergyCatalog.after_hit(source,target,spec,options)
 	if out.hp_damage > 0 or out.shield_absorbed > 0: battle.emit_combat_event(&"hit",target.position,{"actor_id":target.battle_id,"hp_damage":out.hp_damage,"shield":out.shield_absorbed})
 	return complete(source,target,out)
