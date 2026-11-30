@@ -84,7 +84,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		if not full:damage *= (CRITICAL_MULTIPLIER if out.critical else 1.0)*EquipmentCombatEffects.damage_factor(source,options)
 		elif not plain:
 			var stats: UnitCombatStats=source.combat_stats
-			damage*=CombatRules.attack_factor(source)*(1+UnitStatTable.tag_bonus(stats,spec.tags))
+			damage*=CombatRules.attack_factor(source)*(1+UnitStatTable.tag_bonus(stats,spec.tags))*SynergyCatalog.damage_factor(source,spec)
 			if UnitStatTable.has_element(spec.tags):damage*=stats.element_power if stats!=null else 1.0
 			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0
@@ -195,6 +195,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	if not collision and target.alive and amount > 0:
 		KnockbackController.apply(target, Vector2.from_angle(angle)*KnockbackController.attack_force(amount,impulse,source,target),source)
 	target.announce_death(source)
+	# 타오르는 힘 연쇄발화: a fire kill (not a chain's own) spreads.
+	if full and not target.alive and is_instance_valid(source) and not options.get("synergy_chain",false) and (&"fire" in spec.get("tags",[]) or out.status==&"burn"):SynergyCatalog.on_fire_kill(battle,source,target)
 	if battle.full_characters_enabled:
 		CharacterCombat.apply_shares(target,shares)
 		target.ability.after_damage(target,source,out.hp_damage,options)

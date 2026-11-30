@@ -121,7 +121,7 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			for i in range(7):hex.append(p+Vector2.from_angle(PI/6+i*TAU/6)*r*(.7+.9*t))
 			c.draw_polyline(hex,Color(color,fade*.9),2.5,aa)
 			glow(c,p,r*1.4,color,fade*.3)
-			if t<.85:SynergyCatalog.draw_badge(c,p+Vector2(0,-34-22*t),10,StringName(e.get("key",&"temp")),true)
+			if t<.85:SynergyCatalog.draw_badge(c,p+Vector2(0,-34-22*t),10,StringName(e.get("key",SynergyCatalog.GLADIATOR)),true)
 			return true
 		"dragon_heart":
 			# 용의 심장: a ring of fire rolling out to the burst radius.

@@ -478,14 +478,18 @@ func _draw() -> void:
 			draw_colored_polygon(points,gold)
 
 ## The card's 시너지 centred on one line at `y` (its middle): each an emblem and its name.
+## Too wide for the card: a size smaller, then the emblems alone (the names are on the info sheet).
 func _synergy_line(y: float,font_size: int) -> void:
-	var font: Font=ArenaUI.heading_font();var r: float=font_size*.62;var gap: float=6;var widths: Array=[]
-	for key in synergies:widths.append(r*2+3+font.get_string_size(SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+	var font: Font=ArenaUI.heading_font();var gap: float=5;var names: bool=true;var widths: Array=[];var r: float=0
+	for fs in [font_size,font_size-1,-1]:
+		names=fs>0;font_size=fs if names else font_size;r=font_size*.62 if names else 8.0;widths.clear()
+		for key in synergies:widths.append(r*2+(3+font.get_string_size(SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x if names else 0.0))
+		if widths.reduce(func(a,b):return a+b,0.0)+gap*(widths.size()-1)<=size.x-6:break
 	var x: float=(size.x-(widths.reduce(func(a,b):return a+b,0.0)+gap*(widths.size()-1)))*.5
 	for i in range(synergies.size()):
 		var key: StringName=synergies[i]
-		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold,font_size-2)
-		draw_string(font,Vector2(x+r*2+3,y+font_size*.36),SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
+		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold,font_size-2 if names else 9)
+		if names:draw_string(font,Vector2(x+r*2+3,y+font_size*.36),SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
 		x+=widths[i]+gap
 ## Shop shelf tag in the top-left corner: 아이템 or 전략카드.
 ## Shop and reward cards. A strategy card is drawn as the card itself (StrategyCardArt, large) with

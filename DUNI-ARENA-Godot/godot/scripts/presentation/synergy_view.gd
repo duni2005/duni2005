@@ -51,6 +51,9 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var sub := Label.new();sub.text = ("출전 %d종 · " % count if count >= 0 else "") + "보유 유닛 %d종" % units.size();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
 	var close := ArenaUI.nav_button("close", sheet.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	var text := Label.new();text.text = _text(key);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 13);text.add_theme_color_override("font_color", Color("dfe5f5"));box.add_child(text)
+	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
+	if not later.is_empty():
+		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)
 	var reached: int = SynergyCatalog.tier(key, count) if count >= 0 else 0
 	var steps: Array = SynergyCatalog.steps(key)
 	for i in range(steps.size()):

@@ -625,12 +625,17 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("e8f6ff"),6,160,-PI*.5,"spark",true)
 				"synergy":
 					# 시너지 on at the start: every unit it lifts pulses; its name and step float over the side.
-					var key: StringName=StringName(e.metadata.get("key",&"temp"));var tint: Color=SynergyCatalog.color_of(key);var mid:=Vector2.ZERO;var n: int=0
+					var key: StringName=StringName(e.metadata.get("key",SynergyCatalog.GLADIATOR));var tint: Color=SynergyCatalog.color_of(key);var mid:=Vector2.ZERO;var n: int=0
 					for id in e.metadata.get("actors",[]):
 						var who: BattleUnit=battle.find_actor(String(id))
 						if who==null:continue
 						add_effect("synergy_hex",who.position,tint,30,1.3);effects[-1]["key"]=key;mid+=who.position;n+=1
 					if n>0:add_effect("gift_text",mid/n+Vector2(0,-60),tint,0,1.8);effects[-1]["text"]="%s 시너지 %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+				"synergy_chain":
+					# 연쇄발화: a fire streak from the fallen to the next enemy.
+					var chain_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
+					add_effect("bounty_tracer",e.point,Color("ff7a3d"),0,.4);effects[-1]["to"]=chain_to
+					add_effect("slime_ring",chain_to,Color("ffb347"),28,.35);particles.burst(chain_to,Color("ffb347"),8,200,(chain_to-e.point).angle(),"ember",true)
 				"royal_phase":
 					# 왕의 분노: a red burst; the guards arrive.
 					add_effect("hero_shock",e.point,Color("ff3a2a"),300,.8)

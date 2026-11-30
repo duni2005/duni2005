@@ -2260,26 +2260,49 @@ func clear_reward_choices() -> void:
 		for e in out:if out.count(e)>1:ok=false
 	verify(ok,"300 reward rolls: no repeated reward, at most one of each amount kind")
 
-## 시너지 (0.99.26): counted from the player's units in the battle (different types), stepped,
-## given to those units for that battle only; enemies and bosses have none.
+## 시너지 (0.99.27): counted from the player's deployed units (copies each count), stepped, given to
+## that side for that battle only; enemies and bosses have none.
 func synergy(tree: SceneTree) -> void:
-	var temp: StringName=SynergyCatalog.TEMP
-	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()>=1 and SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"every unit has 1~3 synergies (bosses none)")
-	verify(SynergyCatalog.counts([0,0,0,1]).get(temp,0)==2 and SynergyCatalog.tier(temp,1)==0 and SynergyCatalog.tier(temp,2)==1 and SynergyCatalog.tier(temp,5)==2 and SynergyCatalog.tier(temp,9)==3,"different unit types count; steps 2 / 4 / 6")
-	var b:=duel(tree,[[0,0,Vector2(200,300)],[1,0,Vector2(200,500)],[2,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
-	for u in b.units:u.synergies.clear()
+	var glad: StringName=SynergyCatalog.GLADIATOR
+	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty() and SynergyCatalog.of(4).is_empty(),"0~3 synergies per unit (bosses and 수호자 none)")
+	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad] and SynergyCatalog.of(32)==[SynergyCatalog.BLAZE],"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
+	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"copies count; 검투사 steps 2 / 4 / 7")
+	# 검투사 2: melee hits +10% for allies, +15% for 검투사 units; enemies untouched.
+	var b:=duel(tree,[[0,0,Vector2(200,300)],[3,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
-	var before: float=CombatRules.attack_factor(b.units[0])
 	SynergyCatalog.apply(b)
-	var ours: Array=b.units.filter(func(v):return v.team==0);var theirs: Array=b.units.filter(func(v):return v.team==1)
-	verify(ours.all(func(u):return u.synergies.get(temp,0)==1) and theirs.all(func(u):return u.synergies.is_empty()),"the player's 3 types: 임시 step 1 on them, nothing on the enemies")
-	verify(is_equal_approx(CombatRules.attack_factor(b.units[0]),before*1.05) and int(b.combat_event_counts.get(&"synergy",0))==1 and b.synergies[0][0].count==3,"step 1: attack +5%, one 시너지 event")
-	verify(StatusCatalog.collect(b.units[0]).any(func(r):return r.key==&"synergy"),"shown in the unit's status")
+	var warrior: BattleUnit=b.units[0];var archer: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3]
+	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
+	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.damage_factor(warrior,melee),1.15) and is_equal_approx(SynergyCatalog.damage_factor(archer,melee),1.10),"검투사 2: melee +15% on its units, +10% on other allies")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(archer,{"tags":[&"projectile"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.damage_factor(foe,melee),1.0),"…other hits and the enemies unchanged")
+	verify(int(b.combat_event_counts.get(&"synergy",0))==1 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy"),"one 시너지 event; shown in the unit's status")
 	b.free()
-	var solo:=duel(tree,[[0,0,Vector2(200,300)],[0,0,Vector2(200,500)],[1,1,Vector2(600,400)]])
-	for u in solo.units:u.synergies.clear()
-	for u in solo.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
-	SynergyCatalog.apply(solo)
-	verify(solo.units.all(func(u):return u.synergies.is_empty()),"two of the same unit is one type: not active")
-	solo.free()
-
+	# 야생 2 (개구리 + 챌런): healing received +12% on them, +8% on the others.
+	var w:=duel(tree,[[24,0,Vector2(200,300)],[11,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
+	for u in w.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	var before: Array=w.units.map(func(u):return u.healing_received)
+	SynergyCatalog.apply(w)
+	verify(is_equal_approx(w.units[0].healing_received,before[0]*1.12) and is_equal_approx(w.units[2].healing_received,before[2]*1.08) and is_equal_approx(w.units[3].healing_received,before[3]),"야생 2: healing received +12% / +8%")
+	w.free()
+	# 금단의 기술 and 장비 work from the guild (player HP, worn items).
+	var t:=TowerController.new();t.new_run(19,73);t.guild.state.player_hp=60
+	var g:=duel(tree,[[25,0,Vector2(200,300)],[45,0,Vector2(200,500)],[43,0,Vector2(150,400)],[30,0,Vector2(150,600)],[0,1,Vector2(600,400)]])
+	var ids: Array=[]
+	for u in g.units.filter(func(v):return v.team==0):
+		var m: GuildMemberState=t.guild.create_member(u.data.type_id);u.source_member_id=m.member_id;ids.append(m.member_id)
+	var legend: ItemInstance=t.content.inventory.give(&"sovereignSword");legend.equipped_to_member_id=ids[0]
+	var common: ItemInstance=t.content.inventory.give(&"staff");common.equipped_to_member_id=ids[1];common.enhance=1
+	SynergyCatalog.apply(g,t.guild)
+	verify(is_equal_approx(g.synergy_attack[0],(1+.02+.01+.01)*(1+.40*.5)),"장비 2 (전설 +2%, 일반 +1%, 강화 +1%) × 금단의 기술 (HP 40 잃음 → +20%)")
+	verify(is_equal_approx(SynergyCatalog.attack_factor(g.units[0]),g.synergy_attack[0]) and is_equal_approx(SynergyCatalog.attack_factor(g.units[4]),1.0),"the side's attack only")
+	g.free()
+	# 타오르는 힘 연쇄발화: a fire kill burns the nearest enemy (step 1).
+	var f:=duel(tree,[[18,0,Vector2(150,400)],[32,0,Vector2(150,500)],[0,1,Vector2(500,400)],[1,1,Vector2(560,420)],[2,1,Vector2(700,700)]])
+	for u in f.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	SynergyCatalog.apply(f)
+	var tank: BattleUnit=f.units[0];var victim: BattleUnit=f.units[2];var near: BattleUnit=f.units[3];var far: BattleUnit=f.units[4]
+	for u in f.units:u.combat.cooldown=999
+	victim.current_hp=1;var hp_near: float=near.current_hp;var hp_far: float=far.current_hp
+	f.damage_resolver.resolve(tank,victim,500,{"dmg":&"basic","critical":false,"impulse":0})
+	verify(not victim.alive and near.current_hp<hp_near and near.state_value("burnStacks")>=SynergyCatalog.CHAIN_BURN and far.current_hp==hp_far and int(f.combat_event_counts.get(&"synergy_chain",0))==1,"연쇄발화: the nearest enemy takes fire and 화상; the far one does not")
+	f.free()
