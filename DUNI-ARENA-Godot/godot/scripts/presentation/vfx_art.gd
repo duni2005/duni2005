@@ -115,6 +115,14 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				if not shatter:c.draw_line(at, p+Vector2.from_angle(a+TAU/6)*radius,Color("e8ffff",fade*.65),1.5,VfxArt.aa)
 			star(c,p,r*.4,Color("e4ffff"),fade*.7)
 			return true
+		"synergy_hex":
+			# 시너지 on: a hexagon rolls out from the unit and its emblem rises over it.
+			var hex:=PackedVector2Array()
+			for i in range(7):hex.append(p+Vector2.from_angle(PI/6+i*TAU/6)*r*(.7+.9*t))
+			c.draw_polyline(hex,Color(color,fade*.9),2.5,aa)
+			glow(c,p,r*1.4,color,fade*.3)
+			if t<.85:SynergyCatalog.draw_badge(c,p+Vector2(0,-34-22*t),10,StringName(e.get("key",&"temp")),true)
+			return true
 		"dragon_heart":
 			# 용의 심장: a ring of fire rolling out to the burst radius.
 			glow(c,p,r*1.1,Color("ff8a4a"),fade*.35)

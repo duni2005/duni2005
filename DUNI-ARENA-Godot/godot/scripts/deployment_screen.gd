@@ -30,6 +30,8 @@ var battle: BattleManager
 var settlement := BattleSettlement.new()
 var settlement_status: BattleSettlement.Status = BattleSettlement.Status.INVALID_RESULT
 var enemies: Array[Dictionary] = []
+## 시너지 of the units placed now, down the right edge of the screen while placing.
+var synergy_tracker: SynergyView.Tracker
 
 func _ready() -> void:
 	for index in range(6):
@@ -98,6 +100,7 @@ func _build_ui() -> void:
 	board.edit_started.connect(_begin_edit)
 	board.edit_finished.connect(_commit_edit)
 	column.add_child(board)
+	synergy_tracker=SynergyView.Tracker.new();add_child(synergy_tracker)
 	var legend := Label.new()
 	legend.text = "길드원 선택 → 아군 영역을 터치하세요. 배치된 아군은 드래그해서 옮길 수 있습니다."
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -263,6 +266,20 @@ func _finished(result: BattleResult) -> void:
 
 func _process(_delta: float) -> void:
 	_update_tools()
+	_update_synergies()
+## The tracker follows the placed units and sits at the screen's right edge, from the board's top.
+func _update_synergies() -> void:
+	if synergy_tracker==null:return
+	var placing: bool=board.editing and plan!=null
+	if not placing:synergy_tracker.visible=false;return
+	var types: Array=[]
+	for entry in plan.entries():
+		var member: GuildMemberState=guild.get_member(entry.member_id)
+		if member!=null:types.append(member.unit_type_id)
+	var view: Vector2=get_viewport_rect().size
+	synergy_tracker.show_types(types,view.x>=700);synergy_tracker.visible=not synergy_tracker.rows.is_empty()
+	synergy_tracker.reset_size()
+	synergy_tracker.position=Vector2(view.x-synergy_tracker.size.x-6,board.get_global_rect().position.y+28)
 	if is_instance_valid(battle) and battle.started and not battle.finished:
 		status.text = "전투 %.1f초 · %d×" % [battle.clock.elapsed,int(battle.clock.speed)]
 

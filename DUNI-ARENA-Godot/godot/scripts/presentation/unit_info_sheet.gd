@@ -120,6 +120,8 @@ func _build(column: VBoxContainer) -> void:
 	if is_enemy():line.add_theme_color_override("font_color", Color("ffb3b3"))
 	names.add_child(line)
 	var story := Label.new();story.text = "“%s”" % UnitLore.story(type_id);story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;story.add_theme_font_size_override("font_size", 13);story.add_theme_color_override("font_color", Color("c9d2ea"));names.add_child(story)
+	# 시너지: emblem + name; tapping one opens its description.
+	if not SynergyCatalog.of(type_id).is_empty():names.add_child(SynergyView.chips(type_id, 12))
 	if subject != null:
 		var tabs := HBoxContainer.new();tabs.add_theme_constant_override("separation", 6);column.add_child(tabs)
 		for pair in [["info", "유닛 정보"], ["status", "상태"]]:

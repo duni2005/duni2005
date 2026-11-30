@@ -42,6 +42,8 @@ var owner_type: int=-1
 var equipped_plain: bool=false
 ## Slot: an item the action cannot take (대장장이 강화: red and faded).
 var blocked: bool=false
+## Recruit cards: the unit's 시너지 (SynergyCatalog keys), drawn as emblem + name.
+var synergies: Array=[]
 ## Item grade colour (ItemCatalog.GRADE_COLORS); transparent for non-items.
 var rarity: Color=Color(0,0,0,0)
 ## Item cards: the item's grade (ItemTuning.GRADES) draws the grade frame like a unit's rarity.
@@ -426,13 +428,15 @@ func _draw() -> void:
 		var col: Color=Color(UnitRarity.color(type_id).lightened(.25),.5 if sold else 1.0)
 		if narrow:
 			UnitRarity.draw_pips(self,Vector2((size.x-UnitRarity.pips_width(type_id,2.8))*.5+2.24,38+icon),type_id,2.8,sold)
-			write(Vector2(0,55+icon),UnitRarity.label(type_id),10,col,size.x,true)
+			if synergies.is_empty():write(Vector2(0,55+icon),UnitRarity.label(type_id),10,col,size.x,true)
+			else:_synergy_line(51+icon,9)
 			var lines: PackedStringArray=stats_summary.split(" · ")
 			for i in range(lines.size()):write(Vector2(0,72+icon+i*13),lines[i],9,muted,size.x,true)
 		else:
 			_rarity_line(38+icon,sold)
 			write(Vector2(0,62+icon),stats_summary,10,muted,size.x,true)
-			draw_string(get_theme_default_font(),Vector2(6,77+icon),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-12,10,muted)
+			if synergies.is_empty():draw_string(get_theme_default_font(),Vector2(6,77+icon),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-12,10,muted)
+			else:_synergy_line(73+icon,10)
 		var info:=Vector2(size.x-10,10);draw_arc(info,5.5,0,TAU,20,Color(muted,.8),1.2,true);write(info+Vector2(-1.5,3.5),"i",9,Color(muted,.9))
 		return
 	if card_type=="strategy" and size.y<=64:
@@ -473,6 +477,16 @@ func _draw() -> void:
 			for j in range(10):points.append(at+Vector2.from_angle(-PI/2+j*PI/5)*(6 if j%2==0 else 2.5))
 			draw_colored_polygon(points,gold)
 
+## The card's 시너지 centred on one line at `y` (its middle): each an emblem and its name.
+func _synergy_line(y: float,font_size: int) -> void:
+	var font: Font=ArenaUI.heading_font();var r: float=font_size*.62;var gap: float=6;var widths: Array=[]
+	for key in synergies:widths.append(r*2+3+font.get_string_size(SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+	var x: float=(size.x-(widths.reduce(func(a,b):return a+b,0.0)+gap*(widths.size()-1)))*.5
+	for i in range(synergies.size()):
+		var key: StringName=synergies[i]
+		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold,font_size-2)
+		draw_string(font,Vector2(x+r*2+3,y+font_size*.36),SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
+		x+=widths[i]+gap
 ## Shop shelf tag in the top-left corner: 아이템 or 전략카드.
 ## Shop and reward cards. A strategy card is drawn as the card itself (StrategyCardArt, large) with
 ## the copies chip and price under it. An item: a tag row on top, the icon in its badge, the name

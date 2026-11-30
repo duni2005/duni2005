@@ -56,6 +56,8 @@ var brain := BattleBrain.new()
 var mind := TacticalMind.new()
 var ultimate := UltimateController.new()
 var original_team: int = 0
+## Active 시너지 → step, set at battle start (SynergyCatalog.apply); this battle only, never saved.
+var synergies: Dictionary = {}
 var deployment_position: Vector2 = Vector2.ZERO
 var healing_power: float = 1
 var healing_received: float = 1

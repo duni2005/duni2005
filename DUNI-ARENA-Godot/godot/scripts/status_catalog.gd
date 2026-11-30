@@ -116,6 +116,7 @@ const ENTRIES = {
 	&"soul_harvest":["영혼 수확", &"growth", "soulReaper", "영혼 수확자. 전장에서 누군가 쓰러질 때마다 최대 HP와 공격력이 오른다."],
 	&"overdrive":["폭주", &"growth", "overdriveEngine", "폭주 기관. 전투 동안 매초 공격속도가 쌓인다."],
 	&"smash_ready":["강타 준비", &"unique", "steelGreatsword", "강철 대검. 기본공격 세 번째마다 강타가 나간다."],
+	&"synergy":["시너지", &"buff", "star", "출전한 유닛들의 시너지 효과. 이 전투에서만 적용됩니다."],
 	&"royal_blessing":["왕실의 축복", &"buff", "crown", "왕실 전사의 특수전략. 받는 피해 -5%, 공격력 +10%."],
 	&"royal_fury":["왕의 분노", &"unique", "crown", "왕실 전사 2페이즈. HP 50% 이하에서 붉게 타오르며 근위대를 불렀다."],
 	&"royal_guard":["왕실 근위대", &"unique", "knightCrest", "왕실 전사가 부른 전사. 시간이 다 되면 왕에게 흡수되어 왕의 HP를 10% 회복시킨다."],
@@ -268,6 +269,8 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if stats != null and stats.has(&"steelGreatsword") and u != null:add.call(&"smash_ready", "%d/%d" % [int(_num(s, "smashCount")) + 1, ItemTuning.GREATSWORD_EVERY])
 	if s.has("mirrorOf") and not s.has("spiritOf"):add.call(&"mirror_clone")
 	if _num(s, "royalBlessing") > 0:add.call(&"royal_blessing", _secs(_num(s, "royalBlessing")))
+	if u != null:
+		for key in u.synergies:add.call(&"synergy", "%s %d단계 · %s" % [SynergyCatalog.name_of(key), int(u.synergies[key]), SynergyCatalog.step_text(key, int(u.synergies[key]))])
 	if _num(s, "royalPhase") >= 2:add.call(&"royal_fury")
 	if s.has("royalGuardOf") and u != null:add.call(&"royal_guard", "흡수까지 " + _secs(maxf(0, _num(s, "royalAbsorbAt") - u.battle.clock.elapsed)))
 	if _num(s, "rewindReady") > 0:add.call(&"rewind_ready")

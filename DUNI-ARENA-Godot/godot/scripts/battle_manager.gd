@@ -23,6 +23,8 @@ var trial_floor: int = 1
 var trial_state: Dictionary = {}
 ## 구조물 시련: the objects on the field (FieldObject, map space) and the saved layout they come
 ## from (board-space rows; a custom battle lays its own out).
+## Team → its 시너지 this battle ([{key, count, tier}], SynergyCatalog.summary).
+var synergies: Dictionary = {}
 var field_objects: Array = []
 var field_layout: Array = []
 ## The unit whose ultimate is releasing right now; attacks it spawns are tagged for presentation.
@@ -114,6 +116,7 @@ func start_battle(placements: Array[Dictionary], seed_value: int = -1, map_id: i
 		for actor in units:CharacterPersistence.restore_control(actor)
 		ItemEffects.on_battle_start(self)
 		TrialEffects.start(self)
+	SynergyCatalog.apply(self)
 	check_outcome()
 	return true
 

@@ -76,6 +76,7 @@ func run(tree: SceneTree) -> void:
 	shotgun_master(tree)
 	view_zoom(tree)
 	royal_warrior(tree)
+	synergy(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2258,3 +2259,27 @@ func clear_reward_choices() -> void:
 		for k in types:if types.count(k)>1:ok=false
 		for e in out:if out.count(e)>1:ok=false
 	verify(ok,"300 reward rolls: no repeated reward, at most one of each amount kind")
+
+## 시너지 (0.99.26): counted from the player's units in the battle (different types), stepped,
+## given to those units for that battle only; enemies and bosses have none.
+func synergy(tree: SceneTree) -> void:
+	var temp: StringName=SynergyCatalog.TEMP
+	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()>=1 and SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"every unit has 1~3 synergies (bosses none)")
+	verify(SynergyCatalog.counts([0,0,0,1]).get(temp,0)==2 and SynergyCatalog.tier(temp,1)==0 and SynergyCatalog.tier(temp,2)==1 and SynergyCatalog.tier(temp,5)==2 and SynergyCatalog.tier(temp,9)==3,"different unit types count; steps 2 / 4 / 6")
+	var b:=duel(tree,[[0,0,Vector2(200,300)],[1,0,Vector2(200,500)],[2,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
+	for u in b.units:u.synergies.clear()
+	for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	var before: float=CombatRules.attack_factor(b.units[0])
+	SynergyCatalog.apply(b)
+	var ours: Array=b.units.filter(func(v):return v.team==0);var theirs: Array=b.units.filter(func(v):return v.team==1)
+	verify(ours.all(func(u):return u.synergies.get(temp,0)==1) and theirs.all(func(u):return u.synergies.is_empty()),"the player's 3 types: 임시 step 1 on them, nothing on the enemies")
+	verify(is_equal_approx(CombatRules.attack_factor(b.units[0]),before*1.05) and int(b.combat_event_counts.get(&"synergy",0))==1 and b.synergies[0][0].count==3,"step 1: attack +5%, one 시너지 event")
+	verify(StatusCatalog.collect(b.units[0]).any(func(r):return r.key==&"synergy"),"shown in the unit's status")
+	b.free()
+	var solo:=duel(tree,[[0,0,Vector2(200,300)],[0,0,Vector2(200,500)],[1,1,Vector2(600,400)]])
+	for u in solo.units:u.synergies.clear()
+	for u in solo.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
+	SynergyCatalog.apply(solo)
+	verify(solo.units.all(func(u):return u.synergies.is_empty()),"two of the same unit is one type: not active")
+	solo.free()
+
