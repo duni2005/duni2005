@@ -38,8 +38,8 @@ const RESOLVE: StringName = &"resolve"
 const MARKSMAN: StringName = &"marksman"
 const SPARK: StringName = &"spark"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
-const VOLLEY_SHARE: float = .4
-const SUPPORT_SHARE: float = .25
+const VOLLEY_SHARE: float = .25
+const SUPPORT_SHARE: float = .15
 ## 사수 보조사격 at each step: [attack speed % per extra shot group, shots per group]; at most
 ## SUPPORT_MAX shots.
 const SUPPORT_RULE = [[15, 1], [10, 1], [8, 2]]
@@ -56,8 +56,8 @@ const FORBIDDEN_MAX: float = .5
 ## CHAIN_RANGE, for CHAIN_SHARE of the killer's basic damage and CHAIN_BURN 화상 stacks.
 const CHAIN_TARGETS = [1, 3, 6]
 const CHAIN_RANGE: float = 240
-const CHAIN_SHARE: float = .5
-const CHAIN_BURN: int = 2
+const CHAIN_SHARE: float = .3
+const CHAIN_BURN: int = 1
 
 const DEFS = {
 	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 3], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
@@ -82,7 +82,7 @@ const DEFS = {
 		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 2, 22], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.10, .20, .40], "own": [.15, .30, .60],
+	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 2, 22], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
