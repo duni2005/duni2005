@@ -149,6 +149,10 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	if is_instance_valid(battle) and not guild.state.game_over:battle.set_meta("christmas_gift",SynergyCatalog.christmas_gift(guild,battle,generator.rng))
 	# 빛의 시련: this battle's progress; a finished trial pays out.
 	if is_instance_valid(battle):battle.set_meta("light_result",SynergyCatalog.settle_light(guild,battle,result.end_reason==BattleEndReason.Value.VICTORY,generator.rng))
+	# 도시 월급 and 마법 토큰.
+	if is_instance_valid(battle):
+		battle.set_meta("city_result",SynergyCatalog.settle_city(guild,battle,result.end_reason,room,generator.rng))
+		battle.set_meta("magic_result",SynergyCatalog.settle_magic(guild,battle,result.end_reason,room,generator.rng))
 	# Strategy cards: a won room brings every cooldown one win closer (retreats and defeats do not);
 	# the next entry chooses its cards again.
 	if result.end_reason==BattleEndReason.Value.VICTORY:guild.state.count_card_win(battle.turning.hand if is_instance_valid(battle) and battle.turning!=null else [])

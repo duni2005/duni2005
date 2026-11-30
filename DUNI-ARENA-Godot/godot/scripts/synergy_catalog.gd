@@ -78,14 +78,14 @@ const DEFS = {
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.", "later": ""},
-	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45], "steps": [2, 4, 7], "effect": &"none",
-		"text": "직업 유닛. 전투에서 이기면 '월급'이 쌓이고, 지거나 후퇴하면 쌓인 월급만큼 보상을 받고 월급을 잃습니다.", "later": "월급 스택과 보상(승리 시 +1 / +3 / +7, 보스전 +2 / +4 / +9)."},
+	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45], "steps": [2, 4, 7], "effect": &"salary", "win": [1, 3, 7], "boss": [2, 4, 9],
+		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
 	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 2, 22], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.10, .20, .40], "own": [.15, .30, .60],
-		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.", "later": "전투 시작 시 중앙 마법진 위의 아군 한 명을 바쳐 '재물' 스택을 얻고, 스택당 공격력이 5% / 10% / 20% 오릅니다."},
+		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.", "later": "전투 결과에 따라 마법 토큰을 얻고(승리 3 / 6 / 20, 패배 9 / 12 / 40), 미니보스 · 챕터 보스가 끝나면 마법 토큰 상점이 열립니다."},
+		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
 		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
 	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
@@ -147,6 +147,8 @@ static func step_text(key: StringName, step: int) -> String:
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
+			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
+			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			return text
 		&"pressure":return "지속 피해 +%d%% · 치명타 피해 +%d%%" % [roundi(d.dot[i] * 100), roundi(d.crit_damage[i] * 100)]
 		&"squad":return "궁극기 충전 +%d%% · 치명타 확률 +%d%% · 일제사격 %d회" % [roundi(d.ult[i] * 100), roundi(d.crit[i] * 100), int(d.volley[i])]
@@ -157,17 +159,23 @@ static func step_text(key: StringName, step: int) -> String:
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
+		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 		&"cursed":return "잃은 플레이어 HP 1당 피해 +%.1f%% (최대 +%d%%)" % [FORBIDDEN_PER_HP * 100, roundi(FORBIDDEN_MAX * 100)]
 	return "준비 중"
 
 ## Battle start: the player's side (guild members) gets its active synergies; `guild` (when the
 ## battle has one) gives the items worn and the player's HP. The effects last this battle only.
+## Off: no synergy takes part (balance comparisons, like UnitBalance.enabled).
+static var enabled: bool = true
 static func apply(battle, guild: GuildManager = null) -> void:
+	if not enabled:return
 	var team_units: Dictionary = {}
 	for u in battle.units:
 		if u.alive and not u.source_member_id.is_empty():
 			if not team_units.has(u.team):team_units[u.team] = []
 			team_units[u.team].append(u)
+	# The 마법 토큰 상점 closes when the next battle starts.
+	if guild != null and magic_shop(guild.state).get("open", false):guild.state.synergy_state["magic_shop"] = {}
 	for team in team_units:
 		var units: Array = team_units[team]
 		var rows: Array = summary(units.map(func(u):return u.data.type_id))
@@ -176,13 +184,16 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		for row in rows:
 			if row.tier > 0:active[row.key] = row.tier
 		battle.synergy_tiers[team] = active
+		if active.has(JET) and guild != null and team == 0:_offering(battle, units, guild)
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
+		var shown: int = 0
 		for row in rows:
 			if row.tier <= 0:continue
+			shown += 1
 			var actors: Array = []
 			for u in units:
 				if row.key in of(u.data.type_id):u.synergies[row.key] = row.tier;actors.append(u.actor_id())
-			battle.emit_combat_event(&"synergy", units[0].position, {"key": row.key, "tier": row.tier, "count": row.count, "team": team, "actors": actors})
+			battle.emit_combat_event(&"synergy", units[0].position, {"key": row.key, "tier": row.tier, "count": row.count, "team": team, "actors": actors, "index": shown - 1})
 		# 야생: healing received, set once on every ally.
 		if active.has(WILD):
 			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(WILD, active[WILD], u)
@@ -235,6 +246,8 @@ static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) 
 				bonus += g[2] if grade == &"ancient" else g[1] if grade in [&"epic", &"legendary"] else g[0]
 				if item.enhance > 0:bonus += g[3]
 		factor *= 1 + bonus
+	# 칠흑 재물: every offering this run.
+	if active.has(JET) and guild != null:factor *= 1 + int(guild.state.synergy_state.get("offerings", 0)) * float(DEFS[JET].offering[int(active[JET]) - 1])
 	if active.has(FORBIDDEN) and guild != null:
 		factor *= 1 + minf(FORBIDDEN_MAX, maxf(0, guild.state.player_max_hp - guild.state.player_hp) * FORBIDDEN_PER_HP)
 	return factor
@@ -303,6 +316,126 @@ static func after_hit(source, target, spec: Dictionary, options: Dictionary) -> 
 	var rule: Array = SUPPORT_RULE[step - 1];var speed: float = maxf(0, (source.combat_stats.attack_speed if source.combat_stats != null else 1.0) - 1) * 100
 	var shots: int = mini(SUPPORT_MAX, 1 + int(rule[1]) * floori(speed / float(rule[0])))
 	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE)
+## 칠흑 재물: the magic circle in the middle of the ally deployment area (board space).
+const OFFERING_POINT := Vector2(210, 400)
+const OFFERING_RADIUS: float = 52.0
+## The ally standing on the circle (nearest its middle) is offered: it falls at once and the run's
+## 재물 stack grows by one.
+static func _offering(battle, units: Array, guild: GuildManager) -> void:
+	var at: Vector2 = ArenaMap.from_board(OFFERING_POINT);var reach: float = OFFERING_RADIUS * ArenaMap.side / ArenaMap.BOARD
+	var on: Array = units.filter(func(u):return u.alive and u.position.distance_to(at) <= reach)
+	if on.is_empty():return
+	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
+	var victim = on[0]
+	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + 1
+	# It falls on the battle's first step: the room records the battle's deaths only once the
+	# battle has started.
+	victim.set_meta("jet_offered", true);battle.set_meta("jet_victim", victim.battle_id);battle.set_meta("jet_stacks", int(guild.state.synergy_state.offerings))
+## The offering itself (BattleManager's first step).
+static func finish_offering(battle) -> void:
+	var victim = battle.find_unit(int(battle.get_meta("jet_victim")));battle.remove_meta("jet_victim")
+	if victim == null or not victim.alive:return
+	battle.emit_combat_event(&"jet_offering", victim.position, {"actor_id": victim.battle_id, "stacks": int(battle.get_meta("jet_stacks", 1))})
+	victim.invincible_remaining = 0;victim.receive_damage(victim.current_hp + victim.shield_hp + 1, null)
+
+## 도시 월급: [lowest stack, gold, tokens, [grade, count]...] — the highest row the stack reaches.
+const SALARY_PAY = [[90, 8000, 20, [[&"ancient", 2], [&"legendary", 6]]], [70, 5000, 15, [[&"ancient", 3], [&"legendary", 1]]], [50, 3000, 10, [[&"legendary", 4]]], [30, 2000, 0, [[&"legendary", 2]]], [20, 1000, 0, [[&"epic", 3]]], [10, 600, 0, [[&"mixed", 3]]], [5, 600, 0, []], [1, 200, 0, []]]
+static func salary(run: RunState) -> int:return int(run.synergy_state.get("salary", 0))
+## A win with 도시 on adds to the stack; a defeat or a retreat pays the stack out and empties it.
+## Returns {text, paid} for the result page ({} when nothing happens).
+static func settle_city(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator) -> Dictionary:
+	var run: RunState = guild.state;var stack: int = salary(run)
+	if end_reason == BattleEndReason.Value.VICTORY:
+		var step: int = int(battle.synergy_tiers.get(0, {}).get(CITY, 0)) if is_instance_valid(battle) else 0
+		if step <= 0:return {}
+		var boss: bool = room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS]
+		var add: int = int(DEFS[CITY].boss[step - 1] if boss else DEFS[CITY].win[step - 1])
+		run.synergy_state["salary"] = stack + add
+		return {"text": "월급 +%d (모인 월급 %d)" % [add, stack + add], "paid": false}
+	if stack <= 0 or not end_reason in [BattleEndReason.Value.DEFEAT, BattleEndReason.Value.RETREAT]:return {}
+	run.synergy_state["salary"] = 0
+	var row: Array = SALARY_PAY[-1]
+	for r in SALARY_PAY:
+		if stack >= int(r[0]):row = r;break
+	run.gold += int(row[1]);run.tokens += int(row[2])
+	var parts: Array = ["골드 +%d G" % int(row[1])]
+	if int(row[2]) > 0:parts.append("토큰 +%d" % int(row[2]))
+	var items: Array = []
+	for pair in row[3]:
+		for n in range(int(pair[1])):items.append(_salary_item(run, pair[0], rng))
+	var given: Array = items.filter(func(k):return k != &"")
+	for k in given:InventoryService.new(run).give(k)
+	if not given.is_empty():parts.append("아이템 %d개" % given.size())
+	var missing: int = items.size() - given.size()
+	if missing > 0:run.gold += missing * 900;parts.append("(남은 전설 대신 +%d G)" % (missing * 900))
+	return {"text": "월급 %d 정산 · %s" % [stack, " · ".join(parts)], "paid": true}
+## One salary item: 고대 straight from its pool; 전설 never one the run already owns ("" when none left).
+static func _salary_item(run: RunState, grade: StringName, rng: RandomNumberGenerator) -> StringName:
+	if grade == &"ancient":
+		var pool: Array = ItemCatalog.POOLS[&"ancient"];return pool[rng.randi_range(0, pool.size() - 1)]
+	var odds: Dictionary = {&"common": 50.0, &"rare": 35.0, &"epic": 15.0} if grade == &"mixed" else {grade: 100.0}
+	var picked: Array[StringName] = ItemRewards.roll(rng, odds, 1, ItemRewards.owned_legendaries(run))
+	return picked[0] if not picked.is_empty() else &""
+
+## 마법 토큰: earned when a battle with 마법길드 on ends; after a won 미니보스 or 보스 room the 마법 토큰
+## 상점 opens (until the next battle). 1 마법 토큰 ≈ 50 G, 5 ≈ 1 토큰.
+const MAGIC_GOLD: float = 50.0
+const MAGIC_PER_TOKEN: int = 5
+static func magic_tokens(run: RunState) -> int:return int(run.synergy_state.get("magic_tokens", 0))
+static func magic_shop(run: RunState) -> Dictionary:return run.synergy_state.get("magic_shop", {})
+static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator) -> Dictionary:
+	var run: RunState = guild.state;var out: Dictionary = {}
+	var step: int = int(battle.synergy_tiers.get(0, {}).get(MAGIC, 0)) if is_instance_valid(battle) else 0
+	if step > 0:
+		var won: bool = end_reason == BattleEndReason.Value.VICTORY
+		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1])
+		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
+		out.text = "마법 토큰 +%d (보유 %d)" % [add, magic_tokens(run)]
+	if end_reason == BattleEndReason.Value.VICTORY and room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS] and magic_tokens(run) > 0:
+		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, room.floor_index, rng)}
+		out.shop = true
+	return out
+static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGenerator) -> Array:
+	var offers: Array = [];var n: int = 0
+	for kind in ItemRewards.roll(rng, ItemRewards.odds(floor_index), 5, ItemRewards.owned_legendaries(run)):
+		n += 1;offers.append({"id": "m%d" % n, "category": "item", "kind": String(kind), "price": maxi(1, ceili(ItemCatalog.price(kind) / MAGIC_GOLD)), "bought": false})
+	var cards: Array = StrategyCardCatalog.DEFINITIONS.keys()
+	for i in range(2):
+		n += 1;var card: StringName = cards[rng.randi_range(0, cards.size() - 1)]
+		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 5, "bought": false})
+	var units: Array = CharacterCatalog.playable()
+	for i in range(2):
+		n += 1;var t: int = units[rng.randi_range(0, units.size() - 1)]
+		offers.append({"id": "m%d" % n, "category": "unit", "kind": str(t), "price": UnitRarity.price(t) * MAGIC_PER_TOKEN, "bought": false})
+	offers.append({"id": "m%d" % (n + 1), "category": "heal", "kind": "heal", "price": 6, "bought": false})
+	offers.append({"id": "m%d" % (n + 2), "category": "exp", "kind": "exp", "price": 8, "bought": false})
+	return offers
+## Buys one offer of the open shop. Returns {ok, code, text}.
+static func magic_buy(guild: GuildManager, offer_id: String, content: TowerContentService) -> Dictionary:
+	var run: RunState = guild.state;var shop: Dictionary = magic_shop(run)
+	if not shop.get("open", false):return {"ok": false, "code": "closed"}
+	var offer: Dictionary = {}
+	for o in shop.offers:
+		if o.id == offer_id:offer = o
+	if offer.is_empty() or offer.bought:return {"ok": false, "code": "invalid"}
+	if magic_tokens(run) < int(offer.price):return {"ok": false, "code": "funds"}
+	var text: String = ""
+	match String(offer.category):
+		"item":InventoryService.new(run).give(StringName(offer.kind));text = ItemCatalog.get_item(StringName(offer.kind)).display_name
+		"card":text = StrategyCardCatalog.get_card(run.give_strategy_card(StringName(offer.kind)).kind).display_name
+		"unit":
+			if content != null and content.guild_full():return {"ok": false, "code": "guild_full"}
+			text = guild.definition(int(offer.kind)).display_name;guild.create_member(int(offer.kind))
+		"heal":
+			for m in guild.living_members():GuildMemberCombatStats.heal(guild, m, guild.member_max_hp(m) * .3)
+			text = "모든 생존 유닛 HP +30%"
+		"exp":
+			for m in guild.all_members():
+				var old_max: float = guild.member_max_hp(m);m.total_exp += 60
+				if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
+			text = "모든 유닛 경험치 +60"
+	run.synergy_state["magic_tokens"] = magic_tokens(run) - int(offer.price);offer.bought = true
+	return {"ok": true, "text": text}
 ## 크리스마스: a gift after every battle (won, lost or left). [kind, weight %, amount]; at step 2
 ## (4 units) the amounts double, items are a grade higher and the heal is larger.
 const GIFTS = [[&"gold", 41.0, 150], [&"gold", 10.0, 350], [&"tokens", 20.0, 1], [&"tokens", 7.0, 3], [&"item_common", 4.0, 1], [&"item_rare", 1.5, 1], [&"item_epic", 1.0, 1], [&"item_legendary", .5, 1], [&"card", 5.0, 1], [&"heal", 10.0, .3]]

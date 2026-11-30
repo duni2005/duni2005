@@ -81,6 +81,7 @@ func run(tree: SceneTree) -> void:
 	wild_beast(tree)
 	christmas_gifts(tree)
 	light_trials(tree)
+	city_jet_magic(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2428,4 +2429,48 @@ func light_trials(tree: SceneTree) -> void:
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc)
 	verify(back.ok() and SynergyCatalog.light_trial(back.run).get("kind","")=="light_wins" and int(SynergyCatalog.light_trial(back.run).progress)==1,"the floor's trial is saved with the run")
 	verify(SaveMigrator.v14_to_v15({"schema_version":14,"run":{}}).run.synergy_state=={},"older saves start without synergy progress")
+
+## 도시 월급, 칠흑 재물, 마법 토큰 (0.99.29).
+func city_jet_magic(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state;var rng:=RandomNumberGenerator.new();rng.seed=3
+	var b:=duel(tree,[[17,0,Vector2(150,300)],[29,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	b.synergy_tiers[0]={SynergyCatalog.CITY:1}
+	var room:=RoomState.new();room.room_type=RoomType.BATTLE;var boss:=RoomState.new();boss.room_type=RoomType.BOSS
+	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,boss,rng)
+	verify(SynergyCatalog.salary(run)==3,"월급: a win +1, a boss win +2")
+	run.synergy_state["salary"]=12;var gold: int=run.gold;var items: int=run.inventory.size()
+	var paid: Dictionary=SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,room,rng)
+	verify(paid.paid and SynergyCatalog.salary(run)==0 and run.gold==gold+600 and run.inventory.size()==items+3,"a defeat pays 12 out: 600 G and 3 items; the stack empties")
+	verify(SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng).is_empty(),"nothing to pay: nothing happens")
+	run.synergy_state["salary"]=95;gold=run.gold;var tokens: int=run.tokens
+	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng)
+	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"월급 90+: 8000 G, 20 tokens, 2 고대 items")
+	b.free()
+	# 칠흑 (속삭이는 자 + 마법사): the ally on the circle is offered; the stack lifts the side's attack.
+	var j:=duel(tree,[[37,0,Vector2(120,250)],[2,0,SynergyCatalog.OFFERING_POINT],[0,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
+	for u in j.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	run.synergy_state["offerings"]=0
+	SynergyCatalog.apply(j,t.guild);step(j,.05)
+	verify(not j.units[1].alive and j.units[0].alive and int(run.synergy_state.offerings)==1 and int(j.combat_event_counts.get(&"jet_offering",0))==1,"the ally on the circle is offered; 재물 1")
+	verify(is_equal_approx(SynergyCatalog.attack_factor(j.units[0]),1.05),"재물 1 at step 1: attack +5%")
+	j.free()
+	# 마법 토큰: more for a loss; a won boss room opens the shop; buying spends tokens; the next battle closes it.
+	run.synergy_state["magic_tokens"]=0
+	var m:=duel(tree,[[2,0,Vector2(150,300)],[20,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	m.synergy_tiers[0]={SynergyCatalog.MAGIC:1}
+	SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.DEFEAT,room,rng);SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,room,rng)
+	verify(SynergyCatalog.magic_tokens(run)==12 and not SynergyCatalog.magic_shop(run).get("open",false),"마법 토큰: defeat +9, win +3; no shop after an ordinary room")
+	run.synergy_state["magic_tokens"]=40
+	var out: Dictionary=SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,boss,rng)
+	var offers: Array=SynergyCatalog.magic_shop(run).offers
+	verify(out.get("shop",false) and offers.size()==11 and offers.any(func(o):return o.category=="unit") and offers.any(func(o):return o.category=="item"),"a won boss room opens the 마법 토큰 상점 (items, cards, units, heal, EXP)")
+	var item_offer: Dictionary=offers.filter(func(o):return o.category=="item")[0];var have: int=SynergyCatalog.magic_tokens(run)
+	verify(SynergyCatalog.magic_buy(t.guild,item_offer.id,t.content).ok and SynergyCatalog.magic_tokens(run)==have-int(item_offer.price) and int(item_offer.price)==ceili(ItemCatalog.price(StringName(item_offer.kind))/50.0),"buying an item costs its price / 50 in 마법 토큰")
+	verify(not SynergyCatalog.magic_buy(t.guild,item_offer.id,t.content).ok,"…once")
+	m.free()
+	var next:=duel(tree,[[0,0,Vector2(150,300)],[0,1,Vector2(650,400)]])
+	for u in next.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.all_members()[0].member_id
+	SynergyCatalog.apply(next,t.guild)
+	verify(not SynergyCatalog.magic_shop(run).get("open",false),"the next battle closes the shop")
+	next.free()
 

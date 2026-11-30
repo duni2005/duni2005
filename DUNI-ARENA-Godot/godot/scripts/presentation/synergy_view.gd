@@ -24,6 +24,20 @@ class Chip extends Control:
 
 ## The run on screen (set by the deployment screen), for the run-long synergy lines.
 static var run: RunState = null
+## 칠흑's offering circle on the deployment field (board space): a slow-turning rune ring.
+static func draw_offering(canvas: CanvasItem, at: Vector2, radius: float, time: float) -> void:
+	var col := Color("8d7ad0")
+	canvas.draw_circle(at, radius, Color(Color("1a1026"), .55))
+	VfxArt.glow(canvas, at, radius * 1.4, col, .25 + .08 * sin(time * 2))
+	canvas.draw_arc(at, radius, 0, TAU, 48, Color(col, .9), 3, true);canvas.draw_arc(at, radius * .72, 0, TAU, 40, Color(col, .6), 1.5, true)
+	for i in range(6):
+		var a: float = time * .6 + i * TAU / 6;var p: Vector2 = at + Vector2.from_angle(a) * radius * .86
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2.from_angle(a) * 6, p + Vector2.from_angle(a + PI / 2) * 4, p - Vector2.from_angle(a) * 6, p - Vector2.from_angle(a + PI / 2) * 4]), Color("cbb8ff"))
+	var star := PackedVector2Array()
+	for i in range(6):star.append(at + Vector2.from_angle(-time * .4 + i * TAU * 2 / 5) * radius * .62)
+	canvas.draw_polyline(star, Color(col, .7), 1.5, true)
+	var font: Font = ArenaUI.heading_font();var label: String = "재물";var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	canvas.draw_string(font, at + Vector2(-w * .5, radius + 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("cbb8ff"))
 ## A row of chips for a unit's synergies.
 static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 	var row := HFlowContainer.new();row.add_theme_constant_override("h_separation", 6);row.add_theme_constant_override("v_separation", 4)
@@ -58,6 +72,10 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 		var trial: Dictionary = SynergyCatalog.light_trial(run)
 		var task := Label.new();task.text = "%d층 빛의 시련 · %s%s" % [int(trial.floor) + 1, SynergyCatalog.light_text(trial), " · 완수" if trial.done else ""];task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		task.add_theme_font_size_override("font_size", 12);task.add_theme_color_override("font_color", Color("ffe27a"));box.add_child(task)
+	if run != null:
+		var note: String = {SynergyCatalog.CITY: "모인 월급 %d" % SynergyCatalog.salary(run), SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d" % SynergyCatalog.magic_tokens(run)}.get(key, "")
+		if not note.is_empty():
+			var now := Label.new();now.text = note;now.add_theme_font_size_override("font_size", 12);now.add_theme_color_override("font_color", SynergyCatalog.color_of(key).lightened(.3));box.add_child(now)
 	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
 	if not later.is_empty():
 		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)

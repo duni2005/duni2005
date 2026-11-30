@@ -216,6 +216,18 @@ func _format_result(result: BattleResult) -> void:
 	if not light.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+("빛의 시련 완수! · "+String(light.reward) if light.done else "빛의 시련 · "+String(light.text));result_rewards.visible=true
 		if light.done and not result_rewards.has_node("LightPop"):var glow:=LightPop.new();glow.name="LightPop";result_rewards.add_child(glow)
+	# 도시 월급 and 마법 토큰; the 마법 토큰 상점 button when it is open.
+	for meta in ["city_result","magic_result"]:
+		var line: Dictionary=battle.get_meta(meta,{}) if is_instance_valid(battle) else {}
+		if line.has("text"):
+			result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+String(line.text);result_rewards.visible=true
+			if meta=="city_result" and line.get("paid",false) and not result_rewards.has_node("CoinPop"):var coins:=CoinPop.new();coins.name="CoinPop";result_rewards.add_child(coins)
+	var magic_open: bool=SynergyCatalog.magic_shop(guild.state).get("open",false)
+	var shop_button: Button=result_actions.get_node_or_null("MagicShop")
+	if magic_open and shop_button==null:
+		shop_button=Button.new();shop_button.name="MagicShop";shop_button.text="마법 토큰 상점";shop_button.custom_minimum_size=Vector2(128,48);ArenaUI.with_icon(shop_button,"star",16)
+		ArenaUI.bind(shop_button,func():MagicShop.open(self,tower_controller).bought.connect(func():_update_wallet_after_shop()));result_actions.add_child(shop_button);result_actions.move_child(shop_button,0)
+	if shop_button!=null:shop_button.visible=magic_open
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
 ## The clear reward of a won room. While it waits for a pick the page shows the three cards with
@@ -257,6 +269,24 @@ func _finish_retreat_presentation() -> void:
 
 ## 망고 도시락's heal on the result: green light and rising plus signs over the rewards (1.6 s;
 ## shown at once and still with UI animation off).
+## The wallet follows purchases in the 마법 토큰 상점.
+func _update_wallet_after_shop() -> void:
+	if result_wallet!=null and result_wallet.has_method("refresh"):result_wallet.refresh()
+## 도시 월급 정산: coins shower over the reward lines.
+class CoinPop extends Control:
+	var age: float = 0
+	func _ready() -> void:
+		mouse_filter=Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
+		if not GameSettings.motion:age=1.2
+	func _process(dt: float) -> void:
+		if GameSettings.motion:age+=dt
+		if age>2.0:set_process(false)
+		queue_redraw()
+	func _draw() -> void:
+		var fade: float=1-clampf((age-1.3)/.7,0,1)
+		for i in range(12):
+			var x: float=size.x*(.08+.07*i);var y: float=-10+fmod(age*180+i*37,size.y+20)
+			draw_circle(Vector2(x,y),5,Color(ArenaUI.GOLD,fade));draw_arc(Vector2(x,y),5,0,TAU,12,Color(Color("8a6a2a"),fade),1.2)
 ## 빛의 시련 완수: golden rays sweep the reward lines.
 class LightPop extends Control:
 	var age: float = 0

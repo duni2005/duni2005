@@ -439,6 +439,7 @@ func spawn_combat_wave(kind: StringName, point: Vector2, sources: Array, radius:
 	if combat_waves.size() > 24: combat_waves.pop_front()
 	return wave
 func simulate_common(delta: float) -> void:
+	if has_meta("jet_victim"):SynergyCatalog.finish_offering(self)
 	if full_characters_enabled:
 		CharacterLifecycle.advance(self,delta)
 	var old_stuns: Dictionary = {}

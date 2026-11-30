@@ -286,7 +286,7 @@ func _damage(source,target,out: DamageOutcome) -> void:
 	if is_instance_valid(source) and source.data.attack_profile.kind==AttackData.Kind.PROJECTILE:add_effect("projectile_hit",target.position,source.team_color(),18)
 func _death(u,source) -> void:
 	# A guard taken back by 왕실 전사 leaves no death show or notice (royal_absorb draws it).
-	if u.state_value("royalAbsorbed")>0 or u.state_value("beastGone")>0:return
+	if u.state_value("royalAbsorbed")>0 or u.state_value("beastGone")>0 or u.has_meta("jet_offered"):return
 	if not battle.trials.is_empty():trial_fx.death(u)
 	if u.data.type_id==13 and u.state_value("bomberFuse",1)<=0:_explosion_once(-u.battle_id,u.position,165*u.combat_scale())
 	add_effect("death",u.position,u.team_color(),115*u.combat_scale(),.72)
@@ -630,7 +630,18 @@ func advance(delta: float) -> void:
 						var who: BattleUnit=battle.find_actor(String(id))
 						if who==null:continue
 						add_effect("synergy_hex",who.position,tint,30,1.3);effects[-1]["key"]=key;mid+=who.position;n+=1
-					if n>0:add_effect("gift_text",mid/n+Vector2(0,-60),tint,0,1.8);effects[-1]["text"]="%s 시너지 %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+					# The side's synergies stack as a list over the side (one line each).
+					var side_mid: Vector2=Vector2.ZERO;var side_n: int=0
+					for v in battle.units:
+						if v.alive and v.team==int(e.metadata.get("team",0)) and not v.source_member_id.is_empty():side_mid+=v.position;side_n+=1
+					if side_n>0:add_effect("gift_text",side_mid/side_n+Vector2(0,-150+22*int(e.metadata.get("index",0))),tint,0,2.2);effects[-1]["text"]="%s %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+				"jet_offering":
+					# 칠흑 재물: the circle flares black-violet, a dark column takes the ally, its stack shows.
+					add_effect("hero_shock",e.point,Color("6a4ab0"),220,1.0);add_effect("slime_ring",e.point,Color("b89cff"),120,.8);add_effect("slime_ring",e.point,Color("2a1a3d"),70,1.0)
+					particles.burst(e.point,Color("8d7ad0"),30,260,-PI*.5,"plume",true);particles.burst(e.point,Color("1a1026"),16,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("e2d0ff"),12,300,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,180,.8,Color("8d7ad0"))
+					add_effect("gift_text",e.point+Vector2(0,-80),Color("cbb8ff"),0,2.0);effects[-1]["text"]="재물 +1 (스택 %d)"%int(e.metadata.get("stacks",1))
+					impact_pause(90);camera.impact(8,e.point)
 				"light_trial":
 					# 빛의 시련 of the floor: a soft golden column over the side and its task.
 					add_effect("heal",e.point,Color("ffe27a"),44,1.0);add_effect("slime_ring",e.point,Color("fff3c0"),90,.8)
