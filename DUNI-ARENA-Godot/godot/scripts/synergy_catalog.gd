@@ -345,7 +345,7 @@ static func first_attempt(battle, guild: GuildManager) -> bool:
 	var room: RoomState = guild.state.tower.map.get_room(battle.room_id)
 	return room == null or room.battle_attempt_count == 0
 ## 검투사 검의 왕: the spot at the right end of the ally area, half way down (board space).
-const KING_POINT := Vector2(340, 400)
+const KING_POINT := Vector2(270, 400)
 const KING_RADIUS: float = 50.0
 const KING_HOLD: float = 30.0
 static func _crown_king(battle, units: Array, step: int) -> void:

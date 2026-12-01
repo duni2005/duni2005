@@ -73,6 +73,9 @@ static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 ## The description sheet: emblem, name, text, each step (the reached ones lit when `count` is
 ## given) and the units that have it. Closes on ✕ or the backdrop.
 static func open_detail(host: Node, key: StringName, count: int = -1) -> Control:
+	# A phone tap arrives as a touch and as the mouse click made from it: one sheet only.
+	var open: Node = host.get_window().get_node_or_null("SynergyDetail")
+	if open != null and not open.is_queued_for_deletion():return open
 	var sheet := Control.new();sheet.name = "SynergyDetail";sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sheet.mouse_filter = Control.MOUSE_FILTER_STOP;sheet.z_index = 60
 	host.get_window().add_child(sheet)
 	sheet.add_to_group(DragScroll.MODAL)

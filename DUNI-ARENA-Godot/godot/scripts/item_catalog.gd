@@ -11,8 +11,8 @@ const BUILD_COMMON = [&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassi
 const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard"]
 ## 희귀 ~ 고대 (0.96 아이템 재점검): every item has stat lines plus one effect and no penalty. The
 ## five old ability items keep their kind ids ("a+b") so saves keep them.
-const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+redThorn",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge"]
-const EPIC = [&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath"]
+const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge"]
+const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath"]
 ## 전설: one of each per run.
 const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown"]
 ## 고대: custom battles only for now (no tower source).
@@ -71,7 +71,6 @@ const BUILD_COMMON_DEFS = {
 const RARE_DEFS = {
 	&"warmNecklace+verdantStone":["원기 토템",{"max_hp_multiplier":1.1,"vigor_totem":true,"ability_power":1.35}],
 	&"currentOrb+ether":["충전 토템",{"ultimate_bonus":.1,"charge_totem":true,"ability_power":1.25}],
-	&"woodSword+redThorn":["포식자의 엄니",{"physical_bonus":.1,"kill_growth":true,"ability_power":1.34}],
 	&"woodSword+hawkFeather":["굵은 송곳",{"attack_speed_bonus":.08,"opening_awl":true,"ability_power":1.25}],
 	&"leatherArmor+hawkFeather":["황금 토큰",{"max_hp_multiplier":1.1,"victory_gold":55}],
 	&"duelistGlove":["결투가의 장갑",{"attack_speed_bonus":.1,"duelist":true}],
@@ -103,6 +102,7 @@ const RARE_DEFS = {
 	&"rookieBadge":["신참의 배지",{"physical_bonus":.08,"magic_bonus":.08,"effect":&"rookieBadge"}],
 }
 const EPIC_DEFS = {
+	&"woodSword+redThorn":["포식자의 엄니",{"physical_bonus":.1,"kill_growth":true,"ability_power":1.0}],
 	&"enchantedBlade":["마법 부여 검",{"physical_bonus":.15,"element_bonus":.15,"enchant":true}],
 	&"overchargeCore":["과충전 코어",{"ultimate_bonus":.2,"overcharge":true}],
 	&"chainRing":["연쇄의 고리",{"attack_speed_bonus":.12,"chain_ring":true}],

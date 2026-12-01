@@ -229,8 +229,12 @@ func _status_row(key: StringName, value: String) -> PanelContainer:
 	var title := Label.new();title.text = e[0];title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 14);title.add_theme_color_override("font_color", Color("eef1fa"));row.add_child(title)
 	row.add_child(_chip(StatusCatalog.kind_label(key), tint))
 	var spacer := Control.new();spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(spacer)
+	# A long value (시너지 lines) gets a wrapped line of its own instead of widening the sheet.
+	var wide: bool = value.length() > 14
 	if not value.is_empty():
-		var v := Label.new();v.text = value;v.add_theme_font_override("font", ArenaUI.numbers_font());v.add_theme_font_size_override("font_size", 15);v.add_theme_color_override("font_color", tint.lightened(.2));row.add_child(v)
+		var v := Label.new();v.text = value;v.add_theme_font_override("font", ArenaUI.numbers_font());v.add_theme_font_size_override("font_size", 13 if wide else 15);v.add_theme_color_override("font_color", tint.lightened(.2))
+		if wide:v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;column.add_child(v)
+		else:row.add_child(v)
 	var text := Label.new();text.text = e[3];text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", Color("b9c3dc"));column.add_child(text)
 	return card
 func _instances(skill: StringName) -> Array:

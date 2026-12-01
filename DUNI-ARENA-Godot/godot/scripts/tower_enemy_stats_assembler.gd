@@ -3,8 +3,8 @@ extends RefCounted
 ## dist/tower.js towerEnemyStats: enemy scaling is independent of guild growth. 0.99.7: the items an
 ## enemy wears count like a guild member's, and 미니보스 / 보스 are tougher (RANK_HP, RANK_DAMAGE;
 ## off with the balance layer for the source-parity tests).
-const RANK_HP = {&"normal": 1.0, &"elite": 1.2, &"boss": 1.25}
-const RANK_DAMAGE = {&"normal": 1.0, &"elite": 1.1, &"boss": 1.15}
+const RANK_HP = {&"normal": 1.0, &"elite": 1.1, &"boss": 1.1}
+const RANK_DAMAGE = {&"normal": 1.0, &"elite": 1.05, &"boss": 1.05}
 static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	# Level growth scales the damage stats; elite/boss damage multipliers scale attack % (the
 	# whole hit), defense multipliers every defense.

@@ -319,9 +319,9 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==33 and count.get(&"rare")==32 and count.get(&"epic")==27 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 33 / 32 / 27 / 30 / 27 (0.97: +10 일반, +14 each above)")
+	verify(count.get(&"common")==33 and count.get(&"rare")==31 and count.get(&"epic")==28 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 33 / 32 / 27 / 30 / 27 (0.97: +10 일반, +14 each above)")
 	verify(ItemCatalog.get_item(&"woodSword+woodSword")==null and ItemCatalog.removed_combination("woodSword+woodSword") and ItemCatalog.refund("woodSword+staff")==260,"combined items are gone (refund = two material prices)")
-	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"rare" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.1),"the five ability rares keep their effect with one 일반 stat line (0.96)")
+	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"epic" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.1),"the five ability rares keep their effect with one 일반 stat line (0.96)")
 	verify(ItemCatalog.grade_of(&"phoenixFeather")==&"legendary" and ItemCatalog.grade_of(&"mimicMask")==&"ancient","old ancients are 전설; 고대 is new")
 	verify([&"rare",&"epic",&"legendary"].all(func(g):return ItemCatalog.POOLS[g].all(func(k):return ItemCatalog.price(k)==ItemTuning.GRADE_PRICES[g])),"grade prices 300 / 550 / 900")
 	# Tower: two basics on one unit stay two items in two slots.
@@ -1568,7 +1568,7 @@ func items_0960(tree: SceneTree) -> void:
 	verify(icons,"0.96: every item has an icon")
 	verify(texts,"0.96: no penalties left in the texts")
 	verify(ItemCatalog.REPLACED.size()==11 and ItemCatalog.REPLACED.keys().all(func(k):return ItemCatalog.get_item(k)==null) and ItemCatalog.REPLACED.values().all(func(k):return ItemCatalog.get_item(k)!=null),"eleven items replaced")
-	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +10% · 처치할 때마다 공격력 +2% (런 동안 유지)","texts in one sentence, as in the plan")
+	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +10% · 처치할 때마다 공격력 +1.5% (런 동안 유지)","texts in one sentence, as in the plan")
 	# 희귀
 	var b:=gear_duel(tree,[[0,0,Vector2(200,400),[&"firstStrikeRing",&"poisonDagger"]],[0,0,Vector2(200,560),[&"guardFeather",&"lifeChalice"]],[0,1,Vector2(300,400),[]],[0,1,Vector2(600,600),[]]])
 	var ring: BattleUnit=b.units[0];var feather: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2]
@@ -2087,7 +2087,7 @@ func enemy_items_0997() -> void:
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
 	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and float(ClearRewards.AMOUNTS.restore[&"legendary"])<.3 and float(ClearRewards.AMOUNTS.restore[&"common"])<.07,"conquest player HP +5%, clear-reward unit HP smaller")
-	verify(TowerMapGenerator.average_level(14)==28 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
+	verify(TowerMapGenerator.average_level(14)==25 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=5;var most: int=0
 	for n in range(200):most=maxi(most,g.enemy_count(RoomType.BATTLE,14))
 	verify(most==10 and g.enemy_count(RoomType.BATTLE,0)<=4,"normal rooms: at most 10 enemies on floor 15")

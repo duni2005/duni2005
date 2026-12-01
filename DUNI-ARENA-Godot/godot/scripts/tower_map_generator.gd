@@ -22,8 +22,8 @@ const BLACKSMITH_CHANCE: float = .5
 var rng := RandomNumberGenerator.new()
 var catalog: Dictionary = CharacterCatalog.all()
 static func room_count(depth: int) -> int: return 6 + floori(maxi(0,depth)/3.0)
-## Enemy level per floor (web 1.6; 0.99.8 balance: LEVEL_PER_FLOOR, with fewer normal-room enemies).
-const LEVEL_PER_FLOOR: float = 2.0
+## Enemy level per floor (web 1.6; 0.99.8 balance: LEVEL_PER_FLOOR, with fewer normal-room enemies; 0.99.35: 2.0 → 1.75).
+const LEVEL_PER_FLOOR: float = 1.75
 static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+.5))
 static func quotas(count: int) -> Dictionary:
 	var combat: int=mini(count,floori(count*.4+.5))

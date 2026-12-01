@@ -62,6 +62,8 @@ static func hit(p,target) -> DamageOutcome:
 		if not p.live:p.attack_instance.life=0
 		return out
 	var options: Dictionary=p.attack_instance.options(target.position-p.velocity*(.008 if p.kind=="sniper" else .08));options["melee"]=false
+	# Pushed along the shot's flight (the attack's own angle is 0 for shots: everyone was pushed right).
+	if p.velocity.length_squared()>.01:options["angle"]=p.velocity.angle()
 	out=p.source.battle.damage_resolver.resolve(p.source,target,p.damage,options)
 	# 천공의 활시위: the shot flies on through up to BOWSTRING_PIERCE enemies.
 	if ItemEffects.pierce(p):return out
