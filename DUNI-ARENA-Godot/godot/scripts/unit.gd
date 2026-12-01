@@ -61,6 +61,9 @@ var synergies: Dictionary = {}
 ## 강인한 결의 max HP added this battle (taken off again when the battle is saved); 사수 보조사격
 ## counts basic attacks (one per attack token).
 var synergy_hp: float = 0
+## 검의 왕: its own attack factor, and the battle time it stands still until (0: free).
+var synergy_attack: float = 1.0
+var synergy_hold_until: float = 0
 var synergy_hits: int = 0
 var synergy_token = null
 var deployment_position: Vector2 = Vector2.ZERO

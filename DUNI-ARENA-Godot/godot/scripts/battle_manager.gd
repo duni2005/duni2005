@@ -32,6 +32,8 @@ var synergy_attack: Dictionary = {}
 var synergy_waiting: Dictionary = {}
 ## Counts this battle for 빛의 시련 (light_kills, light_damage, healing).
 var synergy_counts: Dictionary = {}
+## 폭발! bombs on their way down ({team, point, t, radius, damage}).
+var synergy_bombs: Array = []
 var synergy_guild: GuildManager = null
 var field_objects: Array = []
 var field_layout: Array = []
@@ -440,6 +442,7 @@ func spawn_combat_wave(kind: StringName, point: Vector2, sources: Array, radius:
 	return wave
 func simulate_common(delta: float) -> void:
 	if has_meta("jet_victim"):SynergyCatalog.finish_offering(self)
+	if not synergy_tiers.is_empty():SynergyCatalog.tick(self,delta)
 	if full_characters_enabled:
 		CharacterLifecycle.advance(self,delta)
 	var old_stuns: Dictionary = {}
@@ -462,6 +465,8 @@ func simulate_common(delta: float) -> void:
 			continue
 		if full_characters_enabled:
 			if unit.unavailable():continue
+			# 검의 왕 stands still until its time comes.
+			if unit.synergy_hold_until>clock.elapsed:unit.velocity=Vector2.ZERO;KnockbackController.advance(unit,delta);unit.queue_redraw();continue
 			unit.combat.cooldown-=delta*unit.ability.attack_rate(unit)
 			unit.ultimate.advance_charge(unit,delta)
 			if unit.data.type_id!=5:unit.ability.tick(unit,delta)

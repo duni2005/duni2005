@@ -83,6 +83,7 @@ func run(tree: SceneTree) -> void:
 	light_trials(tree)
 	city_jet_magic(tree)
 	custom_synergies(tree)
+	king_storm_bombs(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2275,7 +2276,7 @@ func synergy(tree: SceneTree) -> void:
 	var glad: StringName=SynergyCatalog.GLADIATOR
 	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"0~3 synergies per unit (bosses none)")
 	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
-	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"copies count; 검투사 steps 2 / 4 / 7")
+	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==1 and SynergyCatalog.counts([0,3,14,0]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"the same unit counts once; 검투사 steps 2 / 4 / 7")
 	# 검투사 2: melee hits +10% for allies, +15% for 검투사 units; enemies untouched.
 	var b:=duel(tree,[[0,0,Vector2(200,300)],[3,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
@@ -2492,4 +2493,43 @@ func custom_synergies(tree: SceneTree) -> void:
 	SynergyCatalog.apply(g)
 	verify(is_equal_approx(g.synergy_attack[0],1+.02*2),"장비 in a custom battle: the items the units carry (전설 +2% each)")
 	g.free()
+
+## 검의 왕, 혹한의 폭풍, 폭탄 투하 (0.99.34).
+func king_storm_bombs(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(19,73)
+	var make:=func(rows: Array) -> BattleManager:
+		var b: BattleManager=duel(tree,rows)
+		for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+		return b
+	# The unit on the spot becomes 검의 왕: more HP and attack, standing still until 30 s.
+	var b: BattleManager=make.call([[0,0,Vector2(120,250)],[3,0,Vector2(120,550)],[14,0,SynergyCatalog.KING_POINT],[0,1,Vector2(650,400)]])
+	var king: BattleUnit=b.units[2];var hp: float=king.max_hp
+	SynergyCatalog.apply(b,t.guild)
+	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*.6)) and is_equal_approx(king.synergy_attack,1.5) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 30 s")
+	var at: Vector2=king.position;step(b,1.0)
+	verify(king.position.distance_to(at)<1,"…it does not move while it waits")
+	king.synergy_hold_until=b.clock.elapsed+.01;step(b,.1)
+	verify(int(b.combat_event_counts.get(&"sword_king_awake",0))==1 and king.synergy_hold_until==0,"…then it wakes")
+	b.free()
+	var room: RoomState=t.guild.state.tower.map.rooms.values()[0];room.battle_attempt_count=1
+	var r: BattleManager=make.call([[0,0,Vector2(120,250)],[3,0,Vector2(120,550)],[14,0,SynergyCatalog.KING_POINT],[0,1,Vector2(650,400)]]);r.room_id=room.room_id
+	SynergyCatalog.apply(r,t.guild)
+	verify(not r.units[2].has_meta("sword_king"),"a retried room brings no 검의 왕 (nor 재물)")
+	r.free();room.battle_attempt_count=0
+	# 혹한의 폭풍 at a turning point: every enemy loses 5% of its max HP and gains frost.
+	var f: BattleManager=make.call([[41,0,Vector2(150,300)],[39,0,Vector2(150,500)],[0,1,Vector2(650,350)],[1,1,Vector2(650,500)]])
+	SynergyCatalog.apply(f,t.guild)
+	var foe: BattleUnit=f.units[2];var before: float=foe.current_hp
+	SynergyCatalog.on_turning_point(f)
+	verify(foe.current_hp<before and (foe.state_value("frostStacks")>0 or foe.state_value("frozenTime")>0) and f.units[0].current_hp==f.units[0].max_hp and int(f.combat_event_counts.get(&"frost_storm",0))==1,"혹한의 폭풍: enemies hurt and frosted, allies untouched")
+	f.free()
+	# 폭탄 투하: losing 12% of the side's HP drops two bombs; they land and blast.
+	var m: BattleManager=make.call([[13,0,Vector2(150,300)],[18,0,Vector2(150,500)],[0,1,Vector2(650,350)]])
+	SynergyCatalog.apply(m,t.guild)
+	var pool: float=m.units[0].max_hp+m.units[1].max_hp
+	SynergyCatalog.on_damage_taken(m,m.units[0],pool*.13)
+	verify(m.synergy_bombs.size()==2 and int(m.combat_event_counts.get(&"bomb_drop",0))==2,"12%% of the side's HP lost: two bombs fall")
+	SynergyCatalog.tick(m,2.0)
+	verify(m.synergy_bombs.is_empty() and int(m.combat_event_counts.get(&"bomb_blast",0))==2,"…and blast")
+	m.free()
 

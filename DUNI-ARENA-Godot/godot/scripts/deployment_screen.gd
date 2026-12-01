@@ -281,6 +281,8 @@ func _update_synergies() -> void:
 	synergy_tracker.show_types(types,view.x>=700,board.get_global_rect().size.y-40);synergy_tracker.visible=not synergy_tracker.rows.is_empty()
 	var jet: bool=synergy_tracker.rows.any(func(r):return r.key==SynergyCatalog.JET and r.tier>0)
 	if jet!=board.offering_circle:board.offering_circle=jet;board.queue_redraw()
+	var king: bool=synergy_tracker.rows.any(func(r):return r.key==SynergyCatalog.GLADIATOR and r.tier>0)
+	if king!=board.king_spot:board.king_spot=king;board.queue_redraw()
 	synergy_tracker.reset_size()
 	synergy_tracker.position=Vector2(view.x-synergy_tracker.size.x-6,board.get_global_rect().position.y+28)
 	if is_instance_valid(battle) and battle.started and not battle.finished:

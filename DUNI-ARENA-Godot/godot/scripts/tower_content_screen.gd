@@ -41,7 +41,7 @@ var content_tab: String="goods"
 ## Shop and recruit rooms share the guild's inventory and upgrade tabs.
 const SHOP_TABS=[["goods","아이템/전략카드"],["inventory","인벤토리"],["upgrade","강화"]]
 const RECRUIT_TABS=[["recruit","모집"],["dismiss","길드원 추방"],["inventory","인벤토리"],["upgrade","강화"]]
-const BLACKSMITH_TABS=[["enhance","강화"],["sell","판매"]]
+const BLACKSMITH_TABS=[["enhance","아이템 강화"],["shop","상점"],["sell","판매"]]
 ## Blacksmith: the item chosen on the 강화 tab.
 var forge_pick: int=0
 ## Gambler's room: the game just played (its result animates once) and its toast, held until the
@@ -563,6 +563,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 			&"revive":event.merge({"title":"유닛 부활","icon":"mango","detail":"망고나무 아래에서 되살아났습니다"})
 			&"offer":event.merge({"title":"망고 신앙 +1","icon":"mango","detail":"보유 신앙 %d"%int(outcome.faith)})
 			&"bless":event.merge({"title":"망고 나무의 축복","icon":"gold","detail":"신앙 %d · +%s G"%[int(outcome.faith_spent),ArenaUI.grouped(int(outcome.gold))]})
+	elif action==&"forge_buy":event.merge({"title":"구매 완료","icon":"anvil","detail":_item_name(outcome.item_id)})
 	elif action==&"sell":event.merge({"title":"판매 완료","icon":"gold","detail":"+%d G"%int(outcome.gold)})
 	elif action==&"dismiss":
 		var returned: int=outcome.get("returned",[]).size()
@@ -578,6 +579,7 @@ func _item_name(id: int) -> String:
 func render_blacksmith(_node: RoomState) -> void:
 	match content_tab:
 		"sell":_render_sell()
+		"shop":_render_forge_shop()
 		_:_render_enhance()
 func _hint(text: String) -> void:
 	var label:=Label.new();label.text=text;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size",13);label.add_theme_color_override("font_color",ArenaUI.MUTED);label.custom_minimum_size.y=48;content_box.add_child(label)
@@ -626,7 +628,7 @@ func _render_enhance() -> void:
 	var rank:=func(i: ItemInstance) -> int:return 2 if not _enhance_block(i).is_empty() else 1 if i.enhance>=ItemCatalog.MAX_ENHANCE else 0
 	items.sort_custom(func(a,b):return [rank.call(a),-ItemCatalog.grade_rank(a.kind),a.item_id]<[rank.call(b),-ItemCatalog.grade_rank(b.kind),b.item_id])
 	if not items.any(func(i):return i.item_id==forge_pick):forge_pick=items[0].item_id
-	var page: Array=_forge_page("강화 · 희귀 · 영웅 · 전설 아이템을 +%d까지"%ItemCatalog.MAX_ENHANCE)
+	var page: Array=_forge_page("아이템 강화 · 일반 · 희귀 · 영웅 · 전설 아이템을 +%d까지"%ItemCatalog.MAX_ENHANCE)
 	for item in items:
 		var blocked: bool=not _enhance_block(item).is_empty()
 		var caption: String="강화 불가" if blocked else "최대" if item.enhance>=ItemCatalog.MAX_ENHANCE else "+%d → +%d"%[item.enhance,item.enhance+1]
@@ -646,6 +648,26 @@ func _render_enhance() -> void:
 		_forge_line(box,"강화 후",ItemCatalog.enhanced(picked.kind,level+1).description)
 		var cost: int=ItemCatalog.ENHANCE_COSTS[level];ArenaUI.price_button(go,"강화","gold",cost);ArenaUI.bind(go,_action.bind(&"enhance",{"item_id":picked.item_id}));go.disabled=controller.guild.state.gold<cost
 	box.add_child(go)
+## Blacksmith 상점: two items for the floor and a 재각인, each once, at its shop price.
+var forge_shop_pick: int=0
+func _render_forge_shop() -> void:
+	var stock: Array=controller.content.blacksmith_stock()
+	if stock.is_empty():_hint("오늘은 판매할 물건이 없습니다.");return
+	if not stock.any(func(o):return o.index==forge_shop_pick):forge_shop_pick=stock[0].index
+	var page: Array=_forge_page("상점 · 무작위 아이템 2종 · 재각인")
+	for o in stock:
+		var data: ItemData=ItemCatalog.get_item(o.kind)
+		var card:=ArenaCard.new();card.name="forge_shop_%d"%o.index;card.card_type="slot";card.slot_kind="consumable" if data.consumable else "equipment";card.kind=String(o.kind);card.title=data.display_name;card.text=data.display_name
+		card.rarity=ItemCatalog.grade_color(o.kind) if not data.consumable else Color(0,0,0,0);card.item_grade=data.grade if not data.consumable else &"";card.price="구매 완료" if o.sold else "%d G"%ItemCatalog.price(o.kind);card.sold=o.sold
+		card.custom_minimum_size=Vector2(60,64);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.selected=o.index==forge_shop_pick
+		var index: int=o.index;ArenaUI.bind(card,func():forge_shop_pick=index;call_deferred("render"));page[0].add_child(card)
+	var chosen: Dictionary=stock.filter(func(o):return o.index==forge_shop_pick)[0];var item: ItemData=ItemCatalog.get_item(chosen.kind);var box: VBoxContainer=page[1]
+	var title:=Label.new();title.text=item.display_name;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",ItemCatalog.grade_color(chosen.kind));box.add_child(title)
+	_forge_line(box,"효과",item.description)
+	var go:=Button.new();go.name="ForgeBuy";go.custom_minimum_size.y=44;box.add_child(go)
+	if chosen.sold:go.text="구매 완료";go.disabled=true
+	else:
+		var price: int=ItemCatalog.price(chosen.kind);go.disabled=controller.guild.state.gold<price;ArenaUI.price_button(go,"구매","gold",price);ArenaUI.bind(go,_action.bind(&"forge_buy",{"index":chosen.index}))
 ## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
 var sell_pick: int=0
 func _render_sell() -> void:

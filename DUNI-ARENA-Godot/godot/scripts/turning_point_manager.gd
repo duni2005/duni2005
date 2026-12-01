@@ -63,6 +63,7 @@ func advance(real_delta: float) -> void:
 		if battle.clock.is_turning_paused():
 			current.phase = TurningPointState.Phase.PAUSED
 			ItemEffects.on_turning_point(battle)
+			SynergyCatalog.on_turning_point(battle)
 			current.remaining_real_time = maxf(0, DURATION - extra)
 			current.enemy_plans = build_plans()
 			BattlePassives.on_turning_point(self)

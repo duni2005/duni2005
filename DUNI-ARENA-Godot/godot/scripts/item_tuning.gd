@@ -27,7 +27,7 @@ const BASIC_PRICES = {&"leatherArmor":120, &"verdantStone":120, &"warmNecklace":
 const SELL_RATE: float = .5
 
 # ---- Blacksmith 강화 ----
-const ENHANCE_GRADES: Array[StringName] = [&"rare", &"epic", &"legendary"]
+const ENHANCE_GRADES: Array[StringName] = [&"common", &"rare", &"epic", &"legendary"]
 const ENHANCE_COSTS = [200, 330, 530, 800, 1200]
 const ENHANCE_BOOST = [0.0, .1, .2, .3, .4, .6]
 const MAX_ENHANCE: int = 5

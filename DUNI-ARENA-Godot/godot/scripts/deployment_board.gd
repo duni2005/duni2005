@@ -127,9 +127,11 @@ func select(member_id: String) -> void:
 
 ## 칠흑 on among the placed units: its offering circle shows (and turns) on the field.
 var offering_circle: bool = false
+## 검투사 on: the 검의 왕 spot shows.
+var king_spot: bool = false
 func _process(_delta: float) -> void:
 	if editing and not trials.is_empty():trial_reveal += _delta;queue_redraw()
-	elif editing and offering_circle:queue_redraw()
+	elif editing and (offering_circle or king_spot):queue_redraw()
 	if is_instance_valid(battle):
 		if presentation!=null and presentation.battle!=battle:presentation.attach(battle)
 		var rect: Rect2 = board_rect()
@@ -335,6 +337,7 @@ func _draw() -> void:
 			TrialArt.unit_over(self, enemy.position, mark_r, trials, time, enemies.find(enemy))
 			if spawn != null and spawn.enemy_id == trial_elite:TrialArt.elite_mark(self, enemy.position, mark_r, time)
 	if offering_circle:SynergyView.draw_offering(self, SynergyCatalog.OFFERING_POINT, SynergyCatalog.OFFERING_RADIUS, time)
+	if king_spot:SynergyView.draw_king_spot(self, SynergyCatalog.KING_POINT, SynergyCatalog.KING_RADIUS, time)
 	for entry in plan.entries():
 		var member: GuildMemberState = plan.guild.get_member(entry.member_id)
 		if member != null:

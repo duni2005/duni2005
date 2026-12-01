@@ -642,6 +642,38 @@ func advance(delta: float) -> void:
 					for v in battle.units:
 						if v.alive and v.team==int(e.metadata.get("team",0)) and not v.source_member_id.is_empty():side_mid+=v.position;side_n+=1
 					if side_n>0:add_effect("gift_text",side_mid/side_n+Vector2(0,-150+22*int(e.metadata.get("index",0))),tint,0,2.2);effects[-1]["text"]="%s %d단계"%[SynergyCatalog.name_of(key),int(e.metadata.get("tier",1))]
+				"sword_king":
+					# 검의 왕 crowned: a golden column and a crown of blades.
+					add_effect("hero_shock",e.point,Color("ffd36b"),160,.9);add_effect("heal",e.point,Color("ffe6a0"),60,1.2)
+					particles.burst(e.point,Color("ffd36b"),24,240,-PI*.5,"spark",true);particles.burst(e.point,Color("fff3c0"),14,160,-PI*.5,"mote",true)
+					add_effect("gift_text",e.point+Vector2(0,-80),Color("ffd36b"),0,2.2);effects[-1]["text"]="검의 왕"
+				"sword_king_awake":
+					# It wakes: a sweeping gold blast.
+					add_effect("hero_shock",e.point,Color("ffd36b"),300,1.0);add_effect("blade_whirl",e.point,Color("ffcf6e"),150,.8,0.0)
+					particles.burst(e.point,Color("ffe08a"),40,480,0,"shard",true);particles.burst(e.point,Color("ffffff"),18,300,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,260,.8,Color("ffd36b"))
+					add_effect("gift_text",e.point+Vector2(0,-90),Color("ffd36b"),0,2.2);effects[-1]["text"]="검의 왕 각성!"
+					impact_pause(110);camera.impact(12,e.point)
+				"frost_storm":
+					# 혹한의 폭풍: snow whips across the field; every enemy is struck by ice.
+					var team_storm: int=int(e.metadata.get("team",0));var sstep: int=int(e.metadata.get("step",1))
+					for v in battle.units:
+						if v.alive and v.team!=team_storm:
+							add_effect("ice_spikes",v.position,Color("cfeeff"),40+10*sstep,.9,randf()*TAU);effects[-1]["count"]=6+2*sstep
+							particles.burst(v.position,Color("e8f8ff"),8+3*sstep,200,0,"shard",true)
+					for n in range(18+8*sstep):particles.burst(Vector2(randf()*map_side,randf()*map_side),Color("e8f8ff"),2,260,PI*.15,"mote",false)
+					if use_shader_fx:shader_fx.shock(Vector2.ONE*map_side*.5,map_side*.6,.9,Color("bfe9ff"))
+					add_effect("gift_text",e.point+Vector2(0,-90),Color("cfeeff"),0,2.0);effects[-1]["text"]="혹한의 폭풍!"
+					camera.impact(7,e.point)
+				"bomb_drop":
+					# 폭탄 투하: a warning circle while the bomb falls.
+					add_effect("bomb_warning",e.point,Color("ff6a3a"),float(e.metadata.get("radius",120)),float(e.metadata.get("fuse",1.1)))
+				"bomb_blast":
+					var bomb_r: float=float(e.metadata.get("radius",120))
+					add_effect("fireball",e.point,Color("ff8a3a"),bomb_r,.9,randf()*TAU);add_effect("hero_shock",e.point,Color("ffd27a"),bomb_r*1.3,.6)
+					particles.burst(e.point,Color("ffbf72"),22,bomb_r*3,0,"ember",true);particles.burst(e.point,Color("6a5a4a"),12,bomb_r,-PI*.5,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,bomb_r,.6,Color("ff9a4a"))
+					camera.impact(6,e.point)
 				"jet_offering":
 					# 칠흑 재물: the circle flares black-violet, a dark column takes the ally, its stack shows.
 					add_effect("hero_shock",e.point,Color("6a4ab0"),220,1.0);add_effect("slime_ring",e.point,Color("b89cff"),120,.8);add_effect("slime_ring",e.point,Color("2a1a3d"),70,1.0)
@@ -1018,6 +1050,18 @@ func _draw_battle() -> void:
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_over(self)
+	# 검의 왕: a golden aura and blades above it; while it waits, a ring counts down its 30 s.
+	if not battle.finished:
+		for u in battle.units:
+			if u.alive and u.has_meta("sword_king"):
+				var kr: float=28*u.combat_scale()
+				VfxArt.glow(self,u.position,kr*2.2,Color("ffd36b"),.28+.06*sin(real_age*4))
+				for i in range(5):
+					var ka: float=-PI*.5+(i-2)*.32;var tip: Vector2=u.position+Vector2(0,-kr-14)+Vector2.from_angle(ka)*10
+					draw_line(tip,tip+Vector2.from_angle(ka)*10,Color("ffe6a0"),2.5,true)
+				if u.synergy_hold_until>0:
+					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
+					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:

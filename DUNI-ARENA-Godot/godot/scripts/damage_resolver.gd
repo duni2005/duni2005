@@ -195,6 +195,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	if not collision and target.alive and amount > 0:
 		KnockbackController.apply(target, Vector2.from_angle(angle)*KnockbackController.attack_force(amount,impulse,source,target),source)
 	target.announce_death(source)
+	# 폭발! 폭탄 투하: the side's lost HP.
+	if full and out.hp_damage>0:SynergyCatalog.on_damage_taken(battle,target,out.hp_damage)
 	# 빛의 시련: light damage and light kills count toward the floor's trial.
 	if full and is_instance_valid(source) and &"light" in spec.get("tags",[]) and out.hp_damage>0:
 		SynergyCatalog.count(battle,source.team,"light_damage",out.hp_damage)

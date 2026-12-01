@@ -61,7 +61,8 @@ const CHAIN_BURN: int = 1
 
 const DEFS = {
 	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 3], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.", "later": ""},
+		"king_hp": [1.6, 2.3, 3.5], "king_attack": [1.5, 2.1, 3.2],
+		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80],
 		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [18, 32, 40], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.08, .20, .80], "own": [.12, .30, 1.0], "chain": CHAIN_TARGETS,
@@ -77,7 +78,8 @@ const DEFS = {
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [38, 35, 24], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.", "later": ""},
+		"bombs": [2, 3, 6], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 80, 150],
+		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
 	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45], "steps": [2, 4, 7], "effect": &"salary", "win": [1, 3, 7], "boss": [2, 4, 9],
 		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
@@ -91,7 +93,8 @@ const DEFS = {
 	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
 		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [41, 39, 31], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
+		"storm": [.05, .09, .16], "storm_frost": [2, 4, 7],
+		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.\n혹한의 폭풍: 터닝포인트에 들어가면 모든 적에게 피해(최대 HP 비례)와 빙결 스택을 줍니다.", "later": ""},
 	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "units": [33, 39, 12, 35], "steps": [2, 4, 7], "effect": &"monster", "per_wait": [.05, .10, .20], "area": [.10, .30, .90],
 		"text": "몬스터 유닛. 참전하지 않고 대기 중인 길드원 수만큼 몬스터 유닛의 피해량이 증가하고, 아군의 범위 피해가 증가합니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 17], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.10, .15, .30, .90], "own": [.15, .20, .40, 1.2], "exp": [30, 50, 80, 130],
@@ -119,8 +122,11 @@ static func units_of(key: StringName) -> Array:return DEFS[key].units if DEFS.ha
 
 ## Synergy → how many of `types` (one entry per deployed unit) have it.
 static func counts(types: Array) -> Dictionary:
-	var out: Dictionary = {}
+	var out: Dictionary = {};var seen: Dictionary = {}
 	for type in types:
+		# The same unit counts once (copies do not stack).
+		if seen.has(int(type)):continue
+		seen[int(type)] = true
 		for key in of(int(type)):out[key] = int(out.get(key, 0)) + 1
 	return out
 ## Steps reached with `count` units (0: not active).
@@ -148,6 +154,9 @@ static func step_text(key: StringName, step: int) -> String:
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
+			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s" % [str(d.king_hp[i]), str(d.king_attack[i])]
+			if d.has("storm"):text += " · 혹한의 폭풍 최대 HP %d%% · 빙결 %d" % [roundi(d.storm[i] * 100), int(d.storm_frost[i])]
+			if d.has("bombs"):text += " · 폭탄 %d개 (범위 %d · 피해 %d)" % [int(d.bombs[i]), int(d.bomb_radius[i]), int(d.bomb_damage[i])]
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
 			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			return text
@@ -186,7 +195,16 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		for row in rows:
 			if row.tier > 0:active[row.key] = row.tier
 		battle.synergy_tiers[team] = active
-		if active.has(JET) and guild != null and team == 0:_offering(battle, units, guild)
+		var first: bool = first_attempt(battle, guild)
+		if active.has(JET) and guild != null and team == 0 and first:_offering(battle, units, guild)
+		if active.has(GLADIATOR) and guild != null and team == 0 and first:_crown_king(battle, units, int(active[GLADIATOR]))
+		if active.has(BOOM):
+			var pool: float = 0
+			for u in units:pool += u.max_hp
+			battle.synergy_counts["boom_every_%d" % team] = pool * BOMB_EVERY
+			var lv: float = 0
+			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
+			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
 		var shown: int = 0
 		for row in rows:
@@ -262,7 +280,7 @@ static func _share(key: StringName, step: int, u) -> float:
 
 ## Attack % from the side's synergies (장비 · 금단의 기술).
 static func attack_factor(unit) -> float:
-	return float(unit.battle.synergy_attack.get(unit.team, 1.0)) if is_instance_valid(unit.battle) else 1.0
+	return (float(unit.battle.synergy_attack.get(unit.team, 1.0)) if is_instance_valid(unit.battle) else 1.0) * unit.synergy_attack
 ## Damage % of one hit from the side's damage synergies (its tags, or magic).
 static func damage_factor(source, spec: Dictionary) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle):return 1.0
@@ -320,6 +338,78 @@ static func after_hit(source, target, spec: Dictionary, options: Dictionary) -> 
 	var rule: Array = SUPPORT_RULE[step - 1];var speed: float = maxf(0, (source.combat_stats.attack_speed if source.combat_stats != null else 1.0) - 1) * 100
 	var shots: int = mini(SUPPORT_MAX, 1 + int(rule[1]) * floori(speed / float(rule[0])))
 	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE)
+## The room's first attempt (a retried room — after a retreat or a defeat — brings no 검의 왕 and
+## no 재물 again).
+static func first_attempt(battle, guild: GuildManager) -> bool:
+	if guild == null or guild.state.tower == null or guild.state.tower.map == null:return true
+	var room: RoomState = guild.state.tower.map.get_room(battle.room_id)
+	return room == null or room.battle_attempt_count == 0
+## 검투사 검의 왕: the spot at the right end of the ally area, half way down (board space).
+const KING_POINT := Vector2(340, 400)
+const KING_RADIUS: float = 50.0
+const KING_HOLD: float = 30.0
+static func _crown_king(battle, units: Array, step: int) -> void:
+	var at: Vector2 = ArenaMap.from_board(KING_POINT);var reach: float = KING_RADIUS * ArenaMap.side / ArenaMap.BOARD
+	var on: Array = units.filter(func(u):return u.alive and u.position.distance_to(at) <= reach)
+	if on.is_empty():return
+	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
+	var king = on[0];var d: Dictionary = DEFS[GLADIATOR];var stats: UnitCombatStats = ItemEffects._own(king)
+	if stats == null:return
+	var extra: float = roundf(stats.max_hp * (float(d.king_hp[step - 1]) - 1))
+	stats.max_hp += extra;king.current_hp += extra;king.synergy_hp += extra
+	king.synergy_attack = float(d.king_attack[step - 1]);king.synergy_hold_until = KING_HOLD;king.set_meta("sword_king", step)
+	battle.emit_combat_event(&"sword_king", king.position, {"actor_id": king.battle_id, "step": step})
+## 서리 혹한의 폭풍: a turning point begins — every enemy of a side with 서리 takes a share of its max
+## HP and frost stacks.
+static func on_turning_point(battle) -> void:
+	for team in battle.synergy_tiers:
+		var step: int = int(battle.synergy_tiers[team].get(FROST, 0))
+		if step <= 0:continue
+		var side: Array = battle.units.filter(func(u):return u.alive and u.team == team)
+		if side.is_empty():continue
+		var source = side.filter(func(u):return FROST in of(u.data.type_id)).front() if side.any(func(u):return FROST in of(u.data.type_id)) else side[0]
+		battle.emit_combat_event(&"frost_storm", source.position, {"team": team, "step": step})
+		for v in battle.units.duplicate():
+			if not v.alive or v.team == team or v.unavailable():continue
+			battle.damage_resolver.resolve(source, v, v.max_hp * float(DEFS[FROST].storm[step - 1]), {"fixed": true, "status": &"frost_storm", "critical": false, "impulse": 0})
+			if v.alive:ElementEffects.add_frost(source, v, int(DEFS[FROST].storm_frost[step - 1]))
+## 폭발! 폭탄 투하: every BOMB_EVERY of the side's total max HP lost drops bombs at random spots;
+## each lands after BOMB_FUSE s and hurts only enemies.
+const BOMB_EVERY: float = .12
+const BOMB_FUSE: float = 1.1
+const BOMB_DROPS_PER_HIT: int = 2
+const BOMB_MAX: int = 18
+static func on_damage_taken(battle, target, amount: float) -> void:
+	var step: int = int(battle.synergy_tiers.get(target.team, {}).get(BOOM, 0))
+	if step <= 0 or amount <= 0:return
+	var key: String = "boom_taken_%d" % target.team;var every: float = float(battle.synergy_counts.get("boom_every_%d" % target.team, 0))
+	if every <= 0:return
+	var taken: float = float(battle.synergy_counts.get(key, 0)) + amount;var drops: int = 0
+	# At most BOMB_DROPS_PER_HIT drops from one hit and BOMB_MAX bombs in the air.
+	while taken >= every and drops < BOMB_DROPS_PER_HIT and battle.synergy_bombs.size() < BOMB_MAX:
+		taken -= every;drops += 1
+		for n in range(int(DEFS[BOOM].bombs[step - 1])):
+			var point := Vector2(battle.rng.randf_range(60, ArenaMap.side - 60), battle.rng.randf_range(60, ArenaMap.side - 60))
+			var bomb: Dictionary = {"team": target.team, "point": point, "t": BOMB_FUSE + n * .12, "radius": float(DEFS[BOOM].bomb_radius[step - 1]), "damage": float(DEFS[BOOM].bomb_damage[step - 1]) * (1 + .1 * float(battle.synergy_counts.get("boom_level_%d" % target.team, 0)))}
+			battle.synergy_bombs.append(bomb)
+			battle.emit_combat_event(&"bomb_drop", point, {"radius": bomb.radius, "fuse": bomb.t})
+	battle.synergy_counts[key] = minf(taken, every)
+## Each step: bombs landing, the 검의 왕 waking.
+static func tick(battle, delta: float) -> void:
+	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
+		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
+		if bomb.t > 0:continue
+		battle.synergy_bombs.remove_at(i)
+		var side: Array = battle.units.filter(func(u):return u.alive and u.team == int(bomb.team))
+		battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})
+		if side.is_empty():continue
+		for v in battle.units.duplicate():
+			if v.alive and v.team != int(bomb.team) and not v.unavailable() and v.position.distance_to(bomb.point) <= float(bomb.radius) + 20 * v.combat_scale():
+				battle.damage_resolver.resolve(side[0], v, float(bomb.damage), {"fixed": true, "status": &"synergy_bomb", "critical": false, "impulse": 0})
+				if v.alive:KnockbackController.apply(v, (v.position - bomb.point).normalized() * 260, side[0])
+	for u in battle.units:
+		if u.alive and u.synergy_hold_until > 0 and battle.clock.elapsed >= u.synergy_hold_until:
+			u.synergy_hold_until = 0;battle.emit_combat_event(&"sword_king_awake", u.position, {"actor_id": u.battle_id, "step": int(u.get_meta("sword_king", 1))})
 ## 칠흑 재물: the magic circle in the middle of the ally deployment area (board space).
 const OFFERING_POINT := Vector2(210, 400)
 const OFFERING_RADIUS: float = 52.0

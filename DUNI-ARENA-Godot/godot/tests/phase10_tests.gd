@@ -351,7 +351,8 @@ func blacksmith() -> void:
 	verify(t.content_action(&"enhance",{"item_id":epic.item_id}).ok and t.content_action(&"enhance",{"item_id":legend.item_id}).ok and not t.content_action(&"enhance",{"item_id":ancient.item_id}).ok,"영웅 · 전설 enhance, 고대 does not")
 	verify(ItemCatalog.of(legend).physical_bonus>ItemCatalog.get_item(&"sovereignSword").physical_bonus,"legendary stats grow with enhancement")
 	var staff: ItemInstance=t.content.inventory.give(&"staff");var gold: int=t.guild.state.gold
-	verify(not t.content_action(&"enhance",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold,"일반 items cannot be enhanced")
+	verify(t.content_action(&"enhance",{"item_id":staff.item_id}).ok and staff.enhance==1 and t.guild.state.gold==gold-ItemCatalog.ENHANCE_COSTS[0],"일반 items enhance too")
+	gold=t.guild.state.gold
 	verify(t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+65 and staff.consumed,"sell staff for 65")
 	var glove: ItemInstance=t.content.inventory.give(&"duelistGlove")
 	verify(t.content_action(&"sell",{"item_id":glove.item_id}).ok and t.guild.state.gold==gold+65+150,"sell a rare for 150")
@@ -361,6 +362,12 @@ func blacksmith() -> void:
 	var vital: ItemInstance=t.content.inventory.give(&"vital");t.content_action(&"equip",{"item_id":vital.item_id,"member_id":other.member_id});other.current_hp=t.guild.member_stats(other).max_hp
 	verify(t.content_action(&"sell",{"item_id":worn.item_id}).ok and worn.consumed and worn.equipped_to_member_id=="" and t.guild.state.gold==gold+215+275+60,"equipped items sell too: taken off first")
 	verify(t.content_action(&"sell",{"item_id":vital.item_id}).ok and other.current_hp<=t.guild.member_stats(other).max_hp+.001,"…and the wearer's HP stays within its new maximum")
+	# 상점: two items and a 재각인, each once, at the shop price.
+	var stock: Array=t.content.blacksmith_stock()
+	verify(stock.size()==3 and stock.back().kind==&"reengrave" and stock.all(func(o):return not o.sold),"상점: two items and a 재각인")
+	t.guild.state.gold=5000;var before_buy: int=t.guild.state.inventory.size()
+	verify(t.content_action(&"forge_buy",{"index":stock[0].index}).ok and t.guild.state.gold==5000-ItemCatalog.price(stock[0].kind) and t.guild.state.inventory.size()==before_buy+1,"buying costs the shop price")
+	verify(not t.content_action(&"forge_buy",{"index":stock[0].index}).ok and t.content.blacksmith_stock()[0].sold,"…once")
 	var x: ItemInstance=t.content.inventory.give(&"staff");var y: ItemInstance=t.content.inventory.give(&"redThorn")
 	verify(not t.content_action(&"trade",{"items":[x.item_id,y.item_id],"kind":&"duelistGlove"}).ok and not x.consumed,"the trade tab is gone")
 	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.current_room().cleared and t.return_map(),"지도로 clears the blacksmith")

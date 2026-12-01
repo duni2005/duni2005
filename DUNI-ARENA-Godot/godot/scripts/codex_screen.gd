@@ -218,7 +218,7 @@ func _select(node_name: String) -> void:
 		"item":
 			var data: ItemData = ItemCatalog.get_item(StringName(key));icon_kind = key
 			detail_title.text = data.display_name;detail_title.add_theme_color_override("font_color", ItemCatalog.grade_color(StringName(key)))
-			var source: String = {&"common":"전투 보상 · 상점(%d G) · 보물상자 · 복권 · 토큰 상점 · 룰렛 · 대장장이 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"rare":"전투 · 미니보스 보상 · 상점(%d G) · 이벤트 · 대장장이 강화(+5) · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"epic":"전투 · 미니보스 · 보스 보상 · 층 정복 · 상점(%d G) · 대장장이 강화(+5) · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"legendary":"전투 · 미니보스 · 보스 보상 · 층 정복 · 상점(%d G) · 대장장이 강화(+5) · 판매 %d G · 한 런에 하나만" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"ancient":"탑에서는 나오지 않음 · 커스텀 전투에서 선택 · 유닛당 1개"}.get(data.grade, "")
+			var source: String = {&"common":"전투 보상 · 상점(%d G) · 보물상자 · 복권 · 토큰 상점 · 룰렛 · 대장장이 강화(+5) · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"rare":"전투 · 미니보스 보상 · 상점(%d G) · 이벤트 · 대장장이 강화(+5) · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"epic":"전투 · 미니보스 · 보스 보상 · 층 정복 · 상점(%d G) · 대장장이 강화(+5) · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"legendary":"전투 · 미니보스 · 보스 보상 · 층 정복 · 상점(%d G) · 대장장이 강화(+5) · 판매 %d G · 한 런에 하나만" % [data.gold_price, ItemCatalog.sell_price(StringName(key))], &"ancient":"탑에서는 나오지 않음 · 커스텀 전투에서 선택 · 유닛당 1개"}.get(data.grade, "")
 			detail_sub.text = "%s 등급" % ItemCatalog.grade_name(StringName(key))
 			detail_text.text = "%s\n%s" % [data.description, source]
 		"card":

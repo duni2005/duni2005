@@ -115,6 +115,14 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				if not shatter:c.draw_line(at, p+Vector2.from_angle(a+TAU/6)*radius,Color("e8ffff",fade*.65),1.5,VfxArt.aa)
 			star(c,p,r*.4,Color("e4ffff"),fade*.7)
 			return true
+		"bomb_warning":
+			# 폭탄 투하: a red circle filling up as the bomb's shadow grows; the bomb drops into it.
+			var pulse: float=.5+.5*sin(t*TAU*3)
+			c.draw_circle(p,r*t,Color(color,.16+.1*pulse));c.draw_arc(p,r,0,TAU,40,Color(color,.75),2.5,aa)
+			c.draw_circle(p+Vector2(0,4),6+10*t,Color(0,0,0,.35))
+			var drop: Vector2=p+Vector2(0,-260*(1-t))
+			c.draw_circle(drop,10,Color("2a2a32"));c.draw_line(drop+Vector2(4,-8),drop+Vector2(9,-15),Color("c9a46a"),2);glow(c,drop+Vector2(9,-15),7,Color("ffd27a"),.8)
+			return true
 		"synergy_hex":
 			# 시너지 on: a hexagon rolls out from the unit and its emblem rises over it.
 			var hex:=PackedVector2Array()

@@ -187,11 +187,12 @@ func migration() -> void:
 	var played: SaveLoadResult=SaveSnapshotLoader.restore(JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(gamble,"save_gamble",1).document)))
 	var kept: EventState=played.run.tower.map.get_room("0:4").event if played.ok() else null
 	verify(kept!=null and semantic_equal(kept.outcome,gamble.current_room().event.outcome) and kept.purchases=={"roulette":1,"dice":1},"gambler results and plays survive a save")
-	for bad in [[gear.item_id,6],[gear.item_id+1,1]]:
+	# 0.99.34: 일반 items enhance too; only above +5 is out of range.
+	for bad in [[gear.item_id,6]]:
 		var broken: Dictionary=saved.duplicate(true)
 		for item in broken.run.inventory:
 			if int(item.item_id)==bad[0]:item.enhance=bad[1]
-		verify(not SaveSnapshotLoader.restore(broken).ok(),"enhance above +5 or on a basic rejects")
+		verify(not SaveSnapshotLoader.restore(broken).ok(),"enhance above +5 rejects")
 func run(host: SceneTree) -> void:
 	tree=host;location="user://phase11-tests/"+Crypto.new().generate_random_bytes(8).hex_encode();round_trip();invalid_saves();migration()
 	var fixture: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/save_v1.json"));verify(fixture is Dictionary and SaveSnapshotLoader.restore(fixture).ok(),"fixed v1 compatibility fixture")

@@ -50,6 +50,20 @@ class Mini extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
 			accept_event();SynergyView.open_detail(self, row.key, row.count)
+## 검투사's 검의 왕 spot on the deployment field (board space): a golden ring of blades.
+static func draw_king_spot(canvas: CanvasItem, at: Vector2, radius: float, time: float) -> void:
+	var col := Color("ffd36b")
+	canvas.draw_circle(at, radius, Color(Color("3a2a10"), .45))
+	VfxArt.glow(canvas, at, radius * 1.3, col, .22 + .08 * sin(time * 2.5))
+	canvas.draw_arc(at, radius, 0, TAU, 48, Color(col, .95), 3, true)
+	for i in range(8):
+		var a: float = i * TAU / 8 + time * .3;var p: Vector2 = at + Vector2.from_angle(a) * radius
+		canvas.draw_line(p, p + Vector2.from_angle(a) * 10, Color("fff3c0"), 2.5, true)
+	# A crown in the middle.
+	var crown := PackedVector2Array([at + Vector2(-16, 8), at + Vector2(-16, -6), at + Vector2(-8, 2), at + Vector2(0, -12), at + Vector2(8, 2), at + Vector2(16, -6), at + Vector2(16, 8)])
+	canvas.draw_colored_polygon(crown, Color(col, .85))
+	var font: Font = ArenaUI.heading_font();var label: String = "검의 왕";var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	canvas.draw_string(font, at + Vector2(-w * .5, radius + 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffe6a0"))
 ## A row of chips for a unit's synergies.
 static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 	var row := HFlowContainer.new();row.add_theme_constant_override("h_separation", 6);row.add_theme_constant_override("v_separation", 4)

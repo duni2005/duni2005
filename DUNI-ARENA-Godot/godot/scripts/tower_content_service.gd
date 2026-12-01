@@ -129,8 +129,12 @@ func ensure_event(node: RoomState) -> void:
 		&"prediction":event.prediction=PredictionRules.create(rng)
 		# The token shop stays open for any number of purchases; leaving ends the event.
 		&"tokenShop":event.choices=[&"leave"]
-		# The blacksmith likewise stays open until 지도로.
-		&"blacksmith":event.choices=[&"leave"]
+		# The blacksmith likewise stays open until 지도로; after 'leave' its 상점 stock (two items for
+		# the floor and a 재각인), a sold one marked "x:".
+		&"blacksmith":
+			event.choices=[&"leave"]
+			for kind in ItemRewards.roll(rng,ItemRewards.odds(node.floor_index),2,ItemRewards.owned_legendaries(guild.state)):event.choices.append(kind)
+			event.choices.append(&"reengrave")
 		# The blessing is offered only to a party that arrives with faith.
 		&"gambler":event.choices=[&"leave"]
 		&"mangoSapling":
@@ -339,6 +343,26 @@ func blacksmith_enhance(item_id: int) -> Dictionary:
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,cost,0,receipt);instance.enhance+=1
 	return success({"item_id":item_id,"enhance":instance.enhance,"gold_spent":cost})
+## The 대장장이 상점 stock: [{index, kind, sold}].
+func blacksmith_stock() -> Array:
+	var e: EventState=blacksmith_event();var out: Array=[]
+	if e==null:return out
+	for i in range(1,e.choices.size()):
+		var entry: String=String(e.choices[i]);var sold: bool=entry.begins_with("x:")
+		out.append({"index":i,"kind":StringName(entry.trim_prefix("x:")),"sold":sold})
+	return out
+## Buys one 상점 item for its shop price.
+func blacksmith_buy(index: int) -> Dictionary:
+	var e: EventState=blacksmith_event()
+	if e==null:return failure(&"wrong_event")
+	if index<1 or index>=e.choices.size() or String(e.choices[index]).begins_with("x:"):return failure(&"invalid_offer")
+	var kind: StringName=e.choices[index];var price: int=ItemCatalog.price(kind)
+	if ItemCatalog.get_item(kind)==null or not inventory.valid():return failure(&"invalid_offer")
+	var receipt: String="%s:forge_buy:%d"%[room().room_id,index]
+	if not ResourceTransaction.can_spend(guild.state,price,0,receipt):return failure(&"funds")
+	ResourceTransaction.spend(guild.state,price,0,receipt)
+	var item: ItemInstance=inventory.give(kind);e.choices[index]=StringName("x:"+String(kind))
+	return success({"item_id":item.item_id,"gold_spent":price})
 ## Sells any item for half its shop price (ItemTuning.SELL_RATE). A worn item comes off first;
 ## its wearer's HP is kept within the new maximum.
 func blacksmith_sell(item_id: int) -> Dictionary:
@@ -524,6 +548,7 @@ func execute(action: StringName,options: Dictionary={}) -> Dictionary:
 		&"pick_reward":return pick_reward(options.get("kind",&""))
 		&"sell":return blacksmith_sell(options.get("item_id",0))
 		&"dismiss":return dismiss(options.get("member_id",""))
+		&"forge_buy":return blacksmith_buy(int(options.get("index",0)))
 		&"mango":return mango(options.get("choice",&""),options.get("member_id",""))
 		&"gamble":return gamble(options.get("choice",&""))
 		&"sortie_upgrade":return upgrade_sortie()
