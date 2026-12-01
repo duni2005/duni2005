@@ -38,6 +38,18 @@ static func draw_offering(canvas: CanvasItem, at: Vector2, radius: float, time: 
 	canvas.draw_polyline(star, Color(col, .7), 1.5, true)
 	var font: Font = ArenaUI.heading_font();var label: String = "재물";var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	canvas.draw_string(font, at + Vector2(-w * .5, radius + 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("cbb8ff"))
+## A small emblem with its count (custom battle team rows); tapping opens the sheet.
+class Mini extends Control:
+	var row: Dictionary
+	func _init(data: Dictionary) -> void:
+		row = data;custom_minimum_size = Vector2(40, 22);mouse_filter = Control.MOUSE_FILTER_STOP;mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tooltip_text = "%s %d단계 · %d명" % [SynergyCatalog.name_of(row.key), row.tier, row.count]
+	func _draw() -> void:
+		SynergyCatalog.draw_badge(self, Vector2(11, 11), 10, row.key, row.tier > 0, 10)
+		draw_string(ArenaUI.heading_font(), Vector2(24, 16), str(row.count), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SynergyCatalog.color_of(row.key).lightened(.3))
+	func _gui_input(event: InputEvent) -> void:
+		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
+			accept_event();SynergyView.open_detail(self, row.key, row.count)
 ## A row of chips for a unit's synergies.
 static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 	var row := HFlowContainer.new();row.add_theme_constant_override("h_separation", 6);row.add_theme_constant_override("v_separation", 4)

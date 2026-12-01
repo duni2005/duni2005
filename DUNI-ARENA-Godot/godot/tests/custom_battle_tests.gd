@@ -82,6 +82,7 @@ func run(tree: SceneTree) -> void:
 	christmas_gifts(tree)
 	light_trials(tree)
 	city_jet_magic(tree)
+	custom_synergies(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -107,7 +108,10 @@ func duel(tree: SceneTree,rows: Array,seed: int=5) -> BattleManager:
 	var setup:=CustomBattleSetup.new()
 	for row in rows:setup.add(row[0],row[1],row[2])
 	var b:=BattleManager.new();b.auto_start=false;b.custom_mode=true;tree.root.add_child(b)
+	# Synergies are applied by the tests that check them (SynergyCatalog.apply), never twice.
+	SynergyCatalog.enabled=false
 	b.start_battle(setup.placements(),seed);b.set_physics_process(false)
+	SynergyCatalog.enabled=true
 	return b
 func step(b: BattleManager,seconds: float) -> void:
 	for i in range(roundi(seconds*60)):
@@ -2473,4 +2477,19 @@ func city_jet_magic(tree: SceneTree) -> void:
 	SynergyCatalog.apply(next,t.guild)
 	verify(not SynergyCatalog.magic_shop(run).get("open",false),"the next battle closes the shop")
 	next.free()
+
+## Custom battles (0.99.31): every team gets the synergies of its own placed units.
+func custom_synergies(tree: SceneTree) -> void:
+	var b:=duel(tree,[[0,0,Vector2(150,300)],[3,0,Vector2(150,450)],[24,1,Vector2(650,300)],[11,1,Vector2(650,450)],[2,2,Vector2(400,700)]])
+	SynergyCatalog.apply(b);step(b,.05)
+	verify(b.synergy_tiers.get(0,{}).get(SynergyCatalog.GLADIATOR,0)==1 and not b.synergy_tiers.get(0,{}).has(SynergyCatalog.WILD),"블루: 검투사 from its own 전사 + 암살자")
+	verify(b.synergy_tiers.get(1,{}).get(SynergyCatalog.WILD,0)==1 and b.units.any(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST and u.team==1),"레드: 야생, and its 신수 joins red")
+	verify(b.synergy_tiers.get(2,{}).is_empty(),"a lone unit turns nothing on")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(b.units[0],{"tags":[&"melee"],"kind":&"physical"}),1.15) and is_equal_approx(SynergyCatalog.damage_factor(b.units[2],{"tags":[&"melee"],"kind":&"physical"}),1.0),"each team only its own bonuses")
+	b.free()
+	var g:=duel(tree,[[43,0,Vector2(150,300)],[30,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	for u in g.units.filter(func(v):return v.team==0):ItemEffects._own(u).items.assign([&"sovereignSword"])
+	SynergyCatalog.apply(g)
+	verify(is_equal_approx(g.synergy_attack[0],1+.02*2),"장비 in a custom battle: the items the units carry (전설 +2% each)")
+	g.free()
 

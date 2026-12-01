@@ -171,8 +171,9 @@ static var enabled: bool = true
 static func apply(battle, guild: GuildManager = null) -> void:
 	if not enabled:return
 	var team_units: Dictionary = {}
+	# The player's guild units; in a custom battle every team's own units (each team its synergies).
 	for u in battle.units:
-		if u.alive and not u.source_member_id.is_empty():
+		if u.alive and (not u.source_member_id.is_empty() or battle.custom_mode) and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:
 			if not team_units.has(u.team):team_units[u.team] = []
 			team_units[u.team].append(u)
 	# The 마법 토큰 상점 closes when the next battle starts.
@@ -239,13 +240,15 @@ static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -
 ## 장비 and 금단의 기술: one attack factor for the whole side.
 static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) -> float:
 	var factor: float = 1
-	if active.has(GEAR) and guild != null:
+	if active.has(GEAR):
 		var g: Array = GEAR_PER_ITEM[int(active[GEAR]) - 1];var bonus: float = 0
 		for u in units:
-			for item in InventoryService.new(guild.state).equipped(u.source_member_id):
-				var grade: StringName = ItemCatalog.grade_of(item.kind)
+			# Guild units: their worn items (enhancement counts); custom units: the items they carry.
+			var worn: Array = InventoryService.new(guild.state).equipped(u.source_member_id).map(func(i):return [i.kind, i.enhance]) if guild != null and not u.source_member_id.is_empty() else (u.combat_stats.items.map(func(k):return [k, 0]) if u.combat_stats != null else [])
+			for pair in worn:
+				var grade: StringName = ItemCatalog.grade_of(pair[0])
 				bonus += g[2] if grade == &"ancient" else g[1] if grade in [&"epic", &"legendary"] else g[0]
-				if item.enhance > 0:bonus += g[3]
+				if int(pair[1]) > 0:bonus += g[3]
 		factor *= 1 + bonus
 	# 칠흑 재물: every offering this run.
 	if active.has(JET) and guild != null:factor *= 1 + int(guild.state.synergy_state.get("offerings", 0)) * float(DEFS[JET].offering[int(active[JET]) - 1])

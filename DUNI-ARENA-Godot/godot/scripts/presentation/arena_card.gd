@@ -139,6 +139,8 @@ func draw_member_summary(compact: bool=false) -> void:
 	draw_equipment(hp_y+16,13 if small else 15)
 	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,10,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
 	for i in range(stars):ArenaIcon.draw(self,Vector2(size.x-11-i*12,33),"star",11,ArenaUI.GOLD)
+	# The unit's 시너지: small emblems down the right edge (under the stars).
+	if small:_synergy_marks(size.x-10,47,dead)
 	# Deploy cards are narrow: the diamonds run down the left edge under the state chip.
 	if small:UnitRarity.draw_pips(self,Vector2(9,42),type_id,2.6,dead,Vector2.DOWN)
 	else:UnitRarity.draw_pips(self,Vector2(9,33),type_id,3,dead)
@@ -377,6 +379,7 @@ func _draw() -> void:
 		write(Vector2(0,17),title,11,Color("eef1fa"),size.x,true)
 		UnitIcon.draw(self,Rect2(size.x*.5-20,22,40,40),type_id)
 		UnitRarity.draw_pips(self,Vector2((size.x-UnitRarity.pips_width(type_id,2.6))*.5+2.1,69),type_id,2.6)
+		if price!="":_synergy_marks(size.x-10,27,false)
 		# The codex leaves the price out and marks boss / elite candidates in the corner.
 		if not price.is_empty():
 			ArenaIcon.draw(self,Vector2(size.x*.5-16,size.y-12),"gold",11,Color.WHITE)
@@ -499,6 +502,13 @@ func _synergy_line(y: float,font_size: int) -> void:
 		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold,font_size-2 if names else 9)
 		if names:draw_string(font,Vector2(x+r*2+3,y+font_size*.36),SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
 		x+=widths[i]+gap
+## The unit's synergies as small emblems stacked downward from (x, y).
+func _synergy_marks(x: float,y: float,faded: bool) -> void:
+	var keys: Array=SynergyCatalog.of(type_id)
+	for i in range(keys.size()):
+		var at:=Vector2(x,y+i*14)
+		draw_circle(at,7.5,Color(0,0,0,.45))
+		SynergyCatalog.draw_badge(self,at,6.5,keys[i],not faded,8)
 ## Shop shelf tag in the top-left corner: 아이템 or 전략카드.
 ## Shop and reward cards. A strategy card is drawn as the card itself (StrategyCardArt, large) with
 ## the copies chip and price under it. An item: a tag row on top, the icon in its badge, the name

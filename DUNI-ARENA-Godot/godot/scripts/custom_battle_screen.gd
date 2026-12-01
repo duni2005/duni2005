@@ -21,6 +21,7 @@ var title_label: Label
 var cost_row: HBoxContainer
 var setup_controls: VBoxContainer
 var team_buttons: Dictionary = {}
+var synergy_row: HFlowContainer
 var eraser_button: Button
 var clear_button: Button
 var library_row: HBoxContainer
@@ -65,6 +66,8 @@ func _ready() -> void:
 	var records:=_button(battle_header,"참가자 · 기록",_show_records);ArenaUI.quiet(records)
 	# Team spending (temporary card costs, unlimited funds).
 	cost_row=HBoxContainer.new();cost_row.add_theme_constant_override("separation",4);column.add_child(cost_row)
+	# Each team's active 시너지 (its own placed units), next to the costs.
+	synergy_row=HFlowContainer.new();synergy_row.name="Synergies";synergy_row.add_theme_constant_override("h_separation",8);synergy_row.add_theme_constant_override("v_separation",2);column.add_child(synergy_row)
 	status_line=BattleStatusLine.new();column.add_child(status_line);status_line.hide()
 	board=CustomBattleBoard.new();board.setup=setup;board.size_flags_vertical=Control.SIZE_EXPAND_FILL;board.custom_minimum_size=Vector2(0,260);board.clip_contents=true;column.add_child(board)
 	board.unit_info_requested.connect(func(unit_type,_member,_stats,subject):UnitInfoSheet.open(self,unit_type,subject.combat_stats if subject is BattleUnit else null,null,subject))
@@ -184,6 +187,7 @@ func refresh() -> void:
 		var chip:=Label.new();chip.text="%s %s G"%[CustomBattleSetup.TEAM_NAMES[team],ArenaUI.grouped(setup.team_spending(team))];chip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;chip.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;chip.add_theme_font_size_override("font_size",11)
 		chip.add_theme_color_override("font_color",CustomBattleSetup.team_color(team));cost_row.add_child(chip)
 	var funds:=Label.new();funds.text="자금 ∞";funds.add_theme_font_size_override("font_size",11);funds.add_theme_color_override("font_color",ArenaUI.MUTED);cost_row.add_child(funds)
+	_refresh_synergies()
 	for team in team_buttons:team_buttons[team].set_pressed_no_signal(team==selected_team and not erasing)
 	eraser_button.set_pressed_no_signal(erasing);clear_button.disabled=setup.entries.is_empty()
 	for card in library_row.get_children():card.set_pressed_no_signal(card.type_id==selected_type and not erasing);card.queue_redraw()
@@ -194,6 +198,19 @@ func refresh() -> void:
 	elif selected_type<0:validation.text="카드를 선택하고 맵에 배치하세요."
 	else:validation.text="%s · %s 배치 · 다시 누르면 정보"%[CharacterCatalog.all()[selected_type].display_name,"개인" if selected_team<0 else CustomBattleSetup.TEAM_NAMES[selected_team]+" 팀"]
 	board.queue_redraw()
+## Per team (개인 units each stand alone): its name, then an emblem with the count for every
+## synergy it has turned on; tapping one opens the synergy's sheet.
+func _refresh_synergies() -> void:
+	for child in synergy_row.get_children():synergy_row.remove_child(child);child.queue_free()
+	for team in CustomBattleSetup.TEAM_ORDER:
+		if team<0:continue
+		var types: Array=setup.entries.filter(func(e):return int(e.team)==team).map(func(e):return int(e.type))
+		var rows: Array=SynergyCatalog.summary(types).filter(func(r):return r.tier>0)
+		if rows.is_empty():continue
+		var group:=HBoxContainer.new();group.add_theme_constant_override("separation",3);synergy_row.add_child(group)
+		var name_label:=Label.new();name_label.text=CustomBattleSetup.TEAM_NAMES[team];name_label.add_theme_font_size_override("font_size",11);name_label.add_theme_color_override("font_color",CustomBattleSetup.team_color(team));group.add_child(name_label)
+		for row in rows:group.add_child(SynergyView.Mini.new(row))
+	synergy_row.visible=synergy_row.get_child_count()>0
 func _cycle_map() -> void:
 	setup.map=(setup.map+1)%ArenaMap.SIDES.size();_say(ArenaMap.label(setup.map)+" · 전투 시작 시 이 크기로 펼쳐집니다.");refresh()
 func _say(text: String) -> void:
@@ -324,7 +341,7 @@ func return_setup() -> void:
 	UiTransition.play("back",TypeArt.word(&"custom"))
 	_dispose_battle();board.editing=true;trans_press.clear();_set_phase(false);refresh()
 func _set_phase(fighting: bool) -> void:
-	setup_header.visible=not fighting;cost_row.visible=not fighting;setup_controls.visible=not fighting
+	setup_header.visible=not fighting;cost_row.visible=not fighting;setup_controls.visible=not fighting;synergy_row.visible=not fighting and synergy_row.get_child_count()>0
 	battle_header.visible=fighting;status_line.visible=fighting;trans_scroll.visible=fighting;battle_toolbar.visible=fighting
 	if not fighting:unit_dialog.hide()
 func _set_speed(speed: int) -> void:

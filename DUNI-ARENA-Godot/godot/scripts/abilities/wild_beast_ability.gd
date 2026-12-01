@@ -2,7 +2,7 @@ extends CharacterAbility
 ## 야생의 신수 (the 야생 synergy's summon, SynergyCatalog.summon_beast): bites what is in front of it.
 ## 야생의 포효 every ROAR_EVERY s heals allies within ROAR_RADIUS by ROAR_HEAL (per step) of their max
 ## HP. Ultimate 신수의 돌진: leaps onto its target and slams everyone within SLAM_RADIUS, pushing them
-## away. With no guild unit of its side left standing it goes back to the forest.
+## away. With no other unit of its side left standing it goes back to the forest.
 const ROAR_EVERY: float = 7.0
 const ROAR_RADIUS: float = 230.0
 const ROAR_HEAL = [.03, .045, .06]
@@ -11,7 +11,7 @@ const SLAM_PUSH: float = 420.0
 
 func tick(u,dt: float) -> void:
 	if not u.alive:return
-	if not u.battle.units.any(func(v):return v.alive and v.team==u.team and not v.source_member_id.is_empty()):
+	if not u.battle.units.any(func(v):return v.alive and v.team==u.team and not v.data.type_id in CharacterCatalog.SUMMON_TYPES):
 		u.set_state("beastGone",1.0);u.battle.emit_combat_event(&"beast_fade",u.position,{"actor_id":u.battle_id})
 		u.invincible_remaining=0;u.receive_damage(u.current_hp+u.shield_hp+1,null);return
 	u.set_state("beastRoar",u.state_value("beastRoar")+dt)
