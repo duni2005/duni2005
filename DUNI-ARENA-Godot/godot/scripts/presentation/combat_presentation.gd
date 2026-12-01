@@ -626,10 +626,17 @@ func advance(delta: float) -> void:
 				"synergy":
 					# 시너지 on at the start: every unit it lifts pulses; its name and step float over the side.
 					var key: StringName=StringName(e.metadata.get("key",SynergyCatalog.GLADIATOR));var tint: Color=SynergyCatalog.color_of(key);var mid:=Vector2.ZERO;var n: int=0
+					var step_n: int=int(e.metadata.get("tier",1))
 					for id in e.metadata.get("actors",[]):
 						var who: BattleUnit=battle.find_actor(String(id))
 						if who==null:continue
-						add_effect("synergy_hex",who.position,tint,30,1.3);effects[-1]["key"]=key;mid+=who.position;n+=1
+						add_effect("synergy_hex",who.position,tint,30+6*step_n,1.3+.2*step_n);effects[-1]["key"]=key;mid+=who.position;n+=1
+						# A column of the synergy's light and sparks, more at the higher steps.
+						add_effect("heal",who.position,tint,36+6*step_n,.9);particles.burst(who.position,tint,6+4*step_n,140+40*step_n,-PI*.5,"mote",true)
+						if key==SynergyCatalog.RESOLVE:add_effect("shield_hit",who.position,Color("ffe6a0"),34,.7)
+					if n>0 and step_n>=2:
+						add_effect("hero_shock",mid/n,tint,140+40*step_n,.8)
+						if use_shader_fx and step_n>=3:shader_fx.shock(mid/n,200,.7,tint)
 					# The side's synergies stack as a list over the side (one line each).
 					var side_mid: Vector2=Vector2.ZERO;var side_n: int=0
 					for v in battle.units:
@@ -684,12 +691,15 @@ func advance(delta: float) -> void:
 					# 일제사격 · 보조사격: a quick tracer to the target.
 					var shot_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
 					add_effect("bounty_tracer",e.point,Color("ffe6a0"),0,.25);effects[-1]["to"]=shot_to
-					particles.burst(shot_to,Color("fff1c8"),4,160,(shot_to-e.point).angle(),"spark",false)
+					# Muzzle flash at the shooter, a small burst where it lands.
+					add_effect("slime_ring",e.point,Color("fff1c8"),16,.2);particles.burst(e.point,Color("ffe6a0"),4,180,(shot_to-e.point).angle(),"spark",false)
+					add_effect("slime_ring",shot_to,Color("ffd27a"),20,.25);particles.burst(shot_to,Color("fff1c8"),6,160,(shot_to-e.point).angle(),"spark",false)
 				"synergy_chain":
 					# 연쇄발화: a fire streak from the fallen to the next enemy.
 					var chain_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
 					add_effect("bounty_tracer",e.point,Color("ff7a3d"),0,.4);effects[-1]["to"]=chain_to
-					add_effect("slime_ring",chain_to,Color("ffb347"),28,.35);particles.burst(chain_to,Color("ffb347"),8,200,(chain_to-e.point).angle(),"ember",true)
+					add_effect("slime_ring",chain_to,Color("ffb347"),28,.35);particles.burst(chain_to,Color("ffb347"),10,220,(chain_to-e.point).angle(),"ember",true)
+					add_effect("fireball",chain_to,Color("ff7a3d"),34,.5,randf()*TAU);particles.burst(e.point,Color("ff9a4a"),8,140,-PI*.5,"ember",true)
 				"royal_phase":
 					# 왕의 분노: a red burst; the guards arrive.
 					add_effect("hero_shock",e.point,Color("ff3a2a"),300,.8)
@@ -927,6 +937,24 @@ func _smooth_lines() -> bool:
 	for u in battle.units:
 		if u.alive:alive+=1
 	return alive<=AA_UNITS
+var synergy_sparks: Dictionary = {}
+func _synergy_aura(u) -> void:
+	var r: float=25*u.combat_scale();var keys: Array=u.synergies.keys();var top: int=0;var lead: StringName=keys[0]
+	for k in keys:
+		if int(u.synergies[k])>top:top=int(u.synergies[k]);lead=k
+	var feet: Vector2=u.position+Vector2(0,r*.55)
+	if top>=2:VfxArt.glow(self,feet,r*(1.3+.25*top),SynergyCatalog.color_of(lead),.10+.05*top+.03*sin(real_age*3+u.battle_id))
+	var idx: int=0
+	for k in keys:
+		var step: int=int(u.synergies[k]);var col: Color=SynergyCatalog.color_of(k)
+		for i in range(step):
+			var a: float=real_age*(1.3+.25*idx)+i*TAU/step+idx*1.7+u.battle_id
+			var p: Vector2=feet+Vector2(cos(a)*(r+6+idx*4),sin(a)*(r+6+idx*4)*.42)
+			VfxArt.glow(self,p,7+step*1.5,col,.45);draw_circle(p,2+step*.6,col.lightened(.45))
+		idx+=1
+	# Step 3: sparks rise now and then.
+	if top>=3 and GameSettings.particles>0 and real_age-float(synergy_sparks.get(u.battle_id,-9))>.35:
+		synergy_sparks[u.battle_id]=real_age;particles.burst(u.position+Vector2(randf_range(-r,r),r*.4),SynergyCatalog.color_of(lead),2,70,-PI*.5,"mote",false)
 func _draw_battle() -> void:
 	map_side=ArenaMap.SIDES[battle.map];camera.side=map_side;camera.view=ArenaMap.VIEWS[battle.map]
 	var rect: Rect2=board.board_rect();var factor: float=rect.size.x/camera.view
@@ -990,6 +1018,11 @@ func _draw_battle() -> void:
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_over(self)
+	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
+	# glow from step 2 and rising sparks at step 3.
+	if not battle.finished:
+		for u in battle.units:
+			if u.alive and not u.synergies.is_empty():_synergy_aura(u)
 	# 왕실 전사: red fury in phase 2, a gold ring while blessed; its guards wear a red band.
 	for u in battle.units:
 		if not u.alive:continue

@@ -170,11 +170,15 @@ func _build_tower_result() -> void:
 	var summary_center:=CenterContainer.new();result_column.add_child(summary_center)
 	var summary:=PanelContainer.new();summary.custom_minimum_size.x=260;var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=20;summary_style.content_margin_right=20;summary_style.content_margin_top=14;summary_style.content_margin_bottom=14;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
 	result_detail=VBoxContainer.new();result_detail.add_theme_constant_override("separation",12);summary.add_child(result_detail)
-	result_losses=Label.new();result_losses.add_theme_color_override("font_color",Color("ff8088"));result_detail.add_child(result_losses)
-	result_rewards=Label.new();result_rewards.add_theme_color_override("font_color",ArenaUI.HP);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=240;result_detail.add_child(result_rewards)
+	# Losses on one red line; rewards under a gold heading, bright and outlined so they read on the panel.
+	result_losses=Label.new();result_losses.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_losses.add_theme_font_size_override("font_size",14);result_losses.add_theme_color_override("font_color",Color("ff9aa2"));_outline(result_losses);result_detail.add_child(result_losses)
+	result_reward_head=Label.new();result_reward_head.text="승리 보상";result_reward_head.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_reward_head.add_theme_font_override("font",ArenaUI.heading_font());result_reward_head.add_theme_font_size_override("font_size",16);result_reward_head.add_theme_color_override("font_color",ArenaUI.GOLD);_outline(result_reward_head);result_detail.add_child(result_reward_head)
+	result_rewards=Label.new();result_rewards.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_rewards.add_theme_font_size_override("font_size",14);result_rewards.add_theme_constant_override("line_spacing",3);result_rewards.add_theme_color_override("font_color",Color("b8f5cf"));_outline(result_rewards);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=250;result_detail.add_child(result_rewards)
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
 	next_button.custom_minimum_size.x=210;ArenaUI.with_icon(next_button,"play",14,true)
+var result_reward_head: Label
+static func _outline(label: Label) -> void:label.add_theme_color_override("font_outline_color",Color(0,0,0,.7));label.add_theme_constant_override("outline_size",3)
 func _format_result(result: BattleResult) -> void:
 	var victory: bool=room.cleared
 	var trials: Array[StringName]=TrialCatalog.active(room,guild.state)
@@ -188,13 +192,13 @@ func _format_result(result: BattleResult) -> void:
 	var losses: Dictionary=guild.state.death_losses_by_result_id.get(result.result_id,{})
 	var death_loss: float=losses.values().reduce(func(a,b):return a+float(b),0.0)
 	var penalty: float=20 if result.end_reason==BattleEndReason.Value.DEFEAT else 0
-	result_losses.text="유닛 손실 %d명\n플레이어 HP -%s"%[result.dead_member_ids.size(),ArenaUI.number(death_loss+penalty)]
+	result_losses.text="유닛 손실 %d명 · 플레이어 HP -%s"%[result.dead_member_ids.size(),ArenaUI.number(death_loss+penalty)]
 	result_losses.add_theme_color_override("font_color",ArenaUI.MUTED if result.dead_member_ids.is_empty() and death_loss+penalty<=0 else ArenaUI.DANGER)
 	result_rewards.visible=room.reward_claimed and victory
 	if result_rewards.visible:
 		var equipment_gold: int=0
 		for id in result.surviving_member_ids:equipment_gold+=int(result.member_victory_gold.get(id,0))
-		result_rewards.text="승리 보상\n골드 +%d\n토큰 +%d"%[room.gold_reward+equipment_gold,room.token_reward]
+		result_rewards.text="골드 +%d · 토큰 +%d"%[room.gold_reward+equipment_gold,room.token_reward]
 	if result.bounty_gold>0:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"현상금 +%d G"%result.bounty_gold;result_rewards.visible=true
 	if room.cleared and room.item_choice!=&"" and room.item_choice!=&"skip" and ClearRewards.valid(room.item_choice):
@@ -231,6 +235,8 @@ func _format_result(result: BattleResult) -> void:
 		shop_button=Button.new();shop_button.name="MagicShop";shop_button.text="마법 토큰 상점";shop_button.custom_minimum_size=Vector2(128,48);ArenaUI.with_icon(shop_button,"star",16)
 		ArenaUI.bind(shop_button,func():MagicShop.open(self,tower_controller).bought.connect(func():_update_wallet_after_shop()));result_actions.add_child(shop_button);result_actions.move_child(shop_button,0)
 	if shop_button!=null:shop_button.visible=magic_open
+	# The heading only over a won room's rewards.
+	result_reward_head.visible=result_rewards.visible and victory
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
 ## The clear reward of a won room. While it waits for a pick the page shows the three cards with

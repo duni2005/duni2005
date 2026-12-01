@@ -64,62 +64,109 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.alignment = BoxContainer.ALIGNMENT_CENTER;head.add_child(names)
 	var title := Label.new();title.text = SynergyCatalog.name_of(key) + " 시너지";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", col.lightened(.3));names.add_child(title)
 	var units: Array = CharacterCatalog.playable().filter(func(t):return key in SynergyCatalog.of(t))
-	var sub := Label.new();sub.text = ("출전 %d종 · " % count if count >= 0 else "") + "보유 유닛 %d종" % units.size();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
+	var steps: Array = SynergyCatalog.steps(key);var reached: int = SynergyCatalog.tier(key, count) if count >= 0 else 0
+	var sub := Label.new();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
+	if count < 0:sub.text = "유닛 %d종 · 단계 %s명" % [units.size(), " / ".join(steps.map(func(n):return str(n)))]
+	elif reached >= steps.size():sub.text = "출전 %d명 · 최고 단계" % count
+	else:sub.text = "출전 %d명 · 다음 단계까지 %d명" % [count, int(steps[reached]) - count]
 	var close := ArenaUI.nav_button("close", sheet.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
-	var text := Label.new();text.text = _text(key);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 13);text.add_theme_color_override("font_color", Color("dfe5f5"));box.add_child(text)
-	# 빛의 시련: this floor's trial and its progress.
-	if key == SynergyCatalog.LIGHT and run != null and not SynergyCatalog.light_trial(run).is_empty():
-		var trial: Dictionary = SynergyCatalog.light_trial(run)
-		var task := Label.new();task.text = "%d층 빛의 시련 · %s%s" % [int(trial.floor) + 1, SynergyCatalog.light_text(trial), " · 완수" if trial.done else ""];task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		task.add_theme_font_size_override("font_size", 12);task.add_theme_color_override("font_color", Color("ffe27a"));box.add_child(task)
+	# The step track: a marker per step, filled up to the deployed count.
+	if count >= 0:box.add_child(_track(key, count))
+	var text := Label.new();text.text = _text(key);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 13);text.add_theme_constant_override("line_spacing", 2);text.add_theme_color_override("font_color", Color("dfe5f5"));box.add_child(text)
+	# The run's own state of it (빛의 시련 of the floor, 월급, 재물, 마법 토큰).
+	var state: String = ""
 	if run != null:
-		var note: String = {SynergyCatalog.CITY: "모인 월급 %d" % SynergyCatalog.salary(run), SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d" % SynergyCatalog.magic_tokens(run)}.get(key, "")
-		if not note.is_empty():
-			var now := Label.new();now.text = note;now.add_theme_font_size_override("font_size", 12);now.add_theme_color_override("font_color", SynergyCatalog.color_of(key).lightened(.3));box.add_child(now)
+		if key == SynergyCatalog.LIGHT and not SynergyCatalog.light_trial(run).is_empty():
+			var trial: Dictionary = SynergyCatalog.light_trial(run);state = "%d층 빛의 시련 · %s%s" % [int(trial.floor) + 1, SynergyCatalog.light_text(trial), " · 완수" if trial.done else ""]
+		else:state = {SynergyCatalog.CITY: "모인 월급 %d" % SynergyCatalog.salary(run), SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d개" % SynergyCatalog.magic_tokens(run)}.get(key, "")
+	if not state.is_empty():
+		var chip := PanelContainer.new();var chip_style: StyleBoxFlat = ArenaUI.box(Color(col, .14), Color(col, .6));chip_style.content_margin_left = 8;chip_style.content_margin_right = 8;chip_style.content_margin_top = 3;chip_style.content_margin_bottom = 3;chip.add_theme_stylebox_override("panel", chip_style);box.add_child(chip)
+		var now := Label.new();now.text = state;now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;now.add_theme_font_size_override("font_size", 12);now.add_theme_color_override("font_color", col.lightened(.35));chip.add_child(now)
 	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
 	if not later.is_empty():
 		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)
-	var reached: int = SynergyCatalog.tier(key, count) if count >= 0 else 0
-	var steps: Array = SynergyCatalog.steps(key)
+	_section(box, "단계별 효과", col)
 	for i in range(steps.size()):
-		var row := Label.new();var lit: bool = i < reached
-		row.text = "%s (%d) %s" % ["●" if lit else "○", int(steps[i]), SynergyCatalog.step_text(key, i + 1)]
-		row.add_theme_font_size_override("font_size", 14);row.add_theme_color_override("font_color", col.lightened(.35) if lit else ArenaUI.MUTED);box.add_child(row)
-	# The units that have it: icons, up to two rows; the rest as "+N".
-	var faces := HFlowContainer.new();faces.add_theme_constant_override("h_separation", 4);faces.add_theme_constant_override("v_separation", 4);box.add_child(faces)
-	var shown: int = mini(units.size(), 16)
-	for i in range(shown):
-		var t: int = units[i];var face := Control.new();face.custom_minimum_size = Vector2(28, 28);face.tooltip_text = CharacterCatalog.all()[t].display_name
-		face.draw.connect(func():UnitIcon.draw(face, Rect2(Vector2.ZERO, Vector2(28, 28)), t));faces.add_child(face)
-	if units.size() > shown:
-		var more := Label.new();more.text = "+%d" % (units.size() - shown);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", ArenaUI.MUTED);faces.add_child(more)
+		var lit: bool = i < reached
+		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);box.add_child(row)
+		var pill := Control.new();pill.custom_minimum_size = Vector2(30, 22);var need: int = int(steps[i])
+		pill.draw.connect(func():
+			var b: StyleBoxFlat = ArenaUI.box(col.darkened(.15) if lit else Color("0d1322"), col.lightened(.2) if lit else Color(col, .45));b.set_corner_radius_all(11);pill.draw_style_box(b, Rect2(Vector2.ZERO, pill.size))
+			var f: Font = ArenaUI.heading_font();var w: float = f.get_string_size(str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			pill.draw_string(f, Vector2((pill.size.x - w) * .5, 16), str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("0b1020") if lit else Color(col, .8)))
+		row.add_child(pill)
+		var line := Label.new();line.text = SynergyCatalog.step_text(key, i + 1);line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", 13);line.add_theme_color_override("font_color", col.lightened(.4) if lit else Color("aab3cc"));row.add_child(line)
+	_section(box, "유닛", col)
+	var faces := HFlowContainer.new();faces.add_theme_constant_override("h_separation", 6);faces.add_theme_constant_override("v_separation", 4);box.add_child(faces)
+	for t in units:
+		var cell := VBoxContainer.new();cell.add_theme_constant_override("separation", 1);cell.custom_minimum_size.x = 52;faces.add_child(cell)
+		var face := Control.new();face.custom_minimum_size = Vector2(30, 30);face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;var tt: int = t
+		face.draw.connect(func():UnitIcon.draw(face, Rect2(Vector2.ZERO, Vector2(30, 30)), tt));cell.add_child(face)
+		var nm := Label.new();nm.text = CharacterCatalog.all()[t].display_name;nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;nm.clip_text = true;nm.custom_minimum_size.x = 52;nm.add_theme_font_size_override("font_size", 9);nm.add_theme_color_override("font_color", ArenaUI.MUTED);cell.add_child(nm)
 	var place := func():
 		var view: Vector2 = sheet.get_viewport_rect().size;var w: float = minf(420, view.x - 24)
 		panel.size = Vector2(w, 0);panel.reset_size();panel.size.x = w;panel.position = (view - panel.size) * .5
 	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
 	if UiMotion.enabled:panel.modulate.a = 0;sheet.create_tween().tween_property(panel, "modulate:a", 1.0, .16)
 	return sheet
+## A small section heading with a rule.
+static func _section(box: VBoxContainer, text: String, col: Color) -> void:
+	var label := Label.new();label.text = text;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 13);label.add_theme_color_override("font_color", col.lightened(.2))
+	var rule := StyleBoxFlat.new();rule.bg_color = Color.TRANSPARENT;rule.border_color = Color(col, .3);rule.border_width_bottom = 1;rule.content_margin_top = 4;rule.content_margin_bottom = 2;label.add_theme_stylebox_override("normal", rule);box.add_child(label)
+## The step track: markers at each step on a bar filled to `count`.
+static func _track(key: StringName, count: int) -> Control:
+	var track := Control.new();track.custom_minimum_size = Vector2(0, 26);var col: Color = SynergyCatalog.color_of(key);var steps: Array = SynergyCatalog.steps(key)
+	track.draw.connect(func():
+		var top: int = int(steps.back());var x0: float = 10;var x1: float = track.size.x - 10;var y: float = 13
+		var at := func(n: float) -> float:return x0 + (x1 - x0) * clampf(n / float(top), 0, 1)
+		track.draw_line(Vector2(x0, y), Vector2(x1, y), Color("26304a"), 6, true)
+		track.draw_line(Vector2(x0, y), Vector2(at.call(count), y), col, 6, true)
+		for need in steps:
+			var p := Vector2(at.call(float(need)), y);var on: bool = count >= int(need)
+			track.draw_circle(p, 8, col if on else Color("0d1322"));track.draw_arc(p, 8, 0, TAU, 20, col.lightened(.3) if on else Color(col, .5), 1.5, true)
+			var f: Font = ArenaUI.heading_font();var w: float = f.get_string_size(str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			track.draw_string(f, p + Vector2(-w * .5, 3.5), str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("0b1020") if on else Color(col, .8)))
+	return track
 static func _text(key: StringName) -> String:return SynergyCatalog.DEFS[key].text if SynergyCatalog.DEFS.has(key) else ""
 
 ## The deployment screen's synergy list, down the right edge: every synergy of the placed units,
 ## active ones lit with their count; on a wide screen also the name and the steps. Tapping one
 ## opens its description with the current count.
-## More synergies than fit down `height` wrap into more columns (growing to the left).
-class Tracker extends GridContainer:
+## One column down the right edge, as many as fit; when there are more, an arrow under it opens
+## every synergy (in more columns, growing to the left) and closes them again.
+class Tracker extends VBoxContainer:
 	var rows: Array = []
 	var signature: String = "-"
 	var wide: bool = false
+	var expanded: bool = false
+	var grid: GridContainer
+	var toggle: Button
+	var room_height: float = 1e6
 	func _init() -> void:
-		name = "SynergyTracker";mouse_filter = Control.MOUSE_FILTER_IGNORE;add_theme_constant_override("h_separation", 4);add_theme_constant_override("v_separation", 4);z_index = 5
+		name = "SynergyTracker";mouse_filter = Control.MOUSE_FILTER_IGNORE;add_theme_constant_override("separation", 4);z_index = 5
+		grid = GridContainer.new();grid.mouse_filter = Control.MOUSE_FILTER_IGNORE;grid.add_theme_constant_override("h_separation", 4);grid.add_theme_constant_override("v_separation", 4);add_child(grid)
+		toggle = Button.new();toggle.name = "More";toggle.focus_mode = Control.FOCUS_NONE;toggle.custom_minimum_size = Vector2(44, 30);toggle.add_theme_font_size_override("font_size", 12);ArenaUI.quiet(toggle);add_child(toggle)
+		toggle.pressed.connect(func():expanded = not expanded;signature = "-";show_types_rows(rows, wide, room_height))
 	## `types`: the unit types placed now; `height`: the room down the screen.
 	func show_types(types: Array, wide_view: bool, height: float = 1e6) -> void:
-		var next: Array = SynergyCatalog.summary(types);var per_column: int = maxi(1, floori((height + 4) / ((38 if wide_view else 50) + 4)))
-		var sig: String = str(next) + str(wide_view) + str(per_column)
+		show_types_rows(SynergyCatalog.summary(types), wide_view, height)
+	func show_types_rows(next: Array, wide_view: bool, height: float) -> void:
+		var entry_h: float = 38 if wide_view else 50
+		var per_column: int = maxi(1, floori((height - 34 + 4) / (entry_h + 4)))
+		var sig: String = str(next) + str(wide_view) + str(per_column) + str(expanded)
 		if sig == signature:return
-		signature = sig;rows = next;wide = wide_view
-		columns = maxi(1, ceili(rows.size() / float(per_column)))
-		for child in get_children():remove_child(child);child.queue_free()
-		for row in rows:add_child(Entry.new(row, wide))
+		signature = sig;rows = next;wide = wide_view;room_height = height
+		var fits: bool = rows.size() <= maxi(1, floori((height + 4) / (entry_h + 4)))
+		if fits:expanded = false
+		var shown: Array = rows if expanded or fits else rows.slice(0, per_column)
+		grid.columns = maxi(1, ceili(shown.size() / float(per_column))) if expanded else 1
+		for child in grid.get_children():grid.remove_child(child);child.queue_free()
+		for row in shown:grid.add_child(Entry.new(row, wide))
+		toggle.visible = not fits
+		toggle.text = "▲ 접기" if expanded else "▼ +%d" % (rows.size() - shown.size())
+		toggle.custom_minimum_size.x = 170 if wide else 44
+		if toggle.visible:toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
 class Entry extends Control:
 	var row: Dictionary
 	var wide: bool

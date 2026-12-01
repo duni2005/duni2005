@@ -129,12 +129,13 @@ static func tier(key: StringName, count: int) -> int:
 	for need in steps(key):
 		if count >= int(need):reached += 1
 	return reached
-## Every synergy among `types`: [{key, count, tier}], active ones first, then by count.
+## Every synergy among `types`: [{key, count, tier}], highest step first, then by count.
 static func summary(types: Array) -> Array:
 	var rows: Array = []
 	var c: Dictionary = counts(types)
 	for key in c:rows.append({"key": key, "count": int(c[key]), "tier": tier(key, int(c[key]))})
-	rows.sort_custom(func(a, b):return [-int(a.tier > 0), -a.count, ORDER.find(a.key)] < [-int(b.tier > 0), -b.count, ORDER.find(b.key)])
+	# Highest step first, then the most units.
+	rows.sort_custom(func(a, b):return [-a.tier, -a.count, ORDER.find(a.key)] < [-b.tier, -b.count, ORDER.find(b.key)])
 	return rows
 
 ## One step's effect as text ("아군 10% / 검투사 15%", "일반·희귀 아이템당 +1% ...").

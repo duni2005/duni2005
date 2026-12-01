@@ -26,9 +26,13 @@ func _ready() -> void:
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);margin.add_child(column)
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 8);column.add_child(head)
 	var emblem := Control.new();emblem.custom_minimum_size = Vector2(36, 36);emblem.draw.connect(func():SynergyCatalog.draw_badge(emblem, Vector2(18, 18), 17, SynergyCatalog.MAGIC, true, 15));head.add_child(emblem)
-	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;head.add_child(names)
-	var title := Label.new();title.text = "마법 토큰 상점";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.add_theme_color_override("font_color", Color("c9c7ff"));names.add_child(title)
-	wallet = Label.new();wallet.add_theme_font_size_override("font_size", 12);wallet.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(wallet)
+	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.add_theme_constant_override("separation", 0);head.add_child(names)
+	var title := Label.new();title.text = "마법 토큰 상점";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.add_theme_color_override("font_color", Color("ddd6ff"));names.add_child(title)
+	var note := Label.new();note.text = "마법 토큰 1개 ≈ 50 G · 다음 전투 전까지";note.add_theme_font_size_override("font_size", 11);note.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(note)
+	# Wallet: the token and the count, large.
+	var purse := HBoxContainer.new();purse.add_theme_constant_override("separation", 4);head.add_child(purse)
+	var coin := TextureRect.new();coin.texture = ArenaIcon.texture("magic_token");coin.custom_minimum_size = Vector2(26, 26);coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED;purse.add_child(coin)
+	wallet = Label.new();wallet.add_theme_font_override("font", ArenaUI.numbers_font());wallet.add_theme_font_size_override("font_size", 22);wallet.add_theme_color_override("font_color", Color("ddd6ff"));purse.add_child(wallet)
 	var close := ArenaUI.nav_button("close", queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	var list := ScrollContainer.new();list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;list.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(list)
 	grid = GridContainer.new();grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6);list.add_child(grid)
@@ -59,7 +63,7 @@ func _offer_text(o: Dictionary) -> String:
 
 func render() -> void:
 	var run: RunState = controller.guild.state;var shop: Dictionary = SynergyCatalog.magic_shop(run)
-	wallet.text = "보유 마법 토큰 %d · 마법 토큰 1개 ≈ 50 G" % SynergyCatalog.magic_tokens(run)
+	wallet.text = str(SynergyCatalog.magic_tokens(run))
 	for child in grid.get_children():grid.remove_child(child);child.queue_free()
 	for child in detail.get_children():detail.remove_child(child);child.queue_free()
 	var offers: Array = shop.get("offers", [])
@@ -67,23 +71,18 @@ func render() -> void:
 		var closed := Label.new();closed.text = "지금은 상점이 닫혀 있습니다.\n미니보스 · 챕터 보스를 이기면 열립니다.";closed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;closed.add_theme_color_override("font_color", ArenaUI.MUTED);detail.add_child(closed);return
 	if not offers.any(func(o):return o.id == picked):picked = offers[0].id
 	for o in offers:
-		var card := ArenaCard.new();card.name = o.id;card.toggle_mode = true;card.custom_minimum_size = Vector2(72, 80);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL;card.sold = o.bought
-		var cat: String = String(o.category)
-		if cat == "unit":card.card_type = "library";card.type_id = int(o.kind);card.title = _offer_title(o);card.custom_minimum_size.y = 88
-		else:
-			card.card_type = "slot";card.title = _offer_title(o);card.slot_kind = "strategy" if cat == "card" else "equipment" if cat == "item" else "consumable"
-			card.kind = String(o.kind) if cat in ["item", "card"] else ("heal" if cat == "heal" else "star")
-			if cat == "item":card.rarity = ItemCatalog.grade_color(StringName(o.kind));card.item_grade = ItemCatalog.grade_of(StringName(o.kind))
-		card.price = "구매 완료" if o.bought else "마법 %d" % int(o.price);card.text = card.title
-		card.set_pressed_no_signal(o.id == picked);card.selected = o.id == picked
+		var card := OfferCard.new();card.name = o.id;card.offer = o;card.title = _offer_title(o);card.custom_minimum_size = Vector2(80, 96);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.picked = o.id == picked;card.affordable = SynergyCatalog.magic_tokens(run) >= int(o.price)
 		var id: String = o.id;ArenaUI.bind(card, func():picked = id;call_deferred("render"));grid.add_child(card)
 	var chosen: Dictionary = offers.filter(func(o):return o.id == picked)[0]
-	var name_label := Label.new();name_label.text = _offer_title(chosen);name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 16);name_label.add_theme_color_override("font_color", ItemCatalog.grade_color(StringName(chosen.kind)) if chosen.category == "item" else Color("e6e4ff"));detail.add_child(name_label)
-	var text := Label.new();text.text = _offer_text(chosen);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", Color("dfe5f5"));detail.add_child(text)
+	var top := HBoxContainer.new();top.add_theme_constant_override("separation", 6);detail.add_child(top)
+	var name_label := Label.new();name_label.text = _offer_title(chosen);name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;name_label.clip_text = true;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 16);name_label.add_theme_color_override("font_color", OfferCard.tint(chosen).lightened(.3));top.add_child(name_label)
+	var tag := Label.new();tag.text = OfferCard.tag(chosen);tag.add_theme_font_size_override("font_size", 11);tag.add_theme_color_override("font_color", OfferCard.tint(chosen));top.add_child(tag)
+	var text := Label.new();text.text = _offer_text(chosen);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.max_lines_visible = 3;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", Color("dfe5f5"));detail.add_child(text)
 	var buy := Button.new();buy.name = "Buy";buy.custom_minimum_size.y = 44;detail.add_child(buy)
 	if chosen.bought:buy.text = "구매 완료";buy.disabled = true
 	else:
-		buy.text = "구매 · 마법 토큰 %d" % int(chosen.price);ArenaUI.primary(buy);buy.disabled = SynergyCatalog.magic_tokens(run) < int(chosen.price)
+		buy.disabled = SynergyCatalog.magic_tokens(run) < int(chosen.price);ArenaUI.price_button(buy, "구매", "magic_token", int(chosen.price))
 		ArenaUI.bind(buy, _buy.bind(String(chosen.id)))
 
 func _buy(id: String) -> void:
@@ -93,3 +92,47 @@ func _buy(id: String) -> void:
 	# Saved at once, like any other purchase.
 	controller._autosave();bought.emit()
 	call_deferred("render")
+
+## One offer: a category chip, the icon, the name on one line and the price in 마법 토큰.
+class OfferCard extends Button:
+	var offer: Dictionary
+	var title: String
+	var picked: bool = false
+	var affordable: bool = true
+	static func tag(o: Dictionary) -> String:
+		match String(o.category):
+			"item":return ItemCatalog.grade_name(StringName(o.kind))
+			"card":return "전략카드"
+			"unit":return "유닛 · " + UnitRarity.label(int(o.kind))
+		return "소모품"
+	static func tint(o: Dictionary) -> Color:
+		match String(o.category):
+			"item":return ItemCatalog.grade_color(StringName(o.kind))
+			"card":return Color("c49dff")
+			"unit":return UnitRarity.color(int(o.kind))
+		return Color("83efc4")
+	func _ready() -> void:
+		flat = true;focus_mode = Control.FOCUS_NONE;mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	func _draw() -> void:
+		var col: Color = tint(offer);var sold: bool = offer.bought;var dim: float = .4 if sold else 1.0
+		var box := ArenaUI.box(Color("1c1a33") if picked else Color("121a2c"), Color("b8aaff") if picked else Color(col, .55))
+		box.set_border_width_all(2 if picked else 1);box.set_corner_radius_all(ArenaUI.RADIUS_CARD);draw_style_box(box, Rect2(Vector2.ZERO, size))
+		var font: Font = ArenaUI.heading_font();var t: String = tag(offer)
+		var tw: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 10
+		draw_style_box(ArenaUI.box(Color(col, .22), Color(col, .7)), Rect2(5, 5, minf(tw, size.x - 10), 14))
+		draw_string(font, Vector2(10, 15.5), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 9, Color(col.lightened(.4), dim))
+		var mid := Vector2(size.x * .5, 41)
+		match String(offer.category):
+			"unit":UnitIcon.draw(self, Rect2(mid - Vector2(17, 17), Vector2(34, 34)), int(offer.kind), dim)
+			"card":StrategyCardArt.draw(self, Rect2(mid - Vector2(13, 17), Vector2(26, 34)), String(offer.kind), "ready", "", 0, 0)
+			"heal":ArenaIcon.draw(self, mid, "heart", 30, Color(1, 1, 1, dim))
+			"exp":ArenaIcon.draw(self, mid, "star", 30, Color(1, 1, 1, dim))
+			_:
+				VfxArt.glow(self, mid, 24, col, .18 * dim);ArenaIcon.draw(self, mid, String(offer.kind), 30, Color(1, 1, 1, dim))
+		draw_string(font, Vector2(4, 72), title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 11, Color(Color("eef1fa"), dim))
+		# Price: the token and the number (red when short); bought shows 구매 완료.
+		if sold:draw_string(font, Vector2(4, size.y - 8), "구매 완료", HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 10, ArenaUI.MUTED);return
+		var price: String = str(int(offer.price));var pw: float = font.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x;var x: float = (size.x - (16 + 4 + pw)) * .5
+		draw_texture_rect(ArenaIcon.texture("magic_token"), Rect2(x, size.y - 22, 16, 16), false)
+		draw_string(font, Vector2(x + 20, size.y - 9), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ddd6ff") if affordable else ArenaUI.DANGER)
+
