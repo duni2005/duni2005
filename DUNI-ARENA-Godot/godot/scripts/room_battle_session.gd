@@ -65,6 +65,8 @@ func _on_death(unit: BattleUnit, _source) -> void:
 		if enemy != null and enemy.spawn != null:
 			var factor: float = unit.data.recruit_tokens / 2.0 * (1 + enemy.spawn.level * .12)
 			var reward: Dictionary = {"gold": floori((10 + battle.rng.randi_range(0,30)) * factor * TrialEffects.kill_gold(room.trials) + .5), "tokens": int(battle.rng.randf() < minf(.25,.03*factor))}
+			# 행운: every kill pays more.
+			reward.gold += SynergyCatalog.kill_gold(battle)
 			room.kill_rewards[enemy_id] = reward
 			guild.state.gold += reward.gold; guild.state.tokens += reward.tokens
 	if guild.state.player_hp <= 0:

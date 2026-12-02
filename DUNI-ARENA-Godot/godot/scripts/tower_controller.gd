@@ -153,6 +153,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	if is_instance_valid(battle):
 		battle.set_meta("city_result",SynergyCatalog.settle_city(guild,battle,result.end_reason,room,generator.rng))
 		battle.set_meta("magic_result",SynergyCatalog.settle_magic(guild,battle,result.end_reason,room,generator.rng))
+		battle.set_meta("luck_result",SynergyCatalog.settle_luck(guild,battle,result.end_reason==BattleEndReason.Value.VICTORY))
 	# Strategy cards: a won room brings every cooldown one win closer (retreats and defeats do not);
 	# the next entry chooses its cards again.
 	if result.end_reason==BattleEndReason.Value.VICTORY:guild.state.count_card_win(battle.turning.hand if is_instance_valid(battle) and battle.turning!=null else [])

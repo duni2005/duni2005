@@ -14,6 +14,9 @@ extends RefCounted
 ##   &"squad" — 아군 ultimate charge and critical chance; 일제사격 on an ally's ultimate.
 ##   &"monster" — its units +`per_wait` damage per guild unit left waiting; 아군 area damage.
 ##   &"resolve" — 아군 max HP (`ally` / `own`); a won battle gives every unit in it `exp` EXP.
+##   &"luck"  — every enemy killed pays `kill_gold` more; a won battle pays a token per LUCK_GOLD held.
+##   &"focus" — 아군 ultimate charge (`ally` / `own`).
+##   &"endure"— 아군 defense (`ally` / `own`, flat).
 ##   &"none"  — no battle effect yet.
 ## `later`: parts of the synergy still to be made (shown greyed in its sheet).
 
@@ -37,6 +40,9 @@ const MONSTER: StringName = &"monster"
 const RESOLVE: StringName = &"resolve"
 const MARKSMAN: StringName = &"marksman"
 const SPARK: StringName = &"spark"
+const LUCK: StringName = &"luck"
+const FOCUS: StringName = &"focus"
+const ENDURE: StringName = &"endure"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -49,6 +55,8 @@ const TIERED_ALLY = [.10, .25, 1.0]
 const TIERED_OWN = [.15, .40, 1.6]
 ## 장비: attack per worn item at each step — [일반·희귀, 영웅·전설, 고대, extra for an enhanced item].
 const GEAR_PER_ITEM = [[.01, .02, .04, .01], [.02, .04, .07, .01], [.05, .10, .15, .02]]
+## 행운: a won battle gives one token for every LUCK_GOLD gold held.
+const LUCK_GOLD: int = 3000
 ## 타오르는 힘 연쇄발화: a fire kill sends fire to this many nearest enemies (per step) within
 ## CHAIN_RANGE, for CHAIN_SHARE of the killer's basic damage and CHAIN_BURN 화상 stacks.
 const CHAIN_TARGETS = [1, 3, 6]
@@ -77,7 +85,7 @@ const DEFS = {
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"bombs": [2, 3, 6], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 80, 150],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
-	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45], "steps": [2, 4, 7], "effect": &"salary", "win": [1, 3, 7], "boss": [2, 4, 9],
+	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45, 27], "steps": [2, 4, 7], "effect": &"salary", "win": [1, 3, 7], "boss": [2, 4, 9],
 		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
@@ -85,7 +93,7 @@ const DEFS = {
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
-	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
+	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7, 14], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
 		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
 	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
 		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
@@ -100,9 +108,15 @@ const DEFS = {
 		"text": "투사체 유닛. 아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [20, 15, 30], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
+	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 0], "steps": [2, 3, 5, 7], "effect": &"luck", "kill_gold": [30, 100, 250, 550],
+		"text": "적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 3000당 토큰 1개를 받습니다.", "later": ""},
+	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 3, 9, 27, 1], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
+		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
+	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 43, 10, 12], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
+		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -166,6 +180,9 @@ static func step_text(key: StringName, step: int) -> String:
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
+		&"luck":return "적 처치당 골드 +%d" % int(d.kill_gold[i])
+		&"focus":return "궁극기 충전 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
 		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 		&"cursed":return "잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
 	return "준비 중"
@@ -228,6 +245,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 				var stats: UnitCombatStats = ItemEffects._own(u)
 				if stats == null:continue
 				stats.max_hp += extra;u.current_hp += extra;u.synergy_hp += extra
+		# 인내: flat defense on every ally for this battle.
+		if active.has(ENDURE):
+			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
 		# 몬스터: the guild's living units left out of the battle.
 		if active.has(MONSTER) and guild != null:
 			battle.synergy_waiting[team] = maxi(0, guild.living_members().size() - units.size())
@@ -303,7 +323,8 @@ static func step_of(unit, key: StringName) -> int:
 static func crit_chance(unit) -> float:
 	var step: int = step_of(unit, SQUAD);return float(DEFS[SQUAD].crit[step - 1]) if step > 0 else 0.0
 static func ult_charge(unit) -> float:
-	var step: int = step_of(unit, SQUAD);return float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0
+	var step: int = step_of(unit, SQUAD);var focus: int = step_of(unit, FOCUS)
+	return (float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0) + (_share(FOCUS, focus, unit) if focus > 0 else 0.0)
 static func crit_damage(unit) -> float:
 	var step: int = step_of(unit, PRESSURE);return float(DEFS[PRESSURE].crit_damage[step - 1]) if step > 0 else 0.0
 
@@ -699,3 +720,15 @@ static func sync_forbidden(run: RunState, step: int) -> Dictionary:
 		if not String(kind) in seen:seen.append(String(kind));run.synergy_state["forbidden_seen"] = seen;first.append(kind)
 	if changed:run.synergy_state["forbidden_worn"] = worn
 	return {"changed": changed, "first": first}
+
+## 행운: extra gold for one enemy killed by the player's side (0 when 행운 is off).
+static func kill_gold(battle) -> int:
+	var step: int = int(battle.synergy_tiers.get(0, {}).get(LUCK, 0)) if is_instance_valid(battle) else 0
+	return int(DEFS[LUCK].kill_gold[step - 1]) if step > 0 else 0
+## 행운: a won battle pays a token per LUCK_GOLD held. {tokens, text} or {}.
+static func settle_luck(guild: GuildManager, battle, victory: bool) -> Dictionary:
+	if not victory or not is_instance_valid(battle) or int(battle.synergy_tiers.get(0, {}).get(LUCK, 0)) <= 0:return {}
+	var tokens: int = floori(float(guild.state.gold) / LUCK_GOLD)
+	if tokens <= 0:return {}
+	guild.state.tokens += tokens
+	return {"tokens": tokens, "text": "행운 토큰 +%d" % tokens}

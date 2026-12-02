@@ -227,6 +227,8 @@ func _format_result(result: BattleResult) -> void:
 		if city.get("paid",false) and not result_rewards.has_node("CoinPop"):var coins:=CoinPop.new();coins.name="CoinPop";result_rewards.add_child(coins)
 	var magic: Dictionary=battle.get_meta("magic_result",{}) if is_instance_valid(battle) else {}
 	if magic.has("text"):syn_parts.append(String(magic.text))
+	var luck: Dictionary=battle.get_meta("luck_result",{}) if is_instance_valid(battle) else {}
+	if luck.has("text"):syn_parts.append(String(luck.text))
 	if not syn_parts.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+" · ".join(syn_parts);result_rewards.visible=true
 	var magic_open: bool=SynergyCatalog.magic_shop(guild.state).get("open",false)

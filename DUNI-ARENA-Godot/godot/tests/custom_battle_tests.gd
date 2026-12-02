@@ -85,6 +85,7 @@ func run(tree: SceneTree) -> void:
 	custom_synergies(tree)
 	king_storm_bombs(tree)
 	forbidden_gear(tree)
+	luck_focus_endure(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2276,7 +2277,7 @@ func clear_reward_choices() -> void:
 func synergy(tree: SceneTree) -> void:
 	var glad: StringName=SynergyCatalog.GLADIATOR
 	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"0~3 synergies per unit (bosses none)")
-	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
+	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad,SynergyCatalog.PRESSURE] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
 	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==1 and SynergyCatalog.counts([0,3,14,0]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"the same unit counts once; 검투사 steps 2 / 4 / 7")
 	# 검투사 2: melee hits +10% for allies, +15% for 검투사 units; enemies untouched.
 	var b:=duel(tree,[[0,0,Vector2(200,300)],[3,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
@@ -2320,7 +2321,7 @@ func synergy(tree: SceneTree) -> void:
 
 ## 0.99.28 synergies: 압박, 특수부대, 서리, 몬스터, 강인한 결의, 사수, 짜릿한 힘.
 func synergy_more(tree: SceneTree) -> void:
-	verify(SynergyCatalog.of(18).size()==3 and SynergyCatalog.of(7).has(SynergyCatalog.PRESSURE) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27).is_empty() and SynergyCatalog.of(46).is_empty(),"탱크 three synergies; 샷건 압박 + 특수부대; 기관사 · 놓침 none")
+	verify(SynergyCatalog.of(18).size()==3 and SynergyCatalog.of(7).has(SynergyCatalog.PRESSURE) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.FOCUS] and SynergyCatalog.of(46).is_empty(),"탱크 three synergies; 샷건 압박 + 특수부대; 기관사 도시 + 집중; 놓침 none")
 	var side:=func(b: BattleManager):
 		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	# 압박 2 (은하 + 역병): damage over time +8%, critical damage +35%.
@@ -2576,3 +2577,27 @@ func forbidden_gear(tree: SceneTree) -> void:
 	g.damage_resolver.resolve(g.units[3],archer,archer.current_hp-archer.max_hp*.15,{"fixed":true,"status":&"frost_storm"})
 	verify(not archer.alive,"공허의 활: at 20% HP or less the bearer dies")
 	g.free()
+
+## 행운 · 집중 · 인내 (0.99.37).
+func luck_focus_endure(tree: SceneTree) -> void:
+	verify(SynergyCatalog.of(8).has(SynergyCatalog.LUCK) and SynergyCatalog.of(0).has(SynergyCatalog.LUCK) and SynergyCatalog.of(1).has(SynergyCatalog.FOCUS) and SynergyCatalog.of(12).has(SynergyCatalog.ENDURE) and CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3),"new synergies on their units, at most three per unit")
+	var t:=TowerController.new();t.new_run(19,73)
+	var make:=func(rows: Array) -> BattleManager:
+		var b: BattleManager=duel(tree,rows)
+		for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+		SynergyCatalog.apply(b,t.guild);return b
+	# 행운 2단계 (3 units): +100 G a kill; a win with 7,000 G pays 2 tokens.
+	var l: BattleManager=make.call([[8,0,Vector2(150,250)],[28,0,Vector2(150,400)],[42,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
+	verify(SynergyCatalog.kill_gold(l)==100,"행운 (3): +100 G a kill")
+	t.guild.state.gold=7000;var tokens: int=t.guild.state.tokens
+	var paid: Dictionary=SynergyCatalog.settle_luck(t.guild,l,true)
+	verify(paid.get("tokens",0)==2 and t.guild.state.tokens==tokens+2 and SynergyCatalog.settle_luck(t.guild,l,false).is_empty(),"행운: a win pays a token per 3,000 G held")
+	l.free()
+	# 집중 1단계: ultimate charge +10% / its own +15%.
+	var f: BattleManager=make.call([[26,0,Vector2(150,250)],[3,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
+	verify(is_equal_approx(SynergyCatalog.ult_charge(f.units[0]),.15) and is_equal_approx(SynergyCatalog.ult_charge(f.units[2]),.10),"집중 (2): charge +15% own / +10% ally")
+	f.free()
+	# 인내 1단계: defense +15 own / +10 ally.
+	var e: BattleManager=make.call([[4,0,Vector2(150,250)],[43,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
+	verify(is_equal_approx(e.units[0].additional_defense,15) and is_equal_approx(e.units[2].additional_defense,10) and is_equal_approx(e.units[3].additional_defense,0),"인내 (2): defense +15 own / +10 ally, enemies none")
+	e.free()
