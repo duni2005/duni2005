@@ -23,7 +23,7 @@ func round_trip() -> void:
 	verify(equal_run(c.guild.state,restored.run),"complete semantic run equality")
 	verify(restored.run!=c.guild.state and restored.run.guild_members.values()[0]!=c.guild.state.guild_members.values()[0],"independent objects")
 	verify(parsed.schema_version==SaveMigrator.CURRENT_VERSION and restored.metadata.guild_count==c.guild.all_members().size(),"schema and metadata")
-	verify(restored.run.tower.map.floors.size()==15 and restored.run.tower.map.rooms.size()==120,"whole actual map")
+	verify(restored.run.tower.map.floors.size()==20 and restored.run.tower.map.rooms.size()==177,"whole actual map")
 	for member in c.guild.all_members():
 		var loaded: GuildMemberState=restored.controller.guild.get_member(member.member_id)
 		verify(loaded!=null and loaded.current_hp==member.current_hp and loaded.level==member.level and loaded.stars==member.stars,"individual identity growth HP")

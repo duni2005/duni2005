@@ -35,8 +35,8 @@ func kill_enemies(b: BattleManager) -> void:
 func map_tests() -> void:
 	groups+=1
 	var t:=make_tower();var map: TowerMapState=t.guild.state.tower.map
-	verify(map.floors.size()==15 and TowerMapGenerator.CHAPTERS==3,"3 chapters /15 floors")
-	verify(map.rooms.size()==120,"120 pure room records")
+	verify(map.floors.size()==20 and TowerMapGenerator.CHAPTERS==4,"4 chapters / 20 floors")
+	verify(map.rooms.size()==177,"177 pure room records")
 	verify(t.guild.state.gold==1200 and t.guild.state.tokens==5 and t.guild.state.player_hp==100,"actual initial resources")
 	verify(t.guild.all_members().map(func(m):return m.unit_type_id)==[0,0,1,5],"web initial guild")
 	verify(t.guild.state.strategy_cards.map(func(c):return c.kind)==[&"mango",&"evade",&"shield",&"shield",&"disrupt"],"initial cards (0.98: + 교란)")
@@ -171,10 +171,10 @@ func progression() -> void:
 	for id in floor.room_ids:state.map.get_room(id).cleared=true
 	t.refresh_progress(2)
 	verify(dead.current_hp==t.guild.definition(dead.unit_type_id).max_hp*.2,"actual conquest heal includes dead members")
-	for depth in range(3,15):
+	for depth in range(3,20):
 		for id in state.map.floors[depth].room_ids:state.map.get_room(id).cleared=true
 		t.refresh_progress(depth)
-	verify(state.unlocked_floor==14 and state.conquered and state.chapter_progress.size()==3,"final conquest retains freely explorable map")
+	verify(state.unlocked_floor==19 and state.conquered and state.chapter_progress.size()==4,"final conquest retains freely explorable map")
 func integration() -> void:
 	groups+=1
 	var t:=make_tower();t.select_room("0:3");var room: RoomState=t.current_room();var ids: Array=t.guild.all_members().map(func(m):return m.member_id)

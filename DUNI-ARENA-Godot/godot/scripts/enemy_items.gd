@@ -32,7 +32,7 @@ static func expected_count(depth: int, rank: StringName) -> float:
 static func roll(rng: RandomNumberGenerator, depth: int, rank: StringName) -> Array[StringName]:
 	var expected: float = expected_count(depth, rank)
 	var count: int = mini(MAX_ITEMS, int(expected) + int(rng.randf() < expected - floorf(expected)))
-	var odds: Dictionary = ItemRewards.odds(clampi(depth + int(RANK_DEPTH.get(rank, 0)), 0, 14), RANK_MIN_GRADE.get(rank, &"common"))
+	var odds: Dictionary = ItemRewards.odds(clampi(depth + int(RANK_DEPTH.get(rank, 0)), 0, 19), RANK_MIN_GRADE.get(rank, &"common"))
 	var out: Array[StringName] = []
 	for kind in ItemRewards.roll(rng, odds, count, excluded()):out.append(kind)
 	return out

@@ -1,9 +1,9 @@
 class_name TowerMapGenerator
 extends RefCounted
 ## Executable dist/tower.js functions, translated with explicit map RNG.
-const CHAPTERS = 3
+const CHAPTERS = 4
 const CHAPTER_FLOORS = 5
-const DEPTH = 15
+const DEPTH = 20
 const FRONT = [0,3,4,7,8,9,10,11,12,14,16,17,19,26,33,35,39,40,41,42,43]
 const RANGED = [1,2,6,13,15,18,20,21,22,23,24,25,28,30,31,32,34,36,37,38]
 const SUPPORT = [4,5,15,16,17,19,24,25,27,29]
@@ -14,8 +14,8 @@ const MINIBOSS_TYPES = [CharacterCatalog.SHOTGUN_MASTER]
 const MINIBOSS_UNIQUE_CHANCE: float = .5
 ## Chapter (1-based) → its fixed 미니보스 and its 챕터 보스 who fights alone (balance layer).
 ## Every chapter has the same pair; the floor's enemy level makes the later ones stronger.
-const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.SHOTGUN_MASTER, 3: CharacterCatalog.SHOTGUN_MASTER}
-const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.ROYAL_WARRIOR, 3: CharacterCatalog.ROYAL_WARRIOR}
+const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.SHOTGUN_MASTER, 3: CharacterCatalog.SHOTGUN_MASTER, 4: CharacterCatalog.SHOTGUN_MASTER}
+const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.ROYAL_WARRIOR, 3: CharacterCatalog.ROYAL_WARRIOR, 4: CharacterCatalog.ROYAL_WARRIOR}
 const FORMATIONS = [&"전열", &"분산", &"쌍익", &"포위", &"밀집"]
 ## Chance that a floor's second service room is the blacksmith instead of the shop.
 const BLACKSMITH_CHANCE: float = .5
@@ -24,7 +24,9 @@ var catalog: Dictionary = CharacterCatalog.all()
 static func room_count(depth: int) -> int: return 6 + floori(maxi(0,depth)/3.0)
 ## Enemy level per floor (web 1.6; 0.99.8 balance: LEVEL_PER_FLOOR, with fewer normal-room enemies; 0.99.35: 2.0 → 1.75).
 const LEVEL_PER_FLOOR: float = 1.75
-static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+.5))
+## 0.99.40: from chapter 2 (floor 6) each floor adds LEVEL_PER_FLOOR_LATE more on top.
+const LEVEL_PER_FLOOR_LATE: float = .4
+static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+(maxi(0,depth-4)*LEVEL_PER_FLOOR_LATE if UnitBalance.enabled else 0.0)+.5))
 static func quotas(count: int) -> Dictionary:
 	var combat: int=mini(count,floori(count*.4+.5))
 	var rest: int=mini(count-combat,maxi(1,floori(count*.15+.5)))

@@ -50,6 +50,10 @@ var gold_delta: int=0
 func _ready() -> void:
 	_fit_height();clip_text=true;autowrap_mode=TextServer.AUTOWRAP_OFF;add_theme_font_size_override("font_size",1);add_theme_color_override("font_color",Color.TRANSPARENT)
 var updates_suspended: bool=false
+## A wallet held back for a show (룰렛 · 주사위 · 승부예측 · 결과) catches up after this long even if
+## the show never reports its end (left or re-rendered mid-show): it must never stay on an old number.
+const SUSPEND_MAX: float=12.0
+var suspended_for: float=0
 var shown_gold: float=-1
 var shown_tokens: float=-1
 var tracks: Dictionary={}
@@ -91,6 +95,8 @@ func _process(dt: float) -> void:
 			trial_flash[id]=float(trial_flash[id])+dt
 			if float(trial_flash[id])>=FLASH_LIFE:trial_flash.erase(id)
 		queue_redraw()
+	suspended_for=suspended_for+dt if updates_suspended else 0.0
+	if suspended_for>SUSPEND_MAX:updates_suspended=false
 	if is_visible_in_tree() and not updates_suspended:advance_view(dt)
 func advance_view(dt: float) -> void:
 	if guild==null:return

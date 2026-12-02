@@ -198,12 +198,13 @@ func refresh_progress(changed_depth: int) -> void:
 		floor.cleared_count=0
 		for id in floor.room_ids:
 			if state.map.get_room(id).cleared:floor.cleared_count+=1;state.cleared_rooms[id]=true
-	while state.unlocked_floor<14:
+	var top: int=state.map.floors.size()-1
+	while state.unlocked_floor<top:
 		if not floor_opens_next(state.map,state.map.floors[state.unlocked_floor]):break
 		state.unlocked_floor+=1
 	for floor in state.map.floors:floor.unlocked=floor.floor_index<=state.unlocked_floor
 	guild.state.strategy_progress.unlocked_floor=state.unlocked_floor
-	var last: FloorState=state.map.floors[14]
+	var last: FloorState=state.map.floors[top]
 	state.conquered=last.cleared_count>=last.required_clear_count and last.room_ids.any(func(id):return state.map.get_room(id).room_type==RoomType.BOSS and state.map.get_room(id).cleared)
 	if state.conquered:state.result=&"conquered"
 	var changed_floor: FloorState=state.map.floors[changed_depth]

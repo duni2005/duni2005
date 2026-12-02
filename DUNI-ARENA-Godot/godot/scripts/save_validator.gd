@@ -84,8 +84,10 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 	if not id_ok(run.run_id) or run.tower==null or run.strategy_progress==null or run.last_formation==null:return reject("run_identity")
 	if run.player_hp>run.player_max_hp or run.gold<0 or run.tokens<0 or run.mango_faith<0:return reject("run_resources")
 	var tower: TowerRunState=run.tower
-	if tower.phase not in PHASES or tower.current_chapter<1 or tower.current_chapter>3 or tower.unlocked_floor<0 or tower.unlocked_floor>=15 or tower.map==null:return reject("tower_progress")
-	if run.strategy_progress.current_depth<0 or run.strategy_progress.current_depth>=15 or run.strategy_progress.unlocked_floor!=tower.unlocked_floor:return reject("strategy_progress")
+	# The map's own size: 15 floors (3 chapters) before 0.99.40, 20 (4) since.
+	var floors: int=tower.map.floors.size() if tower.map!=null else 0;var chapters: int=floors/TowerMapGenerator.CHAPTER_FLOORS
+	if tower.phase not in PHASES or tower.current_chapter<1 or tower.current_chapter>chapters or tower.unlocked_floor<0 or tower.unlocked_floor>=floors or tower.map==null:return reject("tower_progress")
+	if run.strategy_progress.current_depth<0 or run.strategy_progress.current_depth>=floors or run.strategy_progress.unlocked_floor!=tower.unlocked_floor:return reject("strategy_progress")
 	if tower.result not in [&"",&"conquered",&"gameover",&"abandon"] or tower.map_scroll_y<0:return reject("tower_result")
 	var highest: int=0
 	for member in run.guild_members.values():
@@ -114,9 +116,10 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 		# Removed promotion donors may still occur in last formation: Phase3 ignores them.
 		if not id_ok(entry.member_id) or seen.has(entry.member_id) or entry.team!=0 or not entry.position.is_finite() or entry.position.x<0 or entry.position.x>800 or entry.position.y<0 or entry.position.y>800:return reject("formation")
 		seen[entry.member_id]=true
-	if tower.map.floors.size()!=15 or tower.map.rooms.size()!=120:return reject("map_size")
+	# 0.99.40: four chapters (20 floors, 177 rooms); runs saved before keep their three (15, 120).
+	if not [tower.map.floors.size(),tower.map.rooms.size()] in [[15,120],[20,177]]:return reject("map_size")
 	seen={}
-	for i in range(15):
+	for i in range(floors):
 		var floor: FloorState=tower.map.floors[i]
 		if floor.floor_index!=i or floor.chapter_index!=i/5+1 or floor.room_ids.size()!=TowerMapGenerator.room_count(i) or floor.required_clear_count!=ceili(floor.room_ids.size()/2.0) or floor.unlocked!=(i<=tower.unlocked_floor):return reject("floor")
 		if floor.bonus not in [&"",&"heal",&"item",&"tokens"] or floor.bonus==&"item" and ItemCatalog.get_item(floor.bonus_item_kind)==null:return reject("floor_bonus")
@@ -132,9 +135,9 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 	# The unlock never moves back: saves from before 0.99.3 (미니보스 not yet a gate) may have opened
 	# a floor past an uncleared 미니보스, so it may lie between the 0.99.3 rule and the old one.
 	var expected_unlock: int=0
-	while expected_unlock<14 and TowerController.floor_opens_next(tower.map,tower.map.floors[expected_unlock]):expected_unlock+=1
+	while expected_unlock<floors-1 and TowerController.floor_opens_next(tower.map,tower.map.floors[expected_unlock]):expected_unlock+=1
 	var old_unlock: int=0
-	while old_unlock<14:
+	while old_unlock<floors-1:
 		var floor: FloorState=tower.map.floors[old_unlock]
 		var boss_cleared: bool=floor.room_ids.any(func(id):return tower.map.get_room(id).room_type==RoomType.BOSS and tower.map.get_room(id).cleared)
 		if floor.cleared_count<floor.required_clear_count or old_unlock%5==4 and not boss_cleared:break
@@ -151,10 +154,10 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 		if tower.phase==&"rest" and (selected.room_type!=RoomType.REST or selected.cleared):return reject("rest_route")
 		if tower.phase==&"event_active" and (selected.room_type!=RoomType.EVENT or selected.event==null):return reject("event_route")
 		if tower.phase==&"cleared" and not selected.cleared:return reject("cleared_route")
-	var final_floor: FloorState=tower.map.floors[14]
+	var final_floor: FloorState=tower.map.floors[floors-1]
 	var actually_conquered: bool=final_floor.cleared_count>=final_floor.required_clear_count and final_floor.room_ids.any(func(id):return tower.map.get_room(id).room_type==RoomType.BOSS and tower.map.get_room(id).cleared)
 	if tower.conquered!=actually_conquered:return reject("conquest_flag")
-	for pair in [[tower.floor_conquest,0,14],[tower.chapter_progress,1,3]]:
+	for pair in [[tower.floor_conquest,0,floors-1],[tower.chapter_progress,1,chapters]]:
 		for key in pair[0]:
 			if not key is int or key<pair[1] or key>pair[2] or pair[0][key]!=true:return reject("progress_history")
 	if tower.phase==&"gameover" and not run.game_over or run.game_over and tower.phase!=&"gameover":return reject("gameover_phase")

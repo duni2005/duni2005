@@ -20,7 +20,7 @@ const GRASS_DEEP := Color("5f9a34")
 const PATH := Color("e8d8a8")
 const PATH_EDGE := Color("d8c79a")
 const GOLD := Color("c9a560")
-const CHAPTER_TINT = {1:Color("4f9c8c"), 2:Color("b8574c"), 3:Color("d2a24a")}
+const CHAPTER_TINT = {1:Color("4f9c8c"), 2:Color("b8574c"), 3:Color("d2a24a"), 4:Color("7a6fd0")}
 ## Round tree crowns: soft summer greens with a few muted autumn and gold ones.
 const TREE_COLORS = [Color("6c9e46"), Color("d69a52"), Color("4f8a4a"), Color("9cbc5a"), Color("5f9a55"), Color("c9a94e"), Color("3f7a52"), Color("b9764a")]
 const BLOSSOM_COLORS = [Color("e3a9b8"), Color("eec3cc"), Color("f3ece6")]

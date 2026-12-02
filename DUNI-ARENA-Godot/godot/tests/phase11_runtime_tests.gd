@@ -131,7 +131,7 @@ func conquest() -> void:
 			for enemy in room.enemy_state.values():enemy.current_hp=0
 		c.refresh_progress(floor.floor_index)
 	await frames();var loaded: SaveLoadResult=c.save_manager.load_controller()
-	verify(loaded.ok() and loaded.run.tower.conquered and loaded.run.tower.unlocked_floor==14,"conquered tower kept")
+	verify(loaded.ok() and loaded.run.tower.conquered and loaded.run.tower.unlocked_floor==19,"conquered tower kept")
 	verify(loaded.run.tower.result==&"conquered" and not loaded.run.game_over,"conquest not run death")
 	var next: String=""
 	for room in loaded.run.tower.map.rooms.values():

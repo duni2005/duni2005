@@ -203,7 +203,7 @@ func _refresh_map_cards() -> void:
 func _floor_progress(floor: FloorState,state: TowerRunState) -> String:
 	var text: String="클리어 %d / %d"%[floor.cleared_count,floor.room_ids.size()]
 	if controller.can_ascend():return text+"  ·  다음 층 계단이 열렸습니다"
-	if floor.floor_index<14:
+	if floor.floor_index<state.map.floors.size()-1:
 		text+="  ·  다음 층 %d / %d"%[mini(floor.cleared_count,floor.required_clear_count),floor.required_clear_count]
 		var milestone: String=TowerController.milestone_name(state.map,floor)
 		if milestone!="":text+=" + "+milestone

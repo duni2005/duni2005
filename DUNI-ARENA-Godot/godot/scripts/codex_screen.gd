@@ -12,7 +12,7 @@ const TRIAL_RULES = {&"counter":"적이 받는 해당 피해 -60%", &"environmen
 const EVENTS = [
 	["battle","battle","전투","적을 모두 쓰러뜨리면 골드와 토큰을 얻는다. 지면 플레이어 HP가 줄고, 남은 적의 상태 그대로 다시 도전할 수 있다."],
 	["miniboss","miniboss","미니보스","각 챕터 3층. 샷건 마스터가 정예로 호위와 함께 나온다. 보상 700 G · 토큰 2."],
-	["boss","boss","챕터 보스","각 챕터 5층(5 · 10 · 15층). 왕실 전사가 혼자 나온다. 보상 1,000 G · 토큰 3, 쓰러뜨리면 다음 챕터가 열린다."],
+	["boss","boss","챕터 보스","각 챕터 5층(5 · 10 · 15 · 20층). 왕실 전사가 혼자 나온다. 보상 1,000 G · 토큰 3, 쓰러뜨리면 다음 챕터가 열린다."],
 	["recruit","recruit","길드원 모집","후보 4명 중 토큰으로 영입한다. 후보는 영입 가격(희귀도)별 확률로 뜨고, 리롤은 200 G."],
 	["shop","shop","상점","아이템과 전략카드를 골드로 산다."],
 	["rest","rest","길드 휴식소","넷 중 하나: 플레이어 HP +20 · 골드 400과 토큰 2 · 생존 유닛 HP +40% · 사망 유닛 최대 4명 부활(HP 20%)."],
@@ -291,7 +291,7 @@ func _faces(types: Array) -> void:
 		face.draw.connect(func():UnitIcon.draw(face, Rect2(Vector2.ZERO, Vector2(26, 26)), t));detail_units.add_child(face)
 ## 보스 tab: where the unit fights.
 func _boss_line(type: int, rank: String) -> String:
-	if type in TowerMapGenerator.CHAPTER_BOSS.values():return "챕터 보스 · 5 · 10 · 15층에 혼자 나옵니다.\nHP 50% 이하에서 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복.\n터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 씁니다."
+	if type in TowerMapGenerator.CHAPTER_BOSS.values():return "챕터 보스 · 5 · 10 · 15 · 20층에 혼자 나옵니다.\nHP 50% 이하에서 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복.\n터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 씁니다."
 	if type in TowerMapGenerator.MINIBOSS_TYPES:return "모든 챕터 미니보스 방에 정예로 나옵니다.\n터닝포인트마다 '폭발 슬러그 탄약'을 씁니다."
 	return "챕터 보스 후보 (지금은 나오지 않음)" if rank == "boss" else "미니보스 후보 (지금은 나오지 않음)"
 ## Where an item comes from and what it sells for, in one line.

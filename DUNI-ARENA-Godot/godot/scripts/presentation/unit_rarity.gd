@@ -1,11 +1,11 @@
 class_name UnitRarity
 extends RefCounted
 ## Character rarity = the unit's tier (UnitData.recruit_tokens, 1-5): 일반, 고급, 희귀, 영웅, 전설.
-## Recruiting costs PRICES[tier] tokens (0.99.5: 2 / 3 / 5 / 7 / 10). Cards show the tier as a
+## Recruiting costs PRICES[tier] tokens (0.99.40: 2 / 3 / 5 / 7 / 15). Cards show the tier as a
 ## coloured top band, a border and a wash of the grade's colour from 고급 up, one ◆ per token and
 ## a light running round the border for 전설.
 const NAMES = ["", "일반", "고급", "희귀", "영웅", "전설"]
-const PRICES = [0, 2, 3, 5, 7, 10]
+const PRICES = [0, 2, 3, 5, 7, 15]
 const COLORS = [Color.WHITE, Color("aab4c8"), Color("6fd58a"), Color("5fb0ff"), Color("b884ff"), Color("ffc34a")]
 const BORDER_ALPHA = [0.0, 0.0, .45, .6, .8, .95]
 const WASH_ALPHA = [0.0, 0.0, .07, .1, .14, .16]

@@ -86,6 +86,7 @@ func run(tree: SceneTree) -> void:
 	king_storm_bombs(tree)
 	forbidden_gear(tree)
 	luck_focus_endure(tree)
+	chapter_four()
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -1201,7 +1202,7 @@ func balance_layer(_tree: SceneTree) -> void:
 	var all: Dictionary=CharacterCatalog.all()
 	var stats:=func(t: int) -> UnitCombatStats:return UnitCombatStats.from_table(all[t])
 	verify(is_equal_approx(stats.call(14).max_hp,all[14].max_hp) and is_equal_approx(stats.call(14).physical_damage,UnitStatTable.base_physical(14)),"2-token units keep their source stats")
-	verify(is_equal_approx(stats.call(12).max_hp,all[12].max_hp*UnitBalance.TIER[4]*400.0/(315.0*1.15)) and is_equal_approx(stats.call(3).max_hp,all[3].max_hp*UnitBalance.TIER[0]) and is_equal_approx(UnitBalance.TIER[0],.95*.95) and is_equal_approx(UnitBalance.TIER[2],1.05*1.05) and is_equal_approx(UnitBalance.TIER[3],1.1*1.15*1.1) and is_equal_approx(UnitBalance.TIER[4],1.15*1.2*1.4),"tier multiplier (0.99.5 + 0.99.6): 일반 -5%, 희귀 +5%, 영웅 +15% then +10%, 전설 +20% then +40%")
+	verify(is_equal_approx(stats.call(12).max_hp,all[12].max_hp*UnitBalance.TIER[4]*400.0/(315.0*1.15)*.85) and is_equal_approx(stats.call(3).max_hp,all[3].max_hp*UnitBalance.TIER[0]) and is_equal_approx(UnitBalance.TIER[0],.95*.95) and is_equal_approx(UnitBalance.TIER[2],1.05*1.05) and is_equal_approx(UnitBalance.TIER[3],1.1*1.15*1.1) and is_equal_approx(UnitBalance.TIER[4],1.15*1.2*1.4),"tier multiplier (0.99.5 + 0.99.6): 일반 -5%, 희귀 +5%, 영웅 +15% then +10%, 전설 +20% then +40%")
 	verify(UnitBalance.max_hp(all[27])==floorf(150*UnitBalance.TIER[4]*1.7+.5) and is_equal_approx(stats.call(27).physical_damage,UnitStatTable.base_physical(27)*UnitBalance.TIER[4]*1.25),"기관사: tier and its own correction stack")
 	verify(is_equal_approx(stats.call(0).max_hp,all[0].max_hp*UnitBalance.TIER[0]*.9) and is_equal_approx(stats.call(13).physical_damage,UnitStatTable.base_physical(13)*.88),"strong cheap units are toned down")
 	verify(is_equal_approx(stats.call(33).max_hp,all[33].max_hp*UnitBalance.TIER[3]*1.2) and is_equal_approx(stats.call(33).magic_damage,UnitStatTable.base_magic(33)*UnitBalance.TIER[3]*.8),"그리핀: more HP, less damage (0.76.0)")
@@ -2045,8 +2046,8 @@ func attack_flow_0994(tree: SceneTree) -> void:
 ## 0.99.5: recruit prices, enemy rarity by floor, unit buffs.
 func balance_0995() -> void:
 	var prices_ok: bool=true
-	for type in CharacterCatalog.playable():prices_ok=prices_ok and UnitRarity.price(type)==[0,2,3,5,7,10][UnitRarity.tier(type)]
-	verify(prices_ok,"recruit prices: 일반 2 · 고급 3 · 희귀 5 · 영웅 7 · 전설 10 tokens")
+	for type in CharacterCatalog.playable():prices_ok=prices_ok and UnitRarity.price(type)==[0,2,3,5,7,15][UnitRarity.tier(type)]
+	verify(prices_ok,"recruit prices: 일반 2 · 고급 3 · 희귀 5 · 영웅 7 · 전설 15 tokens (0.99.40)")
 	var order_ok: bool=true
 	for depth in range(15):
 		var o: Array[float]=TowerMapGenerator.tier_odds(depth)
@@ -2059,7 +2060,7 @@ func balance_0995() -> void:
 	print("ENEMY TIERS floor1 ",low.slice(1)," floor15 ",high.slice(1))
 	verify(low[1]+low[2]>low[3]+low[4]+low[5] and high[4]+high[5]>low[4]+low[5],"floor 1 mostly 일반-고급, higher floors more 영웅-전설")
 	verify(TowerMapGenerator.new().catalog.size()>0 and load("res://scripts/abilities/santa_ability.gd").CHARGE>1 and load("res://scripts/abilities/tank_ability.gd").ENHANCED_RADIUS>160,"산타 gauge faster, 탱크 bigger ultimate blast")
-	verify(UnitBalance.max_hp(CharacterCatalog.all()[12])==floorf(400*1.2*1.4+.5),"포식자 HP 400, then the 전설 +20% and +40% (672)")
+	verify(UnitBalance.max_hp(CharacterCatalog.all()[12])==floorf(400*1.2*1.4*.85+.5),"포식자 HP 400, then the 전설 +20% and +40%, then -15% (0.99.40)")
 ## 0.99.7: tower enemies wear items; 미니보스 / 보스 rooms are harder.
 func enemy_items_0997() -> void:
 	var r:=RandomNumberGenerator.new();r.seed=11
@@ -2089,7 +2090,7 @@ func enemy_items_0997() -> void:
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
 	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and float(ClearRewards.AMOUNTS.restore[&"legendary"])<.3 and float(ClearRewards.AMOUNTS.restore[&"common"])<.07,"conquest player HP +5%, clear-reward unit HP smaller")
-	verify(TowerMapGenerator.average_level(14)==25 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
+	verify(TowerMapGenerator.average_level(14)==29 and TowerMapGenerator.average_level(19)==39 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=5;var most: int=0
 	for n in range(200):most=maxi(most,g.enemy_count(RoomType.BATTLE,14))
 	verify(most==10 and g.enemy_count(RoomType.BATTLE,0)<=4,"normal rooms: at most 10 enemies on floor 15")
@@ -2257,7 +2258,7 @@ func royal_warrior(tree: SceneTree) -> void:
 	var rooms: Array=c.guild.state.tower.map.rooms.values()
 	var boss_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.BOSS);boss_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
 	var mini_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS);mini_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
-	verify(boss_rooms.size()==3 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
+	verify(boss_rooms.size()==4 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
 	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER),"every chapter's 미니보스 is 강화된 샷건 마스터")
 	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
 
@@ -2601,3 +2602,15 @@ func luck_focus_endure(tree: SceneTree) -> void:
 	var e: BattleManager=make.call([[4,0,Vector2(150,250)],[43,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
 	verify(is_equal_approx(e.units[0].additional_defense,15) and is_equal_approx(e.units[2].additional_defense,10) and is_equal_approx(e.units[3].additional_defense,0),"인내 (2): defense +15 own / +10 ally, enemies none")
 	e.free()
+
+## 0.99.40: a fourth chapter (20 floors), chapter 1 bosses softer, later chapters stronger.
+func chapter_four() -> void:
+	var c:=TowerController.new();c.new_run(31,9);var map: TowerMapState=c.guild.state.tower.map
+	verify(map.floors.size()==20 and map.rooms.size()==177 and map.floors[19].chapter_index==4 and SaveValidator.new()!=null,"four chapters: 20 floors, 177 rooms")
+	var boss:=func(floor: int, rank: StringName) -> EnemySpawnEntry:
+		var e:=EnemySpawnEntry.new();e.unit_type_id=0;e.set_rank(rank);e.level=10;e.enemy_id="%d:0/enemy_000"%floor;return e
+	var data: UnitData=CharacterCatalog.all()[0]
+	var ch1: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"boss"));var ch2: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(9,&"boss"))
+	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
+	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.24) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; chapter 4 enemies +24%")
+	verify(TowerMapGenerator.average_level(19)>TowerMapGenerator.average_level(14)+8 and ItemRewards.odds(19)[&"legendary"]==20.0,"floors 16-20: higher levels, better items")

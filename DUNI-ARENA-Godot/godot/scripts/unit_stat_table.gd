@@ -163,7 +163,7 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "망치"],
 		&"ult":[&"ultimate", &"physical", 30, 1.25, [&"melee"], "도약 내려찍기"]},
 	"conductor":{
-		&"ult":[&"ultimate", &"physical", 55, 4.6, [&"area"], "기관차"]},
+		&"ult":[&"ultimate", &"physical", 94, 7.8, [&"area"], "기관차"]},
 	"refraction":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "광선"]},
 	"courier":{},
@@ -212,8 +212,8 @@ const DAMAGE = {
 		&"burst":[&"ultimate", &"magic", 20, 1.8, [&"ice", &"area", &"explosion"], "눈덩이 폭발 (빙결 3스택)"]},
 	"santa":{
 		&"basic":[&"basic", &"physical", 0, 0.6, [&"melee"], "밀치기"],
-		&"gift_mid":[&"ultimate", &"magic", 13, 1.6, [&"ice"], "선물: 얼음 피해"],
-		&"gift_high":[&"ultimate", &"magic", 26, 3.1, [&"ice"], "선물: 큰 얼음 피해"]},
+		&"gift_mid":[&"ultimate", &"magic", 20, 2.4, [&"ice"], "선물: 얼음 피해"],
+		&"gift_high":[&"ultimate", &"magic", 39, 4.65, [&"ice"], "선물: 큰 얼음 피해"]},
 	"top":{
 		&"basic":[&"basic", &"physical", 0, 0.5, [&"melee", &"dot", &"wind"], "회전 돌진 (닿을 때마다)"],
 		&"ult":[&"ultimate", &"physical", 0, 0.8, [&"melee", &"dot", &"wind"], "폭주 회전 (5초, 닿을 때마다)"]},

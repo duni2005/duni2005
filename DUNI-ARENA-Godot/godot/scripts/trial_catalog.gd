@@ -30,7 +30,7 @@ const STRUCTURE_FLOOR: int = 2
 ## Kinds with a cap of one per room.
 const KIND_CAPS = {REWARD: MAX_REWARDS, CONSTRAINT: MAX_CONSTRAINTS, STRUCTURE: MAX_STRUCTURES}
 ## Floors (1-based): [first, last, fewest trials, most trials, most counters].
-const FLOOR_RULES: Array = [[1, 3, 0, 1, 0], [4, 6, 1, 2, 1], [7, 9, 2, 3, 2], [10, 15, 2, 4, 2]]
+const FLOOR_RULES: Array = [[1, 3, 0, 1, 0], [4, 6, 1, 2, 1], [7, 9, 2, 3, 2], [10, 20, 2, 4, 2]]
 ## 강인함 (physical) and 해루석 보호막 (magic) appear from this floor and never together.
 const BROAD_COUNTER_FLOOR: int = 7
 const EXCLUSIVE: Array = [[&"tough", &"seastone"], [&"martyr", &"split"]]

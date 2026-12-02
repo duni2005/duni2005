@@ -7,7 +7,7 @@ extends RefCounted
 ## Grade odds (%) for a 0-based floor index, grades below `min_grade` cut out (the rest keep
 ## their ratio).
 static func odds(floor_index: int,min_grade: StringName=&"common") -> Dictionary:
-	var floor_number: int=clampi(floor_index+1,1,15);var row: Dictionary=ItemTuning.FLOOR_ODDS[0]
+	var floor_number: int=clampi(floor_index+1,1,20);var row: Dictionary=ItemTuning.FLOOR_ODDS[0]
 	for candidate in ItemTuning.FLOOR_ODDS:
 		if floor_number>=int(candidate.floors[0]) and floor_number<=int(candidate.floors[1]):row=candidate
 	var out: Dictionary={};var lowest: int=ItemTuning.GRADES.find(min_grade)

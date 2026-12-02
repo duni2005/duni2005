@@ -43,6 +43,8 @@ const FLOOR_ODDS = [
 	{"floors":[7, 9], "common":42, "rare":35, "epic":18, "legendary":5},
 	{"floors":[10, 12], "common":32, "rare":36, "epic":24, "legendary":8},
 	{"floors":[13, 15], "common":25, "rare":35, "epic":28, "legendary":12},
+	{"floors":[16, 18], "common":20, "rare":33, "epic":31, "legendary":16},
+	{"floors":[19, 20], "common":15, "rare":31, "epic":34, "legendary":20},
 ]
 ## Gambler's roulette "아이템" slot: its own odds, not by floor.
 const ROULETTE_ODDS = {&"common":80, &"rare":17, &"epic":2, &"legendary":1}
