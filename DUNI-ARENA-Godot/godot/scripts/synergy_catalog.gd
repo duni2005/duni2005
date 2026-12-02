@@ -680,11 +680,23 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 	canvas.draw_colored_polygon(inner, Color(col, .18) if not lit else col.darkened(.15))
 	var ring := points.duplicate();ring.append(points[0])
 	canvas.draw_polyline(ring, Color(col, .45) if not lit else col.lightened(.35), maxf(1.2, radius * .1), true)
+	var ink: Color = Color("0b1020") if lit else Color(col, .7)
+	# The synergy's one-colour emblem (assets/ui/synergy); the glyph letter when it has none.
+	var icon: Texture2D = icon_of(key)
+	if icon != null:
+		var side: float = radius * 1.22
+		canvas.draw_texture_rect(icon, Rect2(center - Vector2.ONE * side * .5, Vector2.ONE * side), false, ink);return
 	var glyph: String = DEFS[key].glyph if DEFS.has(key) else "?"
 	var fs: int = font_size if font_size > 0 else int(radius * .95)
 	var font: Font = ArenaUI.heading_font()
 	var w: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	canvas.draw_string(font, center + Vector2(-w * .5, fs * .36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("0b1020") if lit else Color(col, .7))
+	canvas.draw_string(font, center + Vector2(-w * .5, fs * .36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+static var _icons: Dictionary = {}
+static func icon_of(key: StringName) -> Texture2D:
+	if not _icons.has(key):
+		var path: String = "res://assets/ui/synergy/%s.svg" % key
+		_icons[key] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[key]
 
 ## 금단의 장비: the run's order of the 특수 items (seeded by the run), how many each step gives.
 static func forbidden_order(run: RunState) -> Array:
