@@ -2287,7 +2287,7 @@ func synergy(tree: SceneTree) -> void:
 	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
 	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.damage_factor(warrior,melee),1.15) and is_equal_approx(SynergyCatalog.damage_factor(archer,melee),1.10),"검투사 2: melee +15% on its units, +10% on other allies")
 	verify(is_equal_approx(SynergyCatalog.damage_factor(archer,{"tags":[&"projectile"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.damage_factor(foe,melee),1.0),"…other hits and the enemies unchanged")
-	verify(int(b.combat_event_counts.get(&"synergy",0))==1 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy"),"one 시너지 event; shown in the unit's status")
+	verify(int(b.combat_event_counts.get(&"synergy",0))==2 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy"),"one 시너지 event per active synergy (검투사 · 집중); shown in the unit's status")
 	b.free()
 	# 야생 2 (개구리 + 챌런): healing received +12% on them, +8% on the others.
 	var w:=duel(tree,[[24,0,Vector2(200,300)],[11,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
