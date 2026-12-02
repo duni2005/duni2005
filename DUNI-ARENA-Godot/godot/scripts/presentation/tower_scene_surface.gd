@@ -27,6 +27,7 @@ func _draw() -> void:
 	if kind=="entry":_draw_entry(s,t,screen);_draw_flights();return
 	if kind=="promotion" and UiMotion.enabled:_draw_promotion(s,t,screen);_draw_flights();return
 	if kind=="conquest" and UiMotion.enabled:_draw_conquest(s,t,screen);_draw_flights();return
+	if kind=="chapter":_draw_chapter(s,t,screen);_draw_flights();return
 	var strong: bool=kind in ["recruit","promotion"]
 	draw_rect(Rect2(Vector2.ZERO,screen),Color(.02,.025,.055,alpha*(.94 if strong else .72)))
 	var center: Vector2=screen*.5+Vector2(0,-18+(1-clampf(t/.3,0,1))*8)
@@ -206,3 +207,27 @@ func _draw_flights() -> void:
 		var t: float=clampf(item.age/item.duration,0,1);var at: Vector2=item.point+Vector2(-45,-20-28*t)
 		var c: Color=Color("ffdb75") if item.kind=="gold" else Color("92e6ff")
 		text(at,("+" if item.value>0 else "")+str(item.value)+(" G" if item.kind=="gold" else " 토큰"),17,Color(c,1-t),100)
+
+## 챕터 입장 / 클리어 on the map: a text banner only (no cutscene). A dim band across the upper
+## map, a small kicker line, the chapter's name rising in and a thin gold rule; taps pass through.
+func _draw_chapter(s: Dictionary,t: float,screen: Vector2) -> void:
+	var duration: float=float(s.duration);var a: float=Motion.out_quint(Motion.phase(t,0,.35))*(1-Motion.phase(t,duration-.6,.6))
+	var gold:=Color("f0d490");var center:=Vector2(screen.x*.5,screen.y*.3)
+	var band:=Rect2(0,center.y-58,screen.x,124)
+	draw_rect(band,Color(.02,.03,.07,.72*a))
+	for edge in [band.position.y,band.end.y]:draw_line(Vector2(0,edge),Vector2(screen.x,edge),Color(gold,.35*a),1.0)
+	var rise: float=(1-Motion.out_quint(Motion.phase(t,.1,.5)))*16
+	var font: Font=ArenaUI.heading_font()
+	var kicker: String=String(s.get("kicker",""))
+	var kw: float=font.get_string_size(kicker,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+	draw_string(font,Vector2(center.x-kw*.5,center.y-24+rise*.5),kicker,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(gold,.9*a))
+	var title: String=String(s.get("title",""));var size: int=int(clampf(screen.x*.085,26,44))
+	var tw: float=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	draw_string_outline(font,Vector2(center.x-tw*.5,center.y+18+rise),title,HORIZONTAL_ALIGNMENT_LEFT,-1,size,6,Color(.03,.05,.12,a))
+	draw_string(font,Vector2(center.x-tw*.5,center.y+18+rise),title,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(1,.98,.92,a))
+	var reach: float=minf(150,screen.x*.32)*Motion.out_quint(Motion.phase(t,.3,.6))
+	draw_line(Vector2(center.x-reach,center.y+34),Vector2(center.x+reach,center.y+34),Color(gold,.85*a),1.5,true)
+	var sub_text: String=String(s.get("detail",""))
+	if not sub_text.is_empty():
+		var dw: float=font.get_string_size(sub_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+		draw_string(font,Vector2(center.x-dw*.5,center.y+52),sub_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(ArenaUI.MUTED,a))

@@ -216,8 +216,14 @@ func _ascend() -> void:
 	# A loading screen covers the climb with the tower theme playing on. The chapter clear already
 	# played on the map when the boss fell; a new chapter opens on its title shot.
 	var enter_chapter:=func():
-		if after>before and TowerCinematic.auto_play():cinematic.play("enter",after)
+		if after>before:_chapter_banner(after,false)
 	LoadingScreen.run(self,show_map,enter_chapter,true)
+## 챕터 입장 / 클리어: a text banner over the map instead of the old cutscenes.
+func _chapter_banner(chapter: int,cleared: bool) -> void:
+	if fx==null or chapter<1:return
+	var cname: String=TowerSceneDirector.CHAPTER_NAMES.get(chapter,"")
+	if cleared:fx.enqueue({"kind":"chapter","key":"chapter_clear:%d"%chapter,"kicker":"CHAPTER %d  ·  CLEAR"%chapter,"title":"%s 정복"%cname,"detail":"다음 챕터로 오르는 계단이 열렸습니다"})
+	else:fx.enqueue({"kind":"chapter","key":"chapter_enter:%d:%d"%[chapter,Time.get_ticks_msec()],"kicker":"CHAPTER %d"%chapter,"title":cname,"detail":""})
 func _cinematic_done() -> void:
 	# After a chapter clear the victory music fades out fully, then the tower theme resumes.
 	if cinematic.mode=="clear":BackgroundMusic.play(&"tower")
@@ -304,7 +310,7 @@ func _process(_dt: float) -> void:
 		for floor in state.map.floors:known_floors[floor.floor_index]=floor.conquered
 		fx.rebase_wallet(run.gold,run.tokens)
 		# A fresh run opens on the tower intro; a resumed one on its chapter's title shot.
-		if not run.game_over and state.phase==&"route" and TowerCinematic.auto_play():cinematic.play("intro" if state.visited_rooms.is_empty() and controller.current_floor()==0 else "enter",state.current_chapter)
+		if not run.game_over and state.phase==&"route":_chapter_banner(state.current_chapter,false)
 		return
 	if is_instance_valid(battle_screen) and battle_screen.end_presenting:return
 	if is_instance_valid(content_screen) and is_instance_valid(content_screen.battle) and content_screen.battle.finished and not content_screen.rendered_prediction_finished:return
@@ -339,7 +345,7 @@ func _play_map_shows() -> void:
 	var show: Dictionary=map_shows.pop_front()
 	match show.kind:
 		"conquest":fx.enqueue({"kind":"conquest","key":"floor:%d"%show.floor,"floor":show.floor+1,"title":"%d층 정복"%(show.floor+1),"detail":show.detail,"icon":"crown"})
-		"chapter":cinematic.play("clear",show.chapter);BackgroundMusic.play(&"victory")
+		"chapter":_chapter_banner(show.chapter-1,true)
 		"unlock":
 			# Only the stairs on the floor being shown can open on screen.
 			if show.floor==controller.current_floor()+1:
