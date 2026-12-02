@@ -84,6 +84,7 @@ func run(tree: SceneTree) -> void:
 	city_jet_magic(tree)
 	custom_synergies(tree)
 	king_storm_bombs(tree)
+	forbidden_gear(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2303,7 +2304,7 @@ func synergy(tree: SceneTree) -> void:
 	var legend: ItemInstance=t.content.inventory.give(&"sovereignSword");legend.equipped_to_member_id=ids[0]
 	var common: ItemInstance=t.content.inventory.give(&"staff");common.equipped_to_member_id=ids[1];common.enhance=1
 	SynergyCatalog.apply(g,t.guild)
-	verify(is_equal_approx(g.synergy_attack[0],(1+.02+.01+.01)*(1+.40*.5)),"장비 2 (전설 +2%, 일반 +1%, 강화 +1%) × 금단의 기술 (HP 40 잃음 → +20%)")
+	verify(is_equal_approx(g.synergy_attack[0],(1+.02+.01+.01)*(1+40*.002)),"장비 2 (전설 +2%, 일반 +1%, 강화 +1%) × 금단의 기술 1단계 (HP 40 잃음 → +8%)")
 	verify(is_equal_approx(SynergyCatalog.attack_factor(g.units[0]),g.synergy_attack[0]) and is_equal_approx(SynergyCatalog.attack_factor(g.units[4]),1.0),"the side's attack only")
 	g.free()
 	# 타오르는 힘 연쇄발화: a fire kill burns the nearest enemy (step 1).
@@ -2533,3 +2534,45 @@ func king_storm_bombs(tree: SceneTree) -> void:
 	verify(m.synergy_bombs.is_empty() and int(m.combat_event_counts.get(&"bomb_blast",0))==2,"…and blast")
 	m.free()
 
+
+## 금단의 기술 (0.99.36): steps 2 / 4 / 7, damage per missing player HP, 금단의 장비.
+func forbidden_gear(tree: SceneTree) -> void:
+	verify(SynergyCatalog.steps(SynergyCatalog.FORBIDDEN)==[2,4,7] and SynergyCatalog.step_text(SynergyCatalog.FORBIDDEN,1)=="잃은 플레이어 HP 1당 피해 +0.2% · 금단의 장비 1개","금단의 기술 steps and text")
+	verify(ItemCatalog.SPECIAL.all(func(k):return ItemCatalog.grade_of(k)==&"special" and ItemCatalog.sell_price(k)==0 and not ItemCatalog.POOLS.values().any(func(pool):return k in pool)),"특수 items: never rewarded, not sold")
+	verify(ItemCatalog.get_item(&"verdantSerum").description=="최대 HP +60% · 피해량 -30%" and ItemCatalog.cost_text(&"voidBow").begins_with("대가:"),"특수 item texts")
+	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
+	var order: Array=SynergyCatalog.forbidden_order(run)
+	verify(order.size()==4 and ItemCatalog.SPECIAL.all(func(k):return k in order) and order==SynergyCatalog.forbidden_order(run),"the run's 금단의 장비 order is fixed")
+	var specials:=func() -> Array:return run.inventory.filter(func(i):return i.kind in ItemCatalog.SPECIAL)
+	var first: Dictionary=SynergyCatalog.sync_forbidden(run,1)
+	verify(first.changed and specials.call().size()==1 and specials.call()[0].kind==order[0] and first.first==[order[0]],"step 1: one 금단의 장비")
+	var member: GuildMemberState=t.guild.all_members()[0];specials.call()[0].equipped_to_member_id=member.member_id
+	verify(not SynergyCatalog.sync_forbidden(run,1).changed,"same step: nothing changes")
+	SynergyCatalog.sync_forbidden(run,0)
+	verify(specials.call().is_empty(),"synergy off: the gear is gone")
+	var back: Dictionary=SynergyCatalog.sync_forbidden(run,1)
+	verify(specials.call().size()==1 and specials.call()[0].equipped_to_member_id==member.member_id and back.first.is_empty(),"…and comes back to the unit that wore it")
+	SynergyCatalog.sync_forbidden(run,3)
+	verify(specials.call().size()==4,"step 3: four")
+	SynergyCatalog.sync_forbidden(run,2)
+	verify(specials.call().map(func(i):return i.kind)==order.slice(0,2),"step 2: the first two")
+	# A full unit: the returning gear goes to the inventory.
+	specials.call()[1].equipped_to_member_id=member.member_id;SynergyCatalog.sync_forbidden(run,1)
+	for i in range(GuildMemberCombatStats.equipment_limit(member)):t.content.inventory.give(&"woodSword").equipped_to_member_id=member.member_id
+	SynergyCatalog.sync_forbidden(run,2)
+	verify(specials.call()[1].equipped_to_member_id.is_empty() and t.content.inventory.valid(),"…unless its slots are full (inventory)")
+	# Damage per missing player HP.
+	var b: BattleManager=duel(tree,[[25,0,Vector2(150,300)],[45,0,Vector2(150,500)],[0,1,Vector2(650,400)]])
+	for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	run.player_hp=run.player_max_hp-40;SynergyCatalog.apply(b,t.guild)
+	verify(is_equal_approx(float(b.synergy_attack[0]),1.08),"step 1 at 40 missing HP: damage +8%")
+	b.free();run.player_hp=run.player_max_hp
+	# The gear's own rules.
+	var g: BattleManager=duel(tree,[[2,0,Vector2(150,300)],[0,0,Vector2(150,500)],[1,0,Vector2(150,650)],[0,1,Vector2(650,400)]])
+	var mage: BattleUnit=g.units[0];var sword: BattleUnit=g.units[1];var archer: BattleUnit=g.units[2]
+	mage.combat_stats.apply_item(ItemCatalog.get_item(&"redGrimoire"));sword.combat_stats.apply_item(ItemCatalog.get_item(&"cursedBlade"));archer.combat_stats.apply_item(ItemCatalog.get_item(&"voidBow"))
+	verify(mage.ultimate.gain(mage,50)==0,"붉은 마법서: no ultimate charge")
+	verify(ItemEffects.card_immune(sword) and not ItemEffects.card_immune(mage),"저주받은 검: strategy cards pass it by")
+	g.damage_resolver.resolve(g.units[3],archer,archer.current_hp-archer.max_hp*.15,{"fixed":true,"status":&"frost_storm"})
+	verify(not archer.alive,"공허의 활: at 20% HP or less the bearer dies")
+	g.free()

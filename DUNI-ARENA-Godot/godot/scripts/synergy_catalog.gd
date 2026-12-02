@@ -9,7 +9,7 @@ extends RefCounted
 ##              hits) deal more: `ally` for every ally, `own` (instead) for the synergy's units.
 ##   &"heal"  — 아군 healing received: `ally` / `own`.
 ##   &"gear"  — 아군 attack +% per item worn by the deployed units (by grade; enhanced items more).
-##   &"cursed"— 아군 damage grows with the player's missing HP (FORBIDDEN_PER_HP, up to FORBIDDEN_MAX).
+##   &"cursed"— 아군 damage grows with the player's missing HP (`per_hp`); 금단의 장비 (`gear`).
 ##   &"pressure" — 아군 damage over time (`dot`) and critical damage (`crit_damage`).
 ##   &"squad" — 아군 ultimate charge and critical chance; 일제사격 on an ally's ultimate.
 ##   &"monster" — its units +`per_wait` damage per guild unit left waiting; 아군 area damage.
@@ -49,9 +49,6 @@ const TIERED_ALLY = [.10, .25, 1.0]
 const TIERED_OWN = [.15, .40, 1.6]
 ## 장비: attack per worn item at each step — [일반·희귀, 영웅·전설, 고대, extra for an enhanced item].
 const GEAR_PER_ITEM = [[.01, .02, .04, .01], [.02, .04, .07, .01], [.05, .10, .15, .02]]
-## 금단의 기술: damage +0.5% per missing player HP point (100 max), at most +50%.
-const FORBIDDEN_PER_HP: float = .005
-const FORBIDDEN_MAX: float = .5
 ## 타오르는 힘 연쇄발화: a fire kill sends fire to this many nearest enemies (per step) within
 ## CHAIN_RANGE, for CHAIN_SHARE of the killer's basic damage and CHAIN_BURN 화상 stacks.
 const CHAIN_TARGETS = [1, 3, 6]
@@ -73,8 +70,8 @@ const DEFS = {
 		"text": "빛 유닛. 아군이 빛 속성 피해 증가를 얻습니다. 빛의 시련 유닛은 더 많이 얻습니다.\n층마다 빛의 시련(빛으로 처치 · 빛 피해 · 치유 · 승리 중 하나)을 받고, 완수하면 그 층에서 도달한 최고 단계에 따라 보상(골드 · 토큰 · 영웅/전설 아이템)을 받습니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [43, 30, 21, 26], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
-	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "units": [25, 45, 38, 37, 19], "steps": [2], "effect": &"cursed",
-		"text": "저주받은 · 금지된 유닛. 플레이어 HP가 적을수록 아군의 피해가 증가합니다.", "later": ""},
+	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "units": [25, 45, 38, 37, 19], "steps": [2, 4, 7], "effect": &"cursed", "per_hp": [.002, .006, .03], "gear": [1, 2, 4],
+		"text": "플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [38, 35, 24], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
@@ -170,7 +167,7 @@ static func step_text(key: StringName, step: int) -> String:
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
 		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
-		&"cursed":return "잃은 플레이어 HP 1당 피해 +%.1f%% (최대 +%d%%)" % [FORBIDDEN_PER_HP * 100, roundi(FORBIDDEN_MAX * 100)]
+		&"cursed":return "잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
 	return "준비 중"
 
 ## Battle start: the player's side (guild members) gets its active synergies; `guild` (when the
@@ -271,7 +268,7 @@ static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) 
 	# 칠흑 재물: every offering this run.
 	if active.has(JET) and guild != null:factor *= 1 + int(guild.state.synergy_state.get("offerings", 0)) * float(DEFS[JET].offering[int(active[JET]) - 1])
 	if active.has(FORBIDDEN) and guild != null:
-		factor *= 1 + minf(FORBIDDEN_MAX, maxf(0, guild.state.player_max_hp - guild.state.player_hp) * FORBIDDEN_PER_HP)
+		factor *= 1 + maxf(0, guild.state.player_max_hp - guild.state.player_hp) * float(DEFS[FORBIDDEN].per_hp[int(active[FORBIDDEN]) - 1])
 	return factor
 ## The share `u` gets from a synergy at `step`: its own units the larger one.
 static func _share(key: StringName, step: int, u) -> float:
@@ -667,3 +664,38 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 	var font: Font = ArenaUI.heading_font()
 	var w: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	canvas.draw_string(font, center + Vector2(-w * .5, fs * .36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("0b1020") if lit else Color(col, .7))
+
+## 금단의 장비: the run's order of the 특수 items (seeded by the run), how many each step gives.
+static func forbidden_order(run: RunState) -> Array:
+	var rng := RandomNumberGenerator.new();rng.seed = hash(run.run_id + ":forbidden")
+	var out: Array = ItemCatalog.SPECIAL.duplicate()
+	for i in range(out.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i);var v = out[i];out[i] = out[j];out[j] = v
+	return out
+static func forbidden_count(step: int) -> int:
+	return 0 if step <= 0 else int(DEFS[FORBIDDEN].gear[mini(step, DEFS[FORBIDDEN].gear.size()) - 1])
+## Makes the run's 금단의 장비 match `step` (the deployed units' 금단의 기술 step): gear past the
+## count goes away (remembering who wore it), missing gear comes back to that unit when it has a
+## free slot, else to the inventory. Returns {changed, first: kinds given for the first time this run}.
+static func sync_forbidden(run: RunState, step: int) -> Dictionary:
+	var want: Array = forbidden_order(run).slice(0, forbidden_count(step))
+	var worn: Dictionary = run.synergy_state.get("forbidden_worn", {})
+	var changed: bool = false;var first: Array = []
+	for item in run.inventory.duplicate():
+		if item.kind in ItemCatalog.SPECIAL and (item.consumed or not item.kind in want):
+			if item.equipped_to_member_id.is_empty():worn.erase(String(item.kind))
+			else:worn[String(item.kind)] = item.equipped_to_member_id
+			run.inventory.erase(item);changed = true
+	var inventory := InventoryService.new(run)
+	for kind in want:
+		if run.inventory.any(func(i):return i.kind == kind):continue
+		var item: ItemInstance = inventory.give(kind)
+		if item == null:continue
+		changed = true
+		var member: GuildMemberState = run.guild_members.get(String(worn.get(String(kind), "")))
+		if member != null and inventory.equipped(member.member_id).size() < GuildMemberCombatStats.equipment_limit(member):item.equipped_to_member_id = member.member_id
+		worn.erase(String(kind))
+		var seen: Array = run.synergy_state.get("forbidden_seen", [])
+		if not String(kind) in seen:seen.append(String(kind));run.synergy_state["forbidden_seen"] = seen;first.append(kind)
+	if changed:run.synergy_state["forbidden_worn"] = worn
+	return {"changed": changed, "first": first}

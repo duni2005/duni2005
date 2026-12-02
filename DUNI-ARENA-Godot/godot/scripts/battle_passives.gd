@@ -39,7 +39,7 @@ static func active(battle) -> Array:
 static func has(battle, kind: StringName) -> bool:return kind in active(battle)
 ## The deployed guild members still standing.
 static func allies(battle) -> Array:
-	return battle.units.filter(func(u): return u.alive and u.original_team == 0 and not u.source_member_id.is_empty())
+	return battle.units.filter(func(u): return u.alive and u.original_team == 0 and not u.source_member_id.is_empty() and not ItemEffects.card_immune(u))
 ## 지휘 깃발: every turning point heals the deployed allies by its share of their max HP.
 static func on_turning_point(manager: TurningPointManager) -> void:
 	var battle: BattleManager = manager.battle
@@ -73,7 +73,7 @@ static func fire(battle, kind: StringName) -> void:
 ## 원소 공명: an ally's damage grows by its share for every living deployed ally of its element
 ## (itself included).
 static func outgoing(source) -> float:
-	if source == null or source.battle == null or source.team != 0 or source.source_member_id.is_empty() or not has(source.battle, &"resonance"):return 1.0
+	if source == null or source.battle == null or source.team != 0 or source.source_member_id.is_empty() or not has(source.battle, &"resonance") or ItemEffects.card_immune(source):return 1.0
 	var e: StringName = CharacterCatalog.element(source.data.type_id)
 	if e == &"":return 1.0
 	var battle = source.battle
@@ -85,7 +85,7 @@ static func outgoing(source) -> float:
 ## 불굴의 의지: the first ally that would fall stays at 30% HP with 2 s invincibility (once).
 static func indomitable(u) -> bool:
 	var battle = u.battle
-	if battle == null or u.team != 0 or u.source_member_id.is_empty() or not has(battle, &"indomitable") or battle.get_meta("indomitable_used", false):return false
+	if battle == null or u.team != 0 or u.source_member_id.is_empty() or not has(battle, &"indomitable") or ItemEffects.card_immune(u) or battle.get_meta("indomitable_used", false):return false
 	var data: StrategyCardData = StrategyCardCatalog.get_card(&"indomitable")
 	battle.set_meta("indomitable_used", true)
 	u.current_hp = maxf(1, u.max_hp * data.amount);u.invincible_remaining = maxf(u.invincible_remaining, data.duration)
@@ -101,7 +101,7 @@ static func settle(battle, guild: GuildManager, victory: bool) -> Dictionary:
 	if not victory or not has(battle, &"lunchbox"):return healed
 	var data: StrategyCardData = StrategyCardCatalog.get_card(&"lunchbox")
 	for u in battle.units:
-		if u.original_team != 0 or u.source_member_id.is_empty():continue
+		if u.original_team != 0 or u.source_member_id.is_empty() or ItemEffects.card_immune(u):continue
 		var member: GuildMemberState = guild.get_member(u.source_member_id)
 		if member == null or not member.is_alive():continue
 		var gain: float = GuildMemberCombatStats.heal(guild, member, guild.member_stats(member).max_hp * data.amount)

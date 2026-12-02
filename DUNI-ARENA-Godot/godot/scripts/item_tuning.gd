@@ -6,8 +6,8 @@ extends RefCounted
 # ---- Grades ----
 ## Grade order, lowest first. legacy = old saves only, never handed out.
 const GRADES: Array[StringName] = [&"common", &"rare", &"epic", &"legendary", &"ancient"]
-const GRADE_NAMES = {&"common":"일반", &"rare":"희귀", &"epic":"영웅", &"legendary":"전설", &"ancient":"고대", &"legacy":"구형"}
-const GRADE_COLORS = {&"common":Color("aab4c8"), &"rare":Color("5fb0ff"), &"epic":Color("b884ff"), &"legendary":Color("ffc34a"), &"ancient":Color("ff4f6d"), &"legacy":Color("8a8fa8")}
+const GRADE_NAMES = {&"common":"일반", &"rare":"희귀", &"epic":"영웅", &"legendary":"전설", &"ancient":"고대", &"special":"특수", &"legacy":"구형"}
+const GRADE_COLORS = {&"common":Color("aab4c8"), &"rare":Color("5fb0ff"), &"epic":Color("b884ff"), &"legendary":Color("ffc34a"), &"ancient":Color("ff4f6d"), &"special":Color("e04cff"), &"legacy":Color("8a8fa8")}
 ## Card frame per grade, like the unit rarity frame: border alpha, wash alpha, a thick border
 ## from 영웅 up, and a light running round the border (gold for 전설, crimson for 고대).
 const FRAME = {
@@ -16,10 +16,13 @@ const FRAME = {
 	&"epic":{"border":.85, "wash":.13, "thick":true, "glint":Color(0, 0, 0, 0)},
 	&"legendary":{"border":.95, "wash":.16, "thick":true, "glint":Color(1, .92, .6)},
 	&"ancient":{"border":.95, "wash":.17, "thick":true, "glint":Color(1, .55, .6)},
+	&"special":{"border":.95, "wash":.18, "thick":true, "glint":Color(.95, .5, 1)},
 	&"legacy":{"border":.4, "wash":0.0, "thick":false, "glint":Color(0, 0, 0, 0)},
 }
 
 # ---- Prices (shop) and selling ----
+## 금단의 장비 공허의 활: the bearer dies at or under this share of its HP.
+const VOID_BOW_HP: float = .2
 ## 일반 keeps its own price (BASIC_PRICES / NEW_COMMON); higher grades share one price.
 const GRADE_PRICES = {&"rare":300, &"epic":550, &"legendary":900, &"ancient":1500}
 const BASIC_PRICES = {&"leatherArmor":120, &"verdantStone":120, &"warmNecklace":120, &"woodSword":130, &"staff":130, &"ether":140, &"redThorn":140, &"currentOrb":160, &"hawkFeather":160, &"magicCloak":120, &"sturdyShield":120, &"scopeLens":150}

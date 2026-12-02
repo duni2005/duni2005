@@ -185,6 +185,9 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	out.resolved_damage = amount
 	out.shield_absorbed = StrategyEffects.absorb(target, amount)
 	out.hp_damage = target.receive_damage(target.current_hp if executed else amount-out.shield_absorbed,source,true)
+	# 공허의 활 (금단의 장비): at or under VOID_BOW_HP of its HP the bearer dies at once.
+	if target.alive and out.hp_damage>0 and battle.full_characters_enabled and target.current_hp<=target.max_hp*ItemTuning.VOID_BOW_HP and ItemEffects.has(target,&"voidBow"):
+		ItemEffects.proc(target,&"voidBow");out.hp_damage+=target.receive_damage(target.current_hp,source,true)
 	battle.stats.damage(source,target,out.hp_damage+out.shield_absorbed)
 	if battle.full_characters_enabled:
 		CharacterCombat.after_hit(source,target,out,options)

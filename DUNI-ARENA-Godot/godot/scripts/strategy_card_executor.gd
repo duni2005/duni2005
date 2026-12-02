@@ -62,7 +62,7 @@ static func valid_target(manager: TurningPointManager, data: StrategyCardData, u
 	return situation_ok(manager, data) and target_condition(manager, data, u)
 ## The unit is on the card's side: a deployed guild member (아군), an enemy (적) or either (전체).
 static func side_ok(manager: TurningPointManager, data: StrategyCardData, u) -> bool:
-	var ally: bool = u.team == 0 and not u.source_member_id.is_empty() and manager.guild.get_member(u.source_member_id) != null
+	var ally: bool = u.team == 0 and not u.source_member_id.is_empty() and manager.guild.get_member(u.source_member_id) != null and not ItemEffects.card_immune(u)
 	var enemy: bool = u.team == 1 and not u.source_enemy_id.is_empty()
 	match data.usage:
 		&"unit_ally":return ally
@@ -146,7 +146,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		&"feast":
 			var any: bool = false
 			for ally in manager.battle.units:
-				if not ally.alive or ally.original_team != 0 or ally.source_member_id.is_empty(): continue
+				if not ally.alive or ally.original_team != 0 or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
 				var healed: float = StrategyEffects.heal(ally, ally.max_hp * data.amount)
 				var gained: float = ally.ultimate.gain(ally, data.extra) if manager.battle.full_characters_enabled else 0.0
 				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra) - ally.ultimate_gauge;ally.ultimate_gauge += gained

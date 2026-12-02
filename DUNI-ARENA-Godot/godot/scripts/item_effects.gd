@@ -10,6 +10,8 @@ static func _stats(u) -> UnitCombatStats:
 ## Whether the unit wears an item with this effect (its stats; a 거울 분신 has none).
 static func has(u,effect: StringName) -> bool:
 	var stats: UnitCombatStats=_stats(u);return stats!=null and stats.has(effect)
+## 저주받은 검 (금단의 장비): strategy cards do nothing to the bearer.
+static func card_immune(u) -> bool:return has(u,&"cursedBlade")
 static func _now(u) -> float:return u.battle.clock.elapsed
 static func _clone(u) -> bool:return u.character_specific_state.has("mirrorOf")
 ## A stats copy owned by this unit for this battle (the guild's stats never change).

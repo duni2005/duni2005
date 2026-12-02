@@ -283,11 +283,20 @@ func _update_synergies() -> void:
 	if jet!=board.offering_circle:board.offering_circle=jet;board.queue_redraw()
 	var king: bool=synergy_tracker.rows.any(func(r):return r.key==SynergyCatalog.GLADIATOR and r.tier>0)
 	if king!=board.king_spot:board.king_spot=king;board.queue_redraw()
+	# 금단의 기술: its 특수 gear follows the placed units' step.
+	if guild.state.tower!=null:
+		var forbidden: Array=synergy_tracker.rows.filter(func(r):return r.key==SynergyCatalog.FORBIDDEN)
+		var gear: Dictionary=SynergyCatalog.sync_forbidden(guild.state,int(forbidden[0].tier) if not forbidden.is_empty() else 0)
+		if gear.changed:_on_forbidden_gear(gear.first)
 	synergy_tracker.reset_size()
 	synergy_tracker.position=Vector2(view.x-synergy_tracker.size.x-6,board.get_global_rect().position.y+28)
 	if is_instance_valid(battle) and battle.started and not battle.finished:
 		status.text = "전투 %.1f초 · %d×" % [battle.clock.elapsed,int(battle.clock.speed)]
 
+## 금단의 장비 came or went: the roster shows the new gear; one won for the first time is shown off.
+func _on_forbidden_gear(first: Array) -> void:
+	_refresh_roster()
+	if not first.is_empty():ItemGainShow.play(self,first[0])
 func _tool(parent: Node,kind: String,hint: String,callback: Callable) -> Button:
 	var b:=DeploymentToolButton.new();b.tool_kind=kind;b.name=kind;b.tooltip_text=hint;ArenaUI.bind(b,callback);parent.add_child(b);return b
 func _draft() -> Array:

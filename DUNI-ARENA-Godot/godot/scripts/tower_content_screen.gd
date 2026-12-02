@@ -671,12 +671,13 @@ func _render_forge_shop() -> void:
 ## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
 var sell_pick: int=0
 func _render_sell() -> void:
-	var items: Array=_owned_items()
+	# 금단의 장비 (특수) cannot be sold.
+	var items: Array=_owned_items().filter(func(i):return ItemCatalog.sell_price(i.kind)>0)
 	if items.is_empty():_hint("판매할 아이템이 없습니다.");return
 	# Spare items first, cheapest grade first; worn items last.
 	items.sort_custom(func(a,b):return [int(not a.equipped_to_member_id.is_empty()),ItemCatalog.grade_rank(a.kind),a.item_id]<[int(not b.equipped_to_member_id.is_empty()),ItemCatalog.grade_rank(b.kind),b.item_id])
 	if not items.any(func(i):return i.item_id==sell_pick):sell_pick=items[0].item_id
-	var page: Array=_forge_page("판매 · 모든 아이템 · 상점 가격의 %d%%"%roundi(ItemTuning.SELL_RATE*100))
+	var page: Array=_forge_page("판매 · 상점 가격의 %d%%"%roundi(ItemTuning.SELL_RATE*100))
 	for item in items:
 		var slot: ArenaCard=_item_slot(page[0],item,"+%d G"%ItemCatalog.sell_price(item.kind),func():sell_pick=item.item_id;call_deferred("render"));slot.selected=item.item_id==sell_pick;slot.name="sell_%d"%item.item_id
 	var picked: ItemInstance=controller.content.inventory.get_item(sell_pick);var box: VBoxContainer=page[1]

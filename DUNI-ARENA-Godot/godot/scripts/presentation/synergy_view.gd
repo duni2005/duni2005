@@ -115,17 +115,7 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	if not later.is_empty():
 		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)
 	_section(box, "단계별 효과", col)
-	for i in range(steps.size()):
-		var lit: bool = i < reached
-		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);box.add_child(row)
-		var pill := Control.new();pill.custom_minimum_size = Vector2(30, 22);var need: int = int(steps[i])
-		pill.draw.connect(func():
-			var b: StyleBoxFlat = ArenaUI.box(col.darkened(.15) if lit else Color("0d1322"), col.lightened(.2) if lit else Color(col, .45));b.set_corner_radius_all(11);pill.draw_style_box(b, Rect2(Vector2.ZERO, pill.size))
-			var f: Font = ArenaUI.heading_font();var w: float = f.get_string_size(str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			pill.draw_string(f, Vector2((pill.size.x - w) * .5, 16), str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("0b1020") if lit else Color(col, .8)))
-		row.add_child(pill)
-		var line := Label.new();line.text = SynergyCatalog.step_text(key, i + 1);line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_size_override("font_size", 13);line.add_theme_color_override("font_color", col.lightened(.4) if lit else Color("aab3cc"));row.add_child(line)
+	box.add_child(step_rows(key, reached))
 	_section(box, "유닛", col)
 	var faces := HFlowContainer.new();faces.add_theme_constant_override("h_separation", 6);faces.add_theme_constant_override("v_separation", 4);box.add_child(faces)
 	for t in units:
@@ -139,6 +129,22 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
 	if UiMotion.enabled:panel.modulate.a = 0;sheet.create_tween().tween_property(panel, "modulate:a", 1.0, .16)
 	return sheet
+## One row per step: a pill with the units it needs (lit up to `reached`) and the step's effect.
+static func step_rows(key: StringName, reached: int = 0, font_size: int = 13) -> VBoxContainer:
+	var col: Color = SynergyCatalog.color_of(key);var steps: Array = SynergyCatalog.steps(key)
+	var rows := VBoxContainer.new();rows.add_theme_constant_override("separation", 6)
+	for i in range(steps.size()):
+		var lit: bool = i < reached
+		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);rows.add_child(row)
+		var pill := Control.new();pill.custom_minimum_size = Vector2(30, 22);pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN;var need: int = int(steps[i])
+		pill.draw.connect(func():
+			var b: StyleBoxFlat = ArenaUI.box(col.darkened(.15) if lit else Color("0d1322"), col.lightened(.2) if lit else Color(col, .45));b.set_corner_radius_all(11);pill.draw_style_box(b, Rect2(Vector2.ZERO, pill.size))
+			var f: Font = ArenaUI.heading_font();var w: float = f.get_string_size(str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			pill.draw_string(f, Vector2((pill.size.x - w) * .5, 16), str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("0b1020") if lit else Color(col, .8)))
+		row.add_child(pill)
+		var line := Label.new();line.text = SynergyCatalog.step_text(key, i + 1);line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", font_size);line.add_theme_color_override("font_color", col.lightened(.4) if lit else Color("aab3cc"));row.add_child(line)
+	return rows
 ## A small section heading with a rule.
 static func _section(box: VBoxContainer, text: String, col: Color) -> void:
 	var label := Label.new();label.text = text;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 13);label.add_theme_color_override("font_color", col.lightened(.2))

@@ -17,6 +17,15 @@ const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainR
 const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown"]
 ## 고대: custom battles only for now (no tower source).
 const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass"]
+## 특수 (0.99.36): 금단의 장비, only from the 금단의 기술 synergy (never a reward, shop or enemy item;
+## not sold or enhanced). Each has a strong stat and a 대가.
+const SPECIAL = [&"redGrimoire",&"verdantSerum",&"cursedBlade",&"voidBow"]
+const SPECIAL_DEFS = {
+	&"redGrimoire":["붉은 마법서",{"magic_bonus":.6,"effect":&"redGrimoire"}],
+	&"verdantSerum":["녹진석 혈청",{"max_hp_multiplier":1.6,"attack_multiplier":.7,"effect":&"verdantSerum"}],
+	&"cursedBlade":["저주받은 검",{"physical_bonus":.6,"effect":&"cursedBlade"}],
+	&"voidBow":["공허의 활",{"attack_speed_bonus":.5,"effect":&"voidBow"}],
+}
 ## 0.96: items that were replaced, and what a save gets instead.
 const REPLACED = {&"salvationFeather":&"guardFeather",&"sporeMoss":&"poisonDagger",&"hexRing":&"piercingAwl",&"oathChain":&"guardChain",&"markBadge":&"weakEye",&"windTrail":&"swiftCloak",&"regenCore":&"lifeResonance",&"emptyFrame":&"commanderScepter",&"twoFacedMask":&"mimicMask",&"voidHeart":&"soulReaper",&"magnetCompass":&"starShard"}
 ## Items of each grade that rewards and shops may hand out (재각인 counts as 일반).
@@ -211,8 +220,8 @@ static func _load() -> void:
 			if BASIC_DEFS.has(kind):_definitions[kind]=_make(kind,BASIC_DEFS[kind][0],&"common",BASIC_DEFS[kind][1],ItemTuning.BASIC_PRICES[kind])
 			elif BUILD_COMMON_DEFS.has(kind):_definitions[kind]=_make(kind,BUILD_COMMON_DEFS[kind][0],&"common",BUILD_COMMON_DEFS[kind][1],ItemTuning.BUILD_COMMON_PRICES[kind])
 			else:_definitions[kind]=_make(kind,NEW_COMMON_DEFS[kind][0],&"common",NEW_COMMON_DEFS[kind][1],ItemTuning.NEW_COMMON_PRICES[kind])
-		for pair in [[RARE_DEFS,&"rare"],[EPIC_DEFS,&"epic"],[LEGENDARY_DEFS,&"legendary"],[ANCIENT_DEFS,&"ancient"]]:
-			for kind in pair[0]:_definitions[kind]=_make(kind,pair[0][kind][0],pair[1],pair[0][kind][1],ItemTuning.GRADE_PRICES[pair[1]])
+		for pair in [[RARE_DEFS,&"rare"],[EPIC_DEFS,&"epic"],[LEGENDARY_DEFS,&"legendary"],[ANCIENT_DEFS,&"ancient"],[SPECIAL_DEFS,&"special"]]:
+			for kind in pair[0]:_definitions[kind]=_make(kind,pair[0][kind][0],pair[1],pair[0][kind][1],ItemTuning.GRADE_PRICES.get(pair[1],0))
 static func get_item(kind: StringName) -> ItemData:
 	_load();return _definitions.get(kind)
 ## Items that can be equipped or offered (no legacy), lowest grade first.
@@ -269,7 +278,7 @@ static func sell_price(kind: StringName) -> int:
 static func grade_of(kind: StringName) -> StringName:
 	var item: ItemData=get_item(kind);return item.grade if item!=null else &""
 ## 0 (일반) .. 4 (고대); legacy -1.
-static func grade_rank(kind: StringName) -> int:return ItemTuning.GRADES.find(grade_of(kind))
+static func grade_rank(kind: StringName) -> int:return 4 if grade_of(kind)==&"special" else ItemTuning.GRADES.find(grade_of(kind))
 static func grade_name(kind: StringName) -> String:
 	var item: ItemData=get_item(kind);return GRADE_NAMES.get(item.grade,"") if item!=null else ""
 static func grade_color(kind: StringName) -> Color:
@@ -349,7 +358,8 @@ static func describe(item: ItemData) -> String:
 	if item.hourglass:lines.append("궁극기를 쓴 직후 게이지 35% 회복")
 	if item.dragon_heart:lines.append("4초마다 주변 적에게 화염 피해")
 	if item.effect!=&"" and effect_text(item.effect)!="":lines.append(effect_text(item.effect))
-	if item.effect in [&"huntLicense",&"lastStandSeal",&"pactSeal"]:lines.append(_cost(item.effect))
+	if item.attack_multiplier<1:lines.append("피해량 -%s%%"%_num((1-item.attack_multiplier)*100))
+	if _cost(item.effect)!="":lines.append(_cost(item.effect))
 	return " · ".join(lines)
 ## The description without its red 대가 line (shown apart by the UI).
 static func body_text(item: ItemData) -> String:
@@ -466,6 +476,9 @@ static func _cost(effect: StringName) -> String:
 		&"huntLicense":return "대가: 장착자는 챕터 보스 방에 출정할 수 없음(미니보스 방은 가능)"
 		&"lastStandSeal":return "대가: 장착자가 출정한 전투에서 후퇴하면 장착자는 사망"
 		&"pactSeal":return "대가: 장착자가 출정할 때마다 %d G를 냄. 골드가 없으면 스탯 보너스가 꺼짐"%ItemTuning.PACT_GOLD
+		&"redGrimoire":return "대가: 장착 유닛은 궁극기를 쓸 수 없음"
+		&"cursedBlade":return "대가: 장착 유닛은 전략카드 효과를 받을 수 없음"
+		&"voidBow":return "대가: 장착 유닛의 HP가 %s%% 이하가 되면 즉시 사망"%_num(ItemTuning.VOID_BOW_HP*100)
 	return ""
 ## 15 -> "15", 12.5 -> "12.5".
 static func _num(v: float) -> String:
