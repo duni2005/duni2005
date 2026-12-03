@@ -27,7 +27,7 @@ func _draw() -> void:
 	VisualShapes.arena(self, ArenaFloor.MARGIN, side)
 	# The screen darkens towards its top and bottom edges, stopping at the visible field.
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	var field := Rect2(board.global_position - global_position, board.size) if not board.editing else Rect2(board.global_position - global_position + rect.position, rect.size)
+	var field := Rect2(board.global_position - global_position, board.size)
 	var dark := Color(.03, .05, .1, .85);var clear := Color(dark, 0)
 	if field.position.y > 0:draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, field.position.y), Vector2(0, field.position.y)]), PackedColorArray([dark, dark, clear, clear]))
 	if field.end.y < size.y:draw_polygon(PackedVector2Array([Vector2(0, field.end.y), Vector2(size.x, field.end.y), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
