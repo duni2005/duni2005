@@ -804,6 +804,17 @@ func advance(delta: float) -> void:
 				"krampus_chain":
 					# 크람푸스's chain flies out (drawn while it drags; see _draw_krampus).
 					particles.burst(e.point,Color("d8dee8"),8,200,0,"spark",true)
+				"ski_set":
+					particles.burst(e.point,Color("f2f8ff"),10,140,0,"smoke",true)
+				"ski_run":
+					add_effect("slime_ring",e.point,Color("cfeaff"),50,.4);particles.burst(e.point,Color("ffffff"),16,260,float(e.metadata.get("angle",0))+PI,"smoke",true)
+				"ski_hit":
+					add_effect("hero_shock",e.point,Color("bfe9ff"),60 if bool(e.metadata.get("club",false)) else 40,.4)
+					particles.burst(e.point,Color("e8f6ff"),14,280,0,"shard",true);camera.impact(4,e.point)
+				"ski_club":
+					add_effect("hero_shock",e.point,Color("8fd0ff"),90,.6);particles.burst(e.point,Color("ffffff"),24,300,-PI*.5,"spark",true)
+				"ski_stop":
+					particles.burst(e.point,Color("f2f8ff"),12,180,0,"smoke",true)
 				"krampus_coil":
 					particles.burst(e.point,Color("f2f4f8"),10,180,0,"spark",true);particles.burst(e.point,Color("e84a5a"),8,160,0,"shard",true)
 				"krampus_naughty":
@@ -1075,7 +1086,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus()
+	if not battle.finished:_draw_krampus();_draw_ski()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2229,3 +2240,26 @@ func _coil(t,k: float,age: float) -> void:
 			var ang: float=s*TAU*w/24+age*1.5
 			pts.append(t.position+Vector2(cos(ang)*r*1.05,y+sin(ang)*r*.32))
 		draw_polyline(pts,Color("e84a5a") if i%2==0 else Color("f2f4f8"),2.6,true)
+
+## 스키 마스터: the set-up and the run (snow streaks behind); with 스키 클럽 its four members ski on
+## its left and right, the wide path showing as a pale band.
+func _draw_ski() -> void:
+	for u in battle.units:
+		if not u.alive or u.data.type_id!=CharacterCatalog.SKI_MASTER:continue
+		var ski: Dictionary=u.character_specific_state.get("ski",{})
+		var club: bool=bool(ski.get("club",false)) if not ski.is_empty() else u.state_value("skiClub")>0
+		var phase: String=String(ski.get("phase","")) if not ski.is_empty() else ""
+		var dir: Vector2=Vector2(float(ski.get("dx",1)),float(ski.get("dy",0))) if not ski.is_empty() else Vector2.from_angle(u.facing)
+		var side: Vector2=dir.orthogonal()
+		if phase=="set":
+			var k: float=clampf(float(ski.t)/0.45,0,1)
+			draw_arc(u.position,30*u.combat_scale(),-PI*.5,-PI*.5+TAU*k,32,Color("bfe9ff",.9),3,true)
+		if phase=="run":
+			for o in [-10.0,10.0]:draw_line(u.position-dir*110+side*o,u.position+side*o,Color(1,1,1,.55),3,true)
+			if club:draw_line(u.position-dir*90,u.position,Color("bfe9ff",.18),240*u.combat_scale(),true)
+		if club and phase in ["set","run",""]:
+			for i in range(4):
+				var off: float=(-1 if i<2 else 1)*(46+(i%2)*46)*u.combat_scale()
+				var at: Vector2=u.position+side*off-dir*12*(i%2)
+				draw_circle(at,10,Color("2a6fc4"));draw_circle(at+Vector2(0,-9),6.5,Color("f2f2f8"));draw_rect(Rect2(at+Vector2(-6,-11),Vector2(12,4)),Color("ffaa28"))
+				draw_line(at-dir*14+side*4,at+dir*14+side*4,Color("e63c46"),2.5,true);draw_line(at-dir*14-side*4,at+dir*14-side*4,Color("e63c46"),2.5,true)

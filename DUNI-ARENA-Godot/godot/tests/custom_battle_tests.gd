@@ -89,6 +89,7 @@ func run(tree: SceneTree) -> void:
 	chapter_four()
 	card_rarity(tree)
 	krampus(tree)
+	ski_master(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -124,7 +125,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==51 and CharacterCatalog.playable().size()==47,"51 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==52 and CharacterCatalog.playable().size()==48,"52 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -526,7 +527,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==51,"all 51 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==52,"all 52 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1403,7 +1404,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==47,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==48,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2665,3 +2666,24 @@ func krampus(tree: SceneTree) -> void:
 	s.damage_resolver.resolve(s.units[1],ks,5,{"fixed":true,"status":&"test"})
 	verify(bagged.all(func(v):return v.state_value("krampusSack")<=0 and v.stun_remaining<=0),"…크람푸스 hit: they get out")
 	s.free()
+
+## 0.99.46: 스키 마스터.
+func ski_master(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.SKI_MASTER
+	verify(CharacterCatalog.all()[k].display_name=="스키 마스터" and UnitRarity.tier(k)==2 and k in CharacterCatalog.playable() and not UnitLore.attack(k).is_empty(),"스키 마스터: 고급, recruitable")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,1,Vector2(450,400)],[1,1,Vector2(600,620)]])
+	var s: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];var hp: float=foe.current_hp
+	step(b,.2)
+	verify(s.character_specific_state.has("ski") and s.state_value("skiCd")==0,"it plans a run")
+	var hit: bool=false
+	for i in range(60):
+		step(b,.1)
+		if foe.current_hp<hp:hit=true;break
+	verify(hit and (foe.state_value("frostStacks")>0 or foe.state_value("frozenTime")>0),"…runs across and hits (damage, frost)")
+	for i in range(40):
+		step(b,.1)
+		if not s.character_specific_state.has("ski"):break
+	verify(not s.character_specific_state.has("ski") and s.state_value("skiCd")>0,"…then waits its long attack interval")
+	s.ability.release_ultimate(s,{},0)
+	verify(s.state_value("skiCd")==0 and s.state_value("skiClub")>0,"스키 클럽!: the next run now, with the club")
+	b.free()
