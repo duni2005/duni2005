@@ -35,7 +35,7 @@ func _ready() -> void:
 	confirm_button = Button.new();confirm_button.text = "확정";confirm_button.custom_minimum_size = Vector2(84, 40);ArenaUI.primary(confirm_button);ArenaUI.with_icon(confirm_button, "play", 12, true);ArenaUI.bind(confirm_button, confirm);row.add_child(confirm_button)
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;slots.add_theme_constant_override("separation", 6);add_child(slots)
 	for i in range(StrategyCardTuning.LOADOUT_SIZE):
-		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.pressed.connect(_slot_pressed.bind(i));s.swiped.connect(_slot_swiped.bind(i));slots.add_child(s)
+		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.panel = self;s.pressed.connect(_slot_pressed.bind(i));s.swiped.connect(_slot_swiped.bind(i));slots.add_child(s)
 	var tab_row := HBoxContainer.new();tab_row.alignment = BoxContainer.ALIGNMENT_END;tab_row.add_theme_constant_override("separation", 4);add_child(tab_row)
 	for key in [&"all", &"active", &"passive"]:
 		var tab := Button.new();tab.text = {&"all":"전체", &"active":"액티브", &"passive":"패시브"}[key];tab.toggle_mode = true;tab.custom_minimum_size = Vector2(52, 28);tab.add_theme_font_size_override("font_size", 11)
@@ -76,7 +76,7 @@ func render() -> void:
 	for card in cards:
 		var passive: bool = StrategyCardCatalog.get_card(card.kind).passive()
 		if filter == &"active" and passive or filter == &"passive" and not passive:continue
-		var t := CardThumb.new();t.custom_minimum_size = OWNED;t.card_kind = card.kind;t.card_id = card.card_id;t.wins = card.wins_left
+		var t := CardThumb.new();t.custom_minimum_size = OWNED;t.panel = self;t.card_kind = card.kind;t.card_id = card.card_id;t.wins = card.wins_left
 		t.state = "waiting" if card.wins_left > 0 else "chosen" if card.card_id in chosen else "ready"
 		t.note = "%d승 후" % card.wins_left if card.wins_left > 0 else ""
 		t.pressed.connect(_owned_pressed.bind(card.card_id));t.swiped.connect(_owned_swiped.bind(card.card_id));owned.add_child(t)
@@ -160,6 +160,8 @@ func confirm() -> void:
 class Flights extends Control:
 	const FLY: float = .32
 	var list: Array = []
+	## The card being dragged, drawn here over everything (the owned row clips its own children).
+	var held: Dictionary = {}
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func fly(kind: StringName, from: Rect2, to: Rect2, lands_on) -> void:
 		if not UiMotion.enabled:
@@ -174,7 +176,16 @@ class Flights extends Control:
 		list = list.filter(func(f):return float(f.age) < FLY)
 		queue_redraw()
 		if list.is_empty():set_process(false)
+	func hold(by: Object, kind: StringName, center: Vector2, size: Vector2, rot: float, grow: float, glow: Color) -> void:
+		held = {"by":by.get_instance_id(), "kind":kind, "center":center, "size":size, "rot":rot, "grow":grow, "glow":glow};queue_redraw()
+	func release(by: Object) -> void:
+		if not held.is_empty() and int(held.by) == by.get_instance_id():held = {};queue_redraw()
 	func _draw() -> void:
+		if not held.is_empty():
+			draw_set_transform(held.center, held.rot, Vector2.ONE * float(held.grow))
+			if held.glow.a > 0:VfxArt.glow(self, Vector2.ZERO, held.size.x * .9, held.glow, .35)
+			StrategyCardArt.draw(self, Rect2(-held.size * .5, held.size), String(held.kind), "selected")
+			draw_set_transform(Vector2.ZERO)
 		for f in list:
 			var k: float = clampf(float(f.age) / FLY, 0, 1);var e: float = Motion.out_quint(k)
 			var a: Rect2 = f.from;var b: Rect2 = f.to
@@ -190,6 +201,7 @@ class CardThumb extends Control:
 	## A mostly vertical drag past SWIPE: true up, false down.
 	signal swiped(up: bool)
 	const SWIPE: float = 36.0
+	var panel
 	## The drag offset (follows the finger, springs back on release), a landing pop, and hidden
 	## while a card is still flying in.
 	var drag: Vector2 = Vector2.ZERO
@@ -206,6 +218,8 @@ class CardThumb extends Control:
 	var slot_index: int = -1
 	var down: Vector2 = Vector2.INF
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_PASS
+	func _exit_tree() -> void:
+		if panel != null and is_instance_valid(panel.flights):panel.flights.release(self)
 	func _gui_input(event: InputEvent) -> void:
 		var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
 		if press and event.pressed:down = event.position;held = true
@@ -239,6 +253,13 @@ class CardThumb extends Control:
 		var lift: float = clampf(absf(drag.y) / (SWIPE * 2), 0, 1)
 		var grow: float = 1 + .08 * lift + .12 * sin(pop * PI)
 		var past: bool = absf(drag.y) >= SWIPE
+		# Dragged: drawn on the panel's overlay so the row's edge does not cut it; a faint ghost stays.
+		var flights = panel.flights if panel != null and is_instance_valid(panel.flights) else null
+		if flights != null:
+			if drag != Vector2.ZERO:
+				flights.hold(self, card_kind, get_global_rect().get_center() + drag, r.size, drag.x * .012, grow, StrategyCardCatalog.color_of(card_kind) if past else Color(0, 0, 0, 0))
+				draw_style_box(ArenaUI.box(Color(1, 1, 1, .03), Color(1, 1, 1, .25)), r);return
+			flights.release(self)
 		draw_set_transform(size * .5 + drag, drag.x * .012, Vector2.ONE * grow)
 		var rr := Rect2(-r.size * .5, r.size)
 		if past:VfxArt.glow(self, Vector2.ZERO, r.size.x * .9, StrategyCardCatalog.color_of(card_kind), .35)

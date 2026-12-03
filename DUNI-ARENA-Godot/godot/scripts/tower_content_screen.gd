@@ -538,7 +538,8 @@ func _process(_delta: float) -> void:
 func _return_map() -> void:
 	var node: RoomState=controller.current_room()
 	if node!=null and node.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"] and not node.cleared and controller.guild.state.tower.phase==&"event_active":
-		if not controller.content_action(&"event",{"choice":&"leave"}).ok:return
+		# A refused leave (already finished this visit) must not keep the player in the room.
+		controller.content_action(&"event",{"choice":&"leave"})
 	if controller.return_map():map_requested.emit()
 
 func _present_action(action: StringName,outcome: Dictionary) -> void:

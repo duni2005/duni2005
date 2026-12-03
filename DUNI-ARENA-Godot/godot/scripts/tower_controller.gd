@@ -186,8 +186,9 @@ func return_map() -> bool:
 	if content!=null and guild.state.tower.phase==&"result" and content.pending_reward(current_room()):return false
 	# Back from a blacksmith visited again (the room is already cleared).
 	var here: RoomState=current_room()
-	if guild.state.tower.phase==&"event_active" and here!=null and here.cleared and TowerNavigationPolicy.reenterable(here):
-		if here.event!=null:here.event.resolved=true
+	# An event room that is finished (cleared, resolved or without an event) always lets go.
+	if guild.state.tower.phase==&"event_active" and here!=null and (here.cleared or here.event==null or here.event.resolved):
+		if here.event!=null and TowerNavigationPolicy.reenterable(here):here.event.resolved=true
 		guild.state.tower.phase=&"route";_autosave();changed.emit();return true
 	if not TowerNavigationPolicy.can_return(guild.state):return false
 	guild.state.tower.phase=&"gameover" if guild.state.game_over else &"route";_autosave();changed.emit();return true

@@ -86,7 +86,8 @@ func impact_pause(milliseconds: int) -> void:
 	impact_remaining=milliseconds/1000.0;impact_cooldown=.16;freeze_positions=visual_positions.duplicate()
 
 func _ready() -> void:
-	mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Units and effects near the field's edge stay whole (no clipping at the board's rect).
+	mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=false;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	field_layer=MagicFieldLayer.new();add_child(field_layer)
 	shader_fx=ShaderFxLayer.new();add_child(shader_fx)
 	glow_layer=CombatGlowLayer.new();glow_layer.host=self;add_child(glow_layer)
@@ -395,10 +396,9 @@ func _advance_ending(delta: float) -> void:
 		for i in range(collection.size()-1,-1,-1):
 			if collection[i].age>=collection[i].get("life",.9):collection.remove_at(i)
 	camera.advance_overview(delta,BattleCinematicState.CAMERA_DURATION)
-	if cinematic.complete:effects.clear();numbers.clear();afterimages.clear();particles.clear();camera.reset()
+	if cinematic.complete:numbers.clear();afterimages.clear();camera.reset()
 	queue_redraw()
 	if is_instance_valid(glow_layer):glow_layer.queue_redraw()
-	if is_instance_valid(field_layer):field_layer.clear()
 	if is_instance_valid(shader_fx):shader_fx.clear()
 func _process(delta: float) -> void:advance(delta)
 func advance(delta: float) -> void:
@@ -2186,6 +2186,11 @@ func _flame_stream(u: BattleUnit) -> void:
 
 func _draw_ending() -> void:
 	var time: float=BattleCinematicState.motion_seconds(cinematic.age)
+	# The field stays as the fight left it: lingering zones, structures and card walls.
+	for z in battle.zones.entries:
+		if z.kind!="ring":VfxArt.field(self,z,real_age,ZONE_COLORS.get(z.kind,Color("a3b7ff")))
+	if not battle.trials.is_empty() or not battle.field_objects.is_empty():trial_fx.draw_ground(self)
+	CardFieldView.draw_walls(self,battle,real_age)
 	for row in cinematic.projectiles:
 		if time<row.life:
 			var point: Vector2=row.position+row.velocity*time
@@ -2196,6 +2201,8 @@ func _draw_ending() -> void:
 			VfxArt.effect(self,e)
 			var t: float=clampf(float(e.age)/float(e.life),0,1)
 			UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2.ONE*52*float(e.get("scale",1))),int(e.get("type",0)),1-t)
+		# The last blasts and rings play out instead of vanishing.
+		elif not e.kind in ["gift_text","ultimate"]:VfxArt.effect(self,e)
 	particles.draw(self)
 
 ## 크람푸스: its chains while they drag someone in, and the red sack over everyone inside it
