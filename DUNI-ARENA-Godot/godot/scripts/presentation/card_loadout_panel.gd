@@ -22,6 +22,8 @@ var detail_layer: CanvasLayer
 ## Owned row filter: &"all", &"active" or &"passive".
 var filter: StringName = &"all"
 var tabs: Dictionary = {}
+## Cards flying between the owned row and the slots.
+var flights: Flights
 const SLOT := Vector2(56, 80)
 const OWNED := Vector2(60, 86)
 
@@ -42,6 +44,7 @@ func _ready() -> void:
 	owned = HBoxContainer.new();owned.add_theme_constant_override("separation", 6);owned_scroll.add_child(owned)
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)
 	detail = CardDetail.new();detail_layer.add_child(detail);detail.action_pressed.connect(_detail_action)
+	flights = Flights.new();detail_layer.add_child(flights)
 
 ## Fresh choice for this entry (empty; 이전 구성 refills it).
 func open(manager: GuildManager) -> void:
@@ -100,9 +103,32 @@ func fill_previous() -> void:
 func add(id: int) -> bool:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id)
 	if c == null or not StrategyCardExecutor.availability(c) or id in chosen or chosen.size() >= StrategyCardTuning.LOADOUT_SIZE:return false
-	chosen.append(id);render();return true
+	var from: Rect2 = _owned_rect(id);var slot: CardThumb = slots.get_child(chosen.size())
+	chosen.append(id);render()
+	if from.size.x > 0 and is_instance_valid(flights):slot.hidden_until_land = true;slot.queue_redraw();flights.fly(c.kind, from, slot.get_global_rect(), slot)
+	return true
 func remove(id: int) -> void:
+	var c: StrategyCardInstance = guild.state.get_strategy_card(id);var i: int = chosen.find(id)
+	var from: Rect2 = slots.get_child(i).get_global_rect() if i >= 0 else Rect2()
 	chosen.erase(id);render()
+	var to: Rect2 = _owned_rect(id)
+	if c != null and from.size.x > 0 and to.size.x > 0 and is_instance_valid(flights):
+		var back: CardThumb = _owned_thumb(id)
+		if back != null:back.hidden_until_land = true;back.queue_redraw()
+		flights.fly(c.kind, from, to, back)
+func _owned_thumb(id: int) -> CardThumb:
+	for t in owned.get_children():
+		if t is CardThumb and t.card_id == id and not t.is_queued_for_deletion():return t
+	return null
+func _owned_rect(id: int) -> Rect2:
+	var t: CardThumb = _owned_thumb(id)
+	if t == null or not t.is_visible_in_tree():return Rect2()
+	var r: Rect2 = t.get_global_rect()
+	# Scrolled out of view: it flies from (or to) the row's edge.
+	var view: Rect2 = owned_scroll.get_global_rect()
+	if r.size.x <= 1:return Rect2(Vector2(view.position.x, view.position.y), OWNED)
+	r.position.x = clampf(r.position.x, view.position.x - r.size.x * .5, view.end.x - r.size.x * .5)
+	return r
 
 func _owned_pressed(id: int) -> void:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id)
@@ -129,13 +155,48 @@ func confirm() -> void:
 	guild.state.last_card_loadout.assign(chosen)
 	confirmed.emit()
 
+## Flying cards: from `from` to `to` (screen rects) in FLY seconds along a raised arc, growing a
+## little at the top and tilting; the card it lands on pops.
+class Flights extends Control:
+	const FLY: float = .32
+	var list: Array = []
+	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	func fly(kind: StringName, from: Rect2, to: Rect2, lands_on) -> void:
+		if not UiMotion.enabled:
+			if is_instance_valid(lands_on):lands_on.hidden_until_land = false;lands_on.pop = 1.0;lands_on.queue_redraw()
+			return
+		list.append({"kind":kind, "from":from, "to":to, "age":0.0, "on":lands_on, "tilt":-.18 if to.position.y < from.position.y else .18})
+		set_process(true)
+	func _process(dt: float) -> void:
+		for f in list:
+			f.age = float(f.age) + dt
+			if float(f.age) >= FLY and is_instance_valid(f.on):f.on.hidden_until_land = false;f.on.pop = 1.0;f.on.queue_redraw()
+		list = list.filter(func(f):return float(f.age) < FLY)
+		queue_redraw()
+		if list.is_empty():set_process(false)
+	func _draw() -> void:
+		for f in list:
+			var k: float = clampf(float(f.age) / FLY, 0, 1);var e: float = Motion.out_quint(k)
+			var a: Rect2 = f.from;var b: Rect2 = f.to
+			var c: Vector2 = a.get_center().lerp(b.get_center(), e) + Vector2(0, -46 * sin(k * PI))
+			var size: Vector2 = a.size.lerp(b.size, e) * (1 + .18 * sin(k * PI))
+			draw_set_transform(c, float(f.tilt) * sin(k * PI), Vector2.ONE)
+			StrategyCardArt.draw(self, Rect2(-size * .5, size), String(f.kind), "selected")
+		draw_set_transform(Vector2.ZERO)
+
 ## A card in a slot or in the owned row (drawn with StrategyCardArt).
 class CardThumb extends Control:
 	signal pressed
 	## A mostly vertical drag past SWIPE: true up, false down.
 	signal swiped(up: bool)
 	const SWIPE: float = 36.0
-	var drag: float = 0
+	## The drag offset (follows the finger, springs back on release), a landing pop, and hidden
+	## while a card is still flying in.
+	var drag: Vector2 = Vector2.ZERO
+	var drag_vel: Vector2 = Vector2.ZERO
+	var held: bool = false
+	var pop: float = 0
+	var hidden_until_land: bool = false
 	var card_kind: StringName = &""
 	var card_id: int = 0
 	var state: String = "ready"
@@ -147,16 +208,26 @@ class CardThumb extends Control:
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_PASS
 	func _gui_input(event: InputEvent) -> void:
 		var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
-		if press and event.pressed:down = event.position;drag = 0
+		if press and event.pressed:down = event.position;held = true
 		elif press and not event.pressed and down.is_finite():
 			var move: Vector2 = event.position - down
-			if absf(move.y) >= SWIPE and absf(move.y) > absf(move.x) * 1.2:swiped.emit(move.y < 0)
+			held = false;down = Vector2.INF
+			if absf(move.y) >= SWIPE and absf(move.y) > absf(move.x) * 1.2:drag = Vector2.ZERO;swiped.emit(move.y < 0)
 			elif move.length() < 12:pressed.emit()
-			down = Vector2.INF;drag = 0;queue_redraw()
+			set_process(true);queue_redraw()
 		elif (event is InputEventScreenDrag or event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT) and down.is_finite() and card_kind != &"":
-			# The card follows a vertical drag a little.
+			# A vertical drag lifts the card with the finger (a little sideways sway, a tilt).
 			var move: Vector2 = event.position - down
-			drag = clampf(move.y, -SWIPE * 1.2, SWIPE * 1.2) if absf(move.y) > absf(move.x) else 0.0;queue_redraw()
+			drag = Vector2(clampf(move.x * .25, -10, 10), clampf(move.y, -SWIPE * 2, SWIPE * 2)) if absf(move.y) > absf(move.x) else Vector2.ZERO
+			set_process(true);queue_redraw()
+	func _process(dt: float) -> void:
+		pop = maxf(0, pop - dt * 4)
+		if not held and drag != Vector2.ZERO:
+			# Let go short of a swipe: it springs back with a little overshoot.
+			drag_vel = (drag_vel + (-drag) * 260.0 * dt) * pow(.002, dt);drag += drag_vel * dt
+			if drag.length() < .4 and drag_vel.length() < 4:drag = Vector2.ZERO;drag_vel = Vector2.ZERO
+		queue_redraw()
+		if pop <= 0 and (held or drag == Vector2.ZERO) and not held:set_process(false)
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if card_kind == &"":
@@ -164,8 +235,16 @@ class CardThumb extends Control:
 			draw_style_box(box, r)
 			draw_string(get_theme_default_font(), Vector2(0, size.y * .5 + 6), "" if locked else "+", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(1, 1, 1, .35))
 			return
-		if drag != 0:r.position.y += drag * .5
-		StrategyCardArt.draw(self, r, String(card_kind), "selected" if state == "chosen" else state, note, wins)
+		if hidden_until_land:return
+		var lift: float = clampf(absf(drag.y) / (SWIPE * 2), 0, 1)
+		var grow: float = 1 + .08 * lift + .12 * sin(pop * PI)
+		var past: bool = absf(drag.y) >= SWIPE
+		draw_set_transform(size * .5 + drag, drag.x * .012, Vector2.ONE * grow)
+		var rr := Rect2(-r.size * .5, r.size)
+		if past:VfxArt.glow(self, Vector2.ZERO, r.size.x * .9, StrategyCardCatalog.color_of(card_kind), .35)
+		StrategyCardArt.draw(self, rr, String(card_kind), "selected" if state == "chosen" or past else state, note, wins)
+		draw_set_transform(Vector2.ZERO)
+		r = Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if state == "chosen":
 			# In a slot already: a gold rim, a shade and a check mark set it apart from the others.
 			draw_rect(r, Color(0, 0, 0, .35))

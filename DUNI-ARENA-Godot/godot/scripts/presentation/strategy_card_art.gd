@@ -50,17 +50,18 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	if data == null:return
 	var big: bool = rect.size.x >= LARGE_WIDTH if large < 0 else large == 1
 	var w: float = rect.size.x;var h: float = rect.size.y
-	var ck: StringName = &"passive" if data.passive() else &"active"
 	var dim: bool = state in ["waiting", "blocked", "passive_off"]
-	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = ACCENT[ck]
+	# Frame, body, picture ground and accent all come from the rarity colour.
+	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = rim.lightened(.35)
+	var ground: Color = rim.darkened(.86);var pic_top: Color = rim.darkened(.45);var pic_bottom: Color = rim.darkened(.82)
 	if state == "passive":VfxArt.glow(c, rect.get_center(), w * .9, rim, .12 + .07 * sin(Time.get_ticks_msec() * .004))
-	CardFace.frame(c, rect, BODY[ck], rim, dim, state in ["selected", "lifted"])
+	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
 	var inset: float = maxf(3, w * .06)
 	var plate := Rect2(rect.position + Vector2(inset * .7, h * .035), Vector2(w - inset * 1.4, h * (.085 if big else .15)))
 	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .02), Vector2(w - inset * 2, h * (.37 if big else .5)))
 	var band := Rect2(Vector2(rect.position.x + inset * .6, pic.end.y + h * .012), Vector2(w - inset * 1.2, h * (.065 if big else .14)))
 	var tex: Texture2D = load(data.image) if not data.image.is_empty() and ResourceLoader.exists(data.image) else null
-	CardFace.picture(c, pic, kind, PICTURE[ck][0], PICTURE[ck][1], theme_for(kind)[1], dim, tex)
+	CardFace.picture(c, pic, kind, pic_top, pic_bottom, theme_for(kind)[1], dim, tex)
 	CardFace.plate(c, plate, data.display_name, rim, dim)
 	CardFace.band(c, band, data.type_text(not big), acc, dim)
 	if big:
