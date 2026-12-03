@@ -2,12 +2,12 @@ extends CharacterAbility
 ## 크람푸스 (영웅, 기회주의 · 대치형). 약점: 화염 (Weakness).
 ## 기회주의: keeps behind its allies and runs to the quietest corner, away from the enemies; once
 ## it sees an enemy at or under PREY_HP it goes after that one.
-## Basic 죄인의 사슬: lashes the front with its chain (physical · ice). 나쁜아이: the first time it
+## Basic 죄인의 사슬: lashes the front with its chain (physical · ice · dark). 나쁜아이: the first time it
 ## sees each enemy at or under PREY_HP (any distance) it throws a Christmas chain: the chain flies out
 ## (CHAIN_SPEED), coils round the enemy (COIL_TIME), drags it slowly to 크람푸스 (DRAG_SPEED) and
 ## stuns it for CHAIN_STUN.
 ## Ultimate 붉은 포대: chains up to SACK_COUNT of the farthest enemies into its sack; they cannot act
-## for SACK_TIME (or until 크람푸스 takes damage) and take sack damage every second (magic · ice · dot).
+## for SACK_TIME (or until 크람푸스 takes damage) and take sack damage every second (magic · ice · dark · dot).
 const PREY_HP: float = .2
 const CHAIN_SPEED: float = 650
 const COIL_TIME: float = .35

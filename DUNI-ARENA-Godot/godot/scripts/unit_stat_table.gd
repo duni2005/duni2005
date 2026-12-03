@@ -237,8 +237,8 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "물어뜯기"],
 		&"ult_slam":[&"ultimate", &"physical", 10, 2.4, [&"area", &"melee"], "신수의 돌진"]},
 	"krampus":{
-		&"basic":[&"basic", &"physical", 0, 1.0, [&"ice", &"melee"], "죄인의 사슬"],
-		&"sack":[&"ultimate", &"magic", 6, .55, [&"ice", &"dot"], "붉은 포대 (매초)"]},
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"ice", &"dark", &"melee"], "죄인의 사슬"],
+		&"sack":[&"ultimate", &"magic", 6, .55, [&"ice", &"dark", &"dot"], "붉은 포대 (매초)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

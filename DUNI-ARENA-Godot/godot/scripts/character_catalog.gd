@@ -49,4 +49,8 @@ static func element(type_id: int) -> StringName:
 static func damage_label(type_id: int) -> String:
 	var label: String="물리" if damage_kind(type_id)==&"physical" else "마법"
 	var e: StringName=element(type_id)
+	# A basic attack with two elements (크람푸스: 얼음 · 어둠) shows both.
+	var basic: Dictionary=UnitStatTable.spec(type_id,&"basic") if type_id>=0 and type_id<NAMES.size() else {}
+	var both: Array=basic.get("tags",[]).filter(func(t):return ELEMENT_NAMES.has(t))
+	if both.size()>1:return label+" · "+" · ".join(both.map(func(t):return ELEMENT_NAMES[t]))
 	return label+(" · "+ELEMENT_NAMES[e] if e!=&"" else "")
