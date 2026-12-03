@@ -73,6 +73,7 @@ const STATS = {
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
+	"giant_slayer":[&"physical", 35, 5, 5, 40, 10],
 }
 
 const DAMAGE = {
@@ -243,6 +244,9 @@ const DAMAGE = {
 	"ski_master":{
 		&"basic":[&"basic", &"physical", 0, 1.6, [&"ice", &"area"], "스키!"],
 		&"club":[&"ultimate", &"physical", 10, 2.6, [&"ice", &"area"], "스키 클럽!"]},
+	"giant_slayer":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"melee"], "독창술"],
+		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"poison", &"projectile"], "적혈독"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

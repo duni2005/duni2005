@@ -80,7 +80,7 @@ const DEFS = {
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
 	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "units": [25, 45, 38, 37, 19], "steps": [2, 4, 7], "effect": &"cursed", "per_hp": [.002, .006, .03], "gear": [1, 2, 4],
 		"text": "플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
-	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [38, 35, 24], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [38, 35, 24, 52], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"bombs": [2, 3, 6], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 80, 150],

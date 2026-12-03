@@ -91,6 +91,7 @@ func run(tree: SceneTree) -> void:
 	krampus(tree)
 	ski_master(tree)
 	round_0998b()
+	giant_slayer(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -126,7 +127,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==52 and CharacterCatalog.playable().size()==48,"52 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==53 and CharacterCatalog.playable().size()==49,"53 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -528,7 +529,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==52,"all 52 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==53,"all 53 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1405,7 +1406,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==48,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==49,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2709,3 +2710,24 @@ func round_0998b() -> void:
 	verify(TowerNavigationPolicy.reenterable(forge),"…and so does the blacksmith")
 	var g:=TowerMapGenerator.new()
 	verify(g.tier_odds(2)[3]==0.0 and g.tier_odds(2)[4]==0.0 and g.tier_odds(10)[3]>0,"tier odds: none above 희귀 before floor 6")
+
+## 0.99.49: 거인 척결자 and 치유불가.
+func giant_slayer(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.GIANT_SLAYER
+	verify(CharacterCatalog.all()[k].display_name=="거인 척결자" and UnitRarity.tier(k)==4 and SynergyCatalog.of(k)==[SynergyCatalog.MIST],"거인 척결자: 영웅, 녹빛 안개")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[5,1,Vector2(300,400)],[5,1,Vector2(360,400)]])
+	var g: BattleUnit=b.units[0];var a: BattleUnit=b.units[1];var c: BattleUnit=b.units[2]
+	var ha: float=a.current_hp;var hc: float=c.current_hp
+	step(b,3.0)
+	verify(a.current_hp<ha and c.current_hp<hc,"독창술: the thrust runs through both enemies in line")
+	# 치유불가: no healing at all while it lasts.
+	a.set_state("noHealUntil",b.clock.elapsed+5);a.current_hp=a.max_hp*.5
+	verify(CharacterAbility.restore_hp(a,50)==0 and StrategyEffects.heal(a,50)==0,"치유불가: no healing of any kind")
+	a.set_state("noHealUntil",0.0)
+	verify(CharacterAbility.restore_hp(a,50)>0,"…and healing works again after it")
+	b.free()
+	var u: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,1,Vector2(450,400)]])
+	var s: BattleUnit=u.units[0];var t: BattleUnit=u.units[1];var x: float=t.position.x
+	s.ability.release_ultimate(s,{},0);step(u,.5)
+	verify(t.position.x>x+60 and t.stun_remaining>1 and t.state_value("noHealUntil")>u.clock.elapsed+6,"적혈독: knocked far back, stunned, then 치유불가")
+	u.free()

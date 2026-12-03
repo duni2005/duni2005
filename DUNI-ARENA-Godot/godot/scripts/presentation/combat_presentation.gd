@@ -804,6 +804,13 @@ func advance(delta: float) -> void:
 				"krampus_chain":
 					# 크람푸스's chain flies out (drawn while it drags; see _draw_krampus).
 					particles.burst(e.point,Color("d8dee8"),8,200,0,"spark",true)
+				"spear_thrust":
+					particles.burst(e.point,Color("9fe07a"),6,160,0,"spark",true)
+				"spear_throw":
+					particles.burst(e.point,Color("cfe8a8"),8,200,float(e.metadata.get("angle",0)),"spark",true)
+				"spear_impale":
+					add_effect("hero_shock",e.point,Color("8fd14f"),80,.5);particles.burst(e.point,Color("b8ff7a"),18,280,0,"shard",true)
+					add_effect("slime_ring",e.point,Color("e84a5a"),60,.6);camera.impact(7,e.point)
 				"ski_set":
 					particles.burst(e.point,Color("f2f8ff"),10,140,0,"smoke",true)
 				"ski_run":
@@ -1086,7 +1093,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus();_draw_ski()
+	if not battle.finished:_draw_krampus();_draw_ski();_draw_no_heal()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2263,3 +2270,12 @@ func _draw_ski() -> void:
 				var at: Vector2=u.position+side*off-dir*12*(i%2)
 				draw_circle(at,10,Color("2a6fc4"));draw_circle(at+Vector2(0,-9),6.5,Color("f2f2f8"));draw_rect(Rect2(at+Vector2(-6,-11),Vector2(12,4)),Color("ffaa28"))
 				draw_line(at-dir*14+side*4,at+dir*14+side*4,Color("e63c46"),2.5,true);draw_line(at-dir*14-side*4,at+dir*14-side*4,Color("e63c46"),2.5,true)
+
+## 치유불가: a crossed-out heart over the unit while it lasts.
+func _draw_no_heal() -> void:
+	for u in battle.units:
+		if not u.alive or u.state_value("noHealUntil")<=battle.clock.elapsed:continue
+		var at: Vector2=u.position+Vector2(26,-34)*u.combat_scale();var r: float=7
+		draw_circle(at+Vector2(-r*.5,-r*.2),r*.6,Color("e84a5a"));draw_circle(at+Vector2(r*.5,-r*.2),r*.6,Color("e84a5a"))
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),Color("e84a5a"))
+		draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("1a1020"),3,true);draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("ffffff"),1.5,true)

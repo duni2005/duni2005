@@ -104,6 +104,8 @@ static func attack_speed(u) -> float:
 	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)
 static func move_speed(u) -> float:return (HEADWIND_MOVE if u.state_value("headwindTime") > 0 else 1.0) * (SLOW_MOVE if u.state_value("slowTime") > 0 else 1.0)
 static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStacks") > 0 else 1.0
+## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
+static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and u.state_value("noHealUntil") > u.battle.clock.elapsed
 
 # ---- Events ----
 ## Called when a unit acts (starts an attack or counter, parries, dodges, casts an ultimate).

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.32
+active = 0.14
+recovery = 0.32
+reach = 185
+cone = 0.28
+impulse = 200
+
+[resource]
+script = ExtResource("1")
+type_id = 52
+display_name = "거인 척결자"
+base_gold_cost = 230
+max_hp = 210
+attack = 24
+defense_power = 25
+move_speed = 108
+attack_range = 170
+attack_interval = 1.25
+critical_chance = 0.05
+tags = PackedStringArray("근접형")
+emoji = "🔱"
+ultimate_windup = 0.45
+attack_profile = SubResource("Attack")
+recruit_tokens = 4

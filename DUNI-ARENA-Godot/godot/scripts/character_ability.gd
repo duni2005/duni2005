@@ -51,7 +51,7 @@ static func nearest(u,list: Array):
 		if d<best_d:best_d=d;best=v
 	return best
 static func restore_hp(target, base: float, source=null) -> float:
-	if target==null or not target.alive or base<=0:return 0
+	if target==null or not target.alive or base<=0 or ElementEffects.heal_blocked(target):return 0
 	var want: float=base*(source.healing_power*ElementEffects.healing(source) if source!=null else 1)*target.healing_received*ElementEffects.healing(target)
 	# 생명의 성배 turns overhealing into a shield.
 	var gain: float=minf(target.max_hp-target.current_hp,want)
