@@ -801,6 +801,17 @@ func advance(delta: float) -> void:
 					add_effect("slime_ring",e.point,Color("ffd0a0"),90,.5)
 					particles.burst(e.point,Color("ff9a4a"),24,360,0,"spark",true);particles.burst(e.point,Color("e8fff6"),16,260,0,"smoke",true)
 					camera.impact(7,e.point)
+				"krampus_chain":
+					# 크람푸스's chain flies out (drawn while it drags; see _draw_krampus).
+					particles.burst(e.point,Color("d8dee8"),8,200,0,"spark",true)
+				"krampus_naughty":
+					add_effect("hero_shock",e.point,Color("ff5a6a"),70,.5);particles.burst(e.point,Color("ffd0d6"),14,220,-PI*.5,"spark",true)
+					camera.impact(5,e.point)
+				"krampus_sack":
+					add_effect("slime_ring",e.point,Color("d8404a"),70,.6);particles.burst(e.point,Color("e84a5a"),18,260,-PI*.5,"shard",true)
+					camera.impact(6,e.point)
+				"krampus_release":
+					add_effect("slime_ring",e.point,Color("ffb0b8"),60,.4);particles.burst(e.point,Color("f2e6e0"),12,220,-PI*.5,"smoke",true)
 				"bounty_marked":
 					add_effect("targeted",e.point,Color("ffcf6e"),42,.8)
 					particles.burst(e.point,Color("ffd65c"),10,160,-PI*.5,"spark",true)
@@ -1062,6 +1073,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
+	if not battle.finished:_draw_krampus()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2165,3 +2177,25 @@ func _draw_ending() -> void:
 			var t: float=clampf(float(e.age)/float(e.life),0,1)
 			UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2.ONE*52*float(e.get("scale",1))),int(e.get("type",0)),1-t)
 	particles.draw(self)
+
+## 크람푸스: its chains while they drag someone in, and the red sack over everyone inside it
+## (a ring shows the time left).
+func _draw_krampus() -> void:
+	for u in battle.units:
+		if not u.alive:continue
+		if u.data.type_id==CharacterCatalog.KRAMPUS:
+			for p in u.character_specific_state.get("krampusPulls",[]):
+				var t=null
+				for v in battle.units:
+					if v.battle_id==int(p.id):t=v;break
+				if t==null:continue
+				var from: Vector2=u.position;var to: Vector2=t.position;var n: int=maxi(2,int(from.distance_to(to)/12))
+				for i in range(n):
+					var at: Vector2=from.lerp(to,(i+.5)/n);var ang: float=(to-from).angle()+(PI*.5 if i%2==0 else 0.0)
+					draw_set_transform(at,ang,Vector2(1,.55));draw_arc(Vector2.ZERO,6,0,TAU,12,Color("d8dee8"),2.2,true);draw_set_transform(Vector2.ZERO)
+				draw_circle(to,5,Color("e84a5a"))
+		if u.state_value("krampusSack")>0:
+			var r: float=26*u.combat_scale();var c: Vector2=u.position+Vector2(0,-r*.1)
+			draw_colored_polygon(PackedVector2Array([c+Vector2(-r*.9,r*.9),c+Vector2(r*.9,r*.9),c+Vector2(r*.75,-r*.5),c+Vector2(r*.25,-r*.95),c+Vector2(-r*.25,-r*.95),c+Vector2(-r*.75,-r*.5)]),Color("b8283a"))
+			draw_line(c+Vector2(-r*.35,-r*.7),c+Vector2(r*.35,-r*.7),Color("f2e6c8"),3,true)
+			draw_arc(u.position,r+8,-PI*.5,-PI*.5+TAU*clampf(u.state_value("krampusSack")/8.0,0,1),40,Color("ff8a96",.9),3,true)

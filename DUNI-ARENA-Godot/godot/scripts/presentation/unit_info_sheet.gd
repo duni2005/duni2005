@@ -116,7 +116,7 @@ func _build(column: VBoxContainer) -> void:
 	var title_row := HBoxContainer.new();title_row.add_theme_constant_override("separation", 8);title_row.add_child(name_label);title_row.add_child(_rarity_chip());names.add_child(title_row)
 	var line := Label.new();line.add_theme_font_size_override("font_size", 12);line.add_theme_color_override("font_color", ArenaUI.MUTED)
 	var enemy_level: int = stats.level if stats != null else -1
-	line.text = ("%s · Lv.%d" % [ArenaUI.member_label(member.member_id), member.level] if member != null else "적 · Lv.%d" % enemy_level if enemy_level >= 0 else "적" if is_enemy() else "기본 능력치") + "  ·  " + CharacterCatalog.damage_label(type_id) + " 피해"
+	line.text = ("%s · Lv.%d" % [ArenaUI.member_label(member.member_id), member.level] if member != null else "적 · Lv.%d" % enemy_level if enemy_level >= 0 else "적" if is_enemy() else "기본 능력치") + "  ·  " + CharacterCatalog.damage_label(type_id) + " 피해" + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type_id)[0]] if not CharacterCatalog.weakness(type_id).is_empty() else "")
 	if is_enemy():line.add_theme_color_override("font_color", Color("ffb3b3"))
 	names.add_child(line)
 	var story := Label.new();story.text = "“%s”" % UnitLore.story(type_id);story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;story.add_theme_font_size_override("font_size", 13);story.add_theme_color_override("font_color", Color("c9d2ea"));names.add_child(story)

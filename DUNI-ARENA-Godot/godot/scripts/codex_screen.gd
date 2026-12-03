@@ -227,7 +227,7 @@ func _select(node_name: String) -> void:
 			if tab == "boss":text = _boss_line(type, card.kind)
 			elif type == CharacterCatalog.WILD_BEAST:text += "\n야생 시너지가 켜진 전투마다 참전합니다."
 			detail_text.text = text
-			detail_meta.text = "HP %d" % int(UnitBalance.max_hp(data))
+			detail_meta.text = "HP %d" % int(UnitBalance.max_hp(data)) + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type)[0]] if not CharacterCatalog.weakness(type).is_empty() else "")
 			if not SynergyCatalog.of(type).is_empty():detail_units.add_child(SynergyView.chips(type, 12))
 			detail_open = func():UnitInfoSheet.open(self, type)
 		"item":

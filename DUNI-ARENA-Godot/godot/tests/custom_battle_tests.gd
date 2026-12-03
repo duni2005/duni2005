@@ -88,6 +88,7 @@ func run(tree: SceneTree) -> void:
 	luck_focus_endure(tree)
 	chapter_four()
 	card_rarity(tree)
+	krampus(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -123,7 +124,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==50 and CharacterCatalog.playable().size()==46,"50 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==51 and CharacterCatalog.playable().size()==47,"51 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -525,7 +526,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==50,"all 50 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==51,"all 51 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1402,7 +1403,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==46,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==47,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2636,3 +2637,29 @@ func card_rarity(tree: SceneTree) -> void:
 	verify(is_equal_approx(SynergyCatalog.trait_factor(b.units[1],[&"melee"]),1.2) and is_equal_approx(SynergyCatalog.trait_factor(b.units[1],[&"projectile"]),1.0) and is_equal_approx(SynergyCatalog.trait_factor(b.units[2],[&"melee"]),1.0),"…melee +20% for allies only")
 	b.free()
 	verify(TowerContentService.DISMISS_COST==200 and TowerContentService.dismiss_refund(0)==1 and [1,2,3,5,9].all(func(n):return n in TowerContentService.DISMISS_REFUND),"추방 200 G, tokens back 1 / 2 / 3 / 5 / 9")
+
+## 0.99.43: 약점 and 크람푸스.
+func krampus(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.KRAMPUS;var data: UnitData=CharacterCatalog.all()[k]
+	verify(data.display_name=="크람푸스" and UnitRarity.tier(k)==4 and k in CharacterCatalog.playable() and not UnitLore.story(k).is_empty() and not UnitLore.ultimate(k).is_empty() and UnitLore.TRAITS.has("기회주의"),"크람푸스: 영웅, recruitable, with its lore")
+	verify(CharacterCatalog.weakness(k)==[&"fire",.5] and CharacterCatalog.weakness(0).is_empty(),"약점: 크람푸스 화염")
+	# Fire hurts it 50% more than the same hit without fire.
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[32,1,Vector2(600,400)],[0,1,Vector2(600,600)]])
+	var kr: BattleUnit=b.units[0]
+	verify(is_equal_approx(CharacterCatalog.weakness_factor(kr,[&"fire"]),1.5) and is_equal_approx(CharacterCatalog.weakness_factor(kr,[&"ice"]),1.0),"…fire ×1.5, other hits unchanged")
+	# 나쁜아이: an enemy at 20% HP is dragged in and stunned, once.
+	var foe: BattleUnit=b.units[2];foe.current_hp=foe.max_hp*.15;var far: float=foe.position.distance_to(kr.position)
+	step(b,.6)
+	verify(foe.position.distance_to(kr.position)<far*.5 and foe.stun_remaining>2 and foe.battle_id in kr.character_specific_state.get("chained",[]),"나쁜아이: dragged to 크람푸스 and stunned")
+	b.free()
+	# 붉은 포대: the farthest enemies go into the sack; a hit on 크람푸스 lets them out.
+	var s: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[0,1,Vector2(400,400)],[1,1,Vector2(700,200)],[2,1,Vector2(700,650)]])
+	var ks: BattleUnit=s.units[0]
+	ks.ability.release_ultimate(ks,{},0);step(s,.5)
+	var bagged: Array=s.units.filter(func(v):return v.state_value("krampusSack")>0)
+	verify(bagged.size()==2 and not s.units[1] in bagged,"붉은 포대: the two farthest enemies in the sack")
+	var hp: float=bagged[0].current_hp;step(s,1.1)
+	verify(bagged[0].current_hp<hp and bagged[0].stun_remaining>0,"…they cannot act and lose HP every second")
+	s.damage_resolver.resolve(s.units[1],ks,5,{"fixed":true,"status":&"test"})
+	verify(bagged.all(func(v):return v.state_value("krampusSack")<=0 and v.stun_remaining<=0),"…크람푸스 hit: they get out")
+	s.free()

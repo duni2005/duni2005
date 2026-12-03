@@ -98,6 +98,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			damage*=BattlePassives.outgoing(source)
 			if not status and not recoil:damage*=ItemEffects.outgoing(source,target,options,spec)
 			if not options.get("mirror_shard",false):damage*=target.ability.incoming_factor(target,source,options)*ItemEffects.incoming(target,spec)
+			# 약점: the element a unit is weak to hurts it more.
+			damage*=CharacterCatalog.weakness_factor(target,spec.get("tags",[]))
 			if not recoil and not options.get("mirror_raw",false) and not duel_result and source.state_value("paladinBlessingTime")>0:damage*=1.3
 		var interception: Dictionary=target.ability.pre_damage(target,source,damage,options)
 		if not interception.is_empty():out.reflected_damage=interception.get("reflected",0);return complete(source,target,out)
