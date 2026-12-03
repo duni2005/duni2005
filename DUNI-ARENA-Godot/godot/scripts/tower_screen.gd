@@ -234,7 +234,9 @@ func select_room(id: String) -> void:
 	var discovered: bool=target!=null and not target.discovered
 	var origin: Vector2=room_buttons[id].get_global_rect().get_center() if room_buttons.has(id) else get_viewport_rect().size*.5
 	get_tree().root.set_meta("action_point",origin)
-	if controller.select_room(id)!=TowerNavigationPolicy.Code.OK:show_notice("지금은 이 방에 들어갈 수 없습니다.");return
+	var code: TowerNavigationPolicy.Code=controller.select_room(id)
+	if code==TowerNavigationPolicy.Code.COMPLETED:fx.toast("이미 완료한 방입니다","flag");return
+	if code!=TowerNavigationPolicy.Code.OK:show_notice("지금은 이 방에 들어갈 수 없습니다.");return
 	_show_selected_room()
 	if discovered and target!=null:
 		_update_fx_context()

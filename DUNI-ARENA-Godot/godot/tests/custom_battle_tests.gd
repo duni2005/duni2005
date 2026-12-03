@@ -90,6 +90,7 @@ func run(tree: SceneTree) -> void:
 	card_rarity(tree)
 	krampus(tree)
 	ski_master(tree)
+	round_0998b()
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2054,7 +2055,7 @@ func balance_0995() -> void:
 	var order_ok: bool=true
 	for depth in range(15):
 		var o: Array[float]=TowerMapGenerator.tier_odds(depth)
-		for i in range(4):order_ok=order_ok and o[i]>o[i+1]
+		for i in range(4):order_ok=order_ok and (o[i]>o[i+1] or o[i]==0 and o[i+1]==0)
 	verify(order_ok and TowerMapGenerator.tier_odds(0)[4]==0 and TowerMapGenerator.tier_odds(14)[4]>TowerMapGenerator.tier_odds(7)[4],"enemy rarity: lower tiers always likelier, 전설 grows by floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=17;var low: Array=[0,0,0,0,0,0];var high: Array=[0,0,0,0,0,0]
 	for n in range(400):
@@ -2092,7 +2093,7 @@ func enemy_items_0997() -> void:
 ## 0.99.8: conquest heals 5%, clear-reward restore smaller, enemy levels up / counts down,
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
-	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and float(ClearRewards.AMOUNTS.restore[&"legendary"])<.3 and float(ClearRewards.AMOUNTS.restore[&"common"])<.07,"conquest player HP +5%, clear-reward unit HP smaller")
+	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and is_equal_approx(float(ClearRewards.AMOUNTS.restore[&"common"]),.10),"conquest player HP +5%; clear-reward unit HP 10% from 일반 (0.99.48)")
 	verify(TowerMapGenerator.average_level(14)==29 and TowerMapGenerator.average_level(19)==39 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=5;var most: int=0
 	for n in range(200):most=maxi(most,g.enemy_count(RoomType.BATTLE,14))
@@ -2687,3 +2688,24 @@ func ski_master(tree: SceneTree) -> void:
 	s.ability.release_ultimate(s,{},0)
 	verify(s.state_value("skiCd")==0 and s.state_value("skiClub")>0,"스키 클럽!: the next run now, with the club")
 	b.free()
+
+## 0.99.48: finished rooms stay shut (the blacksmith reopens), early floors gentler, 스키 마스터 synergies.
+func round_0998b() -> void:
+	verify(SynergyCatalog.of(CharacterCatalog.SKI_MASTER)==[SynergyCatalog.FROST,SynergyCatalog.FOCUS],"스키 마스터: 서리 · 집중")
+	var t:=TowerController.new();t.new_run(31,9);var map: TowerMapState=t.guild.state.tower.map
+	var early_ok: bool=true
+	for room in map.rooms.values():
+		if room.floor_index<TowerMapGenerator.EARLY_DEPTH and room.room_type==RoomType.BATTLE:
+			for e in room.encounter.enemies:
+				if UnitRarity.tier(e.unit_type_id)>=4:early_ok=false
+	verify(early_ok,"chapter 1 battles: no 영웅 or 전설 enemies")
+	var battle: RoomState=map.rooms.values().filter(func(r):return r.floor_index==0 and r.room_type==RoomType.BATTLE)[0]
+	battle.cleared=true
+	verify(TowerNavigationPolicy.check(t.guild.state,battle.room_id)==TowerNavigationPolicy.Code.COMPLETED,"a finished battle room stays shut")
+	var shop: RoomState=map.rooms.values().filter(func(r):return r.floor_index==0 and r.room_type==RoomType.SHOP)[0]
+	shop.cleared=true
+	verify(TowerNavigationPolicy.check(t.guild.state,shop.room_id)==TowerNavigationPolicy.Code.OK,"…a shop reopens")
+	var forge:=RoomState.new("x");forge.room_type=RoomType.EVENT;forge.event_type=TowerController.BLACKSMITH
+	verify(TowerNavigationPolicy.reenterable(forge),"…and so does the blacksmith")
+	var g:=TowerMapGenerator.new()
+	verify(g.tier_odds(2)[3]==0.0 and g.tier_odds(2)[4]==0.0 and g.tier_odds(10)[3]>0,"tier odds: none above 희귀 before floor 6")

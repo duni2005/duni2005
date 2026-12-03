@@ -251,7 +251,7 @@ func rest_events() -> void:
 			&"resources":verify(t.guild.state.gold==gold+50+400 and t.guild.state.tokens==tokens+2,"rest400/2")
 			&"guild":verify(is_equal_approx(m.current_hp,minf(40+150*.4*1.1,t.guild.member_stats(m).max_hp)) and reserve.current_hp==0 and m.energy==1,"rest living40 incoming bonus, no energy")
 			&"revive":verify(reserve.current_hp==30 and reserve.energy==5,"rest dead20%, no energy change")
-		t.select_room("0:2");verify(t.guild.state.tower.phase==&"cleared" and not t.content_action(&"rest",{"choice":choice}).ok,"consumed rest view only")
+		verify(t.select_room("0:2")==TowerNavigationPolicy.Code.COMPLETED and not t.content_action(&"rest",{"choice":choice}).ok,"consumed rest stays shut")
 	var t:=tower();t.guild.all_members()[0].current_hp=0;t.guild.all_members()[1].current_hp=0;t.select_room("0:2")
 	verify(not t.content_action(&"rest",{"choice":&"revive","members":[t.guild.all_members()[0].member_id,t.guild.all_members()[0].member_id]}).ok,"duplicate revive IDs reject")
 	var m: GuildMemberState=t.guild.all_members()[0];t.return_map();m.current_hp=40;m.energy=0;m.ultimate_gauge=30;give(t,&"greenNecklace",m)

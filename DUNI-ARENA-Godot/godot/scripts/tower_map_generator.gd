@@ -58,11 +58,14 @@ func kinds(depth: int) -> Array:
 	return list
 ## Enemy rarity odds (%) by tier 일반 · 고급 · 희귀 · 영웅 · 전설 on the first and the last floor; the
 ## floors between move evenly from one to the other. Lower tiers always come more often.
-const TIER_ODDS_FIRST: Array[float] = [52.0, 33.0, 12.0, 3.0, 0.0]
+const TIER_ODDS_FIRST: Array[float] = [58.0, 34.0, 8.0, 0.0, 0.0]
+## 0.99.48: chapter 1 (floors 1-5) has no 영웅 or 전설 enemies.
+const EARLY_DEPTH: int = 5
 const TIER_ODDS_LAST: Array[float] = [26.0, 23.0, 20.0, 17.0, 14.0]
 static func tier_odds(depth: int) -> Array[float]:
 	var k: float=clampf(depth/float(DEPTH-1),0,1);var out: Array[float]=[]
 	for i in range(5):out.append(lerpf(TIER_ODDS_FIRST[i],TIER_ODDS_LAST[i],k))
+	if depth<EARLY_DEPTH and UnitBalance.enabled:out[3]=0.0;out[4]=0.0
 	return out
 func pick(pool: Array,chosen: Array[EnemySpawnEntry],depth: int) -> int:
 	var available: Array=pool.filter(func(t):return chosen.filter(func(e):return e.unit_type_id==t).size()<2)
@@ -74,8 +77,9 @@ func pick(pool: Array,chosen: Array[EnemySpawnEntry],depth: int) -> int:
 	var weights: Array=[];var total: float=0
 	for type in options:
 		var t: int=UnitRarity.tier(type)
-		var weight: float=maxf(.01,odds[t-1])/per_tier[t]
+		var weight: float=(odds[t-1] if depth<EARLY_DEPTH and UnitBalance.enabled else maxf(.01,odds[t-1]))/per_tier[t]
 		weights.append(weight);total+=weight
+	if total<=0:return options[rng.randi_range(0,options.size()-1)]
 	var roll: float=rng.randf()*total
 	for i in range(options.size()):
 		roll-=weights[i]
@@ -87,7 +91,7 @@ func enemy_count(kind: StringName,depth: int) -> int:
 	var extra: int=mini(1,floori(rng.randf()*2)) # JS random is <1; Godot randf can include1.
 	# 0.99.7 (balance layer): one more enemy in 미니보스 and 보스 rooms.
 	var more: int=1 if UnitBalance.enabled and kind in [RoomType.BOSS,RoomType.MINIBOSS] else 0
-	return mini(7+more,4+floori(depth/5.0)+extra+more) if kind==RoomType.BOSS else mini(6+more,2+floori(depth/6.0)+extra+more) if kind==RoomType.MINIBOSS else (mini(10,3+floori(depth*.5)+extra) if UnitBalance.enabled else mini(12,3+floori(depth*.7)+extra))
+	return mini(7+more,4+floori(depth/5.0)+extra+more) if kind==RoomType.BOSS else mini(6+more,2+floori(depth/6.0)+extra+more) if kind==RoomType.MINIBOSS else (maxi(2,mini(10,3+floori(depth*.5)+extra)-(1 if depth<EARLY_DEPTH else 0)) if UnitBalance.enabled else mini(12,3+floori(depth*.7)+extra))
 func position_valid(point: Vector2,enemy: EnemySpawnEntry,placed: Array[EnemySpawnEntry]) -> bool:
 	var radius: float=27*enemy.body_scale
 	return point.x>=415+radius and point.x<=780-radius and point.y>=28+radius and point.y<=772-radius and placed.all(func(p):return p.initial_position.distance_to(point)>=radius+27*p.body_scale+18)

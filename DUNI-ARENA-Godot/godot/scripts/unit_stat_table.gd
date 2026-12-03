@@ -228,7 +228,7 @@ const DAMAGE = {
 	"fumble":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "일반 타격"]},
 	"shotgun_master":{
-		&"basic":[&"basic", &"physical", 0, 0.3, [&"projectile"], "산탄 1발 (9발 · 거리 감쇠)"]},
+		&"basic":[&"basic", &"physical", 0, 0.24, [&"projectile"], "산탄 1발 (9발 · 거리 감쇠)"]},
 	"royal_warrior":{
 		&"basic":[&"basic", &"physical", 0, 1.15, [&"melee"], "왕검 베기"],
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],

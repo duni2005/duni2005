@@ -68,8 +68,10 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 	room.visited=true
 	var state: TowerRunState=guild.state.tower;state.visited_rooms[id]=true;state.selected_room_id=id;state.current_chapter=room.chapter_index
 	room.content_visits+=1
-	var reenter: bool=room.room_type in [RoomType.SHOP,RoomType.RECRUIT]
+	var reenter: bool=TowerNavigationPolicy.reenterable(room)
 	state.phase=&"cleared" if room.cleared and not reenter else &"deploy" if RoomType.is_combat(room.room_type) else &"event_active" if room.room_type==RoomType.EVENT else room.room_type
+	# The blacksmith opens again (its stock stays as it was left).
+	if room.cleared and reenter and room.event!=null and room.event_type==BLACKSMITH:room.event.resolved=false
 	if state.phase==RoomType.SHOP:content.ensure_shop(room)
 	if state.phase==&"event_active":
 		content.ensure_event(room)
@@ -182,6 +184,11 @@ func return_map() -> bool:
 	if guild.state.tower.phase in [RoomType.SHOP,RoomType.RECRUIT]:return content_action(&"finish").ok
 	# The item reward is taken (or skipped) before leaving the room.
 	if content!=null and guild.state.tower.phase==&"result" and content.pending_reward(current_room()):return false
+	# Back from a blacksmith visited again (the room is already cleared).
+	var here: RoomState=current_room()
+	if guild.state.tower.phase==&"event_active" and here!=null and here.cleared and TowerNavigationPolicy.reenterable(here):
+		if here.event!=null:here.event.resolved=true
+		guild.state.tower.phase=&"route";_autosave();changed.emit();return true
 	if not TowerNavigationPolicy.can_return(guild.state):return false
 	guild.state.tower.phase=&"gameover" if guild.state.game_over else &"route";_autosave();changed.emit();return true
 func floor_reward(depth: int) -> FloorState:

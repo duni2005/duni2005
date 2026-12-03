@@ -6,7 +6,7 @@ extends "res://scripts/abilities/shotgun_ability.gd"
 ## (EnemyTurningPlan.SLUG), which it uses at every turning point as a boss.
 const PELLETS: int = 9
 const SPREAD: float = .115
-const RELOAD: float = 3.5
+const RELOAD: float = 4.5
 const DASH: float = 220.0
 const DASH_SPEED: float = 900.0
 const SHIELD: float = .16
