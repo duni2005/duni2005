@@ -180,6 +180,14 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 		state.result=&"gameover"
 		for member in guild.all_members():member.stance=CombatStance.NORMAL
 	recovery_checkpoint={};_defer_save=false;_autosave();changed.emit()
+## Whether return_map() would take the party back to the map now (the screens enable 지도로 by it).
+func can_leave() -> bool:
+	var phase: StringName=guild.state.tower.phase
+	if phase in [RoomType.SHOP,RoomType.RECRUIT]:return true
+	if content!=null and phase==&"result" and content.pending_reward(current_room()):return false
+	var here: RoomState=current_room()
+	if phase==&"event_active" and here!=null and (here.cleared or here.event==null or here.event.resolved):return true
+	return TowerNavigationPolicy.can_return(guild.state)
 func return_map() -> bool:
 	if guild.state.tower.phase in [RoomType.SHOP,RoomType.RECRUIT]:return content_action(&"finish").ok
 	# The item reward is taken (or skipped) before leaving the room.

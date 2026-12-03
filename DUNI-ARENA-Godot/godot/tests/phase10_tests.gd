@@ -371,6 +371,11 @@ func blacksmith() -> void:
 	var x: ItemInstance=t.content.inventory.give(&"staff");var y: ItemInstance=t.content.inventory.give(&"redThorn")
 	verify(not t.content_action(&"trade",{"items":[x.item_id,y.item_id],"kind":&"duelistGlove"}).ok and not x.consumed,"the trade tab is gone")
 	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.current_room().cleared and t.return_map(),"지도로 clears the blacksmith")
+	# Back in again (re-entry) and out again: 지도로 must stay open each time.
+	var forge: String=t.current_room().room_id
+	for i in range(2):
+		verify(t.select_room(forge)==TowerNavigationPolicy.Code.OK and t.guild.state.tower.phase==&"event_active","blacksmith re-entry %d"%i)
+		verify(t.can_leave() and t.return_map() and t.guild.state.tower.phase==&"route","re-entered blacksmith returns to the map %d"%i)
 	verify(not t.content_action(&"sell",{"item_id":x.item_id}).ok,"closed blacksmith does nothing")
 func mango_sapling() -> void:
 	groups+=1

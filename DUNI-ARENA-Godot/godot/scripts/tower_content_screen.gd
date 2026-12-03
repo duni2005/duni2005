@@ -187,12 +187,12 @@ func render() -> void:
 	var node: RoomState=controller.current_room();var phase: StringName=controller.guild.state.tower.phase
 	content_tabs.visible=node.room_type in [RoomType.SHOP,RoomType.RECRUIT] or node.event_type==TowerController.BLACKSMITH and phase==&"event_active"
 	for tab in content_tabs.get_children():tab.button_pressed=tab.get_meta("tab")==content_tab
-	map_button.disabled=not TowerNavigationPolicy.can_return(controller.guild.state)
+	map_button.disabled=not controller.can_leave()
 	# The original hides the map action until an event has actually resolved.
 	map_button.visible=node.room_type!=RoomType.EVENT or node.cleared
 	map_button.text="지도로"
 	# The token shop and the blacksmith are left like a shop: the button ends the event and returns to the map.
-	if node.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"] and not node.cleared and phase==&"event_active":map_button.visible=true;map_button.disabled=false;map_button.text="상점 나가기" if node.event_type==&"tokenShop" else "지도로"
+	if node.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"] and phase==&"event_active":map_button.visible=true;map_button.disabled=false;map_button.text="상점 나가기" if node.event_type==&"tokenShop" else "지도로"
 	map_footer.visible=map_button.visible;footer_gap.visible=map_footer.visible
 	abandon_button.disabled=controller.guild.state.game_over or is_instance_valid(battle) and not battle.finished
 	if content_tabs.visible and motion_tab!=content_tab:
