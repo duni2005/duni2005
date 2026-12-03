@@ -2649,13 +2649,15 @@ func krampus(tree: SceneTree) -> void:
 	verify(is_equal_approx(CharacterCatalog.weakness_factor(kr,[&"fire"]),1.5) and is_equal_approx(CharacterCatalog.weakness_factor(kr,[&"ice"]),1.0),"…fire ×1.5, other hits unchanged")
 	# 나쁜아이: an enemy at 20% HP is dragged in and stunned, once.
 	var foe: BattleUnit=b.units[2];foe.current_hp=foe.max_hp*.15;var far: float=foe.position.distance_to(kr.position)
-	step(b,.6)
-	verify(foe.position.distance_to(kr.position)<far*.5 and foe.stun_remaining>2 and foe.battle_id in kr.character_specific_state.get("chained",[]),"나쁜아이: dragged to 크람푸스 and stunned")
+	step(b,.3)
+	verify(foe.position.distance_to(kr.position)>far*.8 and kr.character_specific_state.get("krampusPulls",[]).size()==1,"나쁜아이: the chain flies out first (any distance)")
+	step(b,3.0)
+	verify(foe.position.distance_to(kr.position)<far*.5 and foe.stun_remaining>1 and foe.battle_id in kr.character_specific_state.get("chained",[]),"…then drags it slowly to 크람푸스 and stuns it")
 	b.free()
 	# 붉은 포대: the farthest enemies go into the sack; a hit on 크람푸스 lets them out.
 	var s: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[0,1,Vector2(400,400)],[1,1,Vector2(700,200)],[2,1,Vector2(700,650)]])
-	var ks: BattleUnit=s.units[0]
-	ks.ability.release_ultimate(ks,{},0);step(s,.5)
+	var ks: BattleUnit=s.units[0];StatusController.stun(s.units[1],30)
+	ks.ability.release_ultimate(ks,{},0);step(s,3.5)
 	var bagged: Array=s.units.filter(func(v):return v.state_value("krampusSack")>0)
 	verify(bagged.size()==2 and not s.units[1] in bagged,"붉은 포대: the two farthest enemies in the sack")
 	var hp: float=bagged[0].current_hp;step(s,1.1)

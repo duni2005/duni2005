@@ -3,15 +3,20 @@ extends CharacterAbility
 ## 기회주의: keeps behind its allies and runs to the quietest corner, away from the enemies; once
 ## it sees an enemy at or under PREY_HP it goes after that one.
 ## Basic 죄인의 사슬: lashes the front with its chain (physical · ice). 나쁜아이: the first time it
-## sees each enemy at or under PREY_HP (within CHAIN_RANGE) it throws a Christmas chain that drags
-## that enemy to it and stuns it for CHAIN_STUN.
+## sees each enemy at or under PREY_HP (any distance) it throws a Christmas chain: the chain flies out
+## (CHAIN_SPEED), coils round the enemy (COIL_TIME), drags it slowly to 크람푸스 (DRAG_SPEED) and
+## stuns it for CHAIN_STUN.
 ## Ultimate 붉은 포대: chains up to SACK_COUNT of the farthest enemies into its sack; they cannot act
 ## for SACK_TIME (or until 크람푸스 takes damage) and take sack damage every second (magic · ice · dot).
 const PREY_HP: float = .2
-const CHAIN_RANGE: float = 520
+const CHAIN_SPEED: float = 650
+const COIL_TIME: float = .35
+const DRAG_SPEED: float = 230
 const CHAIN_STUN: float = 3.5
 const CHAIN_GAP: float = 1.2
-const PULL_TIME: float = .35
+## Wandering round its corner: a new nearby spot every WANDER_EVERY seconds, within WANDER_REACH.
+const WANDER_EVERY: float = 1.4
+const WANDER_REACH: float = 80
 const SACK_COUNT: int = 2
 const SACK_TIME: float = 8
 const FLEE_EVERY: float = .6
@@ -28,7 +33,16 @@ func modify_movement(u, _target, dt: float) -> bool:
 	var clock: float = u.state_value("fleeClock") - dt;u.set_state("fleeClock", clock)
 	if clock <= 0 or not u.character_specific_state.has("fleeX"):
 		var spot: Vector2 = _safe_spot(u);u.set_state("fleeX", spot.x);u.set_state("fleeY", spot.y);u.set_state("fleeClock", FLEE_EVERY)
-	dash_to(u, Vector2(u.state_value("fleeX"), u.state_value("fleeY")), u.move_speed * movement_rate(u) * .9, dt, 8)
+	var spot := Vector2(u.state_value("fleeX"), u.state_value("fleeY"))
+	# Near its corner it does not freeze: it shuffles about it.
+	var wander: float = u.state_value("wanderClock") - dt;u.set_state("wanderClock", wander)
+	if wander <= 0:
+		var off: Vector2 = Vector2.from_angle(u.battle.rng.randf() * TAU) * u.battle.rng.randf_range(WANDER_REACH * .35, WANDER_REACH)
+		u.set_state("wanderX", off.x);u.set_state("wanderY", off.y);u.set_state("wanderClock", WANDER_EVERY * u.battle.rng.randf_range(.7, 1.3))
+	var far: bool = u.position.distance_to(spot) > WANDER_REACH * 1.5
+	var goal: Vector2 = MovementController.clamp_position(spot + (Vector2.ZERO if far else Vector2(u.state_value("wanderX"), u.state_value("wanderY"))))
+	dash_to(u, goal, u.move_speed * movement_rate(u) * (.9 if far else .45), dt, 6)
+	if u.position.distance_to(goal) > 1:u.facing = lerp_angle(u.facing, (goal - u.position).angle(), minf(1, dt * 6))
 	return true
 static func _safe_spot(u) -> Vector2:
 	var enemies: Array = u.enemies().filter(func(e):return e.alive)
@@ -53,32 +67,45 @@ func passive_tick(u, dt: float) -> void:
 	var gap: float = u.state_value("chainGap") - dt;u.set_state("chainGap", gap)
 	if gap > 0:return
 	var done: Array = u.character_specific_state.get("chained", [])
-	var prey: Array = u.enemies().filter(func(e):return _prey(u, e) and not e.battle_id in done and u.position.distance_to(e.position) <= CHAIN_RANGE)
+	var prey: Array = u.enemies().filter(func(e):return _prey(u, e) and not e.battle_id in done)
 	if prey.is_empty():return
 	var e = nearest(u, prey);done.append(e.battle_id);u.character_specific_state["chained"] = done;u.set_state("chainGap", CHAIN_GAP)
 	_pull(u, e, "chain")
 
-## A chain flies to `e` and drags it to 크람푸스 over PULL_TIME; then it is stunned ("chain") or
-## goes into the sack ("sack").
+## A chain flies to `e`, coils round it and drags it to 크람푸스; then it is stunned ("chain") or
+## goes into the sack ("sack"). The enemy is held from the moment the chain catches it.
+## Pull: {id, kind, phase: fly / coil / drag, t (phase time), head (0..1 of the way out)}.
 func _pull(u, e, kind: String) -> void:
 	var pulls: Array = u.character_specific_state.get("krampusPulls", [])
-	pulls.append({"id":e.battle_id, "t":0.0, "x":e.position.x, "y":e.position.y, "kind":kind})
+	pulls.append({"id":e.battle_id, "kind":kind, "phase":"fly", "t":0.0, "head":0.0})
 	u.character_specific_state["krampusPulls"] = pulls
-	StatusController.stun(e, PULL_TIME + .05)
-	u.battle.emit_combat_event(&"krampus_chain", u.position, {"actor_id":u.battle_id, "target_id":e.battle_id, "to":CharacterPersistence.point(e.position), "sack":kind == "sack"})
+	u.facing = (e.position - u.position).angle()
+	u.battle.emit_combat_event(&"krampus_chain", u.position, {"actor_id":u.battle_id, "target_id":e.battle_id, "sack":kind == "sack"})
 func _advance_pulls(u, dt: float) -> void:
 	var left: Array = []
 	for p in u.character_specific_state.get("krampusPulls", []):
 		var e = _unit(u, int(p.id))
-		if e == null or not e.alive:continue
-		p.t = float(p.t) + dt;var k: float = clampf(float(p.t) / PULL_TIME, 0, 1)
-		var side: Vector2 = Vector2.from_angle(u.facing) * (34 * u.combat_scale())
-		e.position = MovementController.clamp_position(Vector2(p.x, p.y).lerp(u.position + side, k));e.knockback_velocity = Vector2.ZERO
-		if k < 1:left.append(p);continue
-		if p.kind == "sack":_bag(u, e)
-		else:
-			StatusController.stun(e, CHAIN_STUN)
-			u.battle.emit_combat_event(&"krampus_naughty", e.position, {"actor_id":e.battle_id, "time":CHAIN_STUN})
+		if e == null or not e.alive or not u.alive:continue
+		p.t = float(p.t) + dt
+		match String(p.phase):
+			"fly":
+				var dist: float = maxf(1, u.position.distance_to(e.position))
+				p.head = minf(1, float(p.head) + CHAIN_SPEED * dt / dist)
+				if float(p.head) >= 1:p.phase = "coil";p.t = 0.0;StatusController.stun(e, 5.0);u.battle.emit_combat_event(&"krampus_coil", e.position, {"actor_id":e.battle_id})
+			"coil":
+				e.knockback_velocity = Vector2.ZERO
+				if float(p.t) >= COIL_TIME:p.phase = "drag";p.t = 0.0
+			"drag":
+				var spot: Vector2 = u.position + Vector2.from_angle((e.position - u.position).angle()) * (40 * u.combat_scale())
+				e.position = MovementController.clamp_position(e.position.move_toward(spot, DRAG_SPEED * (1.6 if p.kind == "sack" else 1.0) * dt));e.knockback_velocity = Vector2.ZERO
+				e.stun_remaining = maxf(e.stun_remaining, .2)
+				if e.position.distance_to(spot) <= 2:
+					if p.kind == "sack":_bag(u, e)
+					else:
+						e.stun_remaining = 0;StatusController.stun(e, CHAIN_STUN)
+						u.battle.emit_combat_event(&"krampus_naughty", e.position, {"actor_id":e.battle_id, "time":CHAIN_STUN})
+					continue
+		left.append(p)
 	u.character_specific_state["krampusPulls"] = left
 
 ## 붉은 포대: the farthest enemies into the sack.
@@ -120,7 +147,13 @@ func after_damage(u, _source, actual: float, _options: Dictionary) -> void:
 		var e = _unit(u, int(id))
 		if e != null and e.alive:_release(u, e)
 	u.character_specific_state["sacked"] = []
-func on_death(u) -> void:after_damage(u, null, 1.0, {})
+func on_death(u) -> void:
+	after_damage(u, null, 1.0, {})
+	# Chains still out let go.
+	for p in u.character_specific_state.get("krampusPulls", []):
+		var e = _unit(u, int(p.id))
+		if e != null and e.alive and String(p.phase) != "fly":e.stun_remaining = 0
+	u.character_specific_state["krampusPulls"] = []
 static func _unit(u, id: int):
 	for v in u.battle.units:
 		if v.battle_id == id:return v

@@ -804,6 +804,8 @@ func advance(delta: float) -> void:
 				"krampus_chain":
 					# 크람푸스's chain flies out (drawn while it drags; see _draw_krampus).
 					particles.burst(e.point,Color("d8dee8"),8,200,0,"spark",true)
+				"krampus_coil":
+					particles.burst(e.point,Color("f2f4f8"),10,180,0,"spark",true);particles.burst(e.point,Color("e84a5a"),8,160,0,"shard",true)
 				"krampus_naughty":
 					add_effect("hero_shock",e.point,Color("ff5a6a"),70,.5);particles.burst(e.point,Color("ffd0d6"),14,220,-PI*.5,"spark",true)
 					camera.impact(5,e.point)
@@ -2189,13 +2191,41 @@ func _draw_krampus() -> void:
 				for v in battle.units:
 					if v.battle_id==int(p.id):t=v;break
 				if t==null:continue
-				var from: Vector2=u.position;var to: Vector2=t.position;var n: int=maxi(2,int(from.distance_to(to)/12))
-				for i in range(n):
-					var at: Vector2=from.lerp(to,(i+.5)/n);var ang: float=(to-from).angle()+(PI*.5 if i%2==0 else 0.0)
-					draw_set_transform(at,ang,Vector2(1,.55));draw_arc(Vector2.ZERO,6,0,TAU,12,Color("d8dee8"),2.2,true);draw_set_transform(Vector2.ZERO)
-				draw_circle(to,5,Color("e84a5a"))
+				var from: Vector2=u.position+Vector2.from_angle((t.position-u.position).angle())*14*u.combat_scale()
+				var held: bool=String(p.phase)!="fly"
+				var to: Vector2=t.position if held else from.lerp(t.position,float(p.get("head",0)))
+				_chain(from,to,real_age)
+				if held:_coil(t,float(p.t) if String(p.phase)=="coil" else 1.0,real_age)
+				else:draw_circle(to,4.5,Color("e8eef6"));draw_arc(to,6,0,TAU,12,Color("e84a5a"),1.5,true)
 		if u.state_value("krampusSack")>0:
 			var r: float=26*u.combat_scale();var c: Vector2=u.position+Vector2(0,-r*.1)
 			draw_colored_polygon(PackedVector2Array([c+Vector2(-r*.9,r*.9),c+Vector2(r*.9,r*.9),c+Vector2(r*.75,-r*.5),c+Vector2(r*.25,-r*.95),c+Vector2(-r*.25,-r*.95),c+Vector2(-r*.75,-r*.5)]),Color("b8283a"))
 			draw_line(c+Vector2(-r*.35,-r*.7),c+Vector2(r*.35,-r*.7),Color("f2e6c8"),3,true)
 			draw_arc(u.position,r+8,-PI*.5,-PI*.5+TAU*clampf(u.state_value("krampusSack")/8.0,0,1),40,Color("ff8a96",.9),3,true)
+
+## A Christmas chain from `a` to `b`: oval links, every other one seen edge-on, red and white.
+func _chain(a: Vector2,b: Vector2,age: float) -> void:
+	var d: float=a.distance_to(b)
+	if d<2:return
+	var dir: Vector2=(b-a)/d;var side:=Vector2(-dir.y,dir.x);var n: int=maxi(1,int(d/11))
+	draw_line(a,b,Color(0,0,0,.25),5,true)
+	for i in range(n):
+		var c: Vector2=a+dir*(i+.5)*d/n+side*sin(i*.9+age*10)*.8
+		var col: Color=Color("e84a5a") if i%4<2 else Color("f2f4f8")
+		if i%2==0:
+			var pts:=PackedVector2Array()
+			for k in range(13):var ang: float=k*TAU/12;pts.append(c+dir*cos(ang)*6.5+side*sin(ang)*3.6)
+			draw_polyline(pts,col,2.0,true)
+		else:draw_line(c-dir*5,c+dir*5,col.darkened(.15),2.4,true)
+## The chain coiled round a caught unit: loops wind on over `k` (0..1).
+func _coil(t,k: float,age: float) -> void:
+	var r: float=24*t.combat_scale();var loops: int=3
+	for i in range(loops):
+		var w: float=clampf(k*loops-i,0,1)
+		if w<=0:continue
+		var y: float=(i-1)*r*.42
+		var pts:=PackedVector2Array()
+		for s in range(25):
+			var ang: float=s*TAU*w/24+age*1.5
+			pts.append(t.position+Vector2(cos(ang)*r*1.05,y+sin(ang)*r*.32))
+		draw_polyline(pts,Color("e84a5a") if i%2==0 else Color("f2f4f8"),2.6,true)
