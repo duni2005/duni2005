@@ -87,6 +87,7 @@ func run(tree: SceneTree) -> void:
 	forbidden_gear(tree)
 	luck_focus_endure(tree)
 	chapter_four()
+	card_rarity(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -1824,7 +1825,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",120],&"taunt":["일반",&"unit_ally",160],&"charge":["쿨타임 1",&"unit_ally",170],&"evade":["일반",&"unit_ally",140],&"iron":["일반",&"unit_ally",220],&"disrupt":["일반",&"unit_enemy",150],&"block":["쿨타임 2",&"unit_enemy",220],&"seal":["소모",&"unit_enemy",180],&"barrier":["쿨타임 1",&"position",200],&"feast":["소모",&"instant",240]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==18
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==21
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -2614,3 +2615,24 @@ func chapter_four() -> void:
 	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
 	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.24) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; chapter 4 enemies +24%")
 	verify(TowerMapGenerator.average_level(19)>TowerMapGenerator.average_level(14)+8 and ItemRewards.odds(19)[&"legendary"]==20.0,"floors 16-20: higher levels, better items")
+
+## 0.99.41: strategy card rarity, 특성 cards, 추방 refund.
+func card_rarity(tree: SceneTree) -> void:
+	verify(StrategyCardCatalog.DEFINITIONS.keys().all(func(k):return StrategyCardCatalog.RARITY.has(k)) and StrategyCardCatalog.TRAITS.keys().all(func(k):return StrategyCardCatalog.rarity_of(k)==&"trait" and StrategyCardCatalog.get_card(k).passive()),"every card has a rarity; 특성 cards are passives")
+	var rng:=RandomNumberGenerator.new();rng.seed=4;var tally: Dictionary={}
+	for i in range(4000):var r: StringName=StrategyCardCatalog.rarity_of(StrategyCardCatalog.roll(rng));tally[r]=int(tally.get(r,0))+1
+	verify(int(tally.get(&"common",0))>int(tally.get(&"rare",0)) and int(tally.get(&"rare",0))>int(tally.get(&"epic",0)) and int(tally.get(&"epic",0))>int(tally.get(&"legendary",0)) and int(tally.get(&"legendary",0))>int(tally.get(&"trait",0)) and int(tally.get(&"trait",0))>0,"card rolls follow the rarity odds")
+	var many: Array=StrategyCardCatalog.roll_many(rng,5)
+	verify(many.size()==5 and many.duplicate().filter(func(k):return many.count(k)==1).size()==5,"roll_many gives different cards")
+	# 에이스 오브 소드 in the loadout: 검투사 +1 and melee +20% for the player's side.
+	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
+	run.card_loadout.assign([run.give_strategy_card(&"ace_swords").card_id])
+	verify(SynergyCatalog.trait_counts(run)=={SynergyCatalog.GLADIATOR:1},"특성: its synergy counts one more")
+	var b: BattleManager=duel(tree,[[0,0,Vector2(150,300)],[1,0,Vector2(150,500)],[1,1,Vector2(650,400)]])
+	for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	SynergyCatalog.apply(b,t.guild)
+	verify(int(b.synergy_tiers[0].get(SynergyCatalog.GLADIATOR,0))==1,"…one 검투사 unit and the card light 검투사 (2)")
+	b.set_meta("passives",[&"ace_swords"])
+	verify(is_equal_approx(SynergyCatalog.trait_factor(b.units[1],[&"melee"]),1.2) and is_equal_approx(SynergyCatalog.trait_factor(b.units[1],[&"projectile"]),1.0) and is_equal_approx(SynergyCatalog.trait_factor(b.units[2],[&"melee"]),1.0),"…melee +20% for allies only")
+	b.free()
+	verify(TowerContentService.DISMISS_COST==200 and TowerContentService.dismiss_refund(0)==1 and [1,2,3,5,9].all(func(n):return n in TowerContentService.DISMISS_REFUND),"추방 200 G, tokens back 1 / 2 / 3 / 5 / 9")

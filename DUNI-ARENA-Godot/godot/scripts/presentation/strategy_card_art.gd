@@ -2,7 +2,7 @@ class_name StrategyCardArt
 extends RefCounted
 ## The one strategy card look, used everywhere a card appears (pre-battle choice, turning-point
 ## hand, inventory, shop, rewards, codex, details). Drawn with CardFace:
-## - frame: 액티브 steel blue, 패시브 gold;
+## - frame: the card's rarity colour (StrategyCardCatalog.RARITY_COLORS: 일반 ~ 전설, 특성);
 ## - the name plate at the top centre; the card picture under it (data.image when it exists, else
 ##   the card icon on the card kind's colour);
 ## - the band between picture and text: "액티브 · 유닛 지정(아군)", "액티브 · 위치 지정",
@@ -33,6 +33,7 @@ const THEMES := {
 	"resonance": [Color("5a2a12"), Color("ffb36b")], "command_flag": [Color("4a1f22"), Color("ff8a7a")],
 	"indomitable": [Color("5a4512"), Color("ffe08a")], "lunchbox": [Color("4a3416"), Color("ffc36b")],
 	"heal_zone": [Color("1f4a2e"), Color("7fe0a0")], "pressure": [Color("3a1f4a"), Color("c99bff")],
+	"ace_swords": [Color("143a36"), Color("6ff0d8")], "the_sun": [Color("143a36"), Color("ffe48a")], "wheel_fortune": [Color("143a36"), Color("9ff0e0")],
 }
 
 static func theme_for(kind: String) -> Array:
@@ -51,7 +52,7 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var w: float = rect.size.x;var h: float = rect.size.y
 	var ck: StringName = &"passive" if data.passive() else &"active"
 	var dim: bool = state in ["waiting", "blocked", "passive_off"]
-	var rim: Color = FRAME[ck];var acc: Color = ACCENT[ck]
+	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = ACCENT[ck]
 	if state == "passive":VfxArt.glow(c, rect.get_center(), w * .9, rim, .12 + .07 * sin(Time.get_ticks_msec() * .004))
 	CardFace.frame(c, rect, BODY[ck], rim, dim, state in ["selected", "lifted"])
 	var inset: float = maxf(3, w * .06)

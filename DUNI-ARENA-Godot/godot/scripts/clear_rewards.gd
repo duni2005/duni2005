@@ -32,8 +32,8 @@ static func roll(rng: RandomNumberGenerator, run: RunState, grade_odds: Dictiona
 			type = _pick(rng, WEIGHTS)
 		if AMOUNTS.has(type) and out.any(func(e):return parse(e).type == type):type = &"item"
 		if type == &"card":
-			var cards: Array = StrategyCardCatalog.DEFINITIONS.keys().filter(func(k):return not StringName("card:" + String(k)) in out)
-			if not cards.is_empty():out.append(StringName("card:" + String(cards[rng.randi_range(0, cards.size() - 1)])));continue
+			var card: StringName = StrategyCardCatalog.roll(rng, StrategyCardCatalog.DEFINITIONS.keys().filter(func(k):return StringName("card:" + String(k)) in out))
+			if card != &"":out.append(StringName("card:" + String(card)));continue
 			type = &"item"
 		if type == &"item":
 			var got: Array[StringName] = ItemRewards.roll(rng, {grade: 100.0}, 1, owned + items)

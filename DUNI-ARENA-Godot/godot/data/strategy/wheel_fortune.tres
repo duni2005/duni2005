@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"wheel_fortune"
+display_name = "휠 오브 포춘"
+description = "아군의 바람 속성 피해 +20%. 태풍 시너지 +1."
+amount = 0.2
+duration = 0
+gold_price = 500
+card_kind = &"passive"
+usage = &"none"
+cooldown_type = &"normal"
+cooldown_wins = 0
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

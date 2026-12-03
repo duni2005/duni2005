@@ -2,7 +2,8 @@ class_name CardLoadoutPanel
 extends VBoxContainer
 ## 전투 전 카드 선택: shown under the field before deployment in a battle room. Up to
 ## StrategyCardTuning.LOADOUT_SIZE owned cards go into the slots; cards on cooldown are dimmed with
-## "N승 후" and cannot be chosen. Tapping an owned card or a slot opens the large card with 넣기 / 빼기.
+## "N승 후" and cannot be chosen. Tapping an owned card or a slot opens the large card with 넣기 / 빼기;
+## swiping an owned card up puts it in, swiping a slotted card down takes it out.
 ## 이전 구성 refills the last confirmed choice (cards gone or on cooldown stay out); 확정 stores the
 ## choice in the run (card_loadout and last_card_loadout) and hands over to deployment.
 ## Owned cards are sorted 액티브 → 패시브 (then ready first); the tabs 전체 / 액티브 / 패시브 filter
@@ -32,7 +33,7 @@ func _ready() -> void:
 	confirm_button = Button.new();confirm_button.text = "확정";confirm_button.custom_minimum_size = Vector2(84, 40);ArenaUI.primary(confirm_button);ArenaUI.with_icon(confirm_button, "play", 12, true);ArenaUI.bind(confirm_button, confirm);row.add_child(confirm_button)
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;slots.add_theme_constant_override("separation", 6);add_child(slots)
 	for i in range(StrategyCardTuning.LOADOUT_SIZE):
-		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.pressed.connect(_slot_pressed.bind(i));slots.add_child(s)
+		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.pressed.connect(_slot_pressed.bind(i));s.swiped.connect(_slot_swiped.bind(i));slots.add_child(s)
 	var tab_row := HBoxContainer.new();tab_row.alignment = BoxContainer.ALIGNMENT_END;tab_row.add_theme_constant_override("separation", 4);add_child(tab_row)
 	for key in [&"all", &"active", &"passive"]:
 		var tab := Button.new();tab.text = {&"all":"전체", &"active":"액티브", &"passive":"패시브"}[key];tab.toggle_mode = true;tab.custom_minimum_size = Vector2(52, 28);tab.add_theme_font_size_override("font_size", 11)
@@ -75,7 +76,7 @@ func render() -> void:
 		var t := CardThumb.new();t.custom_minimum_size = OWNED;t.card_kind = card.kind;t.card_id = card.card_id;t.wins = card.wins_left
 		t.state = "waiting" if card.wins_left > 0 else "chosen" if card.card_id in chosen else "ready"
 		t.note = "%d승 후" % card.wins_left if card.wins_left > 0 else ""
-		t.pressed.connect(_owned_pressed.bind(card.card_id));owned.add_child(t)
+		t.pressed.connect(_owned_pressed.bind(card.card_id));t.swiped.connect(_owned_swiped.bind(card.card_id));owned.add_child(t)
 
 ## 액티브 before 패시브, then ready before waiting, then the order they were got.
 static func _before(a: StrategyCardInstance, b: StrategyCardInstance) -> bool:
@@ -113,6 +114,11 @@ func _slot_pressed(i: int) -> void:
 	if i >= chosen.size():return
 	var c: StrategyCardInstance = guild.state.get_strategy_card(chosen[i])
 	if c != null:detail.open(c.card_id, c.kind, "빼기")
+func _owned_swiped(up: bool, id: int) -> void:
+	if up and not id in chosen:add(id)
+	elif not up and id in chosen:remove(id)
+func _slot_swiped(up: bool, i: int) -> void:
+	if not up and i < chosen.size():remove(chosen[i])
 func _detail_action(id: int) -> void:
 	if id in chosen:remove(id)
 	else:add(id)
@@ -126,6 +132,10 @@ func confirm() -> void:
 ## A card in a slot or in the owned row (drawn with StrategyCardArt).
 class CardThumb extends Control:
 	signal pressed
+	## A mostly vertical drag past SWIPE: true up, false down.
+	signal swiped(up: bool)
+	const SWIPE: float = 36.0
+	var drag: float = 0
 	var card_kind: StringName = &""
 	var card_id: int = 0
 	var state: String = "ready"
@@ -137,10 +147,16 @@ class CardThumb extends Control:
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_PASS
 	func _gui_input(event: InputEvent) -> void:
 		var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
-		if press and event.pressed:down = event.position
+		if press and event.pressed:down = event.position;drag = 0
 		elif press and not event.pressed and down.is_finite():
-			if event.position.distance_to(down) < 12:pressed.emit()
-			down = Vector2.INF
+			var move: Vector2 = event.position - down
+			if absf(move.y) >= SWIPE and absf(move.y) > absf(move.x) * 1.2:swiped.emit(move.y < 0)
+			elif move.length() < 12:pressed.emit()
+			down = Vector2.INF;drag = 0;queue_redraw()
+		elif (event is InputEventScreenDrag or event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT) and down.is_finite() and card_kind != &"":
+			# The card follows a vertical drag a little.
+			var move: Vector2 = event.position - down
+			drag = clampf(move.y, -SWIPE * 1.2, SWIPE * 1.2) if absf(move.y) > absf(move.x) else 0.0;queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if card_kind == &"":
@@ -148,6 +164,7 @@ class CardThumb extends Control:
 			draw_style_box(box, r)
 			draw_string(get_theme_default_font(), Vector2(0, size.y * .5 + 6), "" if locked else "+", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(1, 1, 1, .35))
 			return
+		if drag != 0:r.position.y += drag * .5
 		StrategyCardArt.draw(self, r, String(card_kind), "selected" if state == "chosen" else state, note, wins)
 		if state == "chosen":
 			# In a slot already: a gold rim, a shade and a check mark set it apart from the others.

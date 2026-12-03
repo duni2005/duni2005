@@ -93,8 +93,8 @@ func recruit_shop() -> void:
 	var gone: GuildMemberState=t.guild.all_members()[1];var kept: int=t.guild.all_members().size()
 	var gear: ItemInstance=t.content.inventory.give(&"staff");gear.equipped_to_member_id=gone.member_id
 	verify(not t.content_action(&"dismiss",{"member_id":gone.member_id}).ok and t.guild.get_member(gone.member_id)!=null,"추방 needs its gold")
-	t.guild.state.gold=TowerContentService.DISMISS_COST
-	verify(t.content_action(&"dismiss",{"member_id":gone.member_id}).ok and t.guild.get_member(gone.member_id)==null and t.guild.all_members().size()==kept-1 and t.guild.state.gold==0,"추방: the unit leaves for %d G"%TowerContentService.DISMISS_COST)
+	t.guild.state.gold=TowerContentService.DISMISS_COST;var tokens_before: int=t.guild.state.tokens;var refund: int=TowerContentService.dismiss_refund(gone.unit_type_id)
+	verify(t.content_action(&"dismiss",{"member_id":gone.member_id}).ok and t.guild.get_member(gone.member_id)==null and t.guild.all_members().size()==kept-1 and t.guild.state.gold==0 and t.guild.state.tokens==tokens_before+refund and refund>0,"추방: the unit leaves for %d G and pays its tokens back"%TowerContentService.DISMISS_COST)
 	verify(gear.equipped_to_member_id=="" and not gear.consumed and gear in t.content.inventory.available() and t.content.inventory.valid(),"…its gear goes back to the inventory")
 	verify(not t.guild.state.last_formation.entries.any(func(e):return e.member_id==gone.member_id),"…and out of the saved formation")
 	t.guild.state.gold=99999

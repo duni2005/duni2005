@@ -253,6 +253,7 @@ func render_dismiss() -> void:
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
 	var title:=Label.new();title.text="%s%s · Lv.%d"%[data.display_name," "+"★".repeat(picked.stars) if picked.stars>0 else "",picked.level];title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",UnitRarity.color(picked.unit_type_id).lightened(.2));box.add_child(title)
 	_forge_line(box,"상태","%s · HP %d/%d"%[ArenaUI.member_label(picked.member_id),ceili(picked.current_hp),int(guild.member_stats(picked).max_hp)] if picked.is_alive() else "%s · 사망"%ArenaUI.member_label(picked.member_id))
+	_forge_line(box,"토큰 반환","+%d"%TowerContentService.dismiss_refund(picked.unit_type_id))
 	_forge_line(box,"장비","없음" if gear.is_empty() else " · ".join(gear.map(func(i):return ItemCatalog.of(i).display_name))+" → 인벤토리로")
 	var go:=Button.new();go.name="Dismiss";go.custom_minimum_size.y=44
 	if not controller.content.can_dismiss(picked):

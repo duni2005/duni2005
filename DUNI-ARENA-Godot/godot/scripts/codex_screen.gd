@@ -147,7 +147,7 @@ func show_tab(key: String) -> void:
 			grid.columns = maxi(3, int(width / 112))
 			# 액티브 then 패시브; within each, 소모 → 일반 → 쿨타임 (shorter first), then catalog order.
 			var kinds: Array = StrategyCardCatalog.DEFINITIONS.keys()
-			var rank := func(k): var d: StrategyCardData = StrategyCardCatalog.get_card(k);return (1000 if d.passive() else 0) + [&"consume", &"normal", &"cooldown"].find(d.cooldown_type) * 100 + d.cooldown_wins * 10
+			var rank := func(k): var d: StrategyCardData = StrategyCardCatalog.get_card(k);return StrategyCardCatalog.rarity_rank(k) * 10000 + (1000 if d.passive() else 0) + [&"consume", &"normal", &"cooldown"].find(d.cooldown_type) * 100 + d.cooldown_wins * 10
 			var order: Array = kinds.duplicate()
 			order.sort_custom(func(x, y): return rank.call(x) < rank.call(y) if rank.call(x) != rank.call(y) else kinds.find(x) < kinds.find(y))
 			for kind in order:
@@ -239,7 +239,8 @@ func _select(node_name: String) -> void:
 			detail_meta.text = _item_source(kind, data)
 		"card":
 			var data: StrategyCardData = StrategyCardCatalog.get_card(StringName(key));icon_kind = key
-			detail_title.text = data.display_name;detail_sub.text = data.rule_line() + " · %d G" % data.gold_price
+			detail_title.text = data.display_name;detail_title.add_theme_color_override("font_color", StrategyCardCatalog.color_of(StringName(key)))
+			detail_sub.text = "%s · %s · %d G" % [StrategyCardCatalog.rarity_name(StringName(key)), data.rule_line(), data.gold_price]
 			detail_text.text = data.description
 		"event":
 			for row in EVENTS:
@@ -282,7 +283,7 @@ func _select(node_name: String) -> void:
 	detail_action.visible = detail_open.is_valid()
 	detail_steps.visible = detail_steps.get_child_count() > 0
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
-	if tab not in ["item", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
+	if tab not in ["item", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()
 ## Small unit faces under the detail text.
 func _faces(types: Array) -> void:

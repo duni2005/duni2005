@@ -132,8 +132,8 @@ static func steps(key: StringName) -> Array:return DEFS[key].steps if DEFS.has(k
 static func units_of(key: StringName) -> Array:return DEFS[key].units if DEFS.has(key) else []
 
 ## Synergy → how many of `types` (one entry per deployed unit) have it.
-static func counts(types: Array) -> Dictionary:
-	var out: Dictionary = {};var seen: Dictionary = {}
+static func counts(types: Array, extra: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = extra.duplicate();var seen: Dictionary = {}
 	for type in types:
 		# The same unit counts once (copies do not stack).
 		if seen.has(int(type)):continue
@@ -147,9 +147,9 @@ static func tier(key: StringName, count: int) -> int:
 		if count >= int(need):reached += 1
 	return reached
 ## Every synergy among `types`: [{key, count, tier}], highest step first, then by count.
-static func summary(types: Array) -> Array:
+static func summary(types: Array, extra: Dictionary = {}) -> Array:
 	var rows: Array = []
-	var c: Dictionary = counts(types)
+	var c: Dictionary = counts(types, extra)
 	for key in c:rows.append({"key": key, "count": int(c[key]), "tier": tier(key, int(c[key]))})
 	# Highest step first, then the most units.
 	rows.sort_custom(func(a, b):return [-a.tier, -a.count, ORDER.find(a.key)] < [-b.tier, -b.count, ORDER.find(b.key)])
@@ -203,7 +203,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 	if guild != null and magic_shop(guild.state).get("open", false):guild.state.synergy_state["magic_shop"] = {}
 	for team in team_units:
 		var units: Array = team_units[team]
-		var rows: Array = summary(units.map(func(u):return u.data.type_id))
+		var rows: Array = summary(units.map(func(u):return u.data.type_id), trait_counts(guild.state) if guild != null and team == 0 else {})
 		battle.synergies[team] = rows
 		var active: Dictionary = {}
 		for row in rows:
@@ -301,9 +301,10 @@ static func attack_factor(unit) -> float:
 ## Damage % of one hit from the side's damage synergies (its tags, or magic).
 static func damage_factor(source, spec: Dictionary) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle):return 1.0
+	var tags: Array = spec.get("tags", [])
 	var active: Dictionary = source.battle.synergy_tiers.get(source.team, {})
-	if active.is_empty():return 1.0
-	var tags: Array = spec.get("tags", []);var magic: bool = spec.get("kind", &"physical") == &"magic";var factor: float = 1
+	if active.is_empty():return trait_factor(source, tags)
+	var magic: bool = spec.get("kind", &"physical") == &"magic";var factor: float = trait_factor(source, tags)
 	for key in active:
 		var d: Dictionary = DEFS[key];var i: int = int(active[key]) - 1
 		match d.effect:
@@ -511,9 +512,8 @@ static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGene
 	var offers: Array = [];var n: int = 0
 	for kind in ItemRewards.roll(rng, ItemRewards.odds(floor_index), 5, ItemRewards.owned_legendaries(run)):
 		n += 1;offers.append({"id": "m%d" % n, "category": "item", "kind": String(kind), "price": maxi(1, ceili(ItemCatalog.price(kind) / MAGIC_GOLD)), "bought": false})
-	var cards: Array = StrategyCardCatalog.DEFINITIONS.keys()
 	for i in range(2):
-		n += 1;var card: StringName = cards[rng.randi_range(0, cards.size() - 1)]
+		n += 1;var card: StringName = StrategyCardCatalog.roll(rng)
 		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 5, "bought": false})
 	var units: Array = CharacterCatalog.playable()
 	for i in range(2):
@@ -570,8 +570,8 @@ static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerat
 			var tokens: int = int(gift[2]) * (2 if big else 1);guild.state.tokens += tokens
 			return {"kind": kind, "text": "토큰 +%d" % tokens}
 		&"card":
-			var keys: Array = StrategyCardCatalog.DEFINITIONS.keys();var names: Array = []
-			for n in range(2 if big else 1):names.append(StrategyCardCatalog.get_card(guild.state.give_strategy_card(keys[rng.randi_range(0, keys.size() - 1)]).kind).display_name)
+			var names: Array = []
+			for n in range(2 if big else 1):names.append(StrategyCardCatalog.get_card(guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).kind).display_name)
 			return {"kind": kind, "text": "전략카드 " + " · ".join(names)}
 		&"heal":
 			var share: float = float(gift[2]) * (2 if big else 1)
@@ -744,3 +744,22 @@ static func settle_luck(guild: GuildManager, battle, victory: bool) -> Dictionar
 	if tokens <= 0:return {}
 	guild.state.tokens += tokens
 	return {"tokens": tokens, "text": "행운 토큰 +%d" % tokens}
+
+## 특성 strategy cards in the run's chosen loadout: synergy -> extra count (one per card kind).
+static func trait_counts(run: RunState) -> Dictionary:
+	var out: Dictionary = {}
+	if run == null:return out
+	var seen: Dictionary = {}
+	for id in run.card_loadout:
+		var card: StrategyCardInstance = run.get_strategy_card(id)
+		if card == null or not StrategyCardCatalog.TRAITS.has(card.kind) or seen.has(card.kind):continue
+		seen[card.kind] = true
+		var key: StringName = StrategyCardCatalog.TRAITS[card.kind][0];out[key] = int(out.get(key, 0)) + 1
+	return out
+## 특성 strategy cards: their damage tag +`amount` for the player's units.
+static func trait_factor(source, tags: Array) -> float:
+	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != 0 or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 1.0
+	var factor: float = 1
+	for kind in BattlePassives.active(source.battle):
+		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:factor *= 1 + StrategyCardCatalog.get_card(kind).amount
+	return factor

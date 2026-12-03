@@ -185,7 +185,7 @@ class Tracker extends VBoxContainer:
 		toggle.pressed.connect(func():expanded = not expanded;signature = "-";show_types_rows(rows, wide, room_height))
 	## `types`: the unit types placed now; `height`: the room down the screen.
 	func show_types(types: Array, wide_view: bool, height: float = 1e6) -> void:
-		show_types_rows(SynergyCatalog.summary(types), wide_view, height)
+		show_types_rows(SynergyCatalog.summary(types, SynergyCatalog.trait_counts(SynergyView.run)), wide_view, height)
 	func show_types_rows(next: Array, wide_view: bool, height: float) -> void:
 		var entry_h: float = 38 if wide_view else 50
 		var per_column: int = maxi(1, floori((height - 34 + 4) / (entry_h + 4)))

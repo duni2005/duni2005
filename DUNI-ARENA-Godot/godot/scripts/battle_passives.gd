@@ -22,6 +22,7 @@ static func start(manager: TurningPointManager) -> void:
 	battle.set_meta("passive_fired", {})
 	for kind in kinds:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(kind)
+		if StrategyCardCatalog.TRAITS.has(kind):fire(battle, kind)
 		match kind:
 			&"rally":
 				for u in allies(battle):

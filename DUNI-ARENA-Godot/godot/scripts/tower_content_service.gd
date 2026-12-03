@@ -104,8 +104,7 @@ func ensure_shop(node: RoomState) -> void:
 	var items: Array=ItemRewards.roll(rng,ItemRewards.odds(node.floor_index),count,skip)
 	if UnitBalance.enabled and rng.randf()<REENGRAVE_SHOP_CHANCE:
 		for copy in range(rng.randi_range(1,2)):items.append(&"reengrave")
-	var cards: Array=StrategyCardCatalog.DEFINITIONS.keys()
-	count=rng.randi_range(2,3);shuffle(cards);cards=cards.slice(0,count)
+	count=rng.randi_range(2,3);var cards: Array=StrategyCardCatalog.roll_many(rng,count)
 	for kind in items:
 		var copy: int=node.shop.offers.filter(func(o):return o.kind==kind).size()
 		var offer:=ShopOffer.new();offer.category=&"equipment";offer.kind=kind;offer.offer_id="%s:stock:equipment:%s:%d"%[node.room_id,kind,copy]
@@ -125,7 +124,7 @@ func ensure_event(node: RoomState) -> void:
 			event.treasure_kind=&"item" if rng.randf()<.5 else &"card"
 			if event.treasure_kind==&"item":event.treasure_reward=ItemRewards.one(rng,guild.state,node.floor_index)
 			else:
-				var pool: Array=StrategyCardCatalog.DEFINITIONS.keys();event.treasure_reward=pool[rng.randi_range(0,pool.size()-1)]
+				event.treasure_reward=StrategyCardCatalog.roll(rng)
 		&"prediction":event.prediction=PredictionRules.create(rng)
 		# The token shop stays open for any number of purchases; leaving ends the event.
 		&"tokenShop":event.choices=[&"leave"]
@@ -159,9 +158,11 @@ func recruit(offer_id: String) -> Dictionary:
 	ResourceTransaction.spend(guild.state,0,offer.token_price,offer.offer_id)
 	var member: GuildMemberState=guild.create_member(offer.unit_type_id);offer.purchased=true
 	return success({"member_id":member.member_id,"tokens_spent":offer.token_price})
-## 길드원 추방 (모집 방): DISMISS_COST gold sends a unit away for good; its gear goes back to the
-## inventory. The last living unit stays.
-const DISMISS_COST: int = 100
+## 길드원 추방 (모집 방): DISMISS_COST gold sends a unit away for good and pays back DISMISS_REFUND
+## tokens by its tier; its gear goes back to the inventory. The last living unit stays.
+const DISMISS_COST: int = 200
+const DISMISS_REFUND = [0, 1, 2, 3, 5, 9]
+static func dismiss_refund(type_id: int) -> int:return int(DISMISS_REFUND[UnitRarity.tier(type_id)])
 func can_dismiss(member: GuildMemberState) -> bool:
 	return member!=null and (not member.is_alive() or guild.living_members().size()>1)
 func dismiss(member_id: String) -> Dictionary:
@@ -173,11 +174,12 @@ func dismiss(member_id: String) -> Dictionary:
 	var receipt: String="%s:dismiss:%s"%[room().room_id,member_id]
 	if not ResourceTransaction.can_spend(guild.state,DISMISS_COST,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,DISMISS_COST,0,receipt)
+	var refund: int=dismiss_refund(member.unit_type_id);guild.state.tokens+=refund
 	var returned: Array=[]
 	for item in inventory.equipped(member_id):item.equipped_to_member_id="";returned.append(item.item_id)
 	guild.state.guild_members.erase(member_id)
 	guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=member_id)
-	return success({"dismissed":member_id,"type":member.unit_type_id,"returned":returned,"gold_spent":DISMISS_COST})
+	return success({"dismissed":member_id,"type":member.unit_type_id,"returned":returned,"gold_spent":DISMISS_COST,"tokens":refund})
 func reroll() -> Dictionary:
 	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
 	var receipt: String="%s:reroll:%d"%[room().room_id,room().recruit.revision+1]
@@ -326,7 +328,7 @@ func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 			for living in guild.living_members():GuildMemberCombatStats.heal(guild,living,guild.member_stats(living).max_hp*.05)
 		&"item":outcome["item_id"]=inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id
 		&"card":
-			var kinds: Array=StrategyCardCatalog.DEFINITIONS.keys();outcome["card_id"]=guild.state.give_strategy_card(kinds[rng.randi_range(0,kinds.size()-1)]).card_id
+			outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
 	e.purchases[String(choice)]=bought+1
 	return success(outcome)
 ## The open blacksmith event of the current room, or null.
@@ -437,7 +439,7 @@ func gamble(choice: StringName) -> Dictionary:
 				var won: Array[StringName]=ItemRewards.roll(rng,ItemTuning.ROULETTE_ODDS,1,ItemRewards.owned_legendaries(guild.state))
 				outcome["item_id"]=inventory.give(won[0] if not won.is_empty() else &"warmNecklace").item_id
 			&"card":
-				var kinds: Array=StrategyCardCatalog.DEFINITIONS.keys();outcome["card_id"]=guild.state.give_strategy_card(kinds[rng.randi_range(0,kinds.size()-1)]).card_id
+				outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
 			_:var gold: int=int(String(reward).trim_prefix("gold"));guild.state.gold+=gold;outcome["gold"]=gold
 	else:
 		var mine: Array=[];var theirs: Array=[]
@@ -471,7 +473,7 @@ func event(choice: StringName) -> Dictionary:
 					for i in range(2 if reward==&"items" else 1):ids.append(inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id)
 					outcome["items"]=ids
 				&"strategy":
-					var kinds: Array=StrategyCardCatalog.DEFINITIONS.keys();outcome["card_id"]=guild.state.give_strategy_card(kinds[rng.randi_range(0,kinds.size()-1)]).card_id
+					outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
 				# A full guild gets the tokens instead of a unit.
 				&"unit":
 					if guild_full():guild.state.tokens+=3;outcome["tokens"]=3
