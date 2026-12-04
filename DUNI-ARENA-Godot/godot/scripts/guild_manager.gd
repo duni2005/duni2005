@@ -28,7 +28,14 @@ func create_member(type_id: int) -> GuildMemberState:
 	if not register_member(member):
 		return null
 	state.next_member_number += 1
+	# A recruit joins at full health by its real maximum (stat table, run items), not the raw data value.
+	member.current_hp = member_max_hp(member)
 	return member
+
+## Keeps every member's HP within its current maximum (gear, levels and run items move it).
+func clamp_member_hp() -> void:
+	for member in all_members():
+		member.current_hp = clampf(member.current_hp, 0, member_max_hp(member))
 
 func register_member(member: GuildMemberState) -> bool:
 	if member == null or state.guild_members.has(member.member_id):

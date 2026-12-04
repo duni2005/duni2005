@@ -149,7 +149,7 @@ func equipment_growth() -> void:
 	verify(is_equal_approx(t.guild.member_stats(member).healing_power,1.21) and member.current_hp==0,"dead equip permitted /necklace multiplication")
 	t.guild.state.gold=10000
 	var result: Dictionary=t.content_action(&"upgrade",{"member_id":member.member_id})
-	verify(result.ok and member.total_exp==100 and member.level==1 and GrowthRules.exp_progress(member.total_exp)==20 and is_equal_approx(member.current_hp,18*1.21) and t.guild.state.gold==9900,"one 100 EXP pack: dead unit levels and revives with incoming healing, excess kept")
+	verify(result.ok and member.total_exp==100 and member.level==1 and GrowthRules.exp_progress(member.total_exp)==20 and member.current_hp==0 and t.guild.state.gold==9900,"one 100 EXP pack: dead unit levels but stays dead, excess kept")
 	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==2 and member.total_exp==200 and t.guild.state.gold==9800,"instant level-up buys the one pack still needed")
 	while member.level<10:verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok,"level-up repeats")
 	verify(member.level==10 and 10000-t.guild.state.gold==member.total_exp and member.total_exp>=1700 and member.total_exp<1800,"gold buys EXP 1:1 in 100 packs; overshoot stays as progress")

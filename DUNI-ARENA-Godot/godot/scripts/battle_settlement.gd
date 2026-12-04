@@ -38,6 +38,7 @@ func _apply_members(result: BattleResult, guild: GuildManager) -> Status:
 	for member in guild.all_members():
 		if participating.has(member.member_id):
 			UnitStateCodec.restore(member, result.member_states[member.member_id])
+	guild.clamp_member_hp()
 	return Status.APPLIED
 
 const DEATH_HP_RATE: float = 0.05

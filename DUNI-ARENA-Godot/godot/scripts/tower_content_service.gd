@@ -227,8 +227,8 @@ func equip(item_id: int,member_id: String) -> Dictionary:
 	if item.charge_totem and stats.charge_totem_count==0:state["chargeTotemClock"]=4
 	member.character_specific_state=state;instance.equipped_to_member_id=member_id
 	return success({"item_id":item_id,"member_id":member_id})
-## Buys experience in packs of GrowthRules.EXP_PACK. Levels gained raise HP by the max-HP gain
-## (reviving a fallen unit); the rest stays as progress toward the next level.
+## Buys experience in packs of GrowthRules.EXP_PACK. Levels gained raise a living unit's HP by the
+## max-HP gain (a fallen unit stays fallen); the rest stays as progress toward the next level.
 func buy_exp(member_id: String,packs: int) -> Dictionary:
 	if not inventory.valid():return failure(&"invalid_inventory")
 	if not can_manage():return failure(&"management_locked")
@@ -240,10 +240,9 @@ func buy_exp(member_id: String,packs: int) -> Dictionary:
 	var gained: int=packs*GrowthRules.EXP_PACK;var cost: int=packs*GrowthRules.pack_cost()
 	var receipt: String="exp:%s:%d:%d"%[member_id,member.total_exp,packs]
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
-	var old_max: float=guild.member_stats(member).max_hp;var dead: bool=not member.is_alive()
+	var old_max: float=guild.member_stats(member).max_hp
 	ResourceTransaction.spend(guild.state,cost,0,receipt);member.add_exp(gained)
-	var gain: float=GuildMemberCombatStats.heal(guild,member,maxf(0,guild.member_stats(member).max_hp-old_max),true)
-	if dead and member.is_alive() and member.unit_type_id==13:GuildMemberCombatStats.reset_bomber(member)
+	var gain: float=GuildMemberCombatStats.heal(guild,member,maxf(0,guild.member_stats(member).max_hp-old_max))
 	return success({"level":member.level,"exp_gained":gained,"hp_gained":gain,"gold_spent":cost})
 ## Buys exactly the packs needed for the next level.
 func level_up(member_id: String) -> Dictionary:
@@ -537,6 +536,10 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 	lead.current_hp=minf(lead.current_hp,guild.member_stats(lead).max_hp)
 	return success({"member_id":lead.member_id,"stars":lead.stars,"level":lead.level,"equipped":placed,"returned":returned})
 func execute(action: StringName,options: Dictionary={}) -> Dictionary:
+	var result: Dictionary=_execute(action,options)
+	if result.get("ok",false):guild.clamp_member_hp()
+	return result
+func _execute(action: StringName,options: Dictionary) -> Dictionary:
 	match action:
 		&"recruit":return recruit(options.get("offer_id",""))
 		&"reroll":return reroll()

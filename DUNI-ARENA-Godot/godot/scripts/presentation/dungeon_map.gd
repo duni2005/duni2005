@@ -281,9 +281,7 @@ func _place() -> void:
 		if layout_rects.is_empty():return
 	if build_t < 0:_clamp_camera()
 	var jolt := Vector2(sin(age * 61), cos(age * 47)) * 5 * shake
-	# The island floats: a slow bob carries the rooms with it.
-	var bob := Vector2(0, sin(age * .9) * 2.5)
-	world.position = view().get_center() - cam * zoom + jolt + bob;world.scale = Vector2.ONE * zoom
+	world.position = view().get_center() - cam * zoom + jolt;world.scale = Vector2.ONE * zoom
 	for id in layout_rects:
 		var card: Control = stairs if id == "stairs" else room_cards.get(id)
 		if card == null:continue
@@ -382,18 +380,25 @@ func draw_sky(c: Control) -> void:
 		var top: float = get_global_rect().position.y - c.get_global_rect().position.y + HEADER * .6
 		var deep := Color("1b2a52")
 		c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(area.x, 0), Vector2(area.x, top), Vector2(0, top)]), PackedColorArray([Color(deep, .96), Color(deep, .96), Color(deep, 0), Color(deep, 0)]))
-## Small islets floating around the tower: they bob, sway a little and follow the camera on a far parallax.
+## Small islets floating around the tower: each rises and sinks slowly on its own long breath, and
+## they follow the camera on a far parallax.
 func _draw_islets(c: Control) -> void:
 	var area: Vector2 = c.size;var shift: Vector2 = -cam * zoom * .18;var base: float = clampf(minf(area.x, area.y) * .19, 56, 120)
 	for i in range(4):
 		var home := Vector2([.13, .1, .9, .92][i] * area.x, [.33, .86, .93, .55][i] * area.y)
 		var tex: Texture2D = ISLETS[i % 2];var w: float = base * [1.0, 1.0, .78, .62][i];var h: float = w * tex.get_height() / tex.get_width()
-		var at: Vector2 = home + shift + Vector2(sin(age * .15 + i * 1.7) * 10, sin(age * .7 + i * 1.3) * 6)
+		var period: float = [6.4, 7.6, 5.8, 8.2][i];var k: float = sin(age * TAU / period + i * 1.9)
+		var at: Vector2 = home + shift + Vector2(sin(age * TAU / (period * 3.1) + i) * 3, k * w * .05)
 		c.draw_texture_rect(tex, Rect2(at - Vector2(w, h) * .5, Vector2(w, h)), false, Color(1, 1, 1, .95 if i < 3 else .8))
 
 # The floor's island, in world units around its meadow's centre: the painted island, four flag posts
 # on its wall in the chapter colour, light motes over the grass, and the paths between the rooms.
+## World and Fx are zero-size Controls drawing around their origin; the engine would cull all of
+## their drawing once that origin leaves the screen (zoomed in and panned), so after each Control
+## draw notification their visibility rect is widened to the whole island and beyond.
+const CULL_RECT := Rect2(-4000, -4000, 8000, 8000)
 func _draw_world() -> void:
+	RenderingServer.canvas_item_set_custom_rect(world.get_canvas_item(), true, CULL_RECT)
 	var tint: Color = TowerArt.chapter_tint(chapter);var isle: Rect2 = island_rect();var rx: float = meadow_radius()
 	VfxArt.glow(world, Vector2(isle.size.x * .04, isle.end.y - isle.size.y * .08), isle.size.x * .62, Color(.04, .16, .38), .35)
 	world.draw_texture_rect(ISLAND, isle, false)
@@ -443,6 +448,7 @@ func _path(curve: PackedVector2Array, amount: float) -> void:
 # Build bursts over the rooms: a ring and dust as each room lands; boss rooms add a light pillar,
 # a turning rune circle and a jolt.
 func _draw_fx() -> void:
+	RenderingServer.canvas_item_set_custom_rect(fx.get_canvas_item(), true, CULL_RECT)
 	if unlock_t >= 0 and layout_rects.has("stairs"):
 		# The stair room: a gold pillar gathers, then a burst of rings and dust as it opens.
 		var rect: Rect2 = layout_rects["stairs"];var at: Vector2 = rect.get_center();var t: float = unlock_t;var col := Color("ffd27a")
