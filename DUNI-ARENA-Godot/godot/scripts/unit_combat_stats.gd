@@ -125,7 +125,7 @@ func copy() -> UnitCombatStats:
 		if p.usage&PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var v=get(p.name);out.set(p.name,v.duplicate(true) if v is Dictionary or v is Array else v)
 	return out
-## Attack growth per kill (0.99.68 nerf: 1.5% -> 1%), stronger on the combined item.
-const FANG_RATE: float = .01
+## Attack growth per kill (0.99.69 nerf: 1.5% -> 0.8%), stronger on the combined item.
+const FANG_RATE: float = .008
 func fang_rate() -> float:
 	return FANG_RATE*fang_power/fang_count if fang_count>0 else FANG_RATE
