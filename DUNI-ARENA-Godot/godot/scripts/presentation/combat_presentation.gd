@@ -841,7 +841,7 @@ func advance(delta: float) -> void:
 						add_effect("vines",at+Vector2(0,14),Color("6fbf5a"),32,.6);effects.back()["count"]=3;effects.back()["angle"]=at.x*.013+at.y*.007
 					if e.metadata.get("to",[]).size()>0:particles.burst(e.point,Color("5a8a3a"),6,120,0,"spark",true)
 				"hollywood_gift":
-					add_effect("vines",e.point,Color("6fbf5a"),46,.85);effects.back()["count"]=int(e.metadata.get("vines",5));effects.back()["angle"]=e.point.x*.011
+					add_effect("vines",e.point+Vector2(0,14),Color("6fbf5a"),38,.85);effects.back()["count"]=int(e.metadata.get("vines",5));effects.back()["angle"]=e.point.x*.011
 					particles.burst(e.point,Color("e8443a"),16,240,-PI*.5,"shard",true);camera.impact(5,e.point)
 				"hollywood_attach":
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
@@ -1129,7 +1129,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus();_draw_ski();_draw_no_heal();_draw_parasite_bleed()
+	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -1563,6 +1563,30 @@ func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D) -> Rect2:
 		canvas.draw_rect(Rect2(ult_rect.position,Vector2(ult_rect.size.x*gauge,ult_rect.size.y)),Color("ffe28a") if gauge>=1 else Color("c49dff"))
 	if u.shield_hp>0:canvas.draw_rect(Rect2(hp_rect.position-Vector2(0,ult_h+px),Vector2(bar_w*minf(1,u.shield_hp/100),ult_h)),Color("7ddfff"))
 	return hp_rect
+## Above the HP bar: 출혈 stacks (left) and 치유불가 (right). On a 홀리우드 host the bar wears a
+## Christmas garland with baubles and a small tree mark.
+func draw_marks(c: CanvasItem,u: BattleUnit,bar: Rect2,parent: Transform2D) -> void:
+	var px: float=1/maxf(.05,parent.get_scale().x);var s: float=maxf(7,8*px);var y: float=bar.position.y-s*1.25
+	if u.state_value("parasitized")>0:
+		var pts:=PackedVector2Array()
+		for i in range(13):var x: float=bar.position.x+bar.size.x*i/12.0;pts.append(Vector2(x,bar.position.y-px+sin(i*PI/2)*s*.22))
+		c.draw_polyline(pts,Color("2f7a32"),maxf(2,2.4*px),true)
+		for i in range(4):c.draw_circle(pts[1+i*3],s*.24,[Color("e8443a"),Color("ffd36b"),Color("e8443a"),Color("7fd0ff")][i])
+		var tr: Vector2=Vector2(bar.position.x+bar.size.x*.5,y-s*.1)
+		c.draw_colored_polygon(PackedVector2Array([tr+Vector2(0,-s),tr+Vector2(s*.7,s*.55),tr+Vector2(-s*.7,s*.55)]),Color("2f9a3e"))
+		c.draw_rect(Rect2(tr+Vector2(-s*.15,s*.55),Vector2(s*.3,s*.3)),Color("6a4020"));c.draw_circle(tr+Vector2(0,-s),s*.2,Color("ffd36b"))
+	var stacks: int=int(u.state_value("bleedStacks"))
+	if stacks>0:
+		var at: Vector2=Vector2(bar.position.x+s*.5,y)
+		c.draw_circle(at+Vector2(0,s*.15),s*.42,Color("d23a4a"));c.draw_colored_polygon(PackedVector2Array([at+Vector2(-s*.37,s*.08),at+Vector2(s*.37,s*.08),at+Vector2(0,-s*.6)]),Color("d23a4a"))
+		var fs: int=roundi(maxf(11,11*px))
+		c.draw_string_outline(ThemeDB.fallback_font,at+Vector2(s*.6,s*.45),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,fs,maxi(2,roundi(2*px)),Color(0,0,0,.85))
+		c.draw_string(ThemeDB.fallback_font,at+Vector2(s*.6,s*.45),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("ffd0d6"))
+	if u.state_value("noHealUntil")>battle.clock.elapsed:
+		var at: Vector2=Vector2(bar.end.x-s*.5,y);var r: float=s*.55
+		c.draw_circle(at+Vector2(-r*.5,-r*.2),r*.6,Color("e84a5a"));c.draw_circle(at+Vector2(r*.5,-r*.2),r*.6,Color("e84a5a"))
+		c.draw_colored_polygon(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),Color("e84a5a"))
+		c.draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("1a1020"),maxf(2.5,3*px),true);c.draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("ffffff"),maxf(1.2,1.5*px),true)
 class BarOverlay extends Control:
 	var host
 	func _ready() -> void:mouse_filter=Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1570,7 +1594,7 @@ class BarOverlay extends Control:
 		if host==null or not is_instance_valid(host.battle) or host.board==null or host.battle.finished:return
 		draw_set_transform_matrix(host.parent_transform)
 		for u in host.battle.units:
-			if u.alive and AttackVisuals.body_visible(u):host.draw_bars(self,u,host.parent_transform)
+			if u.alive and AttackVisuals.body_visible(u):host.draw_marks(self,u,host.draw_bars(self,u,host.parent_transform),host.parent_transform)
 var bar_overlay: BarOverlay
 func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	var at: Vector2=u.position;var radius: float=25*u.combat_scale();var color: Color=u.team_color()
@@ -2314,16 +2338,7 @@ func _draw_ski() -> void:
 				draw_circle(at,10,Color("2a6fc4"));draw_circle(at+Vector2(0,-9),6.5,Color("f2f2f8"));draw_rect(Rect2(at+Vector2(-6,-11),Vector2(12,4)),Color("ffaa28"))
 				draw_line(at-dir*14+side*4,at+dir*14+side*4,Color("e63c46"),2.5,true);draw_line(at-dir*14-side*4,at+dir*14-side*4,Color("e63c46"),2.5,true)
 
-## 치유불가: a crossed-out heart over the unit while it lasts.
-func _draw_no_heal() -> void:
-	for u in battle.units:
-		if not u.alive or u.state_value("noHealUntil")<=battle.clock.elapsed:continue
-		var at: Vector2=u.position+Vector2(26,-34)*u.combat_scale();var r: float=7
-		draw_circle(at+Vector2(-r*.5,-r*.2),r*.6,Color("e84a5a"));draw_circle(at+Vector2(r*.5,-r*.2),r*.6,Color("e84a5a"))
-		draw_colored_polygon(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),Color("e84a5a"))
-		draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("1a1020"),3,true);draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("ffffff"),1.5,true)
-
-## 홀리우드 riding its host (vines wrapped round it) and 출혈 stacks (red drops and a count).
+## 썩은 덩쿨 windup telegraph (the host and stack marks sit on the HP bar: draw_marks).
 func _draw_parasite_bleed() -> void:
 	for u in battle.units:
 		if not u.alive:continue
@@ -2341,21 +2356,3 @@ func _draw_parasite_bleed() -> void:
 					draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.45),0,e.position+Vector2(0,16)*e.combat_scale()))
 					draw_arc(Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
 					draw_set_transform_matrix(parent_transform)
-		if u.state_value("parasitized")>0:
-			var r: float=24*u.combat_scale();var spin: float=real_age*.6
-			for i in range(3):
-				var a0: float=spin+i*TAU/3
-				var pts:=PackedVector2Array()
-				for k in range(9):
-					var a: float=a0+k*.32;pts.append(u.position+Vector2(cos(a)*r,sin(a)*r*.55+4))
-				draw_polyline(pts,Color("3f7a2a"),3.5,true)
-				draw_circle(pts[4],2.6,Color("9a2a2a"))
-		# 홀리우드 itself rides on top of its host.
-		if u.state_value("parasiteOn")>0:
-			var at: Vector2=u.position+Vector2(14,-20)*u.combat_scale();var sway: float=sin(real_age*3+u.battle_id)*.08
-			draw_set_transform_matrix(parent_transform*Transform2D(sway,at));UnitIcon.draw(self,Rect2(Vector2(-17,-17),Vector2(34,34)),u.data.type_id,1.0);draw_set_transform_matrix(parent_transform)
-		var stacks: int=int(u.state_value("bleedStacks"))
-		if stacks>0:
-			var at: Vector2=u.position+Vector2(-26,-34)*u.combat_scale()
-			draw_circle(at+Vector2(0,2),5,Color("d23a4a"));draw_colored_polygon(PackedVector2Array([at+Vector2(-4.4,1),at+Vector2(4.4,1),at+Vector2(0,-7)]),Color("d23a4a"))
-			draw_string(ThemeDB.fallback_font,at+Vector2(7,6),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("ffd0d6"))

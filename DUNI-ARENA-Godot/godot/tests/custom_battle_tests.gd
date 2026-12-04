@@ -2765,6 +2765,7 @@ func hollywood(tree: SceneTree) -> void:
 	step(b,.1)
 	var host: BattleUnit=load("res://scripts/abilities/hollywood_ability.gd")._host(h)
 	verify(h.state_value("parasiteOn")>0 and host!=null and host.state_value("parasitized")>0 and h.unavailable(),"기생: attached and untargetable")
+	verify(not AttackVisuals.body_visible(h),"기생: 홀리우드 itself is hidden")
 	verify(host==(tank if tank.max_hp*UnitStatTable.damage_stat(tank,&"physical")>=archer.max_hp*UnitStatTable.damage_stat(archer,&"physical") else archer),"…to the strongest enemy")
 	host.current_hp=host.max_hp*.5;var before: float=host.current_hp
 	CharacterAbility.restore_hp(host,100)
@@ -2775,6 +2776,7 @@ func hollywood(tree: SceneTree) -> void:
 	ally.current_hp=0;ally.alive=false
 	step(b,.1)
 	verify(h.state_value("parasiteOn")<=0 and not h.unavailable() and h.stun_remaining>3,"alone: released and stunned 4 s")
+	verify(AttackVisuals.body_visible(h) and not h.unavailable(),"released: shown and targetable at once")
 	verify(host.state_value("parasitized")<=0,"host is free")
 	# 뒤얽힌 선물.
 	var e: BattleUnit=archer if archer.alive else tank

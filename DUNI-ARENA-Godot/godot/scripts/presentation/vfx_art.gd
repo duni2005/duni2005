@@ -63,10 +63,12 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 		"vines":
 			# Thorny vines burst out of the ground, then sink back (홀리우드). angle seeds the layout.
 			var count: int=int(e.get("count",3));var grow: float=minf(1,t/.25)*(1-maxf(0,(t-.7)/.3))
-			c.draw_set_transform(p,0,Vector2(1,.45));c.draw_circle(Vector2.ZERO,r*.9,Color("2a1a10",.45*fade));c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+			var pit:=PackedVector2Array()
+			for i in range(20):pit.append(p+Vector2(cos(i*TAU/20),sin(i*TAU/20)*.45)*r*.9)
+			c.draw_colored_polygon(pit,Color("2a1a10",.45*fade))
 			for i in range(count):
 				var a: float=angle*7.3+i*TAU/count;var base: Vector2=p+Vector2(cos(a),sin(a)*.45)*r*(.25 if count>1 else 0.0)
-				var h: float=r*(1.1+.35*sin(a*3.1))*grow;var lean: float=sin(a*2.3)*r*.35*grow;var w: float=r*.16
+				var h: float=r*(.85+.25*sin(a*3.1))*grow;var lean: float=sin(a*2.3)*r*.35*grow;var w: float=r*.16
 				var tip: Vector2=base+Vector2(lean,-h)
 				c.draw_colored_polygon(PackedVector2Array([base+Vector2(-w,0),base+Vector2(w,0),tip]),Color("3f7a2a"))
 				c.draw_colored_polygon(PackedVector2Array([base+Vector2(w*.2,0),base+Vector2(w,0),tip]),Color("2a5420"))
