@@ -374,7 +374,7 @@ static func effect_text(effect: StringName) -> String:
 		&"vampireFang":return "준 피해의 %s만큼 회복"%p.call(ItemTuning.VAMPIRE_LEECH)
 		&"hunterShuriken":return "처치하면 %d초간 공격속도 +%s"%[int(ItemTuning.HUNTER_TIME),p.call(ItemTuning.HUNTER_ATTACK_SPEED)]
 		&"thornArmor":return "근접 공격을 받으면 피해의 %s를 되돌려 줌"%p.call(ItemTuning.THORN_REFLECT)
-		&"bleedBlade":return "치명타를 맞은 적은 %d초간 출혈(그 피해의 %s 추가)"%[int(ItemTuning.BLEED_TIME),p.call(ItemTuning.BLEED_SHARE)]
+		&"bleedBlade":return "치명타를 맞은 적은 %d초간 상처(그 피해의 %s 추가)"%[int(ItemTuning.BLEED_TIME),p.call(ItemTuning.BLEED_SHARE)]
 		&"lifeChalice":return "넘치는 치유는 대상의 보호막이 됨(최대 HP %s까지)"%p.call(ItemTuning.CHALICE_SHIELD_CAP)
 		&"firstStrikeRing":return "%d초마다 다음 기본공격 피해 +%s"%[int(ItemTuning.FIRST_STRIKE_EVERY),p.call(ItemTuning.FIRST_STRIKE)]
 		&"guardFeather":return "HP가 %s 아래로 떨어지면 보호막(최대 HP %s), 전투당 1회"%[p.call(ItemTuning.GUARD_FEATHER_HP),p.call(ItemTuning.GUARD_FEATHER_SHIELD)]
@@ -428,7 +428,7 @@ static func effect_text(effect: StringName) -> String:
 		&"rookieBadge":return "살아서 이기면 장착자 경험치 +%d"%ItemTuning.ROOKIE_EXP
 		&"twinCrossbow":return "기본공격 투사체가 한 발 더 나감(둘째 발은 피해 %s)"%p.call(ItemTuning.TWIN_SHARE)
 		&"powderKeg":return "장착자의 폭발은 범위가 %s 넓어지고 맞은 적을 밀쳐 냄"%p.call(ItemTuning.KEG_RADIUS-1)
-		&"plagueCenser":return "장착자가 처치한 적의 화상·맹독·출혈이 가까운 적에게 옮겨 감"
+		&"plagueCenser":return "장착자가 처치한 적의 화상·맹독·상처가 가까운 적에게 옮겨 감"
 		&"giantSpear":return "기본공격이 대상 최대 HP의 %s만큼 추가 피해(엘리트·보스는 %s)"%[p.call(ItemTuning.SPEAR_HP),p.call(ItemTuning.SPEAR_ELITE_HP)]
 		&"duelCape":return "회피 확률 +%s, 회피할 때마다 %d초간 공격속도 +%s (%d번 겹침)"%[p.call(ItemTuning.CAPE_DODGE),int(ItemTuning.CAPE_TIME),p.call(ItemTuning.CAPE_ATTACK_SPEED),ItemTuning.CAPE_STACKS]
 		&"chargeHorn":return "전투 시작 시 가장 가까운 적에게 돌진하고, 첫 공격이 %d초 기절"%int(ItemTuning.HORN_STUN)

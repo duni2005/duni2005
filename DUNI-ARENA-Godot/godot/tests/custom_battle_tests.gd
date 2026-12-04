@@ -2745,6 +2745,8 @@ func hollywood(tree: SceneTree) -> void:
 	verify(&"bleed" in UnitStatTable.ELEMENTS and &"vortex" in UnitStatTable.DAMAGE_TAGS and &"targeting" in UnitStatTable.DAMAGE_TAGS,"tags: 출혈 (element), 소용돌이, 타겟팅")
 	verify(UnitStatTable.spec(3,&"basic").tags.has(&"bleed"),"암살자 basic: 출혈")
 	verify(UnitStatTable.spec(30,&"ult").tags.has(&"targeting") and UnitStatTable.spec(44,&"ult").tags.has(&"targeting"),"자석 · 바운티 헌터 궁극기: 타겟팅")
+	for pair in [[43,&"basic"],[43,&"ult"],[14,&"basic_3"],[33,&"basic"],[22,&"ult"],[31,&"ult"],[40,&"ult"],[2,&"ult"]]:verify(UnitStatTable.spec(pair[0],pair[1]).tags.has(&"vortex"),"소용돌이: %d %s"%[pair[0],pair[1]])
+	verify(StatusCatalog.ENTRIES[&"bleed"][0]=="상처" and not UnitStatTable.spec(14,&"basic").tags.has(&"vortex"),"출혈의 칼날 효과: 상처")
 	# 출혈: a bleed hit adds 2; the next damage costs one stack for 3 per stack.
 	var b: BattleManager=duel(tree,[[3,0,Vector2(200,400)],[18,1,Vector2(600,400)]])
 	var a: BattleUnit=b.units[0];var v: BattleUnit=b.units[1]

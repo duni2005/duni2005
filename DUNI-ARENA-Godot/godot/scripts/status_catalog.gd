@@ -110,7 +110,7 @@ const ENTRIES = {
 	&"dragon_heart":["용의 심장", &"item", "dragonHeart", "주기적으로 주변에 화염 폭발을 일으킨다."],
 	&"victory_gold":["황금 토큰", &"item", "goldToken", "살아서 승리하면 골드를 얻는다."],
 	# Item statuses (ItemEffects; 0.96 아이템 재점검; numbers in ItemTuning).
-	&"bleed":["출혈", &"debuff", "bleedBlade", "출혈의 칼날 치명타에 베였다. 0.5초마다 물리 지속 피해를 받는다. 다시 걸리면 시간이 갱신된다."],
+	&"bleed":["상처", &"debuff", "bleedBlade", "출혈의 칼날 치명타에 베였다. 0.5초마다 물리 지속 피해를 받는다. 다시 걸리면 시간이 갱신된다."],
 	&"weak_exposed":["약점 노출", &"debuff", "weakEye", "약점 간파의 눈에 약점을 들켰다. 모든 공격에 받는 피해 +12%."],
 	&"berserk":["광전", &"buff", "berserkerHelm", "광전사의 투구. HP가 절반 이하인 동안 공격속도가 크게 오른다."],
 	&"hunt":["사냥 본능", &"buff", "hunterShuriken", "사냥꾼의 표창. 처치 직후 잠시 공격속도가 크게 오른다."],

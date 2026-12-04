@@ -301,7 +301,7 @@ static func _was_struck(target,source,out: DamageOutcome,spec: Dictionary,option
 		target.shield_hp+=target.max_hp*ItemTuning.GUARD_FEATHER_SHIELD;target.shield_remaining=maxf(target.shield_remaining,ItemTuning.GUARD_FEATHER_TIME)
 		proc(target,&"guardFeather");fx(target,&"guardFeather",target.position)
 
-## 출혈: every BLEED_EVERY a tick of physical damage over time.
+## 상처: every BLEED_EVERY a tick of physical damage over time.
 static func bleed(source,target,dealt: float) -> void:
 	var per: float=dealt*ItemTuning.BLEED_SHARE/(ItemTuning.BLEED_TIME/ItemTuning.BLEED_EVERY)
 	if per<=0:return

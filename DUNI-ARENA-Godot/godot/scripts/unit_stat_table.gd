@@ -89,7 +89,7 @@ const DAMAGE = {
 	"mage":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"projectile", &"explosion"], "마법탄"],
 		&"splash":[&"basic", &"magic", 0, 0.5, [&"explosion", &"area"], "폭발 여파"],
-		&"ult":[&"ultimate", &"magic", 5, 0.05, [&"dark", &"area", &"dot"], "블랙홀 (0.5초마다)"]},
+		&"ult":[&"ultimate", &"magic", 5, 0.05, [&"dark", &"area", &"dot", &"vortex"], "블랙홀 (0.5초마다)"]},
 	"assassin":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"bleed", &"melee"], "단검 찌르기"]},
 	"guardian":{
@@ -126,7 +126,7 @@ const DAMAGE = {
 	"swordsman":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "베기 (1타)"],
 		&"basic_2":[&"basic", &"physical", 0, 1.1, [&"melee"], "베기 (2타)"],
-		&"basic_3":[&"basic", &"physical", 0, 3.0, [&"melee"], "베기 (3타)"],
+		&"basic_3":[&"basic", &"physical", 0, 3.0, [&"melee", &"vortex"], "베기 (3타)"],
 		&"ult":[&"ultimate", &"physical", 0, 3.6, [&"melee"], "일섬"]},
 	"satellite":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"lightning", &"projectile"], "추적 미사일 (제어된 적 +40%/초)"],
@@ -152,7 +152,7 @@ const DAMAGE = {
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "반사광 (튕길 때마다 +20%)"]},
 	"galaxy":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"dark", &"projectile"], "별 (5발)"],
-		&"ult":[&"ultimate", &"magic", 3, 0.15, [&"dark", &"dot"], "은하수 (0.5초마다)"]},
+		&"ult":[&"ultimate", &"magic", 3, 0.15, [&"dark", &"dot", &"vortex"], "은하수 (0.5초마다)"]},
 	"machine_gun":{
 		&"basic":[&"basic", &"physical", 0, 0.35, [&"projectile"], "총알"]},
 	"frog":{
@@ -178,12 +178,12 @@ const DAMAGE = {
 		&"sweep":[&"ultimate", &"magic", 10, 1.0, [&"lightning", &"targeting"], "끌려가며 부딪힘"]},
 	"frost":{
 		&"basic":[&"basic", &"magic", 0, 0.5, [&"ice", &"projectile"], "얼음 수정 (3발)"],
-		&"ult":[&"ultimate", &"magic", 0, 0.6, [&"ice", &"area", &"dot"], "얼음 폭풍 (0.5초마다)"]},
+		&"ult":[&"ultimate", &"magic", 0, 0.6, [&"ice", &"area", &"dot", &"vortex"], "얼음 폭풍 (0.5초마다)"]},
 	"flamethrower":{
 		&"basic":[&"basic", &"magic", 0, 0.22, [&"fire", &"projectile"], "화염 분사 (관통, 0.1초마다)"],
 		&"fire_zone":[&"ultimate", &"magic", 4, 0.35, [&"fire", &"area", &"dot"], "기름 불장판 (0.5초마다)"]},
 	"griffin":{
-		&"basic":[&"basic", &"magic", 2, 0.42, [&"wind", &"area", &"dot"], "폭풍 (2초, 0.5초마다)"],
+		&"basic":[&"basic", &"magic", 2, 0.42, [&"wind", &"area", &"dot", &"vortex"], "폭풍 (2초, 0.5초마다)"],
 		&"ult":[&"ultimate", &"magic", 15, 2.2, [&"wind", &"area"], "돌풍 (넉백 · 충돌 시 2초 기절)"]},
 	"crossbow":{
 		&"basic":[&"basic", &"physical", 0, 0.32, [&"wind", &"projectile"], "화살 1발 (탄창 7발)"],
@@ -208,7 +208,7 @@ const DAMAGE = {
 		&"ult":[&"ultimate", &"physical", 20, 2.4, [&"ice", &"area", &"explosion"], "증기 폭발 (4초 차징 · 즉시 빙결)"]},
 	"flame_blade":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"fire"], "불의 검 베기 (화염 5스택)"],
-		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"melee", &"area", &"fire"], "화염 회전 베기"],
+		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"melee", &"area", &"fire", &"vortex"], "화염 회전 베기"],
 		&"ignite":[&"ultimate", &"magic", 4, 0.3, [&"fire"], "점화 (화염 스택당)"]},
 	"snowman":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"melee", &"ice"], "얼음 몽둥이"],
@@ -219,8 +219,8 @@ const DAMAGE = {
 		&"gift_mid":[&"ultimate", &"magic", 20, 2.4, [&"ice"], "선물: 얼음 피해"],
 		&"gift_high":[&"ultimate", &"magic", 39, 4.65, [&"ice"], "선물: 큰 얼음 피해"]},
 	"top":{
-		&"basic":[&"basic", &"physical", 0, 0.5, [&"melee", &"dot", &"wind"], "회전 돌진 (닿을 때마다)"],
-		&"ult":[&"ultimate", &"physical", 0, 0.8, [&"melee", &"dot", &"wind"], "폭주 회전 (5초, 닿을 때마다)"]},
+		&"basic":[&"basic", &"physical", 0, 0.5, [&"melee", &"dot", &"wind", &"vortex"], "회전 돌진 (닿을 때마다)"],
+		&"ult":[&"ultimate", &"physical", 0, 0.8, [&"melee", &"dot", &"wind", &"vortex"], "폭주 회전 (5초, 닿을 때마다)"]},
 	"bounty_hunter":{
 		&"basic":[&"basic", &"physical", 0, 1.25, [&"projectile"], "데저트 이글 (6발 · 장전)"],
 		&"ult":[&"ultimate", &"physical", 10, 2.2, [&"projectile", &"targeting"], "현상금 집행 (5초 속박)"]},
@@ -255,7 +255,7 @@ const DAMAGE = {
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
 const ITEM = {&"dragon_heart":[&"item", &"magic", 15, 0.6, [&"fire", &"area"], "용의 심장"], &"chain_ring":[&"item", &"", 0, 0, [], "연쇄의 고리"],
-	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "출혈"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
+	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "상처"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
 	&"element_stone":[&"item", &"magic", 10, 0.5, [&"explosion", &"area"], "원소 폭발석"], &"storm_crown":[&"item", &"magic", 15, 0.8, [&"lightning"], "폭풍의 왕관"], &"execution":[&"item", &"physical", 0, 0, [], "처형의 낫"],
 	&"cursed_doll":[&"item", &"", 0, 0, [], "저주 인형"], &"star_shard":[&"item", &"magic", 20, 0.6, [&"explosion", &"area"], "별의 파편"],
 	&"thunder_hammer":[&"item", &"", 12, 0.6, [&"lightning", &"area"], "뇌신의 망치"], &"gunner_shell":[&"item", &"", 0, 0, [&"projectile", &"explosion", &"area"], "포격수의 조준기"],
