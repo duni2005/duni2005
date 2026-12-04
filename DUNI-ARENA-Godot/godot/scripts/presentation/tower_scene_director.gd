@@ -53,6 +53,8 @@ func _valid(scene: Dictionary) -> bool:
 	if scene.get("run",run_id)!=run_id:return false
 	if scene.kind=="entry":return scene.room_id==room_id and phase not in ["battle","result","route","gameover"]
 	if scene.kind=="recruit":return scene.room_id==room_id and phase=="recruit"
+	# Promotions only happen while the squad is managed (map, room tab or deployment), never mid-fight.
+	if scene.kind=="promotion":return phase!="gameover"
 	return phase!="battle" and phase!="gameover"
 func enqueue(scene: Dictionary) -> bool:
 	var item: Dictionary=scene.duplicate(true);item["run"]=run_id

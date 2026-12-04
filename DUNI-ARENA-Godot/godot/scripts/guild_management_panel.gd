@@ -65,6 +65,8 @@ func _ready() -> void:
   close_button=ArenaUI.nav_button("close",window.hide);close_button.tooltip_text="배치로 돌아가기" if prebattle_room!=null else "유닛 창 닫기";heading.add_child(close_button)
   menu_button=ArenaUI.nav_button("menu",_open_page_menu);heading.add_child(menu_button)
   var wallet:=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet)
+  # Shown again after the balance changed elsewhere: start from the current figures, not the old ones.
+  window.about_to_popup.connect(func():wallet.guild=controller.guild;wallet.snap())
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog
