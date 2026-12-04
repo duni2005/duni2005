@@ -52,7 +52,9 @@ func golden() -> void:
 		var stats: UnitCombatStats=g.member_stats(member)
 		# Attack is now attack % (gear x fang growth): the web damage divided by its level-grown base.
 		var grow: float=1+row.level*.08
-		verify(is_equal_approx(stats.attack,row.stats.dmg/(g.definition(row.type).attack*grow)),"executed JS gear/fang attack golden as attack %")
+		# The web grew 1.5% per kill; 0.99.68 grows UnitCombatStats.FANG_RATE, so its kill share is rescaled.
+		var rate: float=stats.fang_rate();var web_rate: float=rate*.015/UnitCombatStats.FANG_RATE
+		verify(is_equal_approx(stats.attack,row.stats.dmg/(g.definition(row.type).attack*grow)/(1+row.kills*web_rate)*(1+row.kills*rate)),"executed JS gear/fang attack golden as attack %")
 		verify(is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(row.type)*grow*stats.physical_power) and is_equal_approx(stats.defense,UnitStatTable.base_defense(row.type)*grow),"table damage/defense with level growth")
 		for pair in [["max_hp","hp"],["speed","speed"],["healing_power","healingPower"],["victory_gold","victoryGold"],["vigor_totem_count","totemCount"],["charge_totem_count","chargeTotemCount"],["fang_count","fangCount"],["opening_awl_count","openingAwlCount"]]:verify(is_equal_approx(stats.get(pair[0]),row.stats[pair[1]]),"executed JS growth/gear golden")
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
@@ -500,7 +502,7 @@ func combat() -> void:
 	EquipmentCombatEffects.advance(u,4);verify(u.ultimate_gauge==2.4 and a.ultimate_gauge==0,"charge self2.4/CC blocks ally")
 	a.stun_remaining=0;EquipmentCombatEffects.advance(u,4);verify(u.ultimate_gauge==4.8 and a.ultimate_gauge==4,"charge ally4")
 	var base_attack: float=a.attack_power;enemy.receive_damage(10000,a)
-	verify(a.equipment_fang_kills==2 and is_equal_approx(a.attack_power,base_attack*1.03),"two fangs linear +3% on kill")
+	verify(a.equipment_fang_kills==2 and is_equal_approx(a.attack_power,base_attack*1.02),"two fangs linear +2% on kill")
 	b.clock.elapsed=20;verify(t.session.request_retreat(),"gear retreat")
 	verify(friend.fang_kills==2 and t.content.inventory.equipped(friend.member_id).size()==2,"fang/ownership persists")
 	t.return_map();t.select_room("0:5");b.free();b=create_battle(t,[m.member_id,friend.member_id])

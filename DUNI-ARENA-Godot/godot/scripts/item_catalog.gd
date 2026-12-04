@@ -342,7 +342,7 @@ static func describe(item: ItemData) -> String:
 	# Effects (one sentence each).
 	if item.vigor_totem:lines.append("5초마다 주변 아군 HP %d 회복"%roundi(6*item.ability_power))
 	if item.charge_totem:lines.append("4초마다 주변 아군 궁극기 +%d%%"%roundi(4*item.ability_power))
-	if item.kill_growth:lines.append("처치할 때마다 공격력 +%s%% (런 동안 유지)"%_num(1.5*item.ability_power))
+	if item.kill_growth:lines.append("처치할 때마다 공격력 +%s%% (런 동안 유지)"%_num(UnitCombatStats.FANG_RATE*100*item.ability_power))
 	if item.opening_awl:lines.append("전투 시작 시 송곳을 던져 맞은 적 %s초 기절"%_num(4*item.ability_power))
 	if item.victory_gold>0:lines.append("살아서 이기면 %d G"%item.victory_gold)
 	if item.duelist:lines.append("같은 적을 계속 때릴수록 피해 +%s%% (최대 +%s%%)"%[_num(ItemTuning.DUELIST_STEP*100),_num(ItemTuning.DUELIST_MAX*100)])
