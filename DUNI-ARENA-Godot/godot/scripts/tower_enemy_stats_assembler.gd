@@ -7,8 +7,11 @@ const RANK_HP = {&"normal": 1.0, &"elite": 1.1, &"boss": 1.1}
 const RANK_DAMAGE = {&"normal": 1.0, &"elite": 1.05, &"boss": 1.05}
 ## 0.99.40 (balance layer): chapter 1's 미니보스 and 보스 are weaker (CH1_BOSS_*); from chapter 2 every
 ## enemy gets CHAPTER_POWER more HP and damage per chapter past the first.
-const CH1_BOSS_HP: float = .8
-const CH1_BOSS_DAMAGE: float = .85
+const CH1_BOSS_HP: float = .65
+const CH1_BOSS_DAMAGE: float = .7
+## 0.99.53: 미니보스 and 보스 of chapters 2-4 are weaker too (on top of CHAPTER_POWER).
+const LATER_BOSS_HP: float = .85
+const LATER_BOSS_DAMAGE: float = .85
 const CHAPTER_POWER: float = .08
 ## The chapter (1-4) of a tower enemy from its id ("floor:lane/enemy_N"); 0 when it has none.
 static func chapter_of(entry: EnemySpawnEntry) -> int:
@@ -26,7 +29,9 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	if UnitBalance.enabled:
 		var chapter: int = chapter_of(entry)
 		if chapter == 1 and entry.rank in [&"elite", &"boss"]:chapter_hp = CH1_BOSS_HP;chapter_damage = CH1_BOSS_DAMAGE
-		elif chapter >= 2:chapter_hp = 1 + CHAPTER_POWER * (chapter - 1);chapter_damage = chapter_hp
+		elif chapter >= 2:
+			chapter_hp = 1 + CHAPTER_POWER * (chapter - 1);chapter_damage = chapter_hp
+			if entry.rank in [&"elite", &"boss"]:chapter_hp *= LATER_BOSS_HP;chapter_damage *= LATER_BOSS_DAMAGE
 		stats.max_hp *= float(RANK_HP.get(entry.rank, 1.0)) * chapter_hp
 	stats.max_hp = floorf(stats.max_hp + .5)
 	stats.attack = entry.damage_multiplier * (float(RANK_DAMAGE.get(entry.rank, 1.0)) * chapter_damage if UnitBalance.enabled else 1.0) * stats.attack

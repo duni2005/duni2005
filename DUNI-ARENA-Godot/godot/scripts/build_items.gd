@@ -425,7 +425,7 @@ static func settle(guild: GuildManager,result: BattleResult) -> Dictionary:
 				if lived and victory:GuildMemberCombatStats.heal(guild,m,guild.member_max_hp(m)*ItemTuning.CUP_HEAL)
 			&"rookieBadge":
 				if lived and victory:
-					var old_max: float=guild.member_max_hp(m);m.total_exp+=ItemTuning.ROOKIE_EXP
+					var old_max: float=guild.member_max_hp(m);m.add_exp(ItemTuning.ROOKIE_EXP)
 					GuildMemberCombatStats.heal(guild,m,maxf(0,guild.member_max_hp(m)-old_max))
 			&"goldenGoose":
 				if lived and victory:out.choices+=1;out.gold+=ItemTuning.GOOSE_GOLD

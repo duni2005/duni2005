@@ -31,6 +31,10 @@ const RECRUIT_ODDS: Array = [
 const ODDS_COSTS: Array[int] = [400, 700, 1100, 1600]
 
 ## Experience needed to go from `level` to `level + 1`.
+## Units without a star stop at this level; promoting to ★1 lifts the cap.
+const BASE_LEVEL_CAP: int = 25
+static func exp_cap(stars: int) -> int:return exp_for_level(BASE_LEVEL_CAP) if stars <= 0 else 1 << 40
+static func at_cap(member) -> bool:return member.total_exp >= exp_cap(member.stars)
 static func exp_to_next(level: int) -> int:return 80 + 20 * level
 ## Total experience from Lv.0 up to the start of `level`.
 static func exp_for_level(level: int) -> int:return 80 * level + 10 * level * (level - 1)

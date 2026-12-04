@@ -543,7 +543,7 @@ static func magic_buy(guild: GuildManager, offer_id: String, content: TowerConte
 			text = "모든 생존 유닛 HP +30%"
 		"exp":
 			for m in guild.all_members():
-				var old_max: float = guild.member_max_hp(m);m.total_exp += 60
+				var old_max: float = guild.member_max_hp(m);m.add_exp(60)
 				if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
 			text = "모든 유닛 경험치 +60"
 	run.synergy_state["magic_tokens"] = magic_tokens(run) - int(offer.price);offer.bought = true
@@ -654,7 +654,7 @@ static func settle_victory(guild: GuildManager, result: BattleResult, battle) ->
 	for id in result.participating_member_ids:
 		var m: GuildMemberState = guild.get_member(id)
 		if m == null:continue
-		var old_max: float = guild.member_max_hp(m);m.total_exp += gained
+		var old_max: float = guild.member_max_hp(m);m.add_exp(gained)
 		if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
 	return gained
 ## 연쇄발화: a fire kill by the 타오르는 힘 side sets the nearest enemies alight.

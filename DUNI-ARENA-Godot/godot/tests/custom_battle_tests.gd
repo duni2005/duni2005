@@ -2710,6 +2710,13 @@ func round_0998b() -> void:
 	verify(TowerNavigationPolicy.reenterable(forge),"…and so does the blacksmith")
 	var g:=TowerMapGenerator.new()
 	verify(g.tier_odds(2)[3]==0.0 and g.tier_odds(2)[4]==0.0 and g.tier_odds(10)[3]>0,"tier odds: none above 희귀 before floor 6")
+	# 0.99.53: no star → Lv.25 at most; ★1 lifts the cap.
+	var lv: GuildMemberState=t.guild.all_members()[0];t.guild.state.gold=1000000;lv.level=24
+	verify(t.content_action(&"level_up",{"member_id":lv.member_id}).ok and lv.level==25 and GrowthRules.at_cap(lv),"Lv.25 reached")
+	var spent: int=t.guild.state.gold
+	verify(not t.content.buy_exp(lv.member_id,5).ok and t.guild.state.gold==spent and lv.level==25,"no star: capped at Lv.25")
+	lv.add_exp(5000);verify(lv.level==25,"no star: other exp stops at the cap too")
+	lv.stars=1;lv.add_exp(5000);verify(lv.level>25,"★1: the cap is lifted")
 
 ## 0.99.49: 거인 척결자 and 치유불가.
 func giant_slayer(tree: SceneTree) -> void:

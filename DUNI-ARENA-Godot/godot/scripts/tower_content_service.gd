@@ -235,11 +235,13 @@ func buy_exp(member_id: String,packs: int) -> Dictionary:
 	var member: GuildMemberState=guild.get_member(member_id)
 	if member==null:return failure(&"invalid_member")
 	if packs<1:return failure(&"invalid_amount")
+	if GrowthRules.at_cap(member):return failure(&"level_cap")
+	packs=mini(packs,ceili(float(GrowthRules.exp_cap(member.stars)-member.total_exp)/GrowthRules.EXP_PACK))
 	var gained: int=packs*GrowthRules.EXP_PACK;var cost: int=packs*GrowthRules.pack_cost()
 	var receipt: String="exp:%s:%d:%d"%[member_id,member.total_exp,packs]
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	var old_max: float=guild.member_stats(member).max_hp;var dead: bool=not member.is_alive()
-	ResourceTransaction.spend(guild.state,cost,0,receipt);member.total_exp+=gained
+	ResourceTransaction.spend(guild.state,cost,0,receipt);member.add_exp(gained)
 	var gain: float=GuildMemberCombatStats.heal(guild,member,maxf(0,guild.member_stats(member).max_hp-old_max),true)
 	if dead and member.is_alive() and member.unit_type_id==13:GuildMemberCombatStats.reset_bomber(member)
 	return success({"level":member.level,"exp_gained":gained,"hp_gained":gain,"gold_spent":cost})

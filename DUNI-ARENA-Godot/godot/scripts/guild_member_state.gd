@@ -22,6 +22,9 @@ var level: int:
 	get: return GrowthRules.level_for_exp(total_exp)
 	set(value): total_exp = GrowthRules.exp_for_level(maxi(0, value))
 var stars: int = 0
+## Experience gained, stopped at the level cap (GrowthRules.BASE_LEVEL_CAP without a star).
+func add_exp(amount: int) -> void:
+	total_exp = maxi(total_exp, mini(total_exp + amount, GrowthRules.exp_cap(stars)))
 var current_hp: float
 var energy: int = MAX_ENERGY:
 	set(value):

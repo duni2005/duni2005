@@ -178,7 +178,7 @@ func render() -> void:
  if selected==null:return
  var stats: UnitCombatStats=guild.member_stats(selected);var items: Array[ItemInstance]=controller.content.inventory.equipped(selected_member_id)
  details.text="%s%s · Lv.%d · %s 피해\nHP %d/%d · 장비 %d/%d\n공격력 %d%% · 물리 %s · 마법 %s · 방어 %s · 이동 %s\n%s"%[guild.definition(selected.unit_type_id).display_name,"★".repeat(selected.stars),selected.level,CharacterCatalog.damage_label(selected.unit_type_id),ceili(selected.current_hp),int(stats.max_hp),items.size(),GuildMemberCombatStats.equipment_limit(selected),roundi(stats.attack*100),ArenaUI.number(stats.physical_damage),ArenaUI.number(stats.magic_damage),ArenaUI.number(stats.defense+stats.armor),ArenaUI.number(stats.speed)," / ".join(items.map(func(i):return ItemCatalog.get_item(i.kind).display_name))]
- if active_tab=="upgrade":
+ if active_tab=="upgrade" and not GrowthRules.at_cap(selected):
   var preview: GuildMemberState=GuildMemberState.new();preview.unit_type_id=selected.unit_type_id;preview.level=selected.level+1;preview.stars=selected.stars;preview.member_id=selected.member_id;preview.fang_kills=selected.fang_kills
   var next: UnitCombatStats=GuildMemberCombatStats.assemble(guild.definition(selected.unit_type_id),preview,controller.content.inventory)
   details.text+="\n다음 강화 · Lv. %d → %d\nHP %s → %s · 물리 %s → %s · 마법 %s → %s\n방어 %s → %s · 이동 %s → %s"%[selected.level,selected.level+1,ArenaUI.number(stats.max_hp),ArenaUI.number(next.max_hp),ArenaUI.number(stats.physical_damage),ArenaUI.number(next.physical_damage),ArenaUI.number(stats.magic_damage),ArenaUI.number(next.magic_damage),ArenaUI.number(stats.defense),ArenaUI.number(next.defense),ArenaUI.number(stats.speed),ArenaUI.number(next.speed)]
@@ -188,8 +188,9 @@ func render() -> void:
  upgrade_summary.member_name=guild.definition(selected.unit_type_id).display_name;upgrade_summary.level=selected.level;upgrade_summary.hp=selected.current_hp;upgrade_summary.max_hp=stats.max_hp
  upgrade_summary.exp_progress=GrowthRules.exp_progress(selected.total_exp);upgrade_summary.exp_needed=GrowthRules.exp_to_next(selected.level);upgrade_summary.total_exp=selected.total_exp;upgrade_summary.slot_gain=GuildMemberCombatStats.level_slots(selected.level+1)-GuildMemberCombatStats.level_slots(selected.level);upgrade_summary.queue_redraw()
  var pack: int=GrowthRules.pack_cost();var level_cost: int=GrowthRules.packs_to_level(selected.total_exp)*pack
- upgrade_button.text="EXP +%d · %dG"%[GrowthRules.EXP_PACK,pack];upgrade_button.disabled=guild.state.gold<pack or not controller.content.can_manage()
- level_up_button.text="즉시 레벨업 · %dG"%level_cost;level_up_button.disabled=guild.state.gold<level_cost or not controller.content.can_manage()
+ var capped: bool=GrowthRules.at_cap(selected)
+ upgrade_button.text="최대 레벨" if capped else "EXP +%d · %dG"%[GrowthRules.EXP_PACK,pack];upgrade_button.disabled=capped or guild.state.gold<pack or not controller.content.can_manage()
+ level_up_button.text="★1 승급 시 해제" if capped else "즉시 레벨업 · %dG"%level_cost;level_up_button.disabled=capped or guild.state.gold<level_cost or not controller.content.can_manage()
  var can_promote: bool=guild.living_members().any(controller.content.promotion_eligible)
  promote_button.disabled=not controller.content.can_manage() or not can_promote
  promote_caption.text="같은 유닛 3명을 합쳐 ★ +1" if can_promote else "같은 유닛 3명이 모이면 가능"
