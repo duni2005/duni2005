@@ -94,6 +94,7 @@ func run(tree: SceneTree) -> void:
 	giant_slayer(tree)
 	hollywood(tree)
 	red_hunter(tree)
+	monk(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -129,7 +130,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==55 and CharacterCatalog.playable().size()==51,"55 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==56 and CharacterCatalog.playable().size()==52,"56 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -531,7 +532,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==55,"all 55 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==56,"all 56 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1408,7 +1409,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==51,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==52,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2826,4 +2827,38 @@ func red_hunter(tree: SceneTree) -> void:
 		done=ab.release_ultimate(h,cast,.05)
 		if done:break
 	verify(done and b.projectiles.size()-shots==ab.hunt_rounds(h),"사냥 fires every round")
+	b.free()
+
+## 0.99.63: 승려; 타겟팅 attacks home in and cannot be dodged.
+func monk(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.MONK
+	verify(CharacterCatalog.all()[k].display_name=="승려" and UnitRarity.tier(k)==2 and SynergyCatalog.of(k)==[SynergyCatalog.BLAZE,SynergyCatalog.RESOLVE] and TacticalMind.guards(CharacterCatalog.all()[k]),"승려: 고급, 타오르는 힘 · 강인한 결의, 엄호형")
+	var tags: Array=UnitStatTable.spec(k,&"basic").tags
+	verify(tags.has(&"projectile") and tags.has(&"fire") and tags.has(&"targeting") and UnitStatTable.spec(k,&"basic").kind==&"physical" and UnitStatTable.spec(k,&"ult").tags.has(&"area"),"불의 구: 물리 · 투사체 · 화염 · 타겟팅; 업화의 가호 범위")
+	# 타겟팅: no dodge, even with an evade window open.
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[1,0,Vector2(160,460)],[18,1,Vector2(330,400)],[1,1,Vector2(700,700)]])
+	var m: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
+	foe.facing=(m.position-foe.position).angle();foe.evade_remaining=1.0
+	verify(CombatPerception.can_see_attack(foe,m,m.position),"the foe sees the monk")
+	var out: DamageOutcome=b.damage_resolver.resolve(m,foe,20,{"dmg":&"basic","critical":false})
+	verify(not out.avoided and out.hp_damage>0,"타겟팅 hit lands through an evade window")
+	foe.evade_remaining=1.0;var plain: DamageOutcome=b.damage_resolver.resolve(m,foe,20,{"dmg":&"ult","critical":false})
+	verify(plain.avoided,"its untargeted hit is still dodged")
+	foe.evade_remaining=0
+	# 불의 구 homes in on a moving target.
+	m.target=far;m.ability.release_basic(m)
+	var orb: BattleProjectile=b.projectiles.back()
+	far.position=Vector2(200,750);var start: Vector2=orb.position
+	for i in range(3):ProjectileRules.prepare(orb,.05);orb.position+=orb.velocity*.05
+	verify(orb.metadata.get("lock","")==far.actor_id() and absf(wrapf(orb.velocity.angle()-(far.position-orb.position).angle(),-PI,PI))<.05,"불의 구 follows its target")
+	# A basic hit adds one more burn stack.
+	var burn: float=foe.state_value("burnStacks")
+	m.ability.dealt_damage(m,foe,10,{"dmg":&"basic"})
+	verify(foe.state_value("burnStacks")==burn+1,"불의 구: +1 화상")
+	# 업화의 가호: enemies pushed and hurt, allies in range shielded 55 + 8% max HP for 6 s.
+	foe.position=Vector2(300,400);var hp: float=foe.current_hp
+	m.ability.release_ultimate(m,{},.016)
+	var shield: float=55+m.max_hp*.08
+	verify(foe.current_hp<hp and foe.knockback_velocity.length()>0,"업화의 가호: hurts and pushes")
+	verify(is_equal_approx(m.shield_hp,shield) and is_equal_approx(ally.shield_hp,shield) and is_equal_approx(ally.shield_remaining,6.0) and far.shield_hp==0,"업화의 가호: allies in range shielded (%.1f)"%shield)
 	b.free()

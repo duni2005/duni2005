@@ -41,7 +41,7 @@ const TAGS = [
 	[&"dot","hourglass","지속 태그. 시간을 두고 반복해서 맞히는 공격."],
 	[&"melee","woodSword","근접공격 태그. 가까이 붙어 베고 찌르고 치는 공격."],
 	[&"vortex","blackHoleOrb","소용돌이 태그. 휘감아 끌어들이는 공격."],
-	[&"targeting","scopeLens","타겟팅 태그. 대상을 지정해 노리는 공격."]]
+	[&"targeting","scopeLens","타겟팅 태그. 대상을 지정해 쫓아가는 공격. 움직여서 피할 수 없다."]]
 var tab: String = "unit"
 var selected: String = ""
 var tab_buttons: Dictionary = {}

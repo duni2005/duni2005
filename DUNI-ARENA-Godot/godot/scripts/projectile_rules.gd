@@ -22,6 +22,12 @@ static func explode(p) -> void:
 	if p.kind=="tankShell" and p.metadata.get("enhanced",false):p.source.battle.zones.add(p.source,"tankFire",point,(p.source.ability.fire_radius() if p.source.ability.has_method("fire_radius") else TANK.FIRE_RADIUS)*float(p.metadata.get("scale",1)),5,{"damage":UnitStatTable.raw(p.source,&"fire_zone")})
 	p.live=false;p.attack_instance.life=0
 static func prepare(p,dt: float) -> void:
+	# 타겟팅: a projectile locked onto its target turns to it every step (it cannot be outrun).
+	if p.metadata.get("lock","")!="":
+		var lt=p.source.battle.find_actor(p.metadata.lock)
+		if lt!=null and lt.alive and not lt.unavailable():
+			p.velocity=(lt.position-p.position).normalized()*p.velocity.length();p.lifetime=maxf(p.lifetime,.2)
+			if p.attack_instance!=null:p.attack_instance.velocity=p.velocity
 	if p.kind=="missile" and float(p.metadata.get("guide",0))>0:
 		var t=p.source.battle.find_actor(p.metadata.get("target",""))
 		if t!=null and t.alive and CombatPerception.can_perceive(p.source,t):

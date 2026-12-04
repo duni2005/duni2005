@@ -109,7 +109,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		return complete(source, target, out)
 	var reducing: bool = not recoil and not collision and not status and target.stun_remaining <= 0 and target.parry_remaining > 0
 	var origin: Vector2 = options.get("attack_origin", source.position if is_instance_valid(source) else target.position)
-	var can_evade: bool = not collision and not recoil and not transcend and not duel_result and target.duel.is_empty() and target.stun_remaining <= 0 and CombatPerception.can_see_attack(target, source, origin, options.get("hidden_launch", false))
+	var can_evade: bool = not (&"targeting" in spec.get("tags", [])) and not collision and not recoil and not transcend and not duel_result and target.duel.is_empty() and target.stun_remaining <= 0 and CombatPerception.can_see_attack(target, source, origin, options.get("hidden_launch", false))
 	if target.invincible_remaining > 0 or (target.evade_remaining > 0 and can_evade):
 		out.invulnerable = target.invincible_remaining > 0
 		out.avoided = not out.invulnerable

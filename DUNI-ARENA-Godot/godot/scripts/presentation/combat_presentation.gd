@@ -847,6 +847,15 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
 				"hollywood_release":
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"monk_blessing":
+					# 업화의 가호: a ring of flame bursts out; every guarded ally flares gold.
+					var mr: float=float(e.metadata.get("radius",170))
+					add_effect("slime_ring",e.point,Color("ff8a3d"),mr,.55);add_effect("explosion",e.point,Color("ffb36b"),mr*.6,.4)
+					particles.burst(e.point,Color("ff7a2a"),28,mr*2.2,0,"spark",true);particles.burst(e.point,Color("ffd27a"),12,mr*1.2,-PI*.5,"shard",true)
+					for id in e.metadata.get("allies",[]):
+						for v in battle.units:
+							if v.battle_id==int(id):add_effect("shield_hit",v.position,Color("ffd36b"),40);particles.burst(v.position,Color("ffe6a0"),8,120,-PI*.5,"mote",false)
+					camera.impact(5,e.point)
 				"bleed_pop":
 					particles.burst(e.point+Vector2(0,-10),Color("d23a4a"),mini(10,3+int(e.metadata.get("stacks",1))),140,PI*.5,"spark",true)
 				"spear_thrust":
