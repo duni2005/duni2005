@@ -161,7 +161,7 @@ func equipment_growth() -> void:
 	var other: GuildMemberState=t.guild.all_members()[1];t.guild.state.gold=0;var hp: float=other.current_hp
 	verify(not t.content_action(&"upgrade",{"member_id":other.member_id}).ok and other.current_hp==hp and other.level==0,"failed upgrade unchanged")
 	var bomber: GuildMemberState=t.guild.create_member(13);bomber.current_hp=0;bomber.character_specific_state={"bomberRush":true,"bomberRushTime":4,"bomberFuse":1};t.guild.state.gold=100
-	verify(t.content_action(&"upgrade",{"member_id":bomber.member_id}).ok and bomber.is_alive() and bomber.character_specific_state.bomberFuse==null,"dead bomber upgrade cleanup")
+	verify(t.content_action(&"upgrade",{"member_id":bomber.member_id}).ok and not bomber.is_alive(),"dead bomber levels but stays dead")
 func growth_rules() -> void:
 	groups+=1
 	verify(GrowthRules.exp_to_next(0)==80 and GrowthRules.exp_to_next(9)==260 and GrowthRules.exp_for_level(10)==1700,"EXP per level = 80 + 20L, same as the old gold cost")

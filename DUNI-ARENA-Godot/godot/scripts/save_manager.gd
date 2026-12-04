@@ -141,6 +141,8 @@ func load_controller() -> SaveLoadResult:
 	if not read.ok():return publish(read)
 	var result: SaveLoadResult=SaveSnapshotLoader.restore(read.document)
 	if not result.ok():return publish(result)
+	# Saves from before 0.99.67 can hold HP above the real maximum (recruits started at the raw data value).
+	result.controller.guild.clamp_member_hp()
 	result.from_backup=read.from_backup;run_id=result.run.run_id;save_id=result.document.save_id;created_at=int(result.document.created_at)
 	_pending={};attach(result.controller);return publish(result)
 func write_text(file_path: String,text: String) -> SaveLoadResult:

@@ -51,7 +51,7 @@ func battle_checkpoint_retry() -> void:
 	verify(s.manual_save(c).code==SaveLoadResult.Code.BUSY and s.writes==writes,"midbattle manual save refused")
 	b.clock.elapsed=12;b.turning.advance(.01);b.turning.advance(2)
 	verify(b.turning.is_paused() and s.manual_save(c).code==SaveLoadResult.Code.BUSY,"TP save refused")
-	var loaded: SaveLoadResult=s.load_controller();verify(loaded.ok() and loaded.run.guild_members.values()[0].current_hp==150,"app kill restores prebattle HP")
+	var loaded: SaveLoadResult=s.load_controller();verify(loaded.ok() and loaded.run.guild_members.values()[0].current_hp==c.guild.member_max_hp(c.guild.all_members()[0]),"app kill restores prebattle HP")
 	var retry: TowerController=loaded.controller;controllers.append(retry);b.free();c.release_runtime_connections();c=null
 	var plan:=DeploymentPlan.new(retry.guild);plan.restore(retry.guild.state.last_formation);var replay:=manager()
 	verify(retry.start_battle(plan,replay) and replay.rng.seed==seed_value and retry.combat_rng.state==source_rng,"same reserved attempt seed without reconsuming source")
