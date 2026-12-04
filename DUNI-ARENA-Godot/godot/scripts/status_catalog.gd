@@ -65,6 +65,9 @@ const ENTRIES = {
 	&"dark_mark":["암흑 표식", &"mark", "skull", "다른 유닛이 직접 공격으로 터뜨리면 그 공격 피해 +20%."],
 	&"saint":["성자", &"mark", "crown", "광신도가 따르는 성자. 따르는 광신도마다 주는 피해 +10%."],
 	&"gift_power":["선물: 힘", &"buff", "event", "산타의 선물. 공격력 +50%."],
+	&"bleed_stack":["출혈", &"debuff", "bleedBlade", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
+	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 받는 치유 -85%, 공격력 -10%."],
+	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
 	&"no_heal":["치유불가", &"debuff", "skull", "모든 종류의 회복을 받을 수 없다."],
 	&"krampus_sack":["붉은 포대", &"control", "skull", "크람푸스의 포대 안. 행동할 수 없고 매초 피해를 받는다. 크람푸스가 피해를 입으면 풀려난다."],
 	&"bounty":["현상금", &"mark", "gold", "바운티 헌터가 건 현상금. 받는 피해 +5%, 처치되면 헌터가 100 G를 받는다."],
@@ -226,6 +229,9 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "suppressTime") > 0:add.call(&"suppress", _secs(_num(s, "suppressTime")))
 	if _num(s, "whisperStacks") > 0:add.call(&"whisper", "%d/3" % int(_num(s, "whisperStacks")))
 	if _num(s, "bleedTime") > 0:add.call(&"bleed", _secs(_num(s, "bleedTime")))
+	if _num(s, "bleedStacks") > 0:add.call(&"bleed_stack", "%d" % int(_num(s, "bleedStacks")))
+	if _num(s, "parasitized") > 0:add.call(&"parasite")
+	if _num(s, "parasiteOn") > 0:add.call(&"parasiting")
 	if _num(s, "weakTime") > 0:add.call(&"weak_exposed", _secs(_num(s, "weakTime")))
 	# 표식
 	if not str(s.get("lightMark", "")).is_empty():add.call(&"light_mark")

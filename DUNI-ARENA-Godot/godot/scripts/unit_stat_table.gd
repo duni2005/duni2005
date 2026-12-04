@@ -14,9 +14,9 @@ extends RefCounted
 const MITIGATION: float = 100
 const CRIT_DAMAGE: float = 1.5
 ## Elements multiply with "element damage %"; every tag can carry its own bonus.
-const ELEMENTS = [&"ice", &"fire", &"poison", &"wind", &"light", &"dark", &"lightning"]
-const DAMAGE_TAGS = [&"explosion", &"area", &"projectile", &"dot", &"melee"]
-const TAG_NAMES = {&"ice":"얼음", &"fire":"화염", &"poison":"맹독", &"wind":"바람", &"light":"빛", &"dark":"어둠", &"lightning":"번개", &"explosion":"폭발", &"area":"범위", &"projectile":"투사체", &"dot":"지속", &"melee":"근접공격"}
+const ELEMENTS = [&"ice", &"fire", &"poison", &"wind", &"light", &"dark", &"lightning", &"bleed"]
+const DAMAGE_TAGS = [&"explosion", &"area", &"projectile", &"dot", &"melee", &"vortex", &"targeting"]
+const TAG_NAMES = {&"ice":"얼음", &"fire":"화염", &"poison":"맹독", &"wind":"바람", &"light":"빛", &"dark":"어둠", &"lightning":"번개", &"bleed":"출혈", &"explosion":"폭발", &"area":"범위", &"projectile":"투사체", &"dot":"지속", &"melee":"근접공격", &"vortex":"소용돌이", &"targeting":"타겟팅"}
 const KIND_NAMES = {&"physical":"물리", &"magic":"마법"}
 const SKILL_NAMES = {&"basic":"기본공격", &"passive":"패시브", &"ultimate":"궁극기", &"transcend":"초월", &"item":"아이템", &"system":"공용"}
 
@@ -74,6 +74,7 @@ const STATS = {
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
 	"giant_slayer":[&"physical", 35, 5, 5, 40, 10],
+	"hollywood":[&"physical", 45, 10, 5, 30, 10],
 }
 
 const DAMAGE = {
@@ -90,7 +91,7 @@ const DAMAGE = {
 		&"splash":[&"basic", &"magic", 0, 0.5, [&"explosion", &"area"], "폭발 여파"],
 		&"ult":[&"ultimate", &"magic", 5, 0.05, [&"dark", &"area", &"dot"], "블랙홀 (0.5초마다)"]},
 	"assassin":{
-		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "단검 찌르기"]},
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"bleed", &"melee"], "단검 찌르기"]},
 	"guardian":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "방패 내려치기"]},
 	"healer":{
@@ -172,9 +173,9 @@ const DAMAGE = {
 	"courier":{},
 	"magnet":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"lightning", &"projectile"], "전류구"],
-		&"ult":[&"ultimate", &"magic", 10, 0.85, [&"lightning"], "극 부착"],
-		&"slam":[&"ultimate", &"magic", 20, 1.3, [&"lightning"], "자석 충돌"],
-		&"sweep":[&"ultimate", &"magic", 10, 1.0, [&"lightning"], "끌려가며 부딪힘"]},
+		&"ult":[&"ultimate", &"magic", 10, 0.85, [&"lightning", &"targeting"], "극 부착"],
+		&"slam":[&"ultimate", &"magic", 20, 1.3, [&"lightning", &"targeting"], "자석 충돌"],
+		&"sweep":[&"ultimate", &"magic", 10, 1.0, [&"lightning", &"targeting"], "끌려가며 부딪힘"]},
 	"frost":{
 		&"basic":[&"basic", &"magic", 0, 0.5, [&"ice", &"projectile"], "얼음 수정 (3발)"],
 		&"ult":[&"ultimate", &"magic", 0, 0.6, [&"ice", &"area", &"dot"], "얼음 폭풍 (0.5초마다)"]},
@@ -222,7 +223,7 @@ const DAMAGE = {
 		&"ult":[&"ultimate", &"physical", 0, 0.8, [&"melee", &"dot", &"wind"], "폭주 회전 (5초, 닿을 때마다)"]},
 	"bounty_hunter":{
 		&"basic":[&"basic", &"physical", 0, 1.25, [&"projectile"], "데저트 이글 (6발 · 장전)"],
-		&"ult":[&"ultimate", &"physical", 10, 2.2, [&"projectile"], "현상금 집행 (5초 속박)"]},
+		&"ult":[&"ultimate", &"physical", 10, 2.2, [&"projectile", &"targeting"], "현상금 집행 (5초 속박)"]},
 	"researcher":{
 		&"basic":[&"basic", &"magic", 0, 0.8, [&"projectile"], "억제 약물"],
 		&"ult":[&"ultimate", &"magic", 6, 1.1, [&"explosion", &"area"], "인지 각성 폭탄 (광란 6초)"]},
@@ -247,6 +248,9 @@ const DAMAGE = {
 	"giant_slayer":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"melee"], "독창술"],
 		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"poison", &"projectile"], "적혈독"]},
+	"hollywood":{
+		&"basic":[&"basic", &"physical", 0, 0.9, [&"bleed", &"targeting"], "썩은 덩쿨"],
+		&"ult":[&"ultimate", &"physical", 10, 2.0, [&"bleed", &"targeting"], "뒤얽힌 선물"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
@@ -262,7 +266,7 @@ const ITEM = {&"dragon_heart":[&"item", &"magic", 15, 0.6, [&"fire", &"area"], "
 const STRATEGY = {&"strategy_smash":[&"system", &"", 0, 2.0, [&"area"], "특수전략 · 강타"], &"strategy_cleave":[&"system", &"", 0, 1.5, [], "특수전략 · 가르기"], &"strategy_slash":[&"system", &"", 0, 1.3, [&"area"], "특수전략 · 참격"], &"strategy_sweep":[&"system", &"", 0, 2.4, [&"area"], "특수전략 · 휩쓸어 모으기"], &"strategy_shout":[&"system", &"", 0, 1.0, [&"area"], "특수전략 · 소리치기"], &"strategy_lava":[&"system", &"", 0, .2, [&"dot", &"area"], "특수전략 · 용암 붓기"], &"strategy_missile":[&"system", &"", 0, 2.6, [&"explosion", &"area"], "특수전략 · 미사일"], &"strategy_slug":[&"system", &"", 0, 2.2, [&"explosion", &"area"], "특수전략 · 폭발 슬러그"], &"strategy_leap":[&"system", &"", 0, 2.6, [&"area"], "특수전략 · 도약 후 내려치기"]}
 
 ## Element status damage (ElementEffects): the raw value is set by the status itself.
-const STATUS = {&"burn":[&"system", &"magic", 4, 0, [&"fire", &"dot"], "화상"], &"burn_spread":[&"system", &"magic", 2, 0, [&"fire", &"dot"], "화염 확산"], &"poison":[&"system", &"magic", 1, 0, [&"poison", &"dot"], "맹독 (스택당)"], &"frostbite":[&"system", &"magic", 5, 0, [&"ice"], "동상 추가 피해"], &"chain_shock":[&"system", &"magic", 0, 0, [&"lightning"], "연쇄충격"], &"erosion":[&"system", &"magic", 6, 0, [&"dark", &"dot"], "침식"]}
+const STATUS = {&"burn":[&"system", &"magic", 4, 0, [&"fire", &"dot"], "화상"], &"burn_spread":[&"system", &"magic", 2, 0, [&"fire", &"dot"], "화염 확산"], &"poison":[&"system", &"magic", 1, 0, [&"poison", &"dot"], "맹독 (스택당)"], &"frostbite":[&"system", &"magic", 5, 0, [&"ice"], "동상 추가 피해"], &"chain_shock":[&"system", &"magic", 0, 0, [&"lightning"], "연쇄충격"], &"erosion":[&"system", &"magic", 6, 0, [&"dark", &"dot"], "침식"], &"bleed_pop":[&"system", &"physical", 3, 0, [&"dot"], "출혈 (스택당)"]}
 
 static func row(type_id: int) -> Array:
 	return STATS.get(_name(type_id), [&"physical", 30, 0, 0, 20, 10])

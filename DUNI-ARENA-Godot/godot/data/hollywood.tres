@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.4
+active = 0.16
+recovery = 0.4
+reach = 150
+cone = 3.2
+impulse = 0
+
+[resource]
+script = ExtResource("1")
+type_id = 53
+display_name = "홀리우드"
+base_gold_cost = 200
+max_hp = 250
+attack = 22
+defense_power = 30
+move_speed = 52
+attack_range = 130
+attack_interval = 1.5
+critical_chance = 0.03
+tags = PackedStringArray("근접형")
+emoji = "🎄"
+ultimate_windup = 0.45
+attack_profile = SubResource("Attack")
+recruit_tokens = 3

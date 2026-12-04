@@ -92,6 +92,7 @@ func run(tree: SceneTree) -> void:
 	ski_master(tree)
 	round_0998b()
 	giant_slayer(tree)
+	hollywood(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -127,7 +128,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==53 and CharacterCatalog.playable().size()==49,"53 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==54 and CharacterCatalog.playable().size()==50,"54 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -529,7 +530,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==53,"all 53 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==54,"all 54 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1406,7 +1407,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==49,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==50,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2738,3 +2739,44 @@ func giant_slayer(tree: SceneTree) -> void:
 	s.ability.release_ultimate(s,{},0);step(u,.5)
 	verify(t.position.x>x+60 and t.stun_remaining>1 and t.state_value("noHealUntil")>u.clock.elapsed+6,"적혈독: knocked far back, stunned, then 치유불가")
 	u.free()
+
+## 0.99.54: 출혈 stacks, new tags and 홀리우드.
+func hollywood(tree: SceneTree) -> void:
+	verify(&"bleed" in UnitStatTable.ELEMENTS and &"vortex" in UnitStatTable.DAMAGE_TAGS and &"targeting" in UnitStatTable.DAMAGE_TAGS,"tags: 출혈 (element), 소용돌이, 타겟팅")
+	verify(UnitStatTable.spec(3,&"basic").tags.has(&"bleed"),"암살자 basic: 출혈")
+	verify(UnitStatTable.spec(30,&"ult").tags.has(&"targeting") and UnitStatTable.spec(44,&"ult").tags.has(&"targeting"),"자석 · 바운티 헌터 궁극기: 타겟팅")
+	# 출혈: a bleed hit adds 2; the next damage costs one stack for 3 per stack.
+	var b: BattleManager=duel(tree,[[3,0,Vector2(200,400)],[18,1,Vector2(600,400)]])
+	var a: BattleUnit=b.units[0];var v: BattleUnit=b.units[1]
+	b.damage_resolver.resolve(a,v,10,{"dmg":&"basic","critical":false})
+	verify(int(v.state_value("bleedStacks"))==2,"출혈 hit: 2 stacks (%d)"%int(v.state_value("bleedStacks")))
+	var hp: float=v.current_hp
+	b.damage_resolver.resolve(a,v,5,{"dmg":&"system","status":&"probe","critical":false,"fixed":true})
+	verify(int(v.state_value("bleedStacks"))==1 and hp-v.current_hp>5.5,"damage with 2 stacks: extra damage, one stack left (%.1f)"%(hp-v.current_hp))
+	b.queue_free()
+	# 홀리우드 with an ally: latches onto the strongest enemy at once.
+	var k: int=CharacterCatalog.HOLLYWOOD
+	verify(CharacterCatalog.all()[k].display_name=="홀리우드" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)==[SynergyCatalog.CHRISTMAS],"홀리우드: 희귀, 크리스마스")
+	b=duel(tree,[[k,0,Vector2(150,400)],[4,0,Vector2(150,600)],[18,1,Vector2(700,300)],[1,1,Vector2(700,600)]])
+	var h: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var tank: BattleUnit=b.units[2];var archer: BattleUnit=b.units[3]
+	verify(is_equal_approx(CharacterCatalog.weakness_factor(h,[&"light"]),1.5),"약점: 빛 +50%")
+	step(b,.1)
+	var host: BattleUnit=load("res://scripts/abilities/hollywood_ability.gd")._host(h)
+	verify(h.state_value("parasiteOn")>0 and host!=null and host.state_value("parasitized")>0 and h.unavailable(),"기생: attached and untargetable")
+	verify(host==(tank if tank.max_hp*UnitStatTable.damage_stat(tank,&"physical")>=archer.max_hp*UnitStatTable.damage_stat(archer,&"physical") else archer),"…to the strongest enemy")
+	host.current_hp=host.max_hp*.5;var before: float=host.current_hp
+	CharacterAbility.restore_hp(host,100)
+	verify(absf(host.current_hp-before-100*host.healing_received*.15)<.6,"host heals 85% less")
+	step(b,6.0)
+	verify(int(host.state_value("bleedStacks"))>0 or host.current_hp<host.max_hp*.5,"vines hit while attached")
+	# No ally left: it lets go and is stunned.
+	ally.current_hp=0;ally.alive=false
+	step(b,.1)
+	verify(h.state_value("parasiteOn")<=0 and not h.unavailable() and h.stun_remaining>3,"alone: released and stunned 4 s")
+	verify(host.state_value("parasitized")<=0,"host is free")
+	# 뒤얽힌 선물.
+	var e: BattleUnit=archer if archer.alive else tank
+	var stacks: int=int(e.state_value("bleedStacks"))
+	h.ability._gift(h,e)
+	verify(int(e.state_value("bleedStacks"))>=stacks+3 and ElementEffects.heal_blocked(e),"뒤얽힌 선물: +3 bleed and 치유불가")
+	b.queue_free()

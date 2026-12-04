@@ -245,7 +245,7 @@ static func short_of(id: StringName) -> String:
 	var info: Dictionary = TRIALS.get(id, {})
 	if info.get("kind") == COUNTER:return "적이 받는 %s 피해 -60%%" % MATCH_NAMES.get(info.get("match"), "")
 	return str(info.get("short", ""))
-const MATCH_NAMES = {&"projectile": "투사체", &"magic": "마법", &"physical": "물리", &"dark": "어둠", &"light": "빛", &"poison": "맹독", &"lightning": "번개", &"ice": "얼음", &"fire": "화염", &"wind": "바람", &"explosion": "폭발", &"melee": "근접공격", &"area": "범위", &"dot": "지속"}
+const MATCH_NAMES = {&"projectile": "투사체", &"magic": "마법", &"physical": "물리", &"dark": "어둠", &"light": "빛", &"poison": "맹독", &"lightning": "번개", &"ice": "얼음", &"fire": "화염", &"wind": "바람", &"explosion": "폭발", &"melee": "근접공격", &"area": "범위", &"dot": "지속", &"bleed": "출혈", &"vortex": "소용돌이", &"targeting": "타겟팅"}
 ## 위험 예고: red when only the player's side is in danger, yellow when everyone is.
 const HAZARD_ALLY := Color("ff3a3a")
 const HAZARD_ALL := Color("ffd23a")

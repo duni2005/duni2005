@@ -60,6 +60,21 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 	var t: float=clampf(float(e.age)/maxf(.001,float(e.life)),0,1);var fade: float=pow(1-t,1.6)
 	var p: Vector2=e.point;var r: float=e.radius;var color: Color=e.color;var angle: float=e.get("angle",0)
 	match String(e.kind):
+		"vines":
+			# Thorny vines burst out of the ground, then sink back (홀리우드). angle seeds the layout.
+			var count: int=int(e.get("count",3));var grow: float=minf(1,t/.25)*(1-maxf(0,(t-.7)/.3))
+			c.draw_set_transform(p,0,Vector2(1,.45));c.draw_circle(Vector2.ZERO,r*.9,Color("2a1a10",.45*fade));c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+			for i in range(count):
+				var a: float=angle*7.3+i*TAU/count;var base: Vector2=p+Vector2(cos(a),sin(a)*.45)*r*(.25 if count>1 else 0.0)
+				var h: float=r*(1.1+.35*sin(a*3.1))*grow;var lean: float=sin(a*2.3)*r*.35*grow;var w: float=r*.16
+				var tip: Vector2=base+Vector2(lean,-h)
+				c.draw_colored_polygon(PackedVector2Array([base+Vector2(-w,0),base+Vector2(w,0),tip]),Color("3f7a2a"))
+				c.draw_colored_polygon(PackedVector2Array([base+Vector2(w*.2,0),base+Vector2(w,0),tip]),Color("2a5420"))
+				for k in range(1,4):
+					var q: Vector2=base.lerp(tip,k/4.0);var side: float=1 if k%2==0 else -1
+					c.draw_colored_polygon(PackedVector2Array([q,q+Vector2(side*w*1.4,-w*.4),q+Vector2(0,-w*.9)]),Color("9a2a2a"))
+				c.draw_circle(base.lerp(tip,.55)+Vector2(w*.7,0),w*.45,Color("e8443a"))
+			return true
 		"hit","critical","projectile_hit":
 			var critical: bool=e.kind=="critical";var size: float=(r*.9 if critical else r*.62)*(1-pow(t,.7))
 			glow(c,p,size*2.5,color,fade*.65);flare(c,p,angle+.65,size*2.3,Color("fff7e6"),fade)

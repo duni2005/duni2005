@@ -72,7 +72,7 @@ const DEFS = {
 		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [18, 32, 40], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.08, .20, .80], "own": [.12, .30, 1.0], "chain": CHAIN_TARGETS,
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
-	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41, 50], "steps": [2, 4], "effect": &"gift",
+	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41, 50, 53], "steps": [2, 4], "effect": &"gift",
 		"text": "크리스마스 유닛. 전투가 끝날 때마다(승리 · 패배 · 후퇴) 무작위 선물을 받습니다: 골드 · 토큰 · 아이템 · 전략카드 · 생존 유닛 회복.", "later": ""},
 	LIGHT: {"name": "빛의 시련", "glyph": "빛", "color": Color("ffe27a"), "units": [5, 16, 21, 28], "steps": [2, 4, 7], "effect": &"tag", "tag": &"light", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "빛 유닛. 아군이 빛 속성 피해 증가를 얻습니다. 빛의 시련 유닛은 더 많이 얻습니다.\n층마다 빛의 시련(빛으로 처치 · 빛 피해 · 치유 · 승리 중 하나)을 받고, 완수하면 그 층에서 도달한 최고 단계에 따라 보상(골드 · 토큰 · 영웅/전설 아이템)을 받습니다.", "later": ""},

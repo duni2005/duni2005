@@ -22,6 +22,8 @@ extends RefCounted
 ## 어둠  dark hits erode the target for EROSION_TIME: every action but moving costs it
 ##       EROSION_DAMAGE and critical hits on it are stronger. Dark damage also marks the target;
 ##       another unit's direct hit pops the mark for DARK_POP damage.
+## 출혈  a bleed hit adds BLEED_STACKS bleed stacks. A bleeding unit that takes damage takes
+##       BLEED_DAMAGE more per stack it holds, and loses one stack.
 ## Units whose own ability grants an element differently opt out through
 ## CharacterAbility.own_element (the frost mage's crystals, the lightning mage's chain bolt).
 const PROC_CHANCE: float = .5
@@ -61,6 +63,11 @@ const DARK_POP: float = 1.2
 ## 목표 (석궁 궁극기): damage taken +10%, wind damage taken +15%.
 const TARGETED_TAKEN: float = 1.1
 const TARGETED_WIND: float = 1.15
+const BLEED_STACKS: int = 2
+const BLEED_DAMAGE: float = 3
+## 기생 (홀리우드): the host receives PARASITE_HEAL of its healing and deals PARASITE_ATTACK damage.
+const PARASITE_HEAL: float = .15
+const PARASITE_ATTACK: float = .9
 ## 둔화 (슬라임 몸통 박치기): movement -30%.
 const SLOW_MOVE: float = .7
 
@@ -86,6 +93,7 @@ static func outgoing(source, target, spec: Dictionary, options: Dictionary) -> f
 	if target.state_value("targetedTime") > 0 and spec.get("tags", []).has(&"wind"):factor *= TARGETED_WIND / TARGETED_TAKEN
 	if source.state_value("giftPowerTime") > 0:factor *= GIFT_FACTOR
 	if source.state_value("frenzyTime") > 0:factor *= FRENZY_DEALT
+	if source.state_value("parasitized") > 0:factor *= PARASITE_ATTACK
 	return factor
 ## Extra critical damage an eroded unit takes (added to the attacker's critical damage).
 static func crit_taken(target) -> float:return EROSION_CRIT if target.state_value("erosionTime") > 0 else 0.0
@@ -104,6 +112,8 @@ static func attack_speed(u) -> float:
 	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)
 static func move_speed(u) -> float:return (HEADWIND_MOVE if u.state_value("headwindTime") > 0 else 1.0) * (SLOW_MOVE if u.state_value("slowTime") > 0 else 1.0)
 static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStacks") > 0 else 1.0
+## Healing received only (on top of healing()).
+static func healing_received(u) -> float:return PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0
 ## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
 static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and u.state_value("noHealUntil") > u.battle.clock.elapsed
 
@@ -123,6 +133,12 @@ static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options
 	var status: StringName = StringName(options.get("status", &""))
 	var is_direct: bool = direct(spec, options)
 	var me: String = source.actor_id()
+	# 출혈: any damage taken (but the bleed itself) costs one stack for BLEED_DAMAGE per stack held.
+	if status != &"bleed_pop" and target.alive and target.state_value("bleedStacks") > 0 and out.hp_damage + out.shield_absorbed > 0:
+		var stacks: float = target.state_value("bleedStacks");target.set_state("bleedStacks", stacks - 1)
+		_hit(source, target, &"bleed_pop", BLEED_DAMAGE * stacks)
+		battle.emit_combat_event(&"bleed_pop", target.position, {"actor_id": target.battle_id, "stacks": int(stacks)})
+	if tags.has(&"bleed") and status == &"" and target.alive and not out.avoided and out.hp_damage + out.shield_absorbed > 0:add_bleed(target, BLEED_STACKS)
 	if is_direct:
 		# 순풍의 부채 keeps half the gusts, 폭풍의 날개 all of them.
 		if out.hp_damage > 0 and target.state_value("windStacks") > 0:
@@ -168,6 +184,8 @@ static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options
 	if status == &"" and tags.has(&"lightning") and not source.ability.own_element(&"chain", options):
 		_chain(source, target, out.hp_damage + out.shield_absorbed)
 
+static func add_bleed(target, stacks: int) -> void:
+	if target.alive:target.set_state("bleedStacks", target.state_value("bleedStacks") + stacks)
 static func add_burn(source, target, stacks: int) -> void:
 	if target.state_value("burnStacks") <= 0:target.set_state("burnTick", BURN_EVERY)
 	# 화산의 심장: the bearer's burns stack up to VOLCANO_BURN_MAX.

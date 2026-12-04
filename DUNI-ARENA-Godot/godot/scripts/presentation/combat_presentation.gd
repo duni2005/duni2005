@@ -804,6 +804,20 @@ func advance(delta: float) -> void:
 				"krampus_chain":
 					# 크람푸스's chain flies out (drawn while it drags; see _draw_krampus).
 					particles.burst(e.point,Color("d8dee8"),8,200,0,"spark",true)
+				"hollywood_vines":
+					for to in e.metadata.get("to",[]):
+						var at:=CharacterPersistence.vector(to) if to is Dictionary else Vector2(to)
+						add_effect("vines",at,Color("6fbf5a"),32,.6);effects.back()["count"]=3;effects.back()["angle"]=at.x*.013+at.y*.007
+					if e.metadata.get("to",[]).size()>0:particles.burst(e.point,Color("5a8a3a"),6,120,0,"spark",true)
+				"hollywood_gift":
+					add_effect("vines",e.point,Color("6fbf5a"),46,.85);effects.back()["count"]=int(e.metadata.get("vines",5));effects.back()["angle"]=e.point.x*.011
+					particles.burst(e.point,Color("e8443a"),16,240,-PI*.5,"shard",true);camera.impact(5,e.point)
+				"hollywood_attach":
+					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
+				"hollywood_release":
+					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"bleed_pop":
+					particles.burst(e.point+Vector2(0,-10),Color("d23a4a"),mini(10,3+int(e.metadata.get("stacks",1))),140,PI*.5,"spark",true)
 				"spear_thrust":
 					particles.burst(e.point,Color("9fe07a"),6,160,0,"spark",true)
 				"spear_throw":
@@ -1093,7 +1107,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus();_draw_ski();_draw_no_heal()
+	if not battle.finished:_draw_krampus();_draw_ski();_draw_no_heal();_draw_parasite_bleed()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2286,3 +2300,26 @@ func _draw_no_heal() -> void:
 		draw_circle(at+Vector2(-r*.5,-r*.2),r*.6,Color("e84a5a"));draw_circle(at+Vector2(r*.5,-r*.2),r*.6,Color("e84a5a"))
 		draw_colored_polygon(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),Color("e84a5a"))
 		draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("1a1020"),3,true);draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("ffffff"),1.5,true)
+
+## 홀리우드 riding its host (vines wrapped round it) and 출혈 stacks (red drops and a count).
+func _draw_parasite_bleed() -> void:
+	for u in battle.units:
+		if not u.alive:continue
+		if u.state_value("parasitized")>0:
+			var r: float=24*u.combat_scale();var spin: float=real_age*.6
+			for i in range(3):
+				var a0: float=spin+i*TAU/3
+				var pts:=PackedVector2Array()
+				for k in range(9):
+					var a: float=a0+k*.32;pts.append(u.position+Vector2(cos(a)*r,sin(a)*r*.55+4))
+				draw_polyline(pts,Color("3f7a2a"),3.5,true)
+				draw_circle(pts[4],2.6,Color("9a2a2a"))
+		# 홀리우드 itself rides on top of its host.
+		if u.state_value("parasiteOn")>0:
+			var at: Vector2=u.position+Vector2(14,-20)*u.combat_scale();var sway: float=sin(real_age*3+u.battle_id)*.08
+			draw_set_transform_matrix(parent_transform*Transform2D(sway,at));UnitIcon.draw(self,Rect2(Vector2(-17,-17),Vector2(34,34)),u.data.type_id,1.0);draw_set_transform_matrix(parent_transform)
+		var stacks: int=int(u.state_value("bleedStacks"))
+		if stacks>0:
+			var at: Vector2=u.position+Vector2(-26,-34)*u.combat_scale()
+			draw_circle(at+Vector2(0,2),5,Color("d23a4a"));draw_colored_polygon(PackedVector2Array([at+Vector2(-4.4,1),at+Vector2(4.4,1),at+Vector2(0,-7)]),Color("d23a4a"))
+			draw_string(ThemeDB.fallback_font,at+Vector2(7,6),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("ffd0d6"))
