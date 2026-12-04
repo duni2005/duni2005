@@ -64,6 +64,7 @@ func _ready() -> void:
 		controller.save_manager.status_changed.connect(_save_status)
 	map_scroll=DungeonMap.new();map_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(map_scroll)
 	map_scroll.stairs_pressed.connect(_ascend);map_scroll.reward_pressed.connect(show_reward)
+	var sky: Control=map_scroll.make_backdrop();add_child(sky);move_child(sky,margin.get_index())
 	var cinematic_layer:=CanvasLayer.new();cinematic_layer.layer=1050;add_child(cinematic_layer)
 	cinematic=TowerCinematic.new();cinematic.theme=ArenaUI.get_theme();cinematic_layer.add_child(cinematic);cinematic.finished.connect(_cinematic_done)
 	map_scroll.hold=cinematic.active

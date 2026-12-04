@@ -11,9 +11,18 @@ extends Control
 signal stairs_pressed
 signal reward_pressed(depth: int)
 const GOLD := Color("c9a560")
-const HEADER: float = 58
+const HEADER: float = 72
+## Painted map art: the floating island the floor stands on, two small islets, the sky behind
+## and the room daises' stone button.
+const ISLAND := preload("res://assets/ui/map/island.png")
+const ISLETS := [preload("res://assets/ui/map/islet_a.png"), preload("res://assets/ui/map/islet_b.png")]
+const SKY := preload("res://assets/ui/map/sky.jpg")
+## The island art's meadow ellipse (inside the wall) and its wall-top ellipse, in image pixels.
+const MEADOW_C := Vector2(427, 372)
+const MEADOW_R := Vector2(378, 333)
+const WALL_R := Vector2(400, 346)
 const PAD: float = 18
-const MAX_ZOOM: float = 1.6
+const MAX_ZOOM: float = 2.2
 ## Build timing (seconds).
 const TOWER_IN: float = .5
 const ROOM_GAP: float = .2
@@ -39,7 +48,8 @@ var age: float = 0
 ## Camera: the world point at the view's centre, and the zoom (1 = rest).
 var cam := Vector2.ZERO
 var zoom: float = 1
-var radius: float = 300
+## World units per island image pixel.
+var isle_scale: float = .5
 var layout_size := Vector2.ZERO
 var floor_ids: Array = []
 var world: Control # camera space: the tower, its paths and the room cards
@@ -56,7 +66,6 @@ var path_start: Array = [] # per edge: build time its path starts drawing
 var zoom_from: float = 1
 var shake: float = 0
 var clouds: Array = [] # [position 0..1, scale, speed]
-var trees: Array = [] # meadow trees along the wall: [centre, radius, colour, seed, blossom]
 var drag_sum: float = 0
 var drag_time: int = 0
 ## Stairs opening (on the map, when the next floor or chapter unlocks): seconds into it, -1 idle.
@@ -70,16 +79,16 @@ var touches: Dictionary = {} # touch index -> position, kept for every touch (ca
 var touch_prev: Dictionary = {} # touch index -> position before its latest drag
 
 func _ready() -> void:
-	clip_contents = true;mouse_filter = Control.MOUSE_FILTER_PASS
+	clip_contents = true;mouse_filter = Control.MOUSE_FILTER_PASS;texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	world = Control.new();world.name = "World";world.mouse_filter = Control.MOUSE_FILTER_IGNORE;world.draw.connect(_draw_world);add_child(world)
 	stairs = ArenaCard.new();stairs.name = "Stairs";stairs.card_type = "stairs";stairs.title = "다음 층";stairs.visible = false
 	ArenaUI.bind(stairs, func():if build_t < 0:stairs_pressed.emit());world.add_child(stairs)
 	fx = Control.new();fx.name = "Fx";fx.mouse_filter = Control.MOUSE_FILTER_IGNORE;fx.draw.connect(_draw_fx);world.add_child(fx)
 	hud = Control.new();hud.name = "Hud";hud.mouse_filter = Control.MOUSE_FILTER_IGNORE;hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);hud.draw.connect(_draw_hud);add_child(hud)
-	reward_button = ConquestRewardButton.new();reward_button.custom_minimum_size = Vector2(0, 30);reward_button.text = "층 정복 보상"
+	reward_button = ConquestRewardButton.new();reward_button.custom_minimum_size = Vector2(0, 38);reward_button.text = "층 정복 보상"
 	ArenaUI.bind(reward_button, func():reward_pressed.emit(floor_index));add_child(reward_button)
 	var rng := RandomNumberGenerator.new();rng.seed = 7
-	for i in range(9):clouds.append([Vector2(rng.randf(), rng.randf()), rng.randf_range(.6, 1.3), rng.randf_range(4, 11)])
+	for i in range(10):clouds.append([Vector2(rng.randf(), rng.randf()), rng.randf_range(.6, 1.3), rng.randf_range(4, 11)])
 	resized.connect(_place)
 
 func add_room(id: String, card: ArenaCard) -> void:
@@ -88,7 +97,7 @@ func add_room(id: String, card: ArenaCard) -> void:
 ## Show one floor. Layout is seeded by run and floor so it never shuffles between visits.
 func show_floor(depth: int, ids: Array, run: String) -> void:
 	if depth == floor_index and run == run_id:return
-	shown_depth = depth;run_id = run;cam = Vector2.ZERO;zoom = 1;show_floor_ids(ids)
+	shown_depth = depth;run_id = run;zoom = 1;show_floor_ids(ids);cam = rest_cam()
 func show_floor_ids(ids: Array) -> void:
 	floor_index = shown_depth;floor_ids = ids;layout_rects.clear();edges.clear();layout_size = view().size
 	var v: Rect2 = view()
@@ -98,29 +107,28 @@ func show_floor_ids(ids: Array) -> void:
 		for id in room_cards:room_cards[id].visible = false
 		return
 	var rng := RandomNumberGenerator.new();rng.seed = hash("%s:%d" % [run_id, shown_depth])
-	# Upright views see the wall above and below; wide ones at the sides.
-	radius = v.size.y * .49 if v.size.y >= v.size.x else maxf(v.size.x * .43, v.size.y * .6)
-	# Rooms fill the part of the meadow the resting camera sees, so every room is on screen and
-	# the wall shows above and below. Bigger rooms go first; each takes the best of a few random
-	# spots (furthest from the others), and the set shrinks a little until everything fits.
+	# The whole island fits the resting view, cliff included.
+	isle_scale = minf(v.size.x * .96 / ISLAND.get_width(), v.size.y * .94 / ISLAND.get_height())
+	# Rooms fill the meadow. Bigger rooms go first; each takes the best of a few random spots
+	# (furthest from the others), and the set shrinks a little until everything fits.
 	var keys: Array = ids.duplicate();keys.append("stairs")
 	keys.sort_custom(func(a, b):return _big(a) and not _big(b))
-	var side: float = minf(v.size.x, v.size.y);var scale: float = 1.0
+	var rx: float = meadow_radius();var ry: float = rx * MEADOW_R.y / MEADOW_R.x;var scale: float = 1.0
 	for attempt in range(10):
 		layout_rects.clear();var ok: bool = true
 		for key in keys:
 			var big: bool = _big(key)
 			# Round daises: square cards, boss rooms larger.
-			var size := Vector2.ONE * side * scale * (.34 if big else .27 if key == "stairs" else rng.randf_range(.25, .29))
-			size = size.max(Vector2(70, 70))
+			var size := Vector2.ONE * rx * scale * (.46 if big else .38 if key == "stairs" else rng.randf_range(.36, .40))
+			size = size.max(Vector2(50, 50))
 			var best := Rect2();var best_gap: float = -1
 			for k in range(40):
-				var at := Vector2(rng.randf_range(-.5, .5) * v.size.x, rng.randf_range(-.5, .5) * v.size.y)
+				var at := Vector2(rng.randf_range(-1, 1) * rx, rng.randf_range(-1, 1) * ry)
 				var rect := Rect2(at - size * .5, size)
 				if not _fits(rect):continue
 				var gap: float = INF
 				for other in layout_rects.values():gap = minf(gap, other.get_center().distance_to(at) - (other.size.x + size.x) * .5)
-				if gap < 22 and attempt < 9:continue
+				if gap < rx * .07 and attempt < 9:continue
 				if gap > best_gap:best_gap = gap;best = rect
 			if best_gap < 0 and attempt < 9:ok = false;break
 			if best_gap < 0:best = Rect2(-size * .5, size)
@@ -150,24 +158,14 @@ func show_floor_ids(ids: Array) -> void:
 			var p: Vector2 = layout_rects[a].get_center();var q: Vector2 = layout_rects[b].get_center();var c: Vector2 = layout_rects[id].get_center()
 			clear = c.distance_to(Geometry2D.get_closest_point_to_segment(c, p, q)) > layout_rects[id].size.x * .5 + 14
 	if clear:edges.append([a, b, rng.randf_range(-.18, .18)])
-	# Trees along the inside of the wall, clear of the rooms and of each other.
-	trees.clear();var grove := RandomNumberGenerator.new();grove.seed = hash("%s:%d:trees" % [run_id, shown_depth])
-	for i in range(80):
-		if trees.size() >= 16:break
-		var at: Vector2 = Vector2.from_angle(grove.randf() * TAU) * (meadow_radius() - grove.randf_range(16, 64));var tr: float = grove.randf_range(11, 19)
-		if layout_rects.values().any(func(room):return room.get_center().distance_to(at) < room.size.x * .5 + tr + 10):continue
-		if trees.any(func(tree):return tree[0].distance_to(at) < tree[1] + tr + 4):continue
-		var blossom: bool = grove.randf() < .25
-		trees.append([at, tr, TowerArt.BLOSSOM_COLORS[i % 3] if blossom else TowerArt.TREE_COLORS[i % TowerArt.TREE_COLORS.size()], i, blossom])
 	for id in room_cards:room_cards[id].visible = layout_rects.has(id)
 	_place();world.queue_redraw()
 func _big(key: String) -> bool:return room_cards.has(key) and room_cards[key].kind in ["boss", "miniboss"]
-## Inside the resting view (less a margin) and inside the meadow.
+## Inside the meadow ellipse, clear of the wall.
 func _fits(rect: Rect2) -> bool:
-	var v: Rect2 = view();var half: Vector2 = v.size * .5 - Vector2(10, 10)
-	if rect.position.x < -half.x or rect.position.y < -half.y or rect.end.x > half.x or rect.end.y > half.y:return false
-	# Rooms are round: their circle stays clear of the wall.
-	return rect.get_center().length() + rect.size.x * .5 <= meadow_radius() - 10
+	var c: Vector2 = rect.get_center();var half: float = rect.size.x * .5
+	var rx: float = meadow_radius() - 6;var ry: float = rx * MEADOW_R.y / MEADOW_R.x
+	return pow((absf(c.x) + half) / rx, 2) + pow((absf(c.y) + half) / ry, 2) <= 1
 
 ## The stairs open as a cutscene: the tower rumbles and the camera drifts to the stairs, the stair
 ## room bursts open under a gold pillar, its road draws in, and "N층 개방" (or "챕터 N 개방") is
@@ -185,7 +183,7 @@ func _animate_unlock() -> void:
 	var t: float = unlock_t
 	# Rumble builds until the stairs burst open at .9 s, then settles.
 	shake = maxf(shake, Motion.phase(t, 0, .9) * .9 if t < .9 else 1.2 * (1 - Motion.phase(t, .9, .5)))
-	var target: Vector2 = layout_rects["stairs"].get_center() * .5
+	var target: Vector2 = unlock_from.lerp(layout_rects["stairs"].get_center(), .4)
 	cam = unlock_from.lerp(target, Motion.out_quint(Motion.phase(t, 0, 1.1)))
 	var k: float = Motion.phase(t, .9, POP)
 	stairs.pivot_offset = stairs.size * .5;stairs.scale = Vector2.ONE * lerpf(.3, 1, Motion.emphasis(k));stairs.modulate.a = Motion.out_quint(k * 1.6)
@@ -220,11 +218,11 @@ func _start_build() -> void:
 		appear["stairs"] = t;t += .5
 		for i in range(edges.size()):
 			if "stairs" in edges[i]:path_start[i] = appear["stairs"] - .1
-	build_end = t + ZOOM_IN;zoom_from = fit_zoom();build_t = 0;cam = Vector2.ZERO;zoom = zoom_from
+	build_end = t + ZOOM_IN;zoom_from = fit_zoom();build_t = 0;cam = rest_cam();zoom = zoom_from
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _finish_build() -> void:
-	build_t = -1;zoom = 1;cam = Vector2.ZERO
+	build_t = -1;zoom = 1;cam = rest_cam()
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_PASS;card.modulate.a = 1;card.scale = Vector2.ONE
 	_place()
 func _cards() -> Array:
@@ -266,11 +264,14 @@ func _animate_build() -> void:
 ## The resting view in screen space: everything under the header.
 func view() -> Rect2:
 	return Rect2(Vector2(0, HEADER), size - Vector2(0, HEADER))
-func meadow_radius() -> float:return radius - wall_width()
-func wall_width() -> float:return clampf(radius * .085, 18, 40)
+func meadow_radius() -> float:return MEADOW_R.x * isle_scale
+## The island's image rect in world units (the meadow's centre is the world origin).
+func island_rect() -> Rect2:return Rect2(-MEADOW_C * isle_scale, ISLAND.get_size() * isle_scale)
+## Resting camera: the whole island, cliff included, centred in the view.
+func rest_cam() -> Vector2:return island_rect().get_center()
 ## Zoom that shows the whole tower.
 func fit_zoom() -> float:
-	var v: Rect2 = view();return clampf(minf(v.size.x, v.size.y) / (radius * 2.25), .2, 1)
+	return .86
 
 func _place() -> void:
 	if size.x < 2 or size.y < 2:return
@@ -280,20 +281,23 @@ func _place() -> void:
 		if layout_rects.is_empty():return
 	if build_t < 0:_clamp_camera()
 	var jolt := Vector2(sin(age * 61), cos(age * 47)) * 5 * shake
-	world.position = view().get_center() - cam * zoom + jolt;world.scale = Vector2.ONE * zoom
+	# The island floats: a slow bob carries the rooms with it.
+	var bob := Vector2(0, sin(age * .9) * 2.5)
+	world.position = view().get_center() - cam * zoom + jolt + bob;world.scale = Vector2.ONE * zoom
 	for id in layout_rects:
 		var card: Control = stairs if id == "stairs" else room_cards.get(id)
 		if card == null:continue
 		var rect: Rect2 = layout_rects[id]
 		card.position = rect.position;card.size = rect.size;card.custom_minimum_size = Vector2.ZERO
 	stairs.visible = stairs_open and layout_rects.has("stairs")
-	var w: float = minf(132, size.x * .36)
-	reward_button.position = Vector2(size.x - PAD - w, 8);reward_button.size = Vector2(w, 30)
+	var w: float = minf(150, size.x * .36)
+	reward_button.position = Vector2(size.x - 16 - w, 18);reward_button.size = Vector2(w, 38)
 	reward_button.modulate.a = _hud_alpha()
 func _clamp_camera() -> void:
 	zoom = clampf(zoom, fit_zoom(), MAX_ZOOM)
-	var half: Vector2 = view().size * .5 / zoom;var reach: float = radius + 30
-	cam = Vector2(clampf(cam.x, -maxf(0, reach - half.x), maxf(0, reach - half.x)), clampf(cam.y, -maxf(0, reach - half.y), maxf(0, reach - half.y)))
+	var half: Vector2 = view().size * .5 / zoom;var reach: Vector2 = island_rect().size * .5 + Vector2(20, 20);var home: Vector2 = rest_cam()
+	var room: Vector2 = (reach - half).max(Vector2.ZERO)
+	cam = Vector2(clampf(cam.x, home.x - room.x, home.x + room.x), clampf(cam.y, home.y - room.y, home.y + room.y))
 func _hud_alpha() -> float:
 	if build_t < 0:return 0.0 if pending else 1.0
 	return Motion.phase(build_t, build_end - ZOOM_IN * .6, ZOOM_IN * .6)
@@ -336,95 +340,67 @@ func _zoom_at(point: Vector2, factor: float) -> void:
 	zoom = clampf(zoom * factor, fit_zoom(), MAX_ZOOM)
 	cam = anchor - (point - view().get_center()) / zoom;_clamp_camera();_place()
 
-# Sky (screen space), the cutscenes' own daylight (TowerArt): a blue gradient, the sun in the upper
-# left, and two layers of flat clouds that drift and follow the camera a little.
+# Sky (screen space): the painted sky with its mountains, the sun's light rays swaying from the upper
+# right, far clouds, the small islets bobbing around the tower, and near clouds, all drifting and
+# following the camera a little.
 func _draw() -> void:
-	var mid: float = size.y * .55
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, mid), Vector2(0, mid)]), PackedColorArray([TowerArt.SKY_TOP, TowerArt.SKY_TOP, TowerArt.SKY_MID, TowerArt.SKY_MID]))
-	draw_polygon(PackedVector2Array([Vector2(0, mid), Vector2(size.x, mid), size, Vector2(0, size.y)]), PackedColorArray([TowerArt.SKY_MID, TowerArt.SKY_MID, TowerArt.SKY_LOW, TowerArt.SKY_LOW]))
-	var sun := Vector2(-size.x * .1, HEADER * .5)
-	VfxArt.glow(self, sun, size.x * 1.1, TowerArt.SUN, .35)
-	# Floating islands far below and around the tower, drifting and bobbing on the far parallax.
-	var below: Vector2 = -cam * zoom * .1
-	for i in range(4):
-		var home := Vector2([.12, .9, .2, .82][i] * size.x, [.3, .45, .82, .9][i] * size.y)
-		var at: Vector2 = home + below + Vector2(sin(age * .12 + i * 1.7) * 18, sin(age * .5 + i) * 5)
-		TowerArt.island_top(self, at, [26.0, 20.0, 32.0, 18.0][i] * clampf(size.x / 390, 1, 1.6), i)
+	if not is_instance_valid(backdrop):draw_sky(self)
+## The sky drawn behind the whole screen (the header and wallet too); the map itself draws none then.
+var backdrop: Control
+class Backdrop extends Control:
+	var map: DungeonMap
+	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	func _process(_dt: float) -> void:
+		visible = is_instance_valid(map) and map.is_visible_in_tree()
+		if visible:queue_redraw()
+	func _draw() -> void:map.draw_sky(self)
+func make_backdrop() -> Control:
+	backdrop = Backdrop.new();backdrop.map = self;return backdrop
+func draw_sky(c: Control) -> void:
+	var area: Vector2 = c.size;var cover: float = maxf(area.x / SKY.get_width(), area.y / SKY.get_height()) * 1.04
+	var sky_size: Vector2 = SKY.get_size() * cover;var drift: Vector2 = -cam * zoom * .04
+	c.draw_texture_rect(SKY, Rect2((area - sky_size) * .5 + drift + Vector2(0, sin(age * .2) * 4), sky_size), false)
+	# Sunlight: a breathing glow in the upper right and soft rays fanning down across the sky.
+	var sun := Vector2(area.x * .96, -area.y * .02);var breath: float = .5 + .5 * sin(age * .7)
+	VfxArt.glow(c, sun, area.x * (.6 + .05 * breath), Color("fff6d8"), .28 + .08 * breath)
+	for i in range(5):
+		var a: float = PI * (.62 + i * .085) + sin(age * .23 + i * 1.7) * .035;var spread: float = .03 + .012 * (i % 2)
+		var reach: float = area.length() * 1.1;var glow: float = (.05 + .035 * sin(age * .5 + i * 2.1)) * (1.2 if i % 2 == 0 else .8)
+		c.draw_polygon(PackedVector2Array([sun, sun + Vector2.from_angle(a - spread) * reach, sun + Vector2.from_angle(a + spread) * reach]), PackedColorArray([Color(1, .98, .88, glow * 2.2), Color(1, .98, .9, 0), Color(1, .98, .9, 0)]))
 	for layer in [0, 1]:
-		var drift: Vector2 = -cam * zoom * (.15 if layer == 0 else .35)
+		if layer == 1:_draw_islets(c)
+		var shift: Vector2 = -cam * zoom * (.12 if layer == 0 else .3)
 		for i in range(clouds.size()):
 			if i % 2 != layer:continue
-			var cloud: Array = clouds[i];var span := size + Vector2(320, 240)
-			var at := Vector2(fposmod(cloud[0].x * span.x + age * cloud[2] * (.6 if layer == 0 else 1.0) + drift.x, span.x) - 160, fposmod(cloud[0].y * span.y + drift.y, span.y) - 120)
-			TowerArt.cloud(self, at, 34 * cloud[1] * (.75 if layer == 0 else 1.0), i * 31 + 7, .7 if layer == 0 else .95)
-
-# The tower seen from above, in world units around its centre, in the cutscenes' sandstone and lit
-# from the upper left: the wall's outer face shows as a darker crescent below its top, the walk is
-# sunlit stone with joints, merlons cast small shadows, flags in the chapter colour fly from the
-# wall and from four turrets with chapter-coloured cone roofs, and the meadow inside has trees.
-func _draw_world() -> void:
-	var r: float = radius;var w: float = wall_width();var inner: float = r - w;var tint: Color = TowerArt.chapter_tint(chapter)
-	var steps: int = 96
-	# Shadow on the sky, then the wall's outer face (its height) as a crescent below the top.
-	VfxArt.glow(world, Vector2(r * .08, r * .14), r * 1.3, Color(.04, .16, .38), .5)
-	world.draw_circle(Vector2(0, w * .55), r, TowerArt.STONE.lerp(TowerArt.STONE_DARK, .45))
-	for i in range(1, 4):world.draw_arc(Vector2(0, w * .55 * i / 4.0), r - 1, PI * .1, PI * .9, 48, Color(TowerArt.STONE_DARK, .25), 1, true)
-	# Meadow: the cutscenes' grass, sunlit towards the upper left, with tufts, flowers and trees.
-	world.draw_circle(Vector2.ZERO, inner, TowerArt.GRASS_LIT)
-	var rng := RandomNumberGenerator.new();rng.seed = 4242
-	for i in range(int(inner * inner / 3000)):
-		var at: Vector2 = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (inner - 18);var kind: float = rng.randf()
-		if kind < .72:
-			var tuft := Color(TowerArt.GRASS_DEEP.darkened(.15), .8)
-			world.draw_polyline(PackedVector2Array([at + Vector2(-3, 0), at + Vector2(-1, -5), at, at + Vector2(1.2, -5.5), at + Vector2(3, 0)]), tuft, 1.3, true)
-		else:world.draw_circle(at, 2, [Color("fff7e6"), Color("f1d77a"), Color("e9b4c4")][int(kind * 100) % 3])
-	for tree in trees:TowerArt.crown(world, tree[0], tree[1], tree[2], tree[3], tree[4])
-	TowerArt.spirits(world, Rect2(-inner * .8, -inner * .8, inner * 1.6, inner * 1.6), age, 14)
-	# The wall's shadow on the grass: deepest under the sunward (upper left) wall.
-	for i in range(steps):
-		var d0: Vector2 = Vector2.from_angle(i * TAU / steps);var d1: Vector2 = Vector2.from_angle((i + 1) * TAU / steps)
-		# A flat, hard-edged shadow band.
-		var reach0: float = 8 + 30 * TowerArt.lit(d0);var reach1: float = 8 + 30 * TowerArt.lit(d1)
-		world.draw_colored_polygon(PackedVector2Array([d0 * inner, d1 * inner, d1 * (inner - reach1), d0 * (inner - reach0)]), TowerArt.GRASS)
-	# Wall walk: sandstone shaded by the light, two courses of joints.
-	for i in range(steps):
-		var d0: Vector2 = Vector2.from_angle(i * TAU / steps);var d1: Vector2 = Vector2.from_angle((i + 1) * TAU / steps)
-		# Cel shading: sunlit stone or one flat shadow tone, nothing in between.
-		var sunlit: bool = TowerArt.lit(d0 + d1) > .42
-		world.draw_colored_polygon(PackedVector2Array([d0 * inner, d1 * inner, d1 * r, d0 * r]), TowerArt.STONE_LIT if sunlit else TowerArt.STONE.lerp(TowerArt.STONE_DARK, .15))
-	var joints: int = int(TAU * inner / 24)
-	for i in range(joints):
-		var d: Vector2 = Vector2.from_angle(i * TAU / joints);var half: Vector2 = Vector2.from_angle((i + .5) * TAU / joints)
-		world.draw_line(d * (inner + 2), d * (inner + w * .35), Color(TowerArt.STONE.darkened(.2), .6), 1)
-		world.draw_line(half * (inner + w * .35), half * (inner + w * .68), Color(TowerArt.STONE.darkened(.2), .6), 1)
-	world.draw_arc(Vector2.ZERO, inner + w * .35, 0, TAU, 128, Color(TowerArt.STONE.darkened(.15), .45), 1, true)
-	# Merlons on the outer edge, each throwing a short shadow away from the light.
-	var merlons: int = int(TAU * r / 22)
-	for i in range(merlons):
-		var a0: float = i * TAU / merlons;var a1: float = a0 + TAU / merlons * .56
-		var p0: Vector2 = Vector2.from_angle(a0);var p1: Vector2 = Vector2.from_angle(a1);var lift := Vector2(3, 4)
-		world.draw_colored_polygon(PackedVector2Array([p0 * (r - w * .3) + lift, p1 * (r - w * .3) + lift, p1 * r + lift, p0 * r + lift]), Color(TowerArt.STONE_DARK, .3))
-		world.draw_colored_polygon(PackedVector2Array([p0 * (r - w * .3), p1 * (r - w * .3), p1 * r, p0 * r]), TowerArt.STONE_LIT.lightened(.06) if TowerArt.lit(p0) > .42 else TowerArt.STONE)
-	world.draw_arc(Vector2.ZERO, inner, 0, TAU, 128, Color(TowerArt.RECESS, .55), 2, true)
-	world.draw_arc(Vector2.ZERO, r, 0, TAU, 128, Color(TowerArt.RECESS, .6), 2, true)
-	# Flags on the wall between the turrets, in the chapter colour, streaming with the wind.
-	for i in range(8):
-		var at: Vector2 = Vector2.from_angle(i * TAU / 8) * (inner + w * .5)
-		_flag(at, w * .55, tint, i)
-	# Four turrets: a sandstone drum (its side showing below) and a chapter-coloured cone roof.
+			var cloud: Array = clouds[i];var span := area + Vector2(320, 240)
+			# Far clouds drift across the mountains; near ones gather low, under and around the island.
+			var y: float = area.y * (.3 + cloud[0].y * .3 if layer == 0 else .55 + cloud[0].y * .5) + shift.y
+			var at := Vector2(fposmod(cloud[0].x * span.x + age * cloud[2] * (.6 if layer == 0 else 1.0) + shift.x, span.x) - 160, y)
+			TowerArt.cloud(c, at, minf(area.x, area.y) * .1 * cloud[1] * (.7 if layer == 0 else 1.15), i * 31 + 7, .5 if layer == 0 else .95)
+	# Behind the title and wallet the sky deepens to night blue, so their text stays easy to read.
+	if c != self:
+		var top: float = get_global_rect().position.y - c.get_global_rect().position.y + HEADER * .6
+		var deep := Color("1b2a52")
+		c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(area.x, 0), Vector2(area.x, top), Vector2(0, top)]), PackedColorArray([Color(deep, .96), Color(deep, .96), Color(deep, 0), Color(deep, 0)]))
+## Small islets floating around the tower: they bob, sway a little and follow the camera on a far parallax.
+func _draw_islets(c: Control) -> void:
+	var area: Vector2 = c.size;var shift: Vector2 = -cam * zoom * .18;var base: float = clampf(minf(area.x, area.y) * .19, 56, 120)
 	for i in range(4):
-		var at: Vector2 = Vector2.from_angle(PI * .25 + i * PI * .5) * (r - w * .5);var tr: float = w * 1.15
-		world.draw_circle(at + Vector2(6, 10), tr, Color(.02, .1, .25, .22))
-		world.draw_circle(at + Vector2(0, tr * .35), tr, TowerArt.STONE.lerp(TowerArt.STONE_DARK, .45))
-		world.draw_circle(at, tr, TowerArt.STONE_LIT);world.draw_arc(at, tr, 0, TAU, 40, Color(TowerArt.RECESS, .6), 2, true)
-		var roof: float = tr * .84
-		for k in range(10):
-			var a0: float = k * TAU / 10;var mid_dir: Vector2 = Vector2.from_angle(a0 + TAU / 20)
-			var shade: Color = tint.lightened(.1) if TowerArt.lit(mid_dir) > .42 else tint.darkened(.3)
-			world.draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a0) * roof, at + Vector2.from_angle(a0 + TAU / 10) * roof]), shade if k % 2 else shade.darkened(.08))
-		world.draw_arc(at, roof, 0, TAU, 32, tint.darkened(.5), 1.5, true)
-		world.draw_circle(at, roof * .16, TowerArt.GOLD);world.draw_circle(at + Vector2(-1, -1), roof * .07, Color("fff1c4"))
-		_flag(at, tr * .7, tint.lightened(.15), i + 8)
+		var home := Vector2([.13, .1, .9, .92][i] * area.x, [.33, .86, .93, .55][i] * area.y)
+		var tex: Texture2D = ISLETS[i % 2];var w: float = base * [1.0, 1.0, .78, .62][i];var h: float = w * tex.get_height() / tex.get_width()
+		var at: Vector2 = home + shift + Vector2(sin(age * .15 + i * 1.7) * 10, sin(age * .7 + i * 1.3) * 6)
+		c.draw_texture_rect(tex, Rect2(at - Vector2(w, h) * .5, Vector2(w, h)), false, Color(1, 1, 1, .95 if i < 3 else .8))
+
+# The floor's island, in world units around its meadow's centre: the painted island, four flag posts
+# on its wall in the chapter colour, light motes over the grass, and the paths between the rooms.
+func _draw_world() -> void:
+	var tint: Color = TowerArt.chapter_tint(chapter);var isle: Rect2 = island_rect();var rx: float = meadow_radius()
+	VfxArt.glow(world, Vector2(isle.size.x * .04, isle.end.y - isle.size.y * .08), isle.size.x * .62, Color(.04, .16, .38), .35)
+	world.draw_texture_rect(ISLAND, isle, false)
+	TowerArt.spirits(world, Rect2(-rx * .8, -rx * .7, rx * 1.6, rx * 1.4), age, 12, clampf(rx / 200, .6, 1.2))
+	for i in range(4):
+		var d: Vector2 = Vector2.from_angle(PI * .25 + i * PI * .5)
+		_flag_post(Vector2(d.x * WALL_R.x, d.y * WALL_R.y) * isle_scale, rx * .11, tint, i)
 	# Paved roads between the rooms (under the cards), drawn in as the floor builds.
 	for i in range(edges.size()):
 		var e: Array = edges[i]
@@ -434,14 +410,18 @@ func _draw_world() -> void:
 		if amount > 0:_path(_curve(e), amount)
 	if stairs_open and layout_rects.has("stairs") and (build_t < 0 or build_t >= appear.get("stairs", INF)) and (unlock_t < 0 or unlock_t >= .9):
 		var at: Vector2 = layout_rects["stairs"].get_center()
-		VfxArt.glow(world, at, 90 + 8 * sin(age * 3), Color("ffd27a"), .3 + .1 * sin(age * 3))
-## A small flag on a pole seen from above: the pole's gold cap and a pennant streaming right.
-func _flag(at: Vector2, length: float, color: Color, seed_value: int) -> void:
-	var wave: float = sin(age * 3 + seed_value * 1.3) * length * .12
-	var cloth := PackedVector2Array([at, at + Vector2(length * .5, -length * .18 + wave), at + Vector2(length, wave * 1.4), at + Vector2(length * .5, length * .18 + wave)])
-	world.draw_colored_polygon(PackedVector2Array([cloth[0] + Vector2(2, 3), cloth[1] + Vector2(2, 3), cloth[2] + Vector2(2, 3), cloth[3] + Vector2(2, 3)]), Color(0, 0, .1, .2))
-	world.draw_colored_polygon(cloth, color);world.draw_line(cloth[0], cloth[2], color.lightened(.25), 1, true)
-	world.draw_circle(at, 2.6, TowerArt.GOLD)
+		VfxArt.glow(world, at, rx * .5 + 8 * sin(age * 3), Color("ffd27a"), .3 + .1 * sin(age * 3))
+## A flag post on the wall: a round stone plinth with a dark top and a pennant waving in the wind.
+func _flag_post(at: Vector2, r: float, color: Color, seed_value: int) -> void:
+	world.draw_circle(at + Vector2(r * .12, r * .3), r * 1.05, Color(0, .1, .2, .3))
+	world.draw_circle(at, r, Color("e9dfc6"));world.draw_arc(at, r, 0, TAU, 32, Color("b7a789"), maxf(1, r * .08), true)
+	world.draw_circle(at, r * .74, Color("33415f"));world.draw_circle(at + Vector2(-r * .1, -r * .12), r * .5, Color("3e4e70"))
+	var foot: Vector2 = at + Vector2(-r * .28, r * .5);var top: Vector2 = foot + Vector2(0, -r * 1.1)
+	world.draw_line(foot, top, Color("f1ead8"), maxf(1.4, r * .12), true)
+	var wave: float = sin(age * 3.2 + seed_value * 1.3);var len: float = r * 1.0
+	var cloth := PackedVector2Array([top, top + Vector2(len * .5, len * .05 + wave * r * .08), top + Vector2(len, len * .2 + wave * r * .12), top + Vector2(len * .5, len * .42 - wave * r * .06), top + Vector2(0, len * .5)])
+	world.draw_colored_polygon(cloth, color.lightened(.25));world.draw_polyline(PackedVector2Array([cloth[0], cloth[1], cloth[2]]), color.lightened(.4), maxf(1, r * .06), true)
+	world.draw_circle(top, maxf(1.5, r * .1), TowerArt.GOLD)
 func _curve(e: Array) -> PackedVector2Array:
 	var p: Vector2 = layout_rects[e[0]].get_center();var q: Vector2 = layout_rects[e[1]].get_center()
 	var bend: Vector2 = (p + q) * .5 + (q - p).orthogonal() * float(e[2]);var out := PackedVector2Array()
@@ -452,10 +432,11 @@ func _path(curve: PackedVector2Array, amount: float) -> void:
 	var count: int = maxi(2, int(ceil(amount * (curve.size() - 1))) + 1);var part: PackedVector2Array = curve.slice(0, count)
 	part[part.size() - 1] = curve[count - 2].lerp(curve[count - 1], fmod(amount * (curve.size() - 1), 1.0) if amount < 1 else 1.0)
 	# The cutscenes' sandy path: a soft shadow, a darker verge and a pale worn middle.
-	world.draw_polyline(part, Color(0, .12, 0, .2), 22, true)
-	world.draw_polyline(part, TowerArt.PATH_EDGE, 18, true)
-	world.draw_polyline(part, TowerArt.PATH, 12, true)
-	for k in range(1, part.size() - 1, 2):world.draw_line(part[k], part[k].lerp(part[k + 1], .55), Color(TowerArt.PATH.lightened(.25), .8), 2, true)
+	var k_w: float = clampf(meadow_radius() / 220, .55, 1.2)
+	world.draw_polyline(part, Color(0, .12, 0, .16), 20 * k_w, true)
+	world.draw_polyline(part, Color("d9c79c"), 16 * k_w, true)
+	world.draw_polyline(part, Color("f1e6c4"), 11 * k_w, true)
+	for k in range(1, part.size() - 1, 2):world.draw_line(part[k], part[k].lerp(part[k + 1], .55), Color(1, .98, .9, .5), 2 * k_w, true)
 	if amount < 1:
 		VfxArt.glow(world, part[part.size() - 1], 26, Color("fff1c4"), .9);world.draw_circle(part[part.size() - 1], 4, Color("fffbe8"))
 
@@ -504,15 +485,18 @@ func _draw_fx() -> void:
 func _draw_hud() -> void:
 	var alpha: float = _hud_alpha()
 	# Birds crossing high above the tower now and then, with their small shadows.
-	for i in range(3):
+	for i in range(4):
 		var k: float = fposmod(age * .035 + i * .37, 1.6) - .3
 		if k < -.1 or k > 1.1:continue
 		var at := Vector2(k * (size.x + 80) - 40, size.y * (.3 + i * .2) - k * size.y * .12);var flap: float = sin(age * 7 + i * 2)
 		TowerArt.bird(hud, at + Vector2(14, 22), 7, flap, Color(.05, .12, .25, .15));TowerArt.bird(hud, at, 7, flap)
-	hud.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, HEADER + 24), Vector2(0, HEADER + 24)]), PackedColorArray([Color(.03, .06, .14, .88 * alpha), Color(.03, .06, .14, .88 * alpha), Color(.03, .06, .14, 0), Color(.03, .06, .14, 0)]))
-	var font: Font = ArenaUI.heading_font()
-	hud.draw_string(font, Vector2(PAD + 4, 30), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2 - minf(132, size.x * .36) - 8, 20, Color(ArenaUI.GOLD, alpha))
-	hud.draw_string(get_theme_default_font(), Vector2(PAD + 4, 50), progress, HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2 - 8, 11, Color(Color("dfe7f7"), alpha))
+	# The floor's panel: its name and progress, with the reward button at its right end.
+	if alpha > 0:
+		var panel: StyleBoxFlat = ArenaUI.box(Color(.1, .14, .3, .82 * alpha), Color(.55, .65, .9, .35 * alpha));panel.set_corner_radius_all(14);panel.set_border_width_all(1)
+		hud.draw_style_box(panel, Rect2(8, 6, size.x - 16, HEADER - 10))
+	var font: Font = ArenaUI.heading_font();var text_w: float = size.x - 48 - minf(150, size.x * .36)
+	hud.draw_string(font, Vector2(22, 36), title, HORIZONTAL_ALIGNMENT_LEFT, text_w, 21, Color(Color("ffd84d"), alpha))
+	hud.draw_string(get_theme_default_font(), Vector2(22, 56), progress, HORIZONTAL_ALIGNMENT_LEFT, text_w, 12, Color(Color("eef2fb"), alpha))
 	if unlock_t >= 1.0:_draw_unlock_banner(unlock_t - 1.0)
 ## "N층 개방" stamped across the map: a dark band slides in, the English kicker, the title rising
 ## letter by letter over a gold rule, then the band slides away.

@@ -153,7 +153,7 @@ func _init() -> void:
 	# Set variation before text/parenting: six late font overrides reshaped every card.
 	clip_text=true;theme=ArenaUI.get_theme();theme_type_variation=&"ArenaCard"
 func _ready() -> void:
-	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND;texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND;texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if card_type in ["dungeon_room","stairs"] else CanvasItem.TEXTURE_FILTER_LINEAR
 	cached_style=ArenaUI.box(Color("1b2338"),Color("36446a"));cached_style.shadow_size=1
 	if card_type=="nav":cached_style.set_corner_radius_all(22)
 	mouse_entered.connect(queue_redraw);mouse_exited.connect(queue_redraw);toggled.connect(func(_v):queue_redraw())
@@ -609,34 +609,31 @@ func _draw_dungeon_room() -> void:
 	if spent:base=base.lerp(Color("6b7280"),.6)
 	var at:=Vector2(size.x*.5,size.y*.46);var r: float=minf(size.x,size.y*.92)*.46
 	var ring: Color=ArenaUI.GOLD if active else TowerArt.STONE_LIT if not boss else base.lightened(.25)
-	_dais(at,r,base,ring,boss,active)
-	if hidden:
-		for i in range(3):VfxArt.glow(self,at+Vector2.from_angle(i*2.1+Time.get_ticks_msec()*.0004)*r*.25,r*.55,Color("c9d6f0"),.18)
-		write(at+Vector2(-r,r*.22),"?",int(r*.62),Color(1,1,1,.85),r*2,true)
-	else:ArenaIcon.draw(self,at+Vector2(0,-r*.06),kind,r*.78,Color(1,1,1,.5 if spent else 1))
+	# Unexplored rooms keep the button's own "?" face.
+	_dais(at,r,base,ring,boss,active,hidden)
+	if not hidden:ArenaIcon.draw(self,at+Vector2(0,-r*.04),kind,r*.74,Color(1,1,1,.5 if spent else 1))
 	# Number on the rim, upper left.
-	var badge: Vector2=at+Vector2.from_angle(PI*1.25)*r*.86
-	draw_circle(badge,8.5,Color("1d2333"));draw_arc(badge,8.5,0,TAU,20,ring,1.5,true);write(badge+Vector2(-9,3.5),subtitle,10,Color.WHITE,18,true)
+	var badge: Vector2=at+Vector2.from_angle(PI*1.25)*r*.9;var badge_r: float=clampf(r*.24,7,8.5)
+	draw_circle(badge,badge_r,Color("1d2333"));draw_arc(badge,badge_r,0,TAU,20,ring if active else Color("e9dfc6"),1.5,true);write(badge+Vector2(-9,3.5),subtitle,10 if badge_r>7.5 else 9,Color.WHITE,18,true)
 	_ribbon(Vector2(at.x,at.y+r*.86),title,base,spent)
 	if sold:
 		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("12301f"));draw_arc(stamp,9,0,TAU,20,ArenaUI.HP,2,true)
 		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),ArenaUI.HP,2.2,true)
-## Round stone dais: shadow, crenellated rim (spiked for boss rooms), a floor that is lighter in
-## the middle, and a gold halo when selected.
-func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool) -> void:
-	draw_circle(at+Vector2(2,4),r*1.02,Color(0,.08,0,.28))
+const ROOM_BUTTON := preload("res://assets/ui/map/room.png")
+## Round stone button: shadow, the painted stone ring (spiked for boss rooms), its face in the
+## room's colour (or the painted "?" face while unexplored), and a gold halo when selected.
+func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,painted_face: bool=false) -> void:
+	draw_circle(at+Vector2(r*.06,r*.12),r*1.0,Color(0,.08,0,.25))
 	if active:VfxArt.glow(self,at,r*1.6,ArenaUI.GOLD,.35)
 	elif boss:VfxArt.glow(self,at,r*1.5,floor,.3)
 	if boss:
 		for i in range(12):
 			var d: Vector2=Vector2.from_angle(i*TAU/12)
 			draw_colored_polygon(PackedVector2Array([at+d.rotated(-.13)*r*.92,at+d*r*1.16,at+d.rotated(.13)*r*.92]),ring.darkened(.15))
-	draw_circle(at,r,ring.darkened(.35));draw_circle(at,r*.94,ring)
-	var merlons: int=12 if r<40 else 16
-	for i in range(merlons):
-		var a: float=i*TAU/merlons;draw_arc(at,r*.88,a,a+TAU/merlons*.5,4,ring.lightened(.25),r*.1,false)
-	draw_circle(at,r*.76,ring.darkened(.45))
-	draw_circle(at,r*.72,floor.darkened(.15));draw_circle(at+Vector2(-r*.06,-r*.08),r*.56,floor);VfxArt.glow(self,at+Vector2(-r*.15,-r*.2),r*.5,Color.WHITE,.12)
+	draw_texture_rect(ROOM_BUTTON,Rect2(at-Vector2(r,r),Vector2(r,r)*2),false)
+	if not painted_face:
+		draw_circle(at,r*.765,floor.darkened(.3));draw_circle(at+Vector2(0,-r*.02),r*.72,floor.darkened(.08))
+		draw_circle(at+Vector2(-r*.05,-r*.08),r*.58,floor);VfxArt.glow(self,at+Vector2(-r*.15,-r*.22),r*.45,Color.WHITE,.16)
 	if active:draw_arc(at,r*1.04,0,TAU,40,ArenaUI.GOLD,2.5,true)
 ## Name ribbon across the bottom of a dais.
 func _ribbon(center: Vector2,text: String,color: Color,dim: bool) -> void:
