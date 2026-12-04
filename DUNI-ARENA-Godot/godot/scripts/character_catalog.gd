@@ -38,7 +38,7 @@ const DAMAGE = {
 	"guardian":[&"physical",&""],"healer":[&"magic",&"light"],"sniper":[&"physical",&""],"shotgun":[&"physical",&""],
 	"rps":[&"physical",&""],"ufc":[&"physical",&""],"greatsword":[&"physical",&""],"dolphin":[&"physical",&"ice"],
 	"predator":[&"physical",&""],"bomber":[&"physical",&"fire"],"swordsman":[&"physical",&""],"satellite":[&"physical",&"lightning"],
-	"paladin":[&"physical",&"light"],"hero":[&"physical",&"lightning"],"tank":[&"physical",&"fire"],"fanatic":[&"physical",&"dark"],
+	"paladin":[&"physical",&"light"],"hero":[&"physical",&"lightning"],"tank":[&"physical",&"fire"],"fanatic":[&"physical",&"bleed"],
 	"lightning":[&"magic",&"lightning"],"mirror":[&"magic",&"light"],"galaxy":[&"magic",&"dark"],"machine_gun":[&"physical",&""],
 	"frog":[&"physical",&"poison"],"puppet":[&"magic",&""],"stake":[&"physical",&""],"conductor":[&"physical",&""],
 	"refraction":[&"magic",&"light"],"courier":[&"physical",&""],"magnet":[&"magic",&"lightning"],"frost":[&"magic",&"ice"],"flamethrower":[&"magic",&"fire"],"griffin":[&"magic",&"wind"],"crossbow":[&"physical",&"wind"],"slime":[&"physical",&"poison"],"parrot":[&"physical",&"wind"],"whisperer":[&"physical",&"dark"],"plague":[&"physical",&"poison"],"golem":[&"physical",&"ice"],"flame_blade":[&"physical",&"fire"],"snowman":[&"magic",&"ice"],"santa":[&"physical",&""],"top":[&"physical",&"wind"],"bounty_hunter":[&"physical",&""],"fumble":[&"physical",&""],"researcher":[&"magic",&""],"shotgun_master":[&"physical",&""],"royal_warrior":[&"physical",&""],"wild_beast":[&"physical",&""],"krampus":[&"physical",&"ice"],"ski_master":[&"physical",&"ice"],"giant_slayer":[&"physical",&"poison"],"hollywood":[&"physical",&"bleed"],

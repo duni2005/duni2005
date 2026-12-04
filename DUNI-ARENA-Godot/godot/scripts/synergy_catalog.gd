@@ -17,6 +17,7 @@ extends RefCounted
 ##   &"luck"  — every enemy killed pays `kill_gold` more; a won battle pays a token per LUCK_GOLD held.
 ##   &"focus" — 아군 ultimate charge (`ally` / `own`).
 ##   &"endure"— 아군 defense (`ally` / `own`, flat).
+##   &"swift" — 아군 attack speed (`ally` / `own`).
 ##   &"none"  — no battle effect yet.
 ## `later`: parts of the synergy still to be made (shown greyed in its sheet).
 
@@ -43,6 +44,8 @@ const SPARK: StringName = &"spark"
 const LUCK: StringName = &"luck"
 const FOCUS: StringName = &"focus"
 const ENDURE: StringName = &"endure"
+const SWIFT: StringName = &"swift"
+const RED: StringName = &"red"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -110,13 +113,17 @@ const DEFS = {
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
 	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 0], "steps": [2, 3, 5, 7], "effect": &"luck", "kill_gold": [30, 100, 250, 550],
 		"text": "적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 3000당 토큰 1개를 받습니다.", "later": ""},
-	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 3, 9, 27, 1, 51], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
+	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 9, 27, 51], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
-	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 43, 10, 12], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
+	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 10, 12, 29], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
+	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [1, 43], "steps": [2, 4, 7], "effect": &"swift", "ally": [.15, .35, 1.2], "own": [.20, .45, 1.6],
+		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
+	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -161,7 +168,7 @@ static func step_text(key: StringName, step: int) -> String:
 	var d: Dictionary = DEFS[key];var i: int = step - 1
 	match d.effect:
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해"}.get(d.tag, "피해")
+			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
@@ -182,6 +189,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
 		&"luck":return "적 처치당 골드 +%d" % int(d.kill_gold[i])
 		&"focus":return "궁극기 충전 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
 		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 		&"cursed":return "잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
@@ -326,6 +334,9 @@ static func crit_chance(unit) -> float:
 static func ult_charge(unit) -> float:
 	var step: int = step_of(unit, SQUAD);var focus: int = step_of(unit, FOCUS)
 	return (float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0) + (_share(FOCUS, focus, unit) if focus > 0 else 0.0)
+## 신속: attack speed factor.
+static func attack_speed(unit) -> float:
+	var step: int = step_of(unit, SWIFT);return 1 + _share(SWIFT, step, unit) if step > 0 else 1.0
 static func crit_damage(unit) -> float:
 	var step: int = step_of(unit, PRESSURE);return float(DEFS[PRESSURE].crit_damage[step - 1]) if step > 0 else 0.0
 

@@ -144,7 +144,7 @@ const DAMAGE = {
 		&"enhanced":[&"ultimate", &"physical", 0, 2.2, [&"fire", &"explosion", &"area"], "화염 포탄"],
 		&"fire_zone":[&"ultimate", &"magic", 4, 0.26, [&"fire", &"area", &"dot"], "화염 지대 (0.5초마다)"]},
 	"fanatic":{
-		&"basic":[&"basic", &"physical", 0, 1.0, [&"dark", &"melee"], "광신의 일격"]},
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"bleed", &"melee"], "광신의 일격"]},
 	"lightning":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"lightning", &"projectile"], "연쇄 번개 (튈 때마다 -10%)"],
 		&"ult":[&"ultimate", &"magic", 10, 2.6, [&"lightning", &"area"], "대방전"]},
@@ -266,7 +266,7 @@ const ITEM = {&"dragon_heart":[&"item", &"magic", 15, 0.6, [&"fire", &"area"], "
 const STRATEGY = {&"strategy_smash":[&"system", &"", 0, 2.0, [&"area"], "특수전략 · 강타"], &"strategy_cleave":[&"system", &"", 0, 1.5, [], "특수전략 · 가르기"], &"strategy_slash":[&"system", &"", 0, 1.3, [&"area"], "특수전략 · 참격"], &"strategy_sweep":[&"system", &"", 0, 2.4, [&"area"], "특수전략 · 휩쓸어 모으기"], &"strategy_shout":[&"system", &"", 0, 1.0, [&"area"], "특수전략 · 소리치기"], &"strategy_lava":[&"system", &"", 0, .2, [&"dot", &"area"], "특수전략 · 용암 붓기"], &"strategy_missile":[&"system", &"", 0, 2.6, [&"explosion", &"area"], "특수전략 · 미사일"], &"strategy_slug":[&"system", &"", 0, 2.2, [&"explosion", &"area"], "특수전략 · 폭발 슬러그"], &"strategy_leap":[&"system", &"", 0, 2.6, [&"area"], "특수전략 · 도약 후 내려치기"]}
 
 ## Element status damage (ElementEffects): the raw value is set by the status itself.
-const STATUS = {&"burn":[&"system", &"magic", 4, 0, [&"fire", &"dot"], "화상"], &"burn_spread":[&"system", &"magic", 2, 0, [&"fire", &"dot"], "화염 확산"], &"poison":[&"system", &"magic", 1, 0, [&"poison", &"dot"], "맹독 (스택당)"], &"frostbite":[&"system", &"magic", 5, 0, [&"ice"], "동상 추가 피해"], &"chain_shock":[&"system", &"magic", 0, 0, [&"lightning"], "연쇄충격"], &"erosion":[&"system", &"magic", 6, 0, [&"dark", &"dot"], "침식"], &"bleed_pop":[&"system", &"physical", 3, 0, [&"dot"], "출혈 (스택당)"]}
+const STATUS = {&"burn":[&"system", &"magic", 4, 0, [&"fire", &"dot"], "화상"], &"burn_spread":[&"system", &"magic", 2, 0, [&"fire", &"dot"], "화염 확산"], &"poison":[&"system", &"magic", 1, 0, [&"poison", &"dot"], "맹독 (스택당)"], &"frostbite":[&"system", &"magic", 5, 0, [&"ice"], "동상 추가 피해"], &"chain_shock":[&"system", &"magic", 0, 0, [&"lightning"], "연쇄충격"], &"erosion":[&"system", &"magic", 6, 0, [&"dark", &"dot"], "침식"], &"bleed_pop":[&"system", &"physical", 3, 0, [&"bleed", &"dot"], "출혈 (스택당)"]}
 
 static func row(type_id: int) -> Array:
 	return STATS.get(_name(type_id), [&"physical", 30, 0, 0, 20, 10])
