@@ -33,6 +33,12 @@ static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash
 			var charged: float=WeaponMotion.pose_progress(u)
 			if u.combat_state==CombatController.State.WINDUP:shift=-13*charged;sx=1-.13*charged;sy=1+.12*charged
 			elif u.combat_state==CombatController.State.ACTIVE:shift=sin(charged*PI)*22;sx=1+.16*sin(charged*PI);sy=2-sx
+		# 홀리우드 roots in place: it sinks, then rises as the vines burst (no lunge at the target).
+		if u.data.type_id==CharacterCatalog.HOLLYWOOD:
+			shift=0
+			if u.combat_state==CombatController.State.WINDUP:sx=1+.1*phase;sy=1-.12*phase
+			elif u.combat_state==CombatController.State.ACTIVE:sx=1.1-.18*sin(phase*PI*.5);sy=.88+.22*sin(phase*PI*.5)
+			else:sx=1-.08*(1-phase);sy=1+.1*(1-phase)
 	if not u.ultimate.cast.is_empty() and u.data.type_id==0:
 		var charge: float=clampf(float(u.ultimate.cast.t)/maxf(.001,float(u.ultimate.cast.duration)),0,1)
 		shift=-13*charge;sx=1-.13*charge;sy=1+.12*charge

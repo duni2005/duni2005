@@ -85,9 +85,38 @@ func impact_pause(milliseconds: int) -> void:
 	if impact_cooldown>0:return
 	impact_remaining=milliseconds/1000.0;impact_cooldown=.16;freeze_positions=visual_positions.duplicate()
 
+var ground_layer: Control
+class GroundLayer extends Control:
+	var host
+	func _ready() -> void:
+		mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true;show_behind_parent=true;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	func _process(_dt: float) -> void:queue_redraw()
+	func _draw() -> void:
+		if host==null or not is_instance_valid(host.battle) or host.board==null:return
+		host.draw_ground(self)
+## Floor, surroundings and the turning-point tint (drawn by the clipped GroundLayer).
+func ground_transform() -> Transform2D:
+	var rect: Rect2=board.board_rect()
+	return Transform2D(0,Vector2.ONE*rect.size.x/camera.view,0,rect.position)*camera.transform()
+func draw_ground(c: CanvasItem) -> void:
+	map_side=ArenaMap.SIDES[battle.map];camera.side=map_side;camera.view=ArenaMap.VIEWS[battle.map]
+	var rect: Rect2=board.board_rect();var factor: float=rect.size.x/camera.view
+	c.draw_set_transform(rect.position,0,Vector2.ONE*factor)
+	c.draw_rect(Rect2(0,0,camera.view,camera.view),Color("101a26"))
+	c.draw_set_transform_matrix(ground_transform())
+	VisualShapes.arena(c,ArenaFloor.MARGIN,map_side)
+	if battle.clock.state in [BattleClock.State.TURNING_SLOWDOWN,BattleClock.State.TURNING_PAUSED]:
+		# Turning point tint lies on the ground only; units stay at full brightness.
+		var t: float=clampf(battle.clock.slowdown_elapsed/2,0,1)
+		c.draw_rect(Rect2(0,0,map_side,map_side),Color(.09,.15,.12,.19*t))
+		for edge in range(10):c.draw_rect(Rect2(edge*8,edge*8,map_side-edge*16,map_side-edge*16),Color(0,.03,.025,.025*t),false,8)
+		for x in range(80,int(map_side),80):c.draw_line(Vector2(x,20),Vector2(x,map_side-20),Color(.7,.8,.6,.07*t),1)
 func _ready() -> void:
 	# Units and effects near the field's edge stay whole (no clipping at the board's rect).
 	mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=false;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The ground (floor and its surroundings) stays inside the board, behind everything else, so the
+	# screen's header and HUD above the field are never painted over.
+	ground_layer=GroundLayer.new();ground_layer.host=self;add_child(ground_layer)
 	field_layer=MagicFieldLayer.new();add_child(field_layer)
 	shader_fx=ShaderFxLayer.new();add_child(shader_fx)
 	glow_layer=CombatGlowLayer.new();glow_layer.host=self;add_child(glow_layer)
@@ -270,13 +299,15 @@ func _damage(source,target,out: DamageOutcome) -> void:
 		return
 	if out.hp_damage>0:
 		flashes[target.battle_id]=.15
+		# 홀리우드's vines strike up from the ground, not from where it stands.
+		var from_ground: bool=is_instance_valid(source) and source.data.type_id==CharacterCatalog.HOLLYWOOD
 		add_effect("critical" if out.critical else "hit",target.position,ArenaUI.GOLD if out.critical else AttackVisuals.ink(source.data.type_id) if is_instance_valid(source) else Color("fff3d1"),95 if out.critical else 28,.32 if out.critical else .24,(target.position-source.position).angle() if is_instance_valid(source) else 0)
-		effects[-1]["angle"]=(target.position-source.position).angle() if is_instance_valid(source) else 0
+		effects[-1]["angle"]=-PI*.5 if from_ground else (target.position-source.position).angle() if is_instance_valid(source) else 0
 		number("critical" if out.critical else "damage",target.position,out.hp_damage,ArenaUI.GOLD if out.critical else Color.WHITE,target.battle_id,cut)
 		camera.impact(5 if out.critical else 2,target.position)
 	if out.ultimate and (out.hp_damage>0 or out.shield_absorbed>0) and is_instance_valid(source) and real_age-float(ult_timers.get("hit%d"%target.battle_id,-1.0))>.12:
 		ult_timers["hit%d"%target.battle_id]=real_age
-		var ink: Color=AttackVisuals.ink(source.data.type_id);var angle: float=(target.position-source.position).angle()
+		var ink: Color=AttackVisuals.ink(source.data.type_id);var angle: float=-PI*.5 if source.data.type_id==CharacterCatalog.HOLLYWOOD else (target.position-source.position).angle()
 		add_effect("ult_hit",target.position,ink,110*target.combat_scale(),.4,angle)
 		particles.burst(target.position,ink,12,320,angle,"spark",true);particles.burst(target.position,Color("fff3d6"),5,220,angle,"shard",true)
 		impact_pause(50);camera.impact(5,target.position)
@@ -807,7 +838,7 @@ func advance(delta: float) -> void:
 				"hollywood_vines":
 					for to in e.metadata.get("to",[]):
 						var at:=CharacterPersistence.vector(to) if to is Dictionary else Vector2(to)
-						add_effect("vines",at,Color("6fbf5a"),32,.6);effects.back()["count"]=3;effects.back()["angle"]=at.x*.013+at.y*.007
+						add_effect("vines",at+Vector2(0,14),Color("6fbf5a"),32,.6);effects.back()["count"]=3;effects.back()["angle"]=at.x*.013+at.y*.007
 					if e.metadata.get("to",[]).size()>0:particles.burst(e.point,Color("5a8a3a"),6,120,0,"spark",true)
 				"hollywood_gift":
 					add_effect("vines",e.point,Color("6fbf5a"),46,.85);effects.back()["count"]=int(e.metadata.get("vines",5));effects.back()["angle"]=e.point.x*.011
@@ -1035,21 +1066,12 @@ func _synergy_aura(u) -> void:
 func _draw_battle() -> void:
 	map_side=ArenaMap.SIDES[battle.map];camera.side=map_side;camera.view=ArenaMap.VIEWS[battle.map]
 	var rect: Rect2=board.board_rect();var factor: float=rect.size.x/camera.view
-	# Screen-space fill covers the viewport beyond the arena at its edges.
-	# All actual map geometry must share the actor camera, including shake.
-	draw_set_transform(rect.position,0,Vector2.ONE*factor)
-	draw_rect(Rect2(0,0,camera.view,camera.view),Color("101a26"))
+	# All map geometry shares the actor camera, including shake; the ground itself is drawn by the
+	# clipped GroundLayer behind this node.
 	parent_transform=Transform2D(0,Vector2.ONE*factor,0,rect.position)*camera.transform()
 	draw_set_transform_matrix(parent_transform)
 	if is_instance_valid(field_layer):field_layer.align(parent_transform)
 	if is_instance_valid(shader_fx):shader_fx.align(parent_transform)
-	VisualShapes.arena(self,ArenaFloor.MARGIN,map_side)
-	if battle.clock.state in [BattleClock.State.TURNING_SLOWDOWN,BattleClock.State.TURNING_PAUSED]:
-		# Turning point tint lies on the ground only; units stay at full brightness.
-		var t: float=clampf(battle.clock.slowdown_elapsed/2,0,1)
-		draw_rect(Rect2(0,0,map_side,map_side),Color(.09,.15,.12,.19*t))
-		for edge in range(10):draw_rect(Rect2(edge*8,edge*8,map_side-edge*16,map_side-edge*16),Color(0,.03,.025,.025*t),false,8)
-		for x in range(80,int(map_side),80):draw_line(Vector2(x,20),Vector2(x,map_side-20),Color(.7,.8,.6,.07*t),1)
 	if cinematic.started and battle.finished:
 		_draw_ending();draw_set_transform(Vector2.ZERO);_draw_multi_kill(rect);return
 	for z in ([] if battle.finished else battle.zones.entries):
@@ -2305,6 +2327,20 @@ func _draw_no_heal() -> void:
 func _draw_parasite_bleed() -> void:
 	for u in battle.units:
 		if not u.alive:continue
+		# 썩은 덩쿨 windup: roots spread through the ground ring and mark every enemy they will reach.
+		if u.data.type_id==CharacterCatalog.HOLLYWOOD and u.combat_state==CombatController.State.WINDUP and u.state_value("parasiteOn")<=0:
+			var k: float=clampf(u.combat.phase_time/maxf(.001,u.combat.profile(u).windup),0,1);var rr: float=150*u.combat_scale()
+			draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.5),0,u.position+Vector2(0,14)*u.combat_scale()))
+			draw_circle(Vector2.ZERO,rr,Color("3a2a14",.10+.12*k));draw_arc(Vector2.ZERO,rr,0,TAU,64,Color("7fcf5a",.25+.35*k),2.5,true)
+			for i in range(7):
+				var a: float=i*TAU/7+u.battle_id;var reach: float=rr*k
+				draw_line(Vector2.from_angle(a)*14,Vector2.from_angle(a+.25*sin(i*1.7))*reach,Color("4a3018",.75),3,true)
+			draw_set_transform_matrix(parent_transform)
+			for e in u.enemies():
+				if e.alive and not e.unavailable() and e.position.distance_to(u.position)<=rr+20*e.combat_scale():
+					draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.45),0,e.position+Vector2(0,16)*e.combat_scale()))
+					draw_arc(Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
+					draw_set_transform_matrix(parent_transform)
 		if u.state_value("parasitized")>0:
 			var r: float=24*u.combat_scale();var spin: float=real_age*.6
 			for i in range(3):
