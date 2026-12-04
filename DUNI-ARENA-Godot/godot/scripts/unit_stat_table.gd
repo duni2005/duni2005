@@ -75,6 +75,7 @@ const STATS = {
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
 	"giant_slayer":[&"physical", 35, 5, 5, 40, 10],
 	"hollywood":[&"physical", 45, 10, 5, 30, 10],
+	"red_hunter":[&"physical", 25, 0, 5, 36, 10],
 }
 
 const DAMAGE = {
@@ -251,6 +252,9 @@ const DAMAGE = {
 	"hollywood":{
 		&"basic":[&"basic", &"physical", 0, 0.9, [&"bleed", &"targeting"], "썩은 덩쿨"],
 		&"ult":[&"ultimate", &"physical", 10, 2.0, [&"bleed", &"targeting"], "뒤얽힌 선물"]},
+	"red_hunter":{
+		&"basic":[&"basic", &"physical", 0, 1.1, [&"projectile", &"bleed"], "붉은 매그넘 (6발 · 장전)"],
+		&"ult":[&"ultimate", &"physical", 5, 0.8, [&"projectile", &"bleed"], "사냥 (기본 2발 + 치명타 확률 10%당 1발)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

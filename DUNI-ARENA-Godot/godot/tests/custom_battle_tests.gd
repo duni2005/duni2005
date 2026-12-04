@@ -93,6 +93,7 @@ func run(tree: SceneTree) -> void:
 	round_0998b()
 	giant_slayer(tree)
 	hollywood(tree)
+	red_hunter(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -128,7 +129,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==54 and CharacterCatalog.playable().size()==50,"54 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==55 and CharacterCatalog.playable().size()==51,"55 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -530,7 +531,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==54,"all 54 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==55,"all 55 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1407,7 +1408,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==50,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==51,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2795,3 +2796,34 @@ func hollywood(tree: SceneTree) -> void:
 	h.ability._gift(h,e)
 	verify(int(e.state_value("bleedStacks"))>=stacks+3 and ElementEffects.heal_blocked(e),"뒤얽힌 선물: +3 bleed and 치유불가")
 	b.queue_free()
+
+## 0.99.59: 붉은 사냥꾼.
+func red_hunter(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.RED_HUNTER
+	verify(CharacterCatalog.all()[k].display_name=="붉은 사냥꾼" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)==[SynergyCatalog.SWIFT,SynergyCatalog.RED] and CharacterCatalog.element(k)==&"bleed","붉은 사냥꾼: 희귀, 신속 · 붉은 힘, 출혈")
+	verify(UnitStatTable.spec(k,&"basic").tags.has(&"projectile") and UnitStatTable.spec(k,&"basic").tags.has(&"bleed") and UnitStatTable.spec(k,&"ult").tags.has(&"bleed"),"붉은 매그넘 · 사냥: 물리 · 투사체 · 출혈")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[18,1,Vector2(560,400)]])
+	var h: BattleUnit=b.units[0];var v: BattleUnit=b.units[1];var ab=h.ability
+	verify(int(h.state_value("rounds"))==6,"six rounds loaded")
+	for i in range(6):ab.release_basic(h)
+	verify(int(h.state_value("rounds"))==0 and is_equal_approx(h.state_value("reloadRemaining"),3.0) and not ab.can_attack(h,v) and is_equal_approx(ab.movement_rate(h),.5),"after six: 3 s reload, slowed")
+	ab.tick(h,1.0);var slow: float=h.state_value("reloadRemaining")
+	h.combat_stats.attack_speed*=2;ab.tick(h,1.0)
+	verify(is_equal_approx(slow,2.0) and h.state_value("reloadRemaining")<slow-1.5,"reload speeds up with attack speed")
+	ab.tick(h,5.0);verify(int(h.state_value("rounds"))==6 and ab.can_attack(h,v),"reloaded")
+	# A critical basic hit adds 2 more bleed stacks.
+	var before: int=int(v.state_value("bleedStacks"))
+	ab.dealt_damage(h,v,10,{"dmg":&"basic","critical_hit":true})
+	verify(int(v.state_value("bleedStacks"))==before+2,"critical: +2 bleed")
+	ab.dealt_damage(h,v,10,{"dmg":&"basic"})
+	verify(int(v.state_value("bleedStacks"))==before+2,"no critical: no extra")
+	# 사냥: 2 rounds plus one per 10% critical chance.
+	var base: int=ab.hunt_rounds(h)
+	h.combat_stats.crit+=.2
+	verify(ab.hunt_rounds(h)==base+2 and base>=2,"사냥: +1 round per 10% crit (%d → %d)"%[base,ab.hunt_rounds(h)])
+	var cast: Dictionary={};var shots: int=b.projectiles.size();var done: bool=false
+	for i in range(40):
+		done=ab.release_ultimate(h,cast,.05)
+		if done:break
+	verify(done and b.projectiles.size()-shots==ab.hunt_rounds(h),"사냥 fires every round")
+	b.free()

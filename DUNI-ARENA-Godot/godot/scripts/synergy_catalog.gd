@@ -117,9 +117,9 @@ const DEFS = {
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 10, 12, 29], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
-	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [1, 43], "steps": [2, 4, 7], "effect": &"swift", "ally": [.15, .35, 1.2], "own": [.20, .45, 1.6],
+	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [1, 43, 54], "steps": [2, 4, 7], "effect": &"swift", "ally": [.15, .35, 1.2], "own": [.20, .45, 1.6],
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
-	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53, 54], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.

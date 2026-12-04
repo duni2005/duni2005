@@ -888,7 +888,7 @@ func advance(delta: float) -> void:
 				"deagle_shot":
 					# Muzzle flash, smoke and a spent casing flicked aside.
 					var ma: float=float(e.metadata.get("angle",0))
-					add_effect("muzzle_flash",e.point,Color("ffcf6e"),34,.12,ma)
+					add_effect("muzzle_flash",e.point,Color("ff6a5a") if e.metadata.get("red",false) else Color("ffcf6e"),34,.12,ma)
 					particles.burst(e.point,Color("fff3c4"),8,260,ma,"spark",true);particles.burst(e.point,Color("8a8478"),5,70,ma,"smoke",true)
 					particles.burst(e.point-Vector2.from_angle(ma)*26,Color("e8c46a"),1,180,ma-PI*.5,"shard",true)
 					camera.impact(2.5,e.point)

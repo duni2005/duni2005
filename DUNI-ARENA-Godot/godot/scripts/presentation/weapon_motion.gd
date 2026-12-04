@@ -67,7 +67,7 @@ static func draw_loose(canvas: CanvasItem,type: int,xf: Transform2D,alpha: float
 	var key: String="%d:basic"%type
 	if not DATA.banks.has(key):
 		# Hand-drawn props (말뚝's mallet, staves, guns, the flask...) lie loose the same way.
-		if not type in [26,30,31,32,34,44,45]:return false
+		if not type in [26,30,31,32,34,44,45,54]:return false
 		canvas.draw_set_transform_matrix(xf*Transform2D(0,Vector2(-28,-6)));_draw_prop(canvas,type,0,alpha);return true
 	var frame: Dictionary=DATA.frames[int(DATA.banks[key][0])];var r: Array=frame.rect
 	canvas.draw_set_transform_matrix(xf)
@@ -109,6 +109,15 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(14,7),kick*Vector2(23,7),kick*Vector2(21,21),kick*Vector2(12,21)]),Color(Color("11161c"),alpha))
 			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(15,8),kick*Vector2(22,8),kick*Vector2(20,20),kick*Vector2(13,20)]),Color(Color("8a5a36"),alpha))
 			canvas.draw_line(kick*Vector2(16,10),kick*Vector2(14,19),Color(Color("d9a45a"),alpha),1.2)
+		54:
+			# 붉은 매그넘: a long dark-red revolver with a drum, kicked up at each shot.
+			var kick:=Transform2D(-swing*.6,Vector2.ZERO)
+			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(13,0),kick*Vector2(40,0),kick*Vector2(40,6),kick*Vector2(13,6)]),Color(Color("11161c"),alpha))
+			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(14,1),kick*Vector2(39,1),kick*Vector2(39,5),kick*Vector2(14,5)]),Color(Color("8a1e2a"),alpha))
+			canvas.draw_circle(kick*Vector2(19,5),5,Color(Color("11161c"),alpha));canvas.draw_circle(kick*Vector2(19,5),3.8,Color(Color("5a5f68"),alpha))
+			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(13,6),kick*Vector2(20,6),kick*Vector2(17,20),kick*Vector2(10,20)]),Color(Color("11161c"),alpha))
+			canvas.draw_colored_polygon(PackedVector2Array([kick*Vector2(14,7),kick*Vector2(19,7),kick*Vector2(16,19),kick*Vector2(11,19)]),Color(Color("4a2418"),alpha))
+			canvas.draw_line(kick*Vector2(16,2),kick*Vector2(38,2),Color(Color("ff8a7a"),alpha),1.2)
 		33:
 			# A pair of feathered wings half spread.
 			for side in [-1,1]:
