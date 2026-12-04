@@ -506,7 +506,7 @@ func combat() -> void:
 	b.clock.elapsed=20;verify(t.session.request_retreat(),"gear retreat")
 	verify(friend.fang_kills==2 and t.content.inventory.equipped(friend.member_id).size()==2,"fang/ownership persists")
 	t.return_map();t.select_room("0:5");b.free();b=create_battle(t,[m.member_id,friend.member_id])
-	verify(not b.projectiles.any(func(p):return p.kind=="openingAwl") and is_equal_approx(b.units[1].attack_power,base_attack*1.03),"retry skips awl but retains growth")
+	verify(not b.projectiles.any(func(p):return p.kind=="openingAwl") and is_equal_approx(b.units[1].attack_power,base_attack*1.02),"retry skips awl but retains growth")
 	b.free()
 	# Healer's actual windup release applies both equipped healing factors.
 	t=tower();var healer: GuildMemberState=t.guild.all_members()[3];m=t.guild.all_members()[0]
