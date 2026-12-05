@@ -14,6 +14,9 @@ static func odds(floor_index: int,min_grade: StringName=&"common") -> Dictionary
 	for grade in [&"common",&"rare",&"epic",&"legendary"]:
 		if ItemTuning.GRADES.find(grade)>=lowest:out[grade]=float(row.get(String(grade),0))
 	return out
+## Grade odds of a won room's clear reward (the floor table cut to the room's lowest grade).
+static func reward_odds(node: RoomState) -> Dictionary:
+	return odds(node.floor_index,ItemTuning.REWARD_MIN_GRADE.get(node.room_type,&"common"))
 ## Legendary items still unowned this run (owned = in the inventory, worn or not).
 static func owned_legendaries(run: RunState) -> Array:
 	var out: Array=[]

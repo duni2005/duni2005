@@ -278,6 +278,7 @@ func render_shop(node: RoomState) -> void:
 	var width: float=floorf(minf(210,(minf(view.x,760)-60)/3.0));var height: float=clampf(width*1.55,190,250)
 	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=3;offers_grid.add_theme_constant_override("h_separation",8);offers_grid.add_theme_constant_override("v_separation",12)
 	var center:=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.add_child(center);center.add_child(offers_grid)
+	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.odds(node.floor_index));content_box.add_child(odds);content_box.move_child(odds,center.get_index())
 	for key in stock:
 		var left: Array=copies[key].filter(func(o):return not o.purchased)
 		var offer: ShopOffer=left[0] if not left.is_empty() else copies[key].back()
@@ -670,6 +671,7 @@ func _render_forge_shop() -> void:
 	if chosen.sold:go.text="구매 완료";go.disabled=true
 	else:
 		var price: int=ItemCatalog.price(chosen.kind);go.disabled=controller.guild.state.gold<price;ArenaUI.price_button(go,"구매","gold",price);ArenaUI.bind(go,_action.bind(&"forge_buy",{"index":chosen.index}))
+	content_box.add_child(GradeOddsRow.make(ItemRewards.odds(controller.current_room().floor_index)))
 ## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
 var sell_pick: int=0
 func _render_sell() -> void:

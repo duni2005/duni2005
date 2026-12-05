@@ -1,0 +1,16 @@
+class_name GradeOddsRow
+extends HBoxContainer
+## One line of item grade odds (% of the rolls), each grade in its colour: "일반 55%  희귀 32% ...".
+## Grades at 0% are left out.
+static func make(odds: Dictionary) -> GradeOddsRow:
+	var row := GradeOddsRow.new();row.name = "GradeOdds";row.alignment = BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var total: float = 0
+	for grade in odds:total += maxf(0, float(odds[grade]))
+	if total <= 0:return row
+	for grade in odds:
+		var share: float = maxf(0, float(odds[grade])) * 100 / total
+		if share <= 0:continue
+		var label := Label.new();label.text = "%s %s%%" % [ItemTuning.GRADE_NAMES[grade], str(roundi(share)) if absf(share - roundf(share)) < .05 else String.num(share, 1)]
+		label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", ItemTuning.GRADE_COLORS[grade]);row.add_child(label)
+	return row

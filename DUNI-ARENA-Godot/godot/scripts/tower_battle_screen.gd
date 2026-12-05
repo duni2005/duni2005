@@ -252,7 +252,7 @@ func _show_item_reward() -> void:
 	if not pending:return
 	reward_row=ItemRewardRow.new();reward_row.custom_minimum_size.x=minf(420,get_viewport_rect().size.x-56)
 	result_column.add_child(reward_row);result_column.move_child(reward_row,result_actions.get_index())
-	reward_row.setup(room.item_choices,&"")
+	reward_row.setup(room.item_choices,&"",ItemRewards.reward_odds(room))
 	reward_row.picked.connect(_pick_item_reward);reward_row.stats_requested.connect(_open_stats)
 	next_button.disabled=true
 	# 보물 수호자: the chest opens first (once per room), then the cards come up.

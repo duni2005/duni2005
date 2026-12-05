@@ -104,7 +104,7 @@ func route_loaded() -> void:
 			var node: RoomState=controller.current_room()
 			# A win saved before its item was picked: pick (or skip) here, then go on.
 			if controller.content!=null and controller.content.pending_reward(node):
-				var row:=ItemRewardRow.new();row.with_stats=false;body.add_child(row);row.setup(node.item_choices,&"")
+				var row:=ItemRewardRow.new();row.with_stats=false;body.add_child(row);row.setup(node.item_choices,&"",ItemRewards.reward_odds(node))
 				row.picked.connect(func(kind):
 					if not controller.content_action(&"pick_reward",{"kind":kind}).ok:return
 					row.queue_free()
