@@ -23,8 +23,9 @@ const FRAME = {
 # ---- Prices (shop) and selling ----
 ## 금단의 장비 공허의 활: the bearer dies at or under this share of its HP.
 const VOID_BOW_HP: float = .2
-## 일반 keeps its own price (BASIC_PRICES / NEW_COMMON); higher grades share one price.
-const GRADE_PRICES = {&"rare":300, &"epic":550, &"legendary":900, &"ancient":1500}
+## Shop price by grade (0.99.72: one price per grade, 일반 included).
+const GRADE_PRICES = {&"common":100, &"rare":300, &"epic":700, &"legendary":1500, &"ancient":1500}
+## Removed combined items refund what their two materials cost before 0.99.72.
 const BASIC_PRICES = {&"leatherArmor":120, &"verdantStone":120, &"warmNecklace":120, &"woodSword":130, &"staff":130, &"ether":140, &"redThorn":140, &"currentOrb":160, &"hawkFeather":160, &"magicCloak":120, &"sturdyShield":120, &"scopeLens":150}
 ## Blacksmith 판매: any item, this share of the shop price.
 const SELL_RATE: float = .5
@@ -38,7 +39,7 @@ const MAX_ENHANCE: int = 5
 # ---- Drop table by floor (1-based floors, inclusive) ----
 ## Grade odds (%) by tower progress; a grade is rolled first, then an item of it, evenly.
 const FLOOR_ODDS = [
-	{"floors":[1, 3], "common":70, "rare":25, "epic":5, "legendary":0},
+	{"floors":[1, 3], "common":69.5, "rare":25, "epic":5, "legendary":.5},
 	{"floors":[4, 6], "common":55, "rare":32, "epic":11, "legendary":2},
 	{"floors":[7, 9], "common":42, "rare":35, "epic":18, "legendary":5},
 	{"floors":[10, 12], "common":32, "rare":36, "epic":24, "legendary":8},
@@ -75,7 +76,6 @@ const MAGIC_CLOAK_DEFENSE: float = 20
 const STURDY_SHIELD_DEFENSE: float = 20
 const SCOPE_RANGE: float = .1
 ## 일반 (0.95).
-const NEW_COMMON_PRICES = {&"finisherCharm":150, &"quillHead":140, &"steelKnuckle":140, &"powderPouch":140, &"broadBlade":140, &"rustyNail":130, &"whetstone":150, &"ironHelm":130, &"windBoots":130, &"prismShard":150}
 const FINISHER_ULT: float = .15
 const QUILL_PROJECTILE: float = .15
 const KNUCKLE_MELEE: float = .15
@@ -233,7 +233,6 @@ const STAR_RADIUS: float = 70
 const DOLL_REFLECT: float = .3
 
 # ---- 0.97 빌드 지원 아이템 (all numbers are a first draft) ----
-const BUILD_COMMON_PRICES = {&"brawlerBandage":150, &"apprenticeTome":150, &"hunterCap":150, &"assassinHood":150, &"guardianBadge":140, &"gladiatorBelt":150, &"archerBracer":150, &"sapperFlint":150, &"poisonerVial":150, &"mangoSlice":140}
 ## 희귀 · 빌드
 const EMBER_BURN: float = 1.5            # 불씨 부싯돌: burn the bearer lit deals x1.5
 const FANG_POISON_STACKS: int = 5        # 독니 목걸이: vs poison >= 5 stacks

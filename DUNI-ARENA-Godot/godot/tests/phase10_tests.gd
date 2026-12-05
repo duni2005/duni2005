@@ -31,7 +31,11 @@ func golden() -> void:
 	for row in web.items:
 		var item: ItemData=ItemCatalog.get_item(StringName(row.id))
 		verify(item.display_name==row.name and item.gold_price==row.cost and item.description==row.help,"executed JS item "+row.id)
-	for row in web.cards:verify(StrategyCardCatalog.get_card(StringName(row.kind)).gold_price==row.cost,"actual card price")
+	# 0.99.72: card prices by rarity (소모 cards cheaper; 특성 1600).
+	var card_prices: Dictionary={&"common":[100,70],&"rare":[300,160],&"epic":[700,450],&"legendary":[1500,900],&"trait":[1600,1600]}
+	for row in web.cards:
+		var d: StrategyCardData=StrategyCardCatalog.get_card(StringName(row.kind))
+		verify(d.gold_price==card_prices[StrategyCardCatalog.rarity_of(d.kind)][1 if d.cooldown_type==&"consume" else 0],"card price by rarity")
 	# Recruit prices are the rarity tiers (1-5 tokens), fewer units at the higher tiers.
 	var per_tier: Array=[0,0,0,0,0,0]
 	for data in CharacterCatalog.all().values():
@@ -324,9 +328,8 @@ func token_shop() -> void:
 	verify(not t.content_action(&"token_shop",{"choice":&"heal"}).ok and t.guild.state.tokens==20,"heal ten times max")
 func blacksmith() -> void:
 	groups+=1
-	verify(ItemCatalog.get_item(&"leatherArmor").gold_price==120 and ItemCatalog.get_item(&"woodSword").gold_price==130 and ItemCatalog.get_item(&"ether").gold_price==140 and ItemCatalog.get_item(&"hawkFeather").gold_price==160,"basic prices by item")
-	verify(ItemCatalog.BASIC.all(func(k):return ItemCatalog.get_item(k).gold_price>=120 and ItemCatalog.get_item(k).gold_price<=160),"basic prices 120~160")
-	verify(ItemCatalog.sell_price(&"currentOrb")==80 and ItemCatalog.sell_price(&"verdantStone")==60 and ItemCatalog.sell_price(&"duelistGlove")==150 and ItemCatalog.sell_price(&"chainRing")==275 and ItemCatalog.sell_price(&"sovereignSword")==450,"sell half: every grade")
+	verify(ItemCatalog.POOLS[&"common"].all(func(k):return ItemCatalog.get_item(k).consumable or ItemCatalog.get_item(k).gold_price==100),"일반 items 100")
+	verify(ItemCatalog.sell_price(&"currentOrb")==50 and ItemCatalog.sell_price(&"verdantStone")==50 and ItemCatalog.sell_price(&"duelistGlove")==150 and ItemCatalog.sell_price(&"chainRing")==350 and ItemCatalog.sell_price(&"sovereignSword")==750,"sell half: every grade")
 	verify(TowerContentService.purchase_limits(TowerController.BLACKSMITH).is_empty(),"no trade limit left")
 	var found: int=0
 	for seed_value in range(8):
@@ -355,14 +358,14 @@ func blacksmith() -> void:
 	var staff: ItemInstance=t.content.inventory.give(&"staff");var gold: int=t.guild.state.gold
 	verify(t.content_action(&"enhance",{"item_id":staff.item_id}).ok and staff.enhance==1 and t.guild.state.gold==gold-ItemCatalog.ENHANCE_COSTS[0],"일반 items enhance too")
 	gold=t.guild.state.gold
-	verify(t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+65 and staff.consumed,"sell staff for 65")
+	verify(t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+50 and staff.consumed,"sell staff for 50")
 	var glove: ItemInstance=t.content.inventory.give(&"duelistGlove")
-	verify(t.content_action(&"sell",{"item_id":glove.item_id}).ok and t.guild.state.gold==gold+65+150,"sell a rare for 150")
-	verify(not t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+215,"no resale")
-	verify(t.content_action(&"sell",{"item_id":epic.item_id}).ok and t.guild.state.gold==gold+215+275,"영웅 items sell too")
+	verify(t.content_action(&"sell",{"item_id":glove.item_id}).ok and t.guild.state.gold==gold+50+150,"sell a rare for 150")
+	verify(not t.content_action(&"sell",{"item_id":staff.item_id}).ok and t.guild.state.gold==gold+200,"no resale")
+	verify(t.content_action(&"sell",{"item_id":epic.item_id}).ok and t.guild.state.gold==gold+200+350,"영웅 items sell too")
 	var worn: ItemInstance=t.content.inventory.give(&"leatherArmor");t.content_action(&"equip",{"item_id":worn.item_id,"member_id":other.member_id})
 	var vital: ItemInstance=t.content.inventory.give(&"vital");t.content_action(&"equip",{"item_id":vital.item_id,"member_id":other.member_id});other.current_hp=t.guild.member_stats(other).max_hp
-	verify(t.content_action(&"sell",{"item_id":worn.item_id}).ok and worn.consumed and worn.equipped_to_member_id=="" and t.guild.state.gold==gold+215+275+60,"equipped items sell too: taken off first")
+	verify(t.content_action(&"sell",{"item_id":worn.item_id}).ok and worn.consumed and worn.equipped_to_member_id=="" and t.guild.state.gold==gold+200+350+50,"equipped items sell too: taken off first")
 	verify(t.content_action(&"sell",{"item_id":vital.item_id}).ok and other.current_hp<=t.guild.member_stats(other).max_hp+.001,"…and the wearer's HP stays within its new maximum")
 	# 상점: two items and a 재각인, each once, at the shop price.
 	var stock: Array=t.content.blacksmith_stock()

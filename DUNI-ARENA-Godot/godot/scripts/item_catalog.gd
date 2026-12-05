@@ -217,9 +217,9 @@ static func _load() -> void:
 		# 재각인 is a 일반 consumable now (0.93 and earlier: legacy grade).
 		_definitions[&"reengrave"]=_definitions[&"reengrave"].duplicate();_definitions[&"reengrave"].grade=&"common"
 		for kind in COMMON:
-			if BASIC_DEFS.has(kind):_definitions[kind]=_make(kind,BASIC_DEFS[kind][0],&"common",BASIC_DEFS[kind][1],ItemTuning.BASIC_PRICES[kind])
-			elif BUILD_COMMON_DEFS.has(kind):_definitions[kind]=_make(kind,BUILD_COMMON_DEFS[kind][0],&"common",BUILD_COMMON_DEFS[kind][1],ItemTuning.BUILD_COMMON_PRICES[kind])
-			else:_definitions[kind]=_make(kind,NEW_COMMON_DEFS[kind][0],&"common",NEW_COMMON_DEFS[kind][1],ItemTuning.NEW_COMMON_PRICES[kind])
+			if BASIC_DEFS.has(kind):_definitions[kind]=_make(kind,BASIC_DEFS[kind][0],&"common",BASIC_DEFS[kind][1],ItemTuning.GRADE_PRICES[&"common"])
+			elif BUILD_COMMON_DEFS.has(kind):_definitions[kind]=_make(kind,BUILD_COMMON_DEFS[kind][0],&"common",BUILD_COMMON_DEFS[kind][1],ItemTuning.GRADE_PRICES[&"common"])
+			else:_definitions[kind]=_make(kind,NEW_COMMON_DEFS[kind][0],&"common",NEW_COMMON_DEFS[kind][1],ItemTuning.GRADE_PRICES[&"common"])
 		for pair in [[RARE_DEFS,&"rare"],[EPIC_DEFS,&"epic"],[LEGENDARY_DEFS,&"legendary"],[ANCIENT_DEFS,&"ancient"],[SPECIAL_DEFS,&"special"]]:
 			for kind in pair[0]:_definitions[kind]=_make(kind,pair[0][kind][0],pair[1],pair[0][kind][1],ItemTuning.GRADE_PRICES.get(pair[1],0))
 static func get_item(kind: StringName) -> ItemData:
@@ -268,7 +268,7 @@ static func can_enhance(instance: ItemInstance) -> bool:
 ## Grade colour of an owned item; an item at +MAX_ENHANCE shows gold.
 static func instance_color(instance: ItemInstance) -> Color:
 	return Color("ffd54a") if instance.enhance>=MAX_ENHANCE else grade_color(instance.kind)
-## Shop price of an item (일반 keeps its own price).
+## Shop price of an item (ItemTuning.GRADE_PRICES; consumables keep their own).
 static func price(kind: StringName) -> int:
 	var item: ItemData=get_item(kind);return item.gold_price if item!=null else 0
 ## Blacksmith 판매: every item for half its shop price.

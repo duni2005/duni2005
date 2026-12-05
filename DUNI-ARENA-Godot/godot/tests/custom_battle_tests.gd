@@ -334,7 +334,7 @@ func items(tree: SceneTree) -> void:
 	verify(ItemCatalog.get_item(&"woodSword+woodSword")==null and ItemCatalog.removed_combination("woodSword+woodSword") and ItemCatalog.refund("woodSword+staff")==260,"combined items are gone (refund = two material prices)")
 	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"epic" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.1),"the five ability rares keep their effect with one 일반 stat line (0.96)")
 	verify(ItemCatalog.grade_of(&"phoenixFeather")==&"legendary" and ItemCatalog.grade_of(&"mimicMask")==&"ancient","old ancients are 전설; 고대 is new")
-	verify([&"rare",&"epic",&"legendary"].all(func(g):return ItemCatalog.POOLS[g].all(func(k):return ItemCatalog.price(k)==ItemTuning.GRADE_PRICES[g])),"grade prices 300 / 550 / 900")
+	verify([&"rare",&"epic",&"legendary"].all(func(g):return ItemCatalog.POOLS[g].all(func(k):return ItemCatalog.price(k)==ItemTuning.GRADE_PRICES[g])),"grade prices 300 / 700 / 1500")
 	# Tower: two basics on one unit stay two items in two slots.
 	var t:=TowerController.new();t.new_run(19,73);var m: GuildMemberState=t.guild.all_members()[0]
 	var ids: Array=[]
@@ -349,7 +349,7 @@ func items(tree: SceneTree) -> void:
 	verify(setup.equip(second,&"gamblerDice")=="" and setup.equip(second,&"cursedCrown")!="" and setup.get_entry(second).items.size()==1,"custom: 고대 one per unit")
 	verify(CustomBattleSetup.equippable_items().has(&"mimicMask") and not CustomBattleSetup.equippable_items().has(&"reengrave"),"custom offers every grade (no consumables)")
 	# Reward table: floor odds, cut grades keep their ratio, no repeats, owned 전설 and 고대 never offered.
-	verify(ItemRewards.odds(0)=={&"common":70.0,&"rare":25.0,&"epic":5.0,&"legendary":0.0} and ItemRewards.odds(14)[&"legendary"]==12.0,"floor odds 1-3 and 13-15")
+	verify(ItemRewards.odds(0)=={&"common":69.5,&"rare":25.0,&"epic":5.0,&"legendary":0.5} and ItemRewards.odds(14)[&"legendary"]==12.0,"floor odds 1-3 and 13-15")
 	verify(ItemRewards.odds(9,&"epic")=={&"epic":24.0,&"legendary":8.0},"boss cut keeps the epic : legendary ratio")
 	var r:=RandomNumberGenerator.new();r.seed=5;var seen_dupe: bool=false;var bad_grade: bool=false
 	for n in range(200):
@@ -360,7 +360,7 @@ func items(tree: SceneTree) -> void:
 	r.seed=7;var tally: Dictionary={}
 	for n in range(4000):
 		var k: StringName=ItemRewards.roll(r,ItemRewards.odds(0),1)[0];tally[ItemCatalog.grade_of(k)]=int(tally.get(ItemCatalog.grade_of(k),0))+1
-	verify(absf(tally.get(&"common",0)/4000.0-.7)<.03 and absf(tally.get(&"rare",0)/4000.0-.25)<.03 and not tally.has(&"legendary"),"floor 1 draws about 70 / 25 / 5")
+	verify(absf(tally.get(&"common",0)/4000.0-.7)<.03 and absf(tally.get(&"rare",0)/4000.0-.25)<.03 and tally.get(&"legendary",0)/4000.0<.02,"floor 1 draws about 70 / 25 / 5, 전설 rarely")
 	# Damage types: 목검 only boosts physical hitters, 에테르 only elemental hits.
 	var b:=duel(tree,[[0,0,Vector2(150,400)],[2,1,Vector2(650,400)]])
 	var warrior: BattleUnit=b.units[0];var mage: BattleUnit=b.units[1]
@@ -1831,7 +1831,7 @@ func items_0970(tree: SceneTree) -> void:
 ## 0.98 전략카드 개편: kinds (소모 / 일반 / 쿨타임 N by won rooms), conditions, the loadout of
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
-	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",120],&"taunt":["일반",&"unit_ally",160],&"charge":["쿨타임 1",&"unit_ally",170],&"evade":["일반",&"unit_ally",140],&"iron":["일반",&"unit_ally",220],&"disrupt":["일반",&"unit_enemy",150],&"block":["쿨타임 2",&"unit_enemy",220],&"seal":["소모",&"unit_enemy",180],&"barrier":["쿨타임 1",&"position",200],&"feast":["소모",&"instant",240]}
+	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
 	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==21
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
@@ -1931,7 +1931,7 @@ func cards_0980(tree: SceneTree) -> void:
 	rs.card_loadout.assign([999]);verify(not SaveSnapshotLoader.restore(JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"bad",1).document))).ok(),"a loadout naming an unknown card is rejected")
 ## 0.99: card kinds (액티브 / 패시브), use modes and cooldown types, the five passives.
 func cards_0990(tree: SceneTree) -> void:
-	var passives: Dictionary={&"rally":["일반",180],&"resonance":["일반",200],&"command_flag":["쿨타임 2",240],&"indomitable":["쿨타임 3",260],&"lunchbox":["소모",120]}
+	var passives: Dictionary={&"rally":["일반",300],&"resonance":["일반",700],&"command_flag":["쿨타임 2",1500],&"indomitable":["쿨타임 3",1500],&"lunchbox":["소모",70]}
 	var ok: bool=true
 	for k in passives:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
