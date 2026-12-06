@@ -50,6 +50,8 @@ extends Node
 ##   set_unit_hp           {unit_type, ratio}  the strongest living ally of that type
 ##   enemy_scripted_strategy {enemy_id, strategy, amount?}  the only plan of this turning point
 ## Any step: "checkpoint": true saves progress when the step starts.
+## Any step: "skip": {until, to}  that event jumps ahead to the step with id `to` (the player did
+## the following steps at once, e.g. a card swiped up into its slot instead of tapped and inserted).
 ## `until`: {"event": name, field: value...}; every listed field must match the event's data.
 ## `until` as a list: every entry must have happened (in any order) before the step ends.
 ## A room's "gold_gift" (a shop's default: its shelf's total) sets the gold on the first entry
@@ -401,6 +403,9 @@ func _on_event(event: String, data: Dictionary) -> void:
 		if _until(step).get("goal_id", "") == id:phase = "hold"
 		if id == shown_goal:completing_goal = id;shown_goal = "";overlay.goal.complete()
 		else:call_deferred("_goal_done", id)
+	if step.has("skip") and step.skip.get("until", {}).get("event") == event and _matches(step.skip.until, data):
+		for i in range(index + 1, steps.size()):
+			if steps[i].get("id") == step.skip.get("to"):_go(i);return
 	var all: Array = _conditions(step)
 	if step.is_empty() or phase == "preview" or all.is_empty():return
 	for i in range(all.size()):
