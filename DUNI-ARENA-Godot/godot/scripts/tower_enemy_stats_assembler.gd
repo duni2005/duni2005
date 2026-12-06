@@ -13,6 +13,9 @@ const CH1_BOSS_DAMAGE: float = .7
 const LATER_BOSS_HP: float = .85
 const LATER_BOSS_DAMAGE: float = .85
 const CHAPTER_POWER: float = .08
+## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter.
+const CHAPTER_BOSS_HP: float = .8
+const CHAPTER_BOSS_DAMAGE: float = .8
 ## The chapter (1-4) of a tower enemy from its id ("floor:lane/enemy_N"); 0 when it has none.
 static func chapter_of(entry: EnemySpawnEntry) -> int:
 	if not ":" in entry.enemy_id:return 0
@@ -32,6 +35,7 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 		elif chapter >= 2:
 			chapter_hp = 1 + CHAPTER_POWER * (chapter - 1);chapter_damage = chapter_hp
 			if entry.rank in [&"elite", &"boss"]:chapter_hp *= LATER_BOSS_HP;chapter_damage *= LATER_BOSS_DAMAGE
+		if entry.rank == &"boss":chapter_hp *= CHAPTER_BOSS_HP;chapter_damage *= CHAPTER_BOSS_DAMAGE
 		stats.max_hp *= float(RANK_HP.get(entry.rank, 1.0)) * chapter_hp
 	stats.max_hp = floorf(stats.max_hp + .5)
 	stats.attack = entry.damage_multiplier * (float(RANK_DAMAGE.get(entry.rank, 1.0)) * chapter_damage if UnitBalance.enabled else 1.0) * stats.attack
