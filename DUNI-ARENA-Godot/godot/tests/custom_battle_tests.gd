@@ -98,6 +98,7 @@ func run(tree: SceneTree) -> void:
 	units_0988(tree)
 	summons_0989(tree)
 	breacher(tree)
+	axion_calibur(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -133,7 +134,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==60 and CharacterCatalog.playable().size()==55,"60 characters in the catalog (one test unit, two boss units, two summons)")
+	verify(CharacterCatalog.all().size()==61 and CharacterCatalog.playable().size()==56,"61 characters in the catalog (one test unit, two boss units, two summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -535,7 +536,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==60,"all 60 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==61,"all 61 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1412,7 +1413,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==55,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==56,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2959,4 +2960,30 @@ func breacher(tree: SceneTree) -> void:
 	near.combat.cooldown=0;near.combat_state=CombatController.State.IDLE
 	verify(not near.combat.can_start(near,u),"실명: no basic attacks")
 	near.set_state("blindTime",0)
+	b.free()
+
+## 0.99.90: 엑시온 칼리버 — 빛의 투지 from every ally melee attack; 여명 spends it to heal and dash-spin.
+func axion_calibur(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.AXION_CALIBUR
+	var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.has(SynergyCatalog.GLADIATOR) and syn.has(SynergyCatalog.GEAR) and syn.has(SynergyCatalog.LIGHT),"엑시온 칼리버: 전설 · 검투사 · 장비 · 빛의 시련")
+	verify(UnitStatTable.spec(k,&"ult").tags==[&"vortex",&"melee",&"light"] and UnitStatTable.spec(k,&"ult").kind==&"physical","여명: 소용돌이 · 근접공격 · 물리 · 빛")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,0,Vector2(200,500)],[1,0,Vector2(120,300)],[18,1,Vector2(420,400)],[18,1,Vector2(480,520)]])
+	var x: BattleUnit=b.units[0];var warrior: BattleUnit=b.units[1];var archer: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];var foe2: BattleUnit=b.units[4];b.started=true
+	b.damage_resolver.resolve(warrior,foe,5,{"dmg":&"basic","critical":false,"attack_token":77})
+	b.damage_resolver.resolve(warrior,foe2,5,{"dmg":&"basic","critical":false,"attack_token":77})
+	verify(x.state_value("lightSpirit")==1,"an ally's melee attack gives one stack, however many it hits")
+	b.damage_resolver.resolve(archer,foe,5,{"dmg":&"basic","critical":false,"attack_token":78})
+	verify(x.state_value("lightSpirit")==1,"a ranged attack gives none")
+	b.damage_resolver.resolve(x,foe,5,{"dmg":&"basic","critical":false,"attack_token":79})
+	verify(x.state_value("lightSpirit")==2,"its own melee attack counts too")
+	# 여명 with 41 stacks: heals 41 × (20 + 30% magic damage), then 3 dash-spins.
+	x.set_state("lightSpirit",41);x.current_hp=1
+	var heal: float=41*(20+.3*x.combat_stats.magic_damage)
+	var cast: Dictionary={};var spins: int=b.combat_event_counts.get(&"dawn_spin",0);var done: bool=false
+	for i in range(300):
+		if x.ability.release_ultimate(x,cast,1.0/60):done=true;break
+	verify(done and int(cast.rounds)==3 and int(b.combat_event_counts.get(&"dawn_spin",0))-spins==3,"41 stacks: 3 dash-spins")
+	verify(x.current_hp>=minf(x.max_hp,1+heal)-1,"여명 heals per stack spent (%.0f)"%heal)
+	verify(foe.current_hp<foe.max_hp and x.position.distance_to(Vector2(200,400))>50,"it dashed and cut")
 	b.free()

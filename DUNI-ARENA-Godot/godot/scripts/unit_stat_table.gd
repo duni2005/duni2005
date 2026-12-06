@@ -81,6 +81,7 @@ const STATS = {
 	"mana_guardian":[&"physical", 80, 15, 15, 32, 10],
 	"mana_roar":[&"physical", 30, 5, 5, 20, 0],
 	"breacher":[&"physical", 30, 0, 0, 26, 0],
+	"axion_calibur":[&"physical", 60, 10, 10, 34, 30],
 }
 
 const DAMAGE = {
@@ -274,6 +275,9 @@ const DAMAGE = {
 	"breacher":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "단검"],
 		&"ult":[&"ultimate", &"physical", 10, 1.4, [&"explosion", &"area"], "연막 (실명 5초)"]},
+	"axion_calibur":{
+		&"basic":[&"basic", &"physical", 0, 1.1, [&"melee"], "빛의 검"],
+		&"ult":[&"ultimate", &"physical", 10, 1.6, [&"vortex", &"melee", &"light"], "여명 (대시 후 원형 베기 · 빛의 투지 20당 1회 더)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

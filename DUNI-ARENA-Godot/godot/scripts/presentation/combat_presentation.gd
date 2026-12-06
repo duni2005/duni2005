@@ -777,6 +777,13 @@ func advance(delta: float) -> void:
 					var sm: float=float(e.metadata.get("radius",120))
 					add_effect("explosion",e.point,Color("c8c8c8"),sm*.6,.4);add_effect("slime_ring",e.point,Color("9aa0a8"),sm,.6)
 					particles.burst(e.point,Color("b8bcc4"),30,sm*1.6,0,"smoke",true);particles.burst(e.point,Color("e0e0e0"),12,sm*2.2,0,"spark",true);camera.impact(5,e.point)
+				"dawn_start":
+					add_effect("heal",e.point,Color("ffe9a0"),50,.8);particles.burst(e.point,Color("fff3c0"),16+mini(30,int(e.metadata.get("spent",0))),220,-PI*.5,"mote",true)
+				"dawn_spin":
+					# 여명: a golden ring of light swept around the swordsman.
+					var dr: float=float(e.metadata.get("radius",130))
+					add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
+					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
 				"beast_fade":
 					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":

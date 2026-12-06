@@ -75,6 +75,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	var full: bool=battle.full_characters_enabled
 	var spec: Dictionary=UnitStatTable.spec(int(options.get("dmg_type",UnitStatTable.spec_type(source,StringName(options.get("dmg",&"basic"))) if is_instance_valid(source) else -1)),StringName(options.get("dmg",&"basic"))) if full else {}
 	if full and is_instance_valid(source):spec=CharacterCombat.saint_spec(source,ItemEffects.adjust_spec(source,spec,target,options))
+	if full and is_instance_valid(source) and not status and &"melee" in spec.get("tags",[]):CharacterCombat.melee_used(source,options)
 	var kind: StringName=spec.get("kind",&"physical")
 	var plain: bool=recoil or options.get("mirror_raw",false) or options.get("plain",false)
 	if not collision:

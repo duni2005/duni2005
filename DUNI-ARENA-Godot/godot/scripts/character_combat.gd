@@ -14,6 +14,14 @@ static func summon_stats(summoner,data: UnitData,hp_share: float) -> UnitCombatS
 	stats.physical_damage=own.physical_damage*own.summon_damage;stats.magic_damage=own.magic_damage*own.summon_damage
 	stats.level=-1
 	return stats
+## 엑시온 칼리버's 빛의 투지: a stack each time it or an ally uses a 근접공격 attack (once per attack,
+## however many it hits).
+static func melee_used(source,options: Dictionary) -> void:
+	var key: String="%d:%s"%[source.battle_id,str(options.get("attack_token",""))]
+	for v in source.battle.units:
+		if not v.alive or v.team!=source.team or v.data.type_id!=CharacterCatalog.AXION_CALIBUR:continue
+		if options.has("attack_token") and str(v.character_specific_state.get("lightLast",""))==key:continue
+		v.character_specific_state["lightLast"]=key;v.set_state("lightSpirit",v.state_value("lightSpirit")+1)
 ## 광신도's 성자: followed by a living 광신도, its basic attacks also carry 출혈.
 static func saint_spec(u,spec: Dictionary) -> Dictionary:
 	if spec.get("skill",&"")!=&"basic" or &"bleed" in spec.get("tags",[]):return spec
