@@ -22,6 +22,9 @@ var _defer_save: bool = false
 var battle_preparing: bool=false
 ## Rooms shown on the map that cannot be entered (the tutorial's locked rooms; empty in a normal run).
 var locked_rooms: Array=[]
+## The tutorial's run: battles without turning points or an item pick, and a won battle always
+## leaves its survivors hurt (the rest room's healing then means something). False in a normal run.
+var tutorial: bool=false
 func release_runtime_connections() -> void:
 	# Disposing a view/run must not leave a RefCounted session -> controller cycle.
 	# This does not settle or save a battle; its prebattle checkpoint remains on disk.
@@ -126,7 +129,7 @@ func _prepare_battle(plan: DeploymentPlan,manager: BattleManager) -> Dictionary:
 	var room: RoomState=current_room()
 	if guild.state.tower.phase!=&"deploy" or room==null or manager==null:return {}
 	manager.common_combat_enabled=true;manager.full_characters_enabled=true
-	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled)
+	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial;session.kill_tokens=not tutorial
 	if save_manager!=null:
 		if plan==null or plan.guild!=guild or manager.started or not session.can_enter():session=null;return {}
 		var blockers: Array[Vector2]=[]
@@ -170,7 +173,8 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 			guild.state.gold+=roundi(room.gold_reward*TrialEffects.victory_gold(room.trials))
 			for id in result.surviving_member_ids:guild.state.gold+=int(result.member_victory_gold.get(id,0))
 			guild.state.tokens+=room.token_reward;room.reward_claimed=true
-			if content!=null:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials))
+			if content!=null and not tutorial:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials))
+			if tutorial:_tutorial_wounds(result)
 			if room.room_type==RoomType.MINIBOSS:
 				guild.state.give_strategy_card(StrategyCardCatalog.roll(generator.rng))
 		room.consumed=true;refresh_progress(room.floor_index)
@@ -183,6 +187,11 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 		state.result=&"gameover"
 		for member in guild.all_members():member.stance=CombatStance.NORMAL
 	recovery_checkpoint={};_defer_save=false;_autosave();changed.emit()
+## Tutorial: when the won battle left every survivor at full HP, each loses a quarter of it.
+func _tutorial_wounds(result: BattleResult) -> void:
+	var survivors: Array=result.surviving_member_ids.map(func(id):return guild.get_member(id)).filter(func(m):return m!=null and m.is_alive())
+	if survivors.any(func(m):return m.current_hp<guild.member_stats(m).max_hp-.5):return
+	for member in survivors:member.current_hp=maxf(1,member.current_hp-guild.member_stats(member).max_hp*.25)
 ## Whether return_map() would take the party back to the map now (the screens enable 지도로 by it).
 func can_leave() -> bool:
 	var phase: StringName=guild.state.tower.phase

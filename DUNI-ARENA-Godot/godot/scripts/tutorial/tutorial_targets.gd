@@ -12,6 +12,7 @@ static func add(id: String, node: Control) -> void:_targets[id] = weakref(node)
 static func provide(id: String, provider: Callable) -> void:_targets[id] = provider
 static func alias(id: String, real_id: String) -> void:_aliases[id] = real_id
 static func clear_aliases() -> void:_aliases.clear()
+static func resolve(id: String) -> String:return _aliases.get(id, id)
 ## The target's rect on screen, or an empty rect when it is not there (freed, hidden, not laid out).
 static func rect(id: String) -> Rect2:
 	id = _aliases.get(id, id)

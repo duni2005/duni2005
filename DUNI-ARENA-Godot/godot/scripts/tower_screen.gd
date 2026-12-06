@@ -64,6 +64,7 @@ func _ready() -> void:
 		controller.save_manager.status_changed.connect(_save_status)
 	map_scroll=DungeonMap.new();map_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(map_scroll)
 	map_scroll.stairs_pressed.connect(_ascend);map_scroll.reward_pressed.connect(show_reward)
+	TutorialTargets.provide("next_floor_room",func():return Rect2() if not map_scroll.stairs.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(map_scroll.stairs))
 	var sky: Control=map_scroll.make_backdrop();add_child(sky);move_child(sky,margin.get_index())
 	var cinematic_layer:=CanvasLayer.new();cinematic_layer.layer=1050;add_child(cinematic_layer)
 	cinematic=TowerCinematic.new();cinematic.theme=ArenaUI.get_theme();cinematic_layer.add_child(cinematic);cinematic.finished.connect(_cinematic_done)
@@ -181,6 +182,8 @@ func show_map() -> void:
 				TutorialTargets.provide("room:"+id,func():return Rect2() if not is_instance_valid(button) or not button.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(button))
 	_refresh_map_cards()
 	map_scroll.play_unfold()
+	TutorialTargets.add("guild_button",guild_button) # the map's own (a room screen has another)
+	TutorialEvents.emit("map_entered")
 ## Only the current floor's rooms are on the sheet; earlier floors are behind the party.
 func _refresh_map_cards() -> void:
 	var run: RunState=controller.guild.state;var state: TowerRunState=run.tower;var depth: int=controller.current_floor()
@@ -221,6 +224,7 @@ func _ascend() -> void:
 	# played on the map when the boss fell; a new chapter opens on its title shot.
 	var enter_chapter:=func():
 		if after>before:_chapter_banner(after,false)
+		TutorialEvents.emit("floor_entered",{"floor":controller.current_floor()+1})
 	LoadingScreen.run(self,show_map,enter_chapter,true)
 ## 챕터 입장 / 클리어: a text banner over the map instead of the old cutscenes.
 func _chapter_banner(chapter: int,cleared: bool) -> void:
@@ -281,6 +285,7 @@ func _refresh_wallet() -> void:
 func open_guild() -> void:
 	if controller.guild.state.tower.phase!=&"route" or controller.guild.state.game_over:return
 	guild_panel.show_tab("guild");guild_dialog.popup(ArenaUI.page_rect(self))
+	TutorialEvents.emit("guild_menu_opened")
 
 func _fit_display() -> void:
 	# Tower UI uses the actual window width; the battle board keeps 800 logical units.
@@ -334,9 +339,21 @@ func _process(_dt: float) -> void:
 		if next.chapter_index>previous.chapter_index:map_shows.append({"kind":"chapter","chapter":next.chapter_index})
 		map_shows.append({"kind":"unlock","floor":known_unlocked,"chapter":next.chapter_index,"new_chapter":next.chapter_index>previous.chapter_index})
 	_play_map_shows()
+	_report_shows()
 	# The screen's own UI steps aside while a cutscene plays.
 	var shown: float=0.0 if cinematic.active() else 1.0
 	body.get_parent().modulate.a=move_toward(body.get_parent().modulate.a,shown,_dt*3)
+## Tutorial: tells when a show has finished (층 정복, 계단 개방, 영입 / 승급).
+var shown_kind: String=""
+var was_unlocking: bool=false
+const SHOW_SEQUENCES={"conquest":"floor_conquered","recruit":"recruit_reveal","promotion":"promotion_reveal"}
+func _report_shows() -> void:
+	var kind: String=String(fx.active.get("kind",""))
+	if kind!=shown_kind:
+		if SHOW_SEQUENCES.has(shown_kind):TutorialEvents.emit("sequence_finished",{"sequence_id":SHOW_SEQUENCES[shown_kind]})
+		shown_kind=kind
+	if was_unlocking and not map_scroll.unlocking():TutorialEvents.emit("sequence_finished",{"sequence_id":"next_floor_open"})
+	was_unlocking=map_scroll.unlocking()
 ## Plays the next waiting map presentation once the map is on screen with nothing else running.
 ## Without cutscenes (tests, motion off) they resolve at once: the stairs simply open.
 func _play_map_shows() -> void:
@@ -344,6 +361,7 @@ func _play_map_shows() -> void:
 	if not TowerCinematic.auto_play():
 		for show in map_shows:
 			if show.kind=="conquest":fx.enqueue({"kind":"conquest","key":"floor:%d"%show.floor,"floor":show.floor+1,"title":"%d층 정복"%(show.floor+1),"detail":show.detail,"icon":"crown"})
+			if show.kind=="unlock":TutorialEvents.emit("sequence_finished",{"sequence_id":"next_floor_open"})
 		map_shows.clear();if map_scroll.is_visible_in_tree():_refresh_map_cards()
 		return
 	var state: TowerRunState=controller.guild.state.tower

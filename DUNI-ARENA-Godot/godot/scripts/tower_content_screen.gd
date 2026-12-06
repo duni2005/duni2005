@@ -93,7 +93,7 @@ func _ready() -> void:
 	# The gold rule under the title is drawn by its TitleFx, out from the centre.
 	TitleFx.attach(room_title,TypeArt.room_word(controller.current_room()),true).play(.1)
 	map_footer=CenterContainer.new();column.add_child(map_footer)
-	map_button=button(map_footer,"지도로",_return_map);map_button.custom_minimum_size.y=48;ArenaUI.primary(map_button);ArenaUI.with_icon(map_button,"play",12,true)
+	map_button=button(map_footer,"지도로",_return_map);map_button.custom_minimum_size.y=48;TutorialTargets.add("to_map_button",map_button);ArenaUI.primary(map_button);ArenaUI.with_icon(map_button,"play",12,true)
 	# Lift the footer to the deploy screen's "전투 시작" height.
 	footer_gap=Control.new();footer_gap.custom_minimum_size.y=FOOTER_LIFT;footer_gap.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_child(footer_gap)
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_font_size_override("font_size",12);room_column.add_child(status)
@@ -213,7 +213,7 @@ func render_recruit(node: RoomState) -> void:
 	var view: Vector2=get_viewport_rect().size
 	var grid:=GridContainer.new();grid.name="Candidates";grid.columns=4;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6)
-	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid)
+	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
 	# Reroll sits centred under the recruit cards.
 	var reroll_row:=HBoxContainer.new();reroll_row.alignment=BoxContainer.ALIGNMENT_CENTER;reroll_row.add_theme_constant_override("separation",12);content_box.add_child(reroll_row)
 	var width: float=minf(190,(minf(860,view.x)-58)/4);var height: float=clampf(view.y-560,190,250)
@@ -222,13 +222,14 @@ func render_recruit(node: RoomState) -> void:
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",5);grid.add_child(cell)
 		var b:=ArenaCard.new();b.text=data.display_name+" · 정보";b.card_type="recruit";b.type_id=offer.unit_type_id;b.title=data.display_name;b.description=" / ".join(data.tags);b.stats_summary="HP %d · ATK %s"%[int(UnitBalance.max_hp(data)),ArenaUI.number(data.attack)];b.sold=offer.purchased;b.name=offer.offer_id;b.synergies=SynergyCatalog.of(offer.unit_type_id)
 		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-49);cell.add_child(b)
-		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type))
+		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type));TutorialTargets.add("recruit_card:%d"%unit_type,b)
 		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,44);cell.add_child(buy)
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:
 			# A full guild still taps through, to show what to do about it.
 			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"영입","gem",offer.token_price);buy.custom_minimum_size.x=width
 			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}))
+		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
 	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
 	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
@@ -337,7 +338,8 @@ func render_rest() -> void:
 	var grid: GridContainer=_event_choices(4)
 	_choice(grid,"player","플레이어 회복","HP +%d"%TowerContentService.REST_PLAYER_HP,"heart",_action.bind(&"rest",{"choice":&"player"}))
 	_choice(grid,"resources","자원 획득","골드 +%d · 토큰 +%d"%[TowerContentService.REST_GOLD,TowerContentService.REST_TOKENS],"gold",_action.bind(&"rest",{"choice":&"resources"}))
-	_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(TowerContentService.REST_HEAL*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
+	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(TowerContentService.REST_HEAL*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
+	TutorialTargets.add("rest_heal_option",heal)
 	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[TowerContentService.REST_REVIVE_LIMIT,roundi(TowerContentService.REST_REVIVE_HP*100)],"star",_show_revive.bind(&"rest"))
 	revive.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
 func _pick_limit() -> int:return TowerContentService.REST_REVIVE_LIMIT if pick_mode==&"rest" else 1

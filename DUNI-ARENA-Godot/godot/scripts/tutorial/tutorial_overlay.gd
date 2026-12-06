@@ -63,18 +63,39 @@ class Marker extends Control:
 	var pointer: bool = false
 	var age: float = 0
 	var bursts: Array = [] # [rect, age]
+	var breaks: Array = [] # [rect, age]: a padlock that shakes, splits and falls away
+	var shut: Array[Rect2] = [] # a step's locked targets, darkened inside its highlight
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:
 		age += dt
 		for b in bursts:b[1] += dt
 		bursts = bursts.filter(func(b):return b[1] < .9)
-		if target.size.x > 0 or not bursts.is_empty():queue_redraw()
+		for b in breaks:b[1] += dt
+		breaks = breaks.filter(func(b):return b[1] < 1.3)
+		if target.size.x > 0 or not bursts.is_empty() or not breaks.is_empty():queue_redraw()
 	func _draw() -> void:
+		for b in breaks:
+			var t: float = b[1];var c: Vector2 = b[0].get_center()
+			if t > .55:
+				var k: float = (t - .55) / .75;var glow: Rect2 = b[0].grow(6 + 10 * k)
+				var style := StyleBoxFlat.new();style.bg_color = Color(1, .93, .62, .3 * (1 - k));style.border_color = Color(ArenaUI.GOLD, 1 - k);style.set_border_width_all(3);style.set_corner_radius_all(16)
+				draw_style_box(style, glow)
+			var shake: float = sin(t * 60) * 3 * clampf(t / .55, 0, 1) if t < .55 else 0.0
+			var split: float = maxf(0, t - .55);var fade: float = clampf(1 - split / .6, 0, 1)
+			if fade <= 0:continue
+			for side in [-1, 1]:
+				var o: Vector2 = c + Vector2(shake + side * split * 90, split * split * 260);var a: float = side * split * 2.2
+				draw_set_transform(o, a)
+				draw_rect(Rect2(Vector2(-13 if side < 0 else 0, -2), Vector2(13, 22)), Color("d9a93c", fade))
+				draw_arc(Vector2(0, -2), 9, PI if side < 0 else PI * 1.5, PI * 1.5 if side < 0 else TAU, 8, Color("e8edf7", fade), 4)
+				draw_set_transform(Vector2.ZERO)
 		for b in bursts:
 			var k: float = b[1] / .9;var c: Vector2 = b[0].get_center();var r: float = maxf(b[0].size.x, b[0].size.y) * (.5 + k * 1.1)
 			draw_circle(c, r * .8, Color(1, .93, .62, .35 * (1 - k)));draw_arc(c, r, 0, TAU, 48, Color(ArenaUI.GOLD, 1 - k), 4 * (1 - k) + 1, true)
 			for i in range(8):
 				var d: Vector2 = Vector2.from_angle(i * TAU / 8 + .4);draw_line(c + d * r * .7, c + d * r * (1.05 + .25 * k), Color(1, .95, .7, 1 - k), 2.5, true)
+		for r in shut:
+			var dark := StyleBoxFlat.new();dark.bg_color = Color(.02, .03, .08, .62);dark.set_corner_radius_all(10);draw_style_box(dark, r)
 		if target.size.x <= 0:return
 		var pulse: float = .5 + .5 * sin(age * 5.5)
 		for t in targets:
@@ -128,10 +149,18 @@ func set_highlight(rects: Array[Rect2], dimmed: bool, pointer: bool) -> void:
 func reveal(rect: Rect2) -> void:
 	if rect.size.x > 0:marker.bursts.append([rect, 0.0])
 
+## A room's padlock shakes and breaks, then the room glows (about 1.3 s).
+func unlock(rect: Rect2) -> void:
+	if rect.size.x > 0:marker.breaks.append([rect, 0.0])
+
 ## Free play: nothing is blocked.
 func set_free(on: bool) -> void:
 	blocker.visible = not on
 	if on:blocker.set_modal(false)
+
+## Targets the step keeps shut: drawn dark over the highlight.
+func set_shut(rects: Array[Rect2]) -> void:
+	marker.shut = rects;marker.queue_redraw()
 
 func set_input(allow: Array[Rect2], locks: Array[Rect2]) -> void:
 	blocker.allow = allow;blocker.locks = locks;blocker.set_modal(allow.is_empty())

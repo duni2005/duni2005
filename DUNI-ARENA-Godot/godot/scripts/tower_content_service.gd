@@ -157,6 +157,7 @@ func recruit(offer_id: String) -> Dictionary:
 	if guild_full():return failure(&"guild_full")
 	ResourceTransaction.spend(guild.state,0,offer.token_price,offer.offer_id)
 	var member: GuildMemberState=guild.create_member(offer.unit_type_id);offer.purchased=true
+	TutorialEvents.emit("unit_recruited",{"unit_type":offer.unit_type_id})
 	return success({"member_id":member.member_id,"tokens_spent":offer.token_price})
 ## 길드원 추방 (모집 방): DISMISS_COST gold sends a unit away for good and pays back DISMISS_REFUND
 ## tokens by its tier; its gear goes back to the inventory. The last living unit stays.
@@ -291,6 +292,7 @@ func rest(choice: StringName,members: Array=[]) -> Dictionary:
 		&"resources":guild.state.gold+=REST_GOLD;guild.state.tokens+=REST_TOKENS;out["gold"]=REST_GOLD;out["tokens"]=REST_TOKENS
 		&"guild":
 			for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*REST_HEAL)
+			TutorialEvents.emit("rest_heal_used")
 		&"revive":
 			if members.size()<1 or members.size()>REST_REVIVE_LIMIT:return failure(&"invalid_selection")
 			var seen: Dictionary={}

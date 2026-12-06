@@ -2,12 +2,14 @@ class_name TutorialWorld
 extends RefCounted
 ## Builds the tutorial's tower run from a scenario's "world" data, with the normal game classes:
 ## its floors and rooms (enemy types, levels and spots given), the guild's units, gold and tokens,
-## no strategy cards (so no card pick before a battle) and rooms that stay locked. The run is never
-## saved; the tutorial keeps only its own checkpoint.
+## no strategy cards (so no card pick before a battle), a recruit room's candidates and their token
+## prices, and rooms that stay locked. The run is not a game save: the tutorial's checkpoint keeps
+## it (save_run / load_run).
 ##   {"chapter": 0, "gold": 0, "tokens": 0, "guild": [unit type or {"type", "level"}],
-##    "floors": [{"rooms": [{"id", "type", "lane", "alias", "locked", "enemies": [{"type", "level", "x", "y"}]}]}]}
+##    "floors": [{"bonus"?: "heal", "rooms": [{"id", "type", "lane", "alias", "locked", "enemies": [{"type", "level", "x", "y"}],
+##                           "recruits": [{"type", "price"?}]}]}]}
 static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
-	var controller := TowerController.new()
+	var controller := TowerController.new();controller.tutorial = true
 	var run := RunState.new();controller.guild = GuildManager.new(run)
 	run.gold = int(world.get("gold", 0));run.tokens = int(world.get("tokens", 0));run.tower = TowerRunState.new()
 	var chapter: int = int(world.get("chapter", 0));run.tower.current_chapter = chapter
@@ -19,6 +21,7 @@ static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 	var floors: Array = world.get("floors", [])
 	for depth in range(floors.size()):
 		var floor := FloorState.new();floor.floor_index = depth;floor.chapter_index = chapter;floor.unlocked = depth == 0
+		floor.bonus = StringName(floors[depth].get("bonus", "heal")) # 층 정복 보상: never random here
 		var rooms: Array = floors[depth].get("rooms", []);floor.required_clear_count = rooms.size()
 		for spec in rooms:
 			var room := RoomState.new(String(spec.id));room.source_run_id = run.run_id;room.floor_index = depth;room.chapter_index = chapter
@@ -31,11 +34,44 @@ static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 				var enemy: EnemyRoomState = room.add_enemy(entry.enemy_id, catalog[entry.unit_type_id], entry.initial_position)
 				enemy.spawn = entry;enemy.combat_stats = TowerEnemyStatsAssembler.assemble(catalog[entry.unit_type_id], entry);enemy.current_hp = enemy.combat_stats.max_hp
 			room.encounter = encounter
-			if spec.get("locked", false):controller.locked_rooms.append(room.room_id)
-			if spec.has("alias"):TutorialTargets.alias(String(spec.alias), "room:" + room.room_id)
+			if spec.has("recruits"):
+				room.recruit = RecruitState.new()
+				for i in range(spec.recruits.size()):
+					var r: Dictionary = spec.recruits[i];var offer := RecruitOffer.new();offer.offer_id = "%s:recruit:0:%d" % [room.room_id, i]
+					offer.unit_type_id = int(r.type);offer.token_price = int(r.get("price", UnitRarity.price(offer.unit_type_id)));room.recruit.offers.append(offer)
 			floor.room_ids.append(room.room_id);map.rooms[room.room_id] = room
 		map.floors.append(floor)
 	run.tower.map = map
+	mark(controller, world)
 	controller.combat_rng.seed = seed_value;controller.content_rng.seed = seed_value ^ 0x628da7
 	controller.content = TowerContentService.new(controller.guild, controller.content_rng)
 	return controller
+
+## The run as plain data, with the game's save codec (not a game save: those start at chapter 1).
+static func save_run(controller: TowerController) -> Dictionary:
+	var codec := SaveDomainCodec.new();var data: Dictionary = codec.encode(controller.guild.state, "run")
+	if not codec.error.is_empty():return {}
+	var rngs: Dictionary = {}
+	for pair in [["map", controller.generator.rng], ["content", controller.content_rng], ["combat", controller.combat_rng]]:rngs[pair[0]] = [str(pair[1].seed), str(pair[1].state)]
+	return {"run": data, "rng": rngs}
+
+## A run saved by save_run, or null when it cannot be read.
+static func load_run(saved: Dictionary) -> TowerController:
+	var codec := SaveDomainCodec.new();var run: RunState = codec.decode(saved.get("run"), "run")
+	if run == null or not codec.error.is_empty():return null
+	var controller := TowerController.new();controller.tutorial = true;controller.guild = GuildManager.new(run)
+	for room in run.tower.map.rooms.values():
+		for spawn in room.encounter.enemies:
+			var enemy: EnemyRoomState = room.enemy_state[spawn.enemy_id];enemy.spawn = spawn;enemy.combat_stats = TowerEnemyStatsAssembler.assemble(controller.guild.definition(spawn.unit_type_id), spawn)
+	for pair in [["map", controller.generator.rng], ["content", controller.content_rng], ["combat", controller.combat_rng]]:
+		var r: Array = saved.rng[pair[0]];pair[1].seed = String(r[0]).to_int();pair[1].state = String(r[1]).to_int()
+	controller.content = TowerContentService.new(controller.guild, controller.content_rng)
+	return controller
+
+## The scenario's locked rooms and room names on a run (fresh or loaded).
+static func mark(controller: TowerController, world: Dictionary, unlocked: Array = []) -> void:
+	controller.locked_rooms.clear()
+	for floor in world.get("floors", []):
+		for spec in floor.get("rooms", []):
+			if spec.get("locked", false) and not String(spec.id) in unlocked:controller.locked_rooms.append(String(spec.id))
+			if spec.has("alias"):TutorialTargets.alias(String(spec.alias), "room:" + String(spec.id))

@@ -3,14 +3,22 @@
 	"world": {
 		"chapter": 0,
 		"gold": 750,
-		"tokens": 0,
+		"tokens": 4,
 		"guild": [{"type": 0, "level": 1}, {"type": 0, "level": 1}, {"type": 0, "level": 1}, {"type": 1, "level": 1}],
 		"floors": [
 			{
 				"rooms": [
 					{"id": "0:0", "type": "battle", "alias": "room_question_1", "lane": 0,
 					 "enemies": [{"type": 0, "level": 2, "x": 560, "y": 300}, {"type": 0, "level": 2, "x": 560, "y": 500}]},
-					{"id": "0:1", "type": "battle", "alias": "room_question_2", "lane": 1, "locked": true, "enemies": []}
+					{"id": "0:1", "type": "rest", "alias": "floor0_room2", "lane": 1, "locked": true}
+				]
+			},
+			{
+				"rooms": [
+					{"id": "1:0", "type": "recruit", "alias": "floor2_room1", "lane": 0,
+					 "recruits": [{"type": 0, "price": 2}, {"type": 3, "price": 2}, {"type": 24}, {"type": 11}]},
+					{"id": "1:1", "type": "battle", "lane": 1, "locked": true},
+					{"id": "1:2", "type": "battle", "lane": 2, "locked": true}
 				]
 			}
 		]
@@ -60,7 +68,34 @@
 		{"id": "c29", "type": "goal_show", "goal_id": "deploy_4"},
 		{"id": "c30", "type": "point", "target": ["unit_card_panel", "deploy_zone"], "allow": ["unit_info_sheet"],
 		 "until": {"event": "goal_completed", "goal_id": "deploy_4"}},
-		{"id": "c31", "type": "dialogue", "text": "전투를 시작하세요."},
-		{"id": "c31p", "type": "point", "target": "battle_start_button", "until": {"event": "battle_started"}}
+		{"id": "c31", "type": "dialogue", "text": "전투를 시작하세요.", "checkpoint": true},
+		{"id": "c31p", "type": "point", "target": "battle_start_button", "until": {"event": "battle_started"}},
+		{"id": "d33", "type": "wait_event", "until": {"event": "battle_won"}},
+		{"id": "d34", "type": "point", "target": "to_map_button", "until": {"event": "map_entered"}},
+		{"id": "d35", "type": "play_sequence", "sequence_id": "room_unlock", "room_id": "floor0_room2", "checkpoint": true},
+		{"id": "d36", "type": "dialogue", "speaker": "duni", "text": "새로 열린 방으로 가보자!"},
+		{"id": "d36p", "type": "point", "target": "floor0_room2", "until": {"event": "room_entered"}},
+		{"id": "d37", "type": "dialogue", "speaker": "duni", "text": "여긴 길드 휴식소야!"},
+		{"id": "d38", "type": "dialogue", "speaker": "duni", "text": "유닛을 회복시키거나 자원을 얻을 수 있어."},
+		{"id": "d39", "type": "dialogue", "speaker": "duni", "text": "전투로 다친 길드유닛들을 치료해주자!"},
+		{"id": "d39p", "type": "point", "target": "rest_heal_option", "until": {"event": "rest_heal_used"}},
+		{"id": "d40", "type": "play_sequence", "sequence_id": "floor_conquered"},
+		{"id": "d41", "type": "play_sequence", "sequence_id": "next_floor_open"},
+		{"id": "d42", "type": "dialogue", "speaker": "duni", "text": "다음층으로 이동해보자!", "checkpoint": true},
+		{"id": "d42p", "type": "point", "target": "next_floor_room", "until": {"event": "floor_entered", "floor": 2}},
+		{"id": "d43", "type": "dialogue", "speaker": "duni", "text": "계속 나아가보자!", "checkpoint": true},
+		{"id": "d43p", "type": "point", "target": "floor2_room1", "until": {"event": "room_entered"}},
+		{"id": "d44", "type": "dialogue", "speaker": "duni", "text": "여긴 길드원 모집소야!"},
+		{"id": "d45", "type": "dialogue", "speaker": "duni", "text": "토큰을 사용해 길드원을 모집해보자!"},
+		{"id": "d46", "type": "dialogue", "text": "토큰을 사용해 전사와 암살자를 영입해보세요."},
+		{"id": "d46p", "type": "point", "target": "recruit_panel",
+		 "allow": ["recruit_card:0", "recruit_buy:0", "recruit_card:3", "recruit_buy:3", "unit_info_sheet"],
+		 "lock": ["recruit_card:24", "recruit_buy:24", "recruit_card:11", "recruit_buy:11", "to_map_button"],
+		 "until": [{"event": "unit_recruited", "unit_type": 0}, {"event": "unit_recruited", "unit_type": 3}]},
+		{"id": "d47", "type": "point", "target": "to_map_button", "until": {"event": "map_entered"}},
+		{"id": "d48", "type": "dialogue", "speaker": "duni", "text": "전사를 3명 모았네?", "checkpoint": true},
+		{"id": "d49", "type": "dialogue", "speaker": "duni", "text": "같은 성급의 유닛 3명을 모으면 승급시킬수 있어!"},
+		{"id": "d50", "type": "dialogue", "speaker": "duni", "text": "승급을 시키러 가보자!"},
+		{"id": "d50p", "type": "point", "target": "guild_button", "until": {"event": "guild_menu_opened"}}
 	]
 }

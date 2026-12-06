@@ -4,17 +4,19 @@ extends Node
 ## time, listening to TutorialEvents, steering TutorialOverlay. The overlay always sits in the
 ## topmost window (the room screen, or a dialog page such as 길드관리 over it), so the dialogue,
 ## highlight and goal stay on top whichever screen is open.
-## Progress is saved at checkpoint steps (user://tutorial.json) with a snapshot of the run (gold,
-## sortie level, unit experience, placed units, goals, hidden/locked UI). A restart rebuilds the
-## run from the snapshot and the screens from the steps before the checkpoint (the room entered,
-## 길드관리 and its tab open or closed), then goes on from the checkpoint.
+## Progress is saved at checkpoint steps (user://tutorial.json) with the whole run (TutorialWorld
+## save_run: rooms, floors, units, gold, tokens), the placed units, goals and hidden/locked UI. A
+## restart loads that run (saved_controller), reopens the pages the steps before the checkpoint
+## left open (길드관리 and its tab), then goes on from the checkpoint. A lost battle starts again
+## from the last checkpoint (restart_requested).
 ## Step types:
 ##   dialogue   {speaker?, text, highlight?, allow?, until?}  tap to advance (or wait for `until`)
-##   point      {target (id or [ids]), until, chain?, allow?, preview?}
+##   point      {target (id or [ids]), until, chain?, allow?, lock?, preview?}
 ##              preview (input blocked), then dim + holes + pointer; only the targets (and `allow`)
 ##              take input until the event. `chain`: targets that take over while they are on
 ##              screen (a confirm popup's OK button on the way to the event); anything else in
-##              that popup (cancel) stays blocked.
+##              that popup (cancel) stays blocked. `lock`: ids that stay blocked even inside a
+##              target (a recruit card not to take).
 ##   goal       {goal_id, text, goal, event, value?, match?, start?, wait?, allow?}
 ##              goal window counting `event` (`value`: the event field holding the count, else +1
 ##              per event; `match`: fields the event must have). It keeps counting, shown or
@@ -25,8 +27,14 @@ extends Node
 ##   ui_config  {hide?, show?, reveal?, lock?, unlock?, goal?: "close"}  reveal: shows hidden UI
 ##              with a pop and a burst of light; it stays shown from then on
 ##   delay      {seconds}  blocks input
+##   play_sequence {sequence_id}  plays a show and goes on when it has finished; input is blocked.
+##              room_unlock (+ room_id): the room's lock breaks and it glows (played here). The
+##              others are the game's own shows, told by "sequence_finished" {sequence_id}:
+##              floor_conquered, next_floor_open, recruit_reveal.
 ## Any step: "checkpoint": true saves progress when the step starts.
 ## `until`: {"event": name, field: value...}; every listed field must match the event's data.
+## `until` as a list: every entry must have happened (in any order) before the step ends.
+## While a game show plays (floor conquest, stairs opening, a recruit), nothing takes input.
 ## A met goal sends the event "goal_completed" {goal_id} once its window has shown it.
 ## After the last step the screen is free again (or only `end_allow` takes input, when given).
 ## Debug: start at a step with the user argument --tutorial-step=N (or DEBUG_START_STEP), skip the
@@ -36,6 +44,8 @@ const SPEAKERS_PATH := "res://data/tutorial/speakers.json"
 const DEBUG_START_STEP: int = -1
 const DEBUG_SKIP: bool = false
 const PREVIEW_SECONDS: float = 1.0
+const UNLOCK_SECONDS: float = 1.3
+signal restart_requested
 var scenario: Dictionary = {}
 var steps: Array = []
 var speakers: Dictionary = {}
@@ -55,6 +65,10 @@ var completing_goal: String = ""
 var host: Viewport
 var snapshot: Dictionary = {}
 var nav: Dictionary = {}
+## Conditions of a list `until` already met (indexes).
+var met: Array = []
+## Game shows that have finished and no play_sequence step has taken yet.
+var sequences_done: Array = []
 
 static func read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):return null
@@ -62,6 +76,19 @@ static func read_json(path: String) -> Variant:
 static func load_scenario(id: String) -> Dictionary:
 	var data = read_json("res://data/tutorial/%s.json" % id)
 	return data if data is Dictionary else {}
+
+## The run saved at the last checkpoint, or null (none, finished, or a debug start).
+static func saved_controller(scenario: Dictionary) -> TowerController:
+	var saved = read_json(SAVE_PATH)
+	if not saved is Dictionary or saved.get("scenario") != scenario.get("id") or int(saved.get("step", 0)) >= scenario.get("steps", []).size():return null
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tutorial-step="):return null
+	if DEBUG_START_STEP >= 0 or not saved.get("state", {}).has("run"):return null
+	var controller: TowerController = TutorialWorld.load_run(saved.state.run)
+	if controller == null:return null
+	TutorialWorld.mark(controller, scenario.get("world", {}))
+	controller.locked_rooms = saved.state.get("locked_rooms", controller.locked_rooms).duplicate()
+	return controller
 
 func _init() -> void:process_priority = 100 # after the screens, so hidden UI stays hidden
 
@@ -110,6 +137,8 @@ func _snapshot() -> Dictionary:
 	var state: Dictionary = {"hidden": hidden.duplicate(), "locked": locked.duplicate(), "goals": goals.duplicate(true), "shown_goal": shown_goal}
 	if tower_screen == null:return state
 	var guild: GuildManager = tower_screen.controller.guild
+	if guild.state.tower.phase != &"battle":state.run = TutorialWorld.save_run(tower_screen.controller)
+	state.locked_rooms = tower_screen.controller.locked_rooms.duplicate()
 	state.gold = guild.state.gold;state.sortie = guild.state.sortie_level
 	var exp: Dictionary = {}
 	for member in guild.all_members():exp[member.member_id] = member.total_exp
@@ -126,7 +155,9 @@ func _restore(upto: int) -> void:
 	hidden = snapshot.get("hidden", []).duplicate();locked = snapshot.get("locked", []).duplicate()
 	goals = snapshot.get("goals", {}).duplicate(true);shown_goal = String(snapshot.get("shown_goal", ""))
 	var guild: GuildManager = tower_screen.controller.guild if tower_screen != null else null
-	if guild != null and snapshot.has("gold"):
+	# A saved run is loaded as it was (saved_controller); older saves rebuild it from the steps.
+	var loaded: bool = snapshot.has("run")
+	if guild != null and snapshot.has("gold") and not loaded:
 		guild.state.sortie_level = int(snapshot.get("sortie", 0))
 		for id in snapshot.get("exp", {}):
 			var member: GuildMemberState = guild.get_member(id)
@@ -135,16 +166,16 @@ func _restore(upto: int) -> void:
 	nav = {"room": "", "guild": false, "tab": ""}
 	for i in range(mini(upto, steps.size())):
 		match String(_until(steps[i]).get("event", "")):
-			"room_entered":nav.room = String(steps[i].until.get("room_id", ""));nav.guild = false
+			"room_entered":if not loaded:nav.room = String(steps[i].until.get("room_id", ""));nav.guild = false
 			"guild_menu_opened":nav.guild = true;nav.tab = ""
 			"guild_upgrade_opened":nav.tab = "upgrade"
 			"deploy_screen_entered":nav.guild = false
 	if not nav.room.is_empty() and tower_screen != null:tower_screen.select_room(nav.room)
 	# Gold after the room: entering it again would pay its discovery gold twice.
-	if guild != null and snapshot.has("gold"):guild.state.gold = int(snapshot.gold)
-	if nav.room.is_empty() or tower_screen == null:return
+	if guild != null and snapshot.has("gold") and not loaded:guild.state.gold = int(snapshot.gold)
+	if tower_screen == null:return
 	var room: TowerBattleScreen = _battle()
-	if room == null:return
+	if room == null or not room.board.editing:return
 	for p in snapshot.get("placed", []):room.plan.place(String(p[0]), Vector2(float(p[1]), float(p[2])))
 	room.tutorial_placed = room.plan.entries().size();room._refresh_roster();room.board.queue_redraw()
 ## Dialog pages open over the screen only once the loading cover is gone.
@@ -156,7 +187,7 @@ func _restore_pages() -> void:
 	if not shown_goal.is_empty() and goals.has(shown_goal):_open_goal(shown_goal)
 
 func _go(i: int) -> void:
-	index = i;timer = 0;phase = ""
+	index = i;timer = 0;phase = "";met = []
 	if index >= steps.size():_finish();return
 	step = steps[index]
 	if step.get("checkpoint", false):_save(index)
@@ -185,6 +216,10 @@ func _go(i: int) -> void:
 			_apply_ui(step);_go(index + 1)
 		"delay":
 			overlay.dialogue.close();phase = "delay";timer = float(step.get("seconds", 1.0))
+		"play_sequence":
+			overlay.dialogue.close();phase = "sequence";timer = UNLOCK_SECONDS
+			var id: String = String(step.get("sequence_id", ""))
+			if id != "room_unlock" and id in sequences_done:sequences_done.erase(id);_go(index + 1)
 		_:
 			push_warning("tutorial: unknown step type %s" % step.get("type"));_go(index + 1)
 
@@ -229,13 +264,21 @@ func _goal_shown() -> void:
 	if not id.is_empty():_goal_done(id)
 func _goal_done(id: String) -> void:TutorialEvents.emit("goal_completed", {"goal_id": id})
 
-## What the current step waits for: its `until`, or a waiting goal step its goal.
+## What the current step waits for: its `until` (the first, for a list), or a waiting goal step its goal.
 func _until(s: Dictionary) -> Dictionary:
-	if s.has("until"):return s.until
-	if s.get("type") == "goal" and s.get("wait", true):return {"event": "goal_completed", "goal_id": _goal_id(s)}
-	return {}
+	var all: Array = _conditions(s)
+	return all[0] if not all.is_empty() else {}
+func _conditions(s: Dictionary) -> Array:
+	if s.has("until"):return s.until if s.until is Array else [s.until]
+	if s.get("type") == "goal" and s.get("wait", true):return [{"event": "goal_completed", "goal_id": _goal_id(s)}]
+	return []
 
 func _on_event(event: String, data: Dictionary) -> void:
+	if event == "battle_lost" and phase != "end":restart_requested.emit.call_deferred();return
+	if event == "sequence_finished":
+		var seq: String = String(data.get("sequence_id", ""))
+		if step.get("type") == "play_sequence" and step.get("sequence_id") == seq:_go(index + 1);return
+		if seq not in sequences_done:sequences_done.append(seq)
 	for id in goals:
 		var g: Dictionary = goals[id]
 		if g.done or g.event != event or not _matches(g.match, data):continue
@@ -247,9 +290,11 @@ func _on_event(event: String, data: Dictionary) -> void:
 		if _until(step).get("goal_id", "") == id:phase = "hold"
 		if id == shown_goal:completing_goal = id;shown_goal = "";overlay.goal.complete()
 		else:call_deferred("_goal_done", id)
-	var until: Dictionary = _until(step)
-	if step.is_empty() or phase == "preview" or until.is_empty():return
-	if until.get("event") == event and _matches(until, data):_go(index + 1)
+	var all: Array = _conditions(step)
+	if step.is_empty() or phase == "preview" or all.is_empty():return
+	for i in range(all.size()):
+		if i not in met and all[i].get("event") == event and _matches(all[i], data):met.append(i);break
+	if met.size() >= all.size():_go(index + 1)
 
 ## Every field of `want` but "event" equals the event data's (numbers by value: JSON reads 4 as 4.0).
 static func _matches(want: Dictionary, data: Dictionary) -> bool:
@@ -293,11 +338,15 @@ func _process(dt: float) -> void:
 		if timer <= 0:
 			if phase == "delay":_go(index + 1);return
 			phase = "act"
+	if phase == "sequence" and step.get("sequence_id") == "room_unlock":_play_unlock(dt)
 	var type: String = String(step.get("type", ""))
-	var allow: Array[Rect2] = []
+	var allow: Array[Rect2] = [];var locks: Array[Rect2] = _rects(locked)
+	var shut: Array[Rect2] = []
 	var highlight: Array[Rect2] = [];var dimmed: bool = false;var pointer: bool = false
 	overlay.set_free(phase == "end" and not scenario.has("end_allow"))
-	if phase == "end":
+	if phase == "sequence" or _showing():
+		pass
+	elif phase == "end":
 		allow = _rects(scenario.get("end_allow", []))
 	elif phase == "hold" or index < 0:
 		pass
@@ -306,8 +355,27 @@ func _process(dt: float) -> void:
 		var chained: Array[Rect2] = _rects(step.get("chain", []))
 		if not chained.is_empty():highlight = chained
 		dimmed = true;pointer = true;allow = highlight.duplicate();allow.append_array(_rects(step.get("allow", [])))
+		shut = _rects(step.get("lock", []));locks.append_array(shut)
 	elif type != "point":
 		if step.has("highlight"):highlight = _rects(_ids(step.highlight));dimmed = true
 		allow = _rects(step.get("allow", []))
 	overlay.set_highlight(highlight, dimmed, pointer)
-	overlay.set_input(allow, _rects(locked))
+	overlay.set_shut(shut)
+	overlay.set_input(allow, locks)
+
+## A game show is playing (층 정복, the stairs opening, a recruit or promotion): hands off.
+func _showing() -> bool:
+	if tower_screen == null:return false
+	return not tower_screen.fx.active.is_empty() or tower_screen.cinematic.active() or tower_screen.map_scroll.unlocking() or tower_screen.map_scroll.building()
+
+## room_unlock: once the room is on screen its lock breaks; the room opens as the pieces fall.
+func _play_unlock(dt: float) -> void:
+	var room_id: String = String(step.get("room_id", ""))
+	var rect: Rect2 = _local(TutorialTargets.rect(room_id))
+	if timer >= UNLOCK_SECONDS:
+		if rect.size.x <= 0 or _showing():return
+		overlay.unlock(rect)
+	var was: float = timer;timer -= dt
+	if was > UNLOCK_SECONDS * .6 and timer <= UNLOCK_SECONDS * .6:
+		tower_screen.controller.locked_rooms.erase(TutorialTargets.resolve(room_id).trim_prefix("room:"));tower_screen._refresh_map_cards()
+	if timer <= 0:TutorialEvents.emit("sequence_finished", {"sequence_id": "room_unlock"})

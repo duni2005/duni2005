@@ -7,6 +7,10 @@ var room: RoomState
 var battle: BattleManager
 var retreat := RetreatController.new()
 var settlement := BattleSettlement.new()
+## Off in the tutorial: the battle has no turning points.
+var turning_points: bool = true
+## Off in the tutorial: its token count is set by its data.
+var kill_tokens: bool = true
 var settlement_status: BattleSettlement.Status = BattleSettlement.Status.INVALID_RESULT
 
 func _init(manager: GuildManager, encounter: RoomState) -> void:
@@ -48,7 +52,7 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 	room.active_result_id = battle.battle_result_id
 	# Web launchOpeningEquipment skips every retry of an already-started room.
 	if room.battle_attempt_count == 1 and room.floor_index >= 0: EquipmentCombatEffects.launch_opening(battle)
-	battle.enable_turning_points(guild)
+	if turning_points:battle.enable_turning_points(guild)
 	# 정예 부대: the enemy the room promoted wears its mark (StatusCatalog, TrialFx).
 	var elite_id: String = TrialCatalog.trial_elite_id(room)
 	for u in battle.units:
@@ -64,7 +68,7 @@ func _on_death(unit: BattleUnit, _source) -> void:
 		var enemy: EnemyRoomState = room.enemy_state.get(enemy_id)
 		if enemy != null and enemy.spawn != null:
 			var factor: float = unit.data.recruit_tokens / 2.0 * (1 + enemy.spawn.level * .12)
-			var reward: Dictionary = {"gold": floori((10 + battle.rng.randi_range(0,30)) * factor * TrialEffects.kill_gold(room.trials) + .5), "tokens": int(battle.rng.randf() < minf(.25,.03*factor))}
+			var reward: Dictionary = {"gold": floori((10 + battle.rng.randi_range(0,30)) * factor * TrialEffects.kill_gold(room.trials) + .5), "tokens": int(battle.rng.randf() < minf(.25,.03*factor) and kill_tokens)}
 			# 행운: every kill pays more.
 			reward.gold += SynergyCatalog.kill_gold(battle)
 			room.kill_rewards[enemy_id] = reward

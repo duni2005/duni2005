@@ -199,15 +199,17 @@ func open_tower(controller: TowerController) -> void:
 	tower_screen=load("res://scenes/tower.tscn").instantiate();tower_screen.controller=controller;tower_screen.resume_saved=true;add_child(tower_screen)
 	tower_screen.main_menu_requested.connect(func():call_deferred("return_menu"))
 ## 튜토리얼: the tutorial's own tower run (built from its scenario data, never saved) with the
-## tutorial steering it; it resumes from its last checkpoint.
+## tutorial steering it; it resumes from its last checkpoint (a lost battle too).
 func open_tutorial() -> void:
 	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	var scenario: Dictionary=TutorialManager.load_scenario("chapter0")
 	if scenario.is_empty():return
 	_set_menu_disabled(true)
 	var manager:=TutorialManager.new();manager.scenario=scenario
+	manager.restart_requested.connect(func():return_menu();open_tutorial())
 	LoadingScreen.run(self,func():
-		open_tower(TutorialWorld.build(scenario.get("world",{})))
+		var controller: TowerController=TutorialManager.saved_controller(scenario)
+		open_tower(controller if controller!=null else TutorialWorld.build(scenario.get("world",{})))
 		manager.tower_screen=tower_screen;tower_screen.add_child(manager),manager.begin)
 func return_menu() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"));BackgroundMusic.play(&"menu")
