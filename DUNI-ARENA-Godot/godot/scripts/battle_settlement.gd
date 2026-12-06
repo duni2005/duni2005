@@ -47,7 +47,8 @@ const DEFEAT_PENALTY: float = 20.0
 func record_member_death(unit: BattleUnit, guild: GuildManager, room: RoomState) -> float:
 	# The ONLY death HP subtraction path. Called by the room session's unit_died
 	# listener; apply_room validates receipts but does NOT subtract deaths again.
-	if unit == null or guild == null or room == null or unit.alive or unit.current_hp != 0 or unit.source_member_id.is_empty():
+	# 소환수 never cost player HP.
+	if unit == null or guild == null or room == null or unit.alive or unit.current_hp != 0 or unit.source_member_id.is_empty() or unit.data.type_id in CharacterCatalog.SUMMON_TYPES:
 		return 0.0
 	if unit.source_run_id != guild.state.run_id or unit.battle.room_id != room.room_id or unit.battle.battle_result_id != room.active_result_id:
 		return 0.0

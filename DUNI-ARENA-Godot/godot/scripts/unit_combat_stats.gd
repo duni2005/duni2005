@@ -17,6 +17,9 @@ var crit_damage: float = UnitStatTable.CRIT_DAMAGE
 ## (UnitStatTable.ELEMENTS, DAMAGE_TAGS); healing_power is healing given.
 var healing_received: float = 1
 var ult_damage: float = 1
+## 소환수: its summons' damage and HP scale with these (CharacterCombat.summon_stats).
+var summon_damage: float = 1
+var summon_hp: float = 1
 var element_bonus: Dictionary = {}
 var tag_bonus: Dictionary = {}
 

@@ -94,7 +94,7 @@ const DEFS = {
 		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
 	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 2, 22, 50], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
-	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25, 57], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7, 14], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
 		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
@@ -115,7 +115,7 @@ const DEFS = {
 		"text": "적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 3000당 토큰 1개를 받습니다.", "later": ""},
 	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 9, 27, 51], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
-	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 10, 12, 29, 56], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
+	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 10, 12, 29, 56, 57], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [1, 43, 54], "steps": [2, 4, 7], "effect": &"swift", "ally": [.15, .35, 1.2], "own": [.20, .45, 1.6],
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
@@ -505,6 +505,19 @@ static func _salary_item(run: RunState, grade: StringName, rng: RandomNumberGene
 ## 상점 opens (until the next battle). 1 마법 토큰 ≈ 50 G, 5 ≈ 1 토큰.
 const MAGIC_GOLD: float = 50.0
 const MAGIC_PER_TOKEN: int = 5
+## 마나 가디언's 마나 압축: max HP every 마법 토큰 spent adds to each 마나 가디언 in the guild, for good
+## (run.synergy_state.mana_hp: member id → HP).
+const MANA_HP_PER_TOKEN: float = 10
+static func mana_hp(run: RunState, member_id: String) -> float:return float(run.synergy_state.get("mana_hp", {}).get(member_id, 0))
+static func spend_magic_tokens(guild: GuildManager, amount: int) -> void:
+	var run: RunState = guild.state
+	run.synergy_state["magic_tokens"] = magic_tokens(run) - amount
+	var grown: Dictionary = run.synergy_state.get("mana_hp", {})
+	for m in guild.all_members().filter(func(v):return v.unit_type_id == CharacterCatalog.MANA_GUARDIAN):
+		var add: float = amount * MANA_HP_PER_TOKEN
+		grown[m.member_id] = mana_hp(run, m.member_id) + add
+		run.synergy_state["mana_hp"] = grown
+		if m.is_alive():m.current_hp += add
 static func magic_tokens(run: RunState) -> int:return int(run.synergy_state.get("magic_tokens", 0))
 static func magic_shop(run: RunState) -> Dictionary:return run.synergy_state.get("magic_shop", {})
 static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator) -> Dictionary:
@@ -557,7 +570,7 @@ static func magic_buy(guild: GuildManager, offer_id: String, content: TowerConte
 				var old_max: float = guild.member_max_hp(m);m.add_exp(60)
 				if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
 			text = "모든 유닛 경험치 +60"
-	run.synergy_state["magic_tokens"] = magic_tokens(run) - int(offer.price);offer.bought = true
+	spend_magic_tokens(guild, int(offer.price));offer.bought = true
 	return {"ok": true, "text": text}
 ## 크리스마스: a gift after every battle (won, lost or left). [kind, weight %, amount]; at step 2
 ## (4 units) the amounts double, items are a grade higher and the heal is larger.

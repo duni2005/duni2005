@@ -96,6 +96,7 @@ func run(tree: SceneTree) -> void:
 	red_hunter(tree)
 	monk(tree)
 	units_0988(tree)
+	summons_0989(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -131,7 +132,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==57 and CharacterCatalog.playable().size()==53,"57 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==59 and CharacterCatalog.playable().size()==54,"59 characters in the catalog (one test unit, two boss units, two summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -533,7 +534,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==57,"all 57 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==59,"all 59 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1410,7 +1411,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==53,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==54,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2912,3 +2913,34 @@ func units_0988(tree: SceneTree) -> void:
 	ally.set_state("quickenTime",0)
 	verify(is_equal_approx(speed,EquipmentCombatEffects.attack_speed(ally)*EquipmentCombatEffects.QUICKEN_SPEED),"촉진: attack speed +50%")
 	b.free()
+
+## 0.99.89: 소환수 (no player HP on death, stats from the summoner's 소환수 피해 · 소환수 HP) and 마나 가디언.
+func summons_0989(tree: SceneTree) -> void:
+	var g: int=CharacterCatalog.MANA_GUARDIAN;var r: int=CharacterCatalog.MANA_ROAR
+	verify(UnitRarity.label(g)=="전설" and SynergyCatalog.of(g).has(SynergyCatalog.ENDURE) and SynergyCatalog.of(g).has(SynergyCatalog.MAGIC) and TacticalMind.trait_names(CharacterCatalog.all()[g])==["근접형","엄호형"],"마나 가디언: 전설 · 인내 · 마법길드 · 근접 · 엄호")
+	verify(r in CharacterCatalog.SUMMON_TYPES and not r in CharacterCatalog.playable() and CharacterCatalog.all()[r].ultimate_windup<0 and UnitStatTable.spec(r,&"basic").tags==[&"summon"],"마나로어: 소환수, no ultimate, 소환수 damage")
+	verify(UnitStatTable.spec(g,&"basic").tags.has(&"targeting") and UnitStatTable.spec(g,&"basic").kind==&"physical","솟아나는 마나: 타겟팅 · 물리")
+	var b: BattleManager=duel(tree,[[g,0,Vector2(200,400)],[1,1,Vector2(300,400)],[1,1,Vector2(260,480)],[1,1,Vector2(330,320)],[1,1,Vector2(800,800)]])
+	var m: BattleUnit=b.units[0];b.started=true
+	var hp: Array=b.units.slice(1).map(func(e):return e.current_hp)
+	m.ability.release_basic(m)
+	var hit: int=0
+	for i in range(1,5):
+		if b.units[i].current_hp<hp[i-1]:hit+=1
+	verify(hit==2 and b.units[4].current_hp==hp[3],"솟아나는 마나 hits the 2 nearest enemies")
+	# 마나로어: 1 + one per 1000 max HP; HP and damage from the guardian's 소환수 stats.
+	m.combat_stats.summon_hp=2.0;m.combat_stats.summon_damage=1.5;m.combat_stats.max_hp=2100
+	var count: int=b.units.size()
+	m.ability.release_ultimate(m,{},.016);b._flush_spawns()
+	var roars: Array=b.units.slice(count)
+	verify(roars.size()==3 and roars.all(func(v):return v.data.type_id==r and v.team==0),"2100 max HP: 3 마나로어")
+	verify(is_equal_approx(roars[0].max_hp,roundf(2100*m.ability.ROAR_HP_SHARE*2.0)) and is_equal_approx(roars[0].combat_stats.physical_damage,m.combat_stats.physical_damage*1.5),"소환수 HP · 소환수 피해 scale the summon")
+	b.free()
+	# 소환수 deaths cost no player HP; 마나 압축 grows the guardian with every 마법 토큰 spent.
+	var t:=TowerController.new();t.new_run(5,9)
+	var member: GuildMemberState=t.guild.create_member(g);var before: float=t.guild.member_max_hp(member)
+	t.guild.state.synergy_state["magic_tokens"]=10;SynergyCatalog.spend_magic_tokens(t.guild,4)
+	verify(SynergyCatalog.magic_tokens(t.guild.state)==6 and is_equal_approx(t.guild.member_max_hp(member),before+4*SynergyCatalog.MANA_HP_PER_TOKEN),"마나 압축: +HP per 마법 토큰 spent")
+	var settle:=BattleSettlement.new();var fake:=BattleUnit.new();fake.data=CharacterCatalog.all()[r];fake.source_member_id=member.member_id;fake.alive=false;fake.current_hp=0
+	verify(settle.record_member_death(fake,t.guild,RoomState.new())==0.0,"a 소환수 death costs no player HP")
+	fake.free()

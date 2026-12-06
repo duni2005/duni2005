@@ -15,8 +15,8 @@ const MITIGATION: float = 100
 const CRIT_DAMAGE: float = 1.5
 ## Elements multiply with "element damage %"; every tag can carry its own bonus.
 const ELEMENTS = [&"ice", &"fire", &"poison", &"wind", &"light", &"dark", &"lightning", &"bleed"]
-const DAMAGE_TAGS = [&"explosion", &"area", &"projectile", &"dot", &"melee", &"vortex", &"targeting"]
-const TAG_NAMES = {&"ice":"얼음", &"fire":"화염", &"poison":"맹독", &"wind":"바람", &"light":"빛", &"dark":"어둠", &"lightning":"번개", &"bleed":"출혈", &"explosion":"폭발", &"area":"범위", &"projectile":"투사체", &"dot":"지속", &"melee":"근접공격", &"vortex":"소용돌이", &"targeting":"타겟팅"}
+const DAMAGE_TAGS = [&"explosion", &"area", &"projectile", &"dot", &"melee", &"vortex", &"targeting", &"summon"]
+const TAG_NAMES = {&"ice":"얼음", &"fire":"화염", &"poison":"맹독", &"wind":"바람", &"light":"빛", &"dark":"어둠", &"lightning":"번개", &"bleed":"출혈", &"explosion":"폭발", &"area":"범위", &"projectile":"투사체", &"dot":"지속", &"melee":"근접공격", &"vortex":"소용돌이", &"targeting":"타겟팅", &"summon":"소환수"}
 const KIND_NAMES = {&"physical":"물리", &"magic":"마법"}
 const SKILL_NAMES = {&"basic":"기본공격", &"passive":"패시브", &"ultimate":"궁극기", &"transcend":"초월", &"item":"아이템", &"system":"공용"}
 
@@ -78,6 +78,8 @@ const STATS = {
 	"red_hunter":[&"physical", 25, 0, 5, 36, 10],
 	"monk":[&"physical", 40, 5, 10, 26, 10],
 	"thunder_shield":[&"physical", 70, 10, 10, 28, 24],
+	"mana_guardian":[&"physical", 80, 15, 15, 32, 10],
+	"mana_roar":[&"physical", 30, 5, 5, 20, 0],
 }
 
 const DAMAGE = {
@@ -264,6 +266,10 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"lightning", &"melee"], "방패검"],
 		&"slam":[&"basic", &"physical", 0, 1.3, [&"lightning", &"area"], "방패 내려치기 (4번째 공격 · 감전 +1)"],
 		&"ult":[&"ultimate", &"magic", 10, 2.2, [&"lightning", &"area"], "짜릿한 힘! (3초 차징 · 촉진)"]},
+	"mana_guardian":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"targeting"], "솟아나는 마나 (가까운 적 2명)"]},
+	"mana_roar":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"summon"], "마나 찌르기"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

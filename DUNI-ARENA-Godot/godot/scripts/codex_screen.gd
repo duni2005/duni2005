@@ -41,7 +41,8 @@ const TAGS = [
 	[&"dot","hourglass","지속 태그. 시간을 두고 반복해서 맞히는 공격."],
 	[&"melee","woodSword","근접공격 태그. 가까이 붙어 베고 찌르고 치는 공격."],
 	[&"vortex","blackHoleOrb","소용돌이 태그. 휘감아 끌어들이는 공격."],
-	[&"targeting","scopeLens","타겟팅 태그. 대상을 지정해 쫓아가는 공격. 움직여서 피할 수 없다."]]
+	[&"targeting","scopeLens","타겟팅 태그. 대상을 지정해 쫓아가는 공격. 움직여서 피할 수 없다."],
+	[&"summon","fang","소환수 태그. 소환수가 주는 공격. 소환수의 피해와 HP는 소환한 유닛의 소환수 피해 · 소환수 HP를 따른다."]]
 var tab: String = "unit"
 var selected: String = ""
 var tab_buttons: Dictionary = {}
@@ -229,6 +230,7 @@ func _select(node_name: String) -> void:
 			var text: String = "“%s”" % UnitLore.story(type)
 			if tab == "boss":text = _boss_line(type, card.kind)
 			elif type == CharacterCatalog.WILD_BEAST:text += "\n야생 시너지가 켜진 전투마다 참전합니다."
+			elif type == CharacterCatalog.MANA_ROAR:text += "\n마나 가디언이 궁극기로 소환합니다."
 			detail_text.text = text
 			detail_meta.text = "HP %d" % int(UnitBalance.max_hp(data)) + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type)[0]] if not CharacterCatalog.weakness(type).is_empty() else "")
 			if not SynergyCatalog.of(type).is_empty():detail_units.add_child(SynergyView.chips(type, 12))

@@ -761,6 +761,17 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"mana_spring":
+					# 솟아나는 마나: a violet column bursts up under the enemy.
+					add_effect("slime_ring",e.point,Color("9f8cff"),46,.4);add_effect("hero_shock",e.point,Color("c8bfff"),40,.35)
+					particles.burst(e.point,Color("b9adff"),12,220,-PI*.5,"spark",true)
+				"mana_summon":
+					add_effect("hero_shock",e.point,Color("9f8cff"),150,.8);add_effect("slime_ring",e.point,Color("c8bfff"),110,.6)
+					particles.burst(e.point,Color("b9adff"),26,300,0,"spark",true);camera.impact(5,e.point)
+				"mana_roar_spawn":
+					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6);particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
+				"mana_fade":
+					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.8);particles.burst(e.point,Color("cfeeff"),16,120,-PI*.5,"mote",true)
 				"beast_fade":
 					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.4
+active = 0.12
+recovery = 0.3
+reach = 150
+cone = 1.2
+impulse = 120
+
+[resource]
+script = ExtResource("1")
+type_id = 57
+display_name = "마나 가디언"
+base_gold_cost = 320
+max_hp = 340
+attack = 20
+defense_power = 36
+move_speed = 84
+attack_range = 140
+attack_interval = 1.3
+critical_chance = 0.1
+tags = PackedStringArray("일반", "돌격형", "호위형")
+emoji = "🔮"
+ultimate_windup = 0.5
+attack_profile = SubResource("Attack")
+recruit_tokens = 5

@@ -1,6 +1,6 @@
 class_name CharacterCatalog
 extends RefCounted
-const NAMES = ["warrior", "archer", "mage", "assassin", "guardian", "healer", "sniper", "shotgun", "rps", "ufc", "greatsword", "dolphin", "predator", "bomber", "swordsman", "satellite", "paladin", "hero", "tank", "fanatic", "lightning", "mirror", "galaxy", "machine_gun", "frog", "puppet","stake", "conductor", "refraction", "courier", "magnet", "frost", "flamethrower", "griffin", "crossbow", "slime", "parrot", "whisperer", "plague", "golem", "flame_blade", "snowman", "santa", "top", "bounty_hunter", "researcher", "fumble", "shotgun_master", "royal_warrior", "wild_beast", "krampus", "ski_master", "giant_slayer", "hollywood", "red_hunter", "monk", "thunder_shield"]
+const NAMES = ["warrior", "archer", "mage", "assassin", "guardian", "healer", "sniper", "shotgun", "rps", "ufc", "greatsword", "dolphin", "predator", "bomber", "swordsman", "satellite", "paladin", "hero", "tank", "fanatic", "lightning", "mirror", "galaxy", "machine_gun", "frog", "puppet","stake", "conductor", "refraction", "courier", "magnet", "frost", "flamethrower", "griffin", "crossbow", "slime", "parrot", "whisperer", "plague", "golem", "flame_blade", "snowman", "santa", "top", "bounty_hunter", "researcher", "fumble", "shotgun_master", "royal_warrior", "wild_beast", "krampus", "ski_master", "giant_slayer", "hollywood", "red_hunter", "monk", "thunder_shield", "mana_guardian", "mana_roar"]
 ## Test-only characters: custom battles only, never in the tower, recruits or 전투 예측.
 const TEST_TYPES: Array[int] = [46]
 ## Boss characters: only as the tower's 미니보스 / 보스 (TowerMapGenerator) and in custom battles;
@@ -8,9 +8,10 @@ const TEST_TYPES: Array[int] = [46]
 const SHOTGUN_MASTER: int = 47
 const ROYAL_WARRIOR: int = 48
 const BOSS_TYPES: Array[int] = [SHOTGUN_MASTER, ROYAL_WARRIOR]
-## 야생의 신수: comes with the 야생 synergy; never recruited, never an enemy.
+## 소환수 (야생의 신수, 마나로어): summoned in battle only; never recruited, never an enemy, and their
+## deaths cost no player HP.
 const WILD_BEAST: int = 49
-const SUMMON_TYPES: Array[int] = [WILD_BEAST]
+const SUMMON_TYPES: Array[int] = [WILD_BEAST, 58]
 const KRAMPUS: int = 50
 const SKI_MASTER: int = 51
 const GIANT_SLAYER: int = 52
@@ -18,6 +19,8 @@ const HOLLYWOOD: int = 53
 const RED_HUNTER: int = 54
 const MONK: int = 55
 const THUNDER_SHIELD: int = 56
+const MANA_GUARDIAN: int = 57
+const MANA_ROAR: int = 58
 ## 약점: every unit may be weak to one element: type → [element, extra damage taken].
 const WEAKNESS = {KRAMPUS: [&"fire", .5], HOLLYWOOD: [&"light", .5]}
 static func weakness(type_id: int) -> Array:return WEAKNESS.get(type_id, [])
@@ -44,7 +47,7 @@ const DAMAGE = {
 	"paladin":[&"physical",&"light"],"hero":[&"physical",&"lightning"],"tank":[&"physical",&"fire"],"fanatic":[&"physical",&"bleed"],
 	"lightning":[&"magic",&"lightning"],"mirror":[&"magic",&"light"],"galaxy":[&"magic",&"dark"],"machine_gun":[&"physical",&""],
 	"frog":[&"physical",&"poison"],"puppet":[&"magic",&""],"stake":[&"physical",&""],"conductor":[&"physical",&""],
-	"refraction":[&"magic",&"light"],"courier":[&"physical",&""],"magnet":[&"magic",&"lightning"],"frost":[&"magic",&"ice"],"flamethrower":[&"magic",&"fire"],"griffin":[&"magic",&"wind"],"crossbow":[&"physical",&"wind"],"slime":[&"physical",&"poison"],"parrot":[&"physical",&"wind"],"whisperer":[&"physical",&"dark"],"plague":[&"physical",&"poison"],"golem":[&"physical",&"ice"],"flame_blade":[&"physical",&"fire"],"snowman":[&"magic",&"ice"],"santa":[&"physical",&""],"top":[&"physical",&"wind"],"bounty_hunter":[&"physical",&""],"fumble":[&"physical",&""],"researcher":[&"magic",&""],"shotgun_master":[&"physical",&""],"royal_warrior":[&"physical",&""],"wild_beast":[&"physical",&""],"krampus":[&"physical",&"ice"],"ski_master":[&"physical",&"ice"],"giant_slayer":[&"physical",&"poison"],"hollywood":[&"physical",&"bleed"],"red_hunter":[&"physical",&"bleed"],"monk":[&"physical",&"fire"],"thunder_shield":[&"physical",&"lightning"],
+	"refraction":[&"magic",&"light"],"courier":[&"physical",&""],"magnet":[&"magic",&"lightning"],"frost":[&"magic",&"ice"],"flamethrower":[&"magic",&"fire"],"griffin":[&"magic",&"wind"],"crossbow":[&"physical",&"wind"],"slime":[&"physical",&"poison"],"parrot":[&"physical",&"wind"],"whisperer":[&"physical",&"dark"],"plague":[&"physical",&"poison"],"golem":[&"physical",&"ice"],"flame_blade":[&"physical",&"fire"],"snowman":[&"magic",&"ice"],"santa":[&"physical",&""],"top":[&"physical",&"wind"],"bounty_hunter":[&"physical",&""],"fumble":[&"physical",&""],"researcher":[&"magic",&""],"shotgun_master":[&"physical",&""],"royal_warrior":[&"physical",&""],"wild_beast":[&"physical",&""],"krampus":[&"physical",&"ice"],"ski_master":[&"physical",&"ice"],"giant_slayer":[&"physical",&"poison"],"hollywood":[&"physical",&"bleed"],"red_hunter":[&"physical",&"bleed"],"monk":[&"physical",&"fire"],"thunder_shield":[&"physical",&"lightning"],"mana_guardian":[&"physical",&""],"mana_roar":[&"physical",&""],
 }
 const ELEMENT_NAMES = {&"fire":"화염",&"ice":"얼음",&"lightning":"번개",&"light":"빛",&"dark":"어둠",&"poison":"맹독",&"wind":"바람",&"bleed":"출혈"}
 static func damage_kind(type_id: int) -> StringName:

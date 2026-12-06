@@ -5,6 +5,15 @@ static func champion_factor(u) -> float:
 	if u==null or not u.battle.full_characters_enabled:return 1
 	var devotees: int=u.battle.units.filter(func(v):return v.alive and v.team==u.team and v.saint_actor==u.actor_id() and not v.character_specific_state.get("saintFallen",false)).size()
 	return u.ability.attack_factor(u)*(1+devotees*.1)
+## 소환수: HP is the summoner's max HP × hp_share × its 소환수 HP; damage is the summoner's
+## physical / magic damage × its 소환수 피해.
+static func summon_stats(summoner,data: UnitData,hp_share: float) -> UnitCombatStats:
+	var own: UnitCombatStats=summoner.combat_stats if summoner.combat_stats!=null else UnitCombatStats.from_table(summoner.data)
+	var stats:=UnitCombatStats.from_table(data)
+	stats.max_hp=roundf(summoner.max_hp*hp_share*own.summon_hp)
+	stats.physical_damage=own.physical_damage*own.summon_damage;stats.magic_damage=own.magic_damage*own.summon_damage
+	stats.level=-1
+	return stats
 ## 광신도's 성자: followed by a living 광신도, its basic attacks also carry 출혈.
 static func saint_spec(u,spec: Dictionary) -> Dictionary:
 	if spec.get("skill",&"")!=&"basic" or &"bleed" in spec.get("tags",[]):return spec
