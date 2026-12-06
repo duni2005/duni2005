@@ -55,6 +55,8 @@ var source_run_id: String = ""
 var room_id: String = ""
 var run_end_requested: bool = false
 var turning: TurningPointManager
+## Tutorial only (empty otherwise): {enemy_damage_taken, enemy_damage_dealt, ally_min_hp}.
+var tutorial_mod: Dictionary = {}
 var melee_strikes: Array[AttackInstance] = []
 var combat_waves: Array[CombatWave] = []
 var physical_serial: int = 0

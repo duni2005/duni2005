@@ -53,6 +53,7 @@ func _ready() -> void:
 	ArenaUI.bind(resume_button,func():
 		if manager != null: manager.resolve())
 	row.add_child(resume_button)
+	TutorialTargets.add("battle_resume_button", resume_button)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = 56
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -77,6 +78,7 @@ func _ready() -> void:
 				manager.change_stance(manager.current.selected_member_id, value))
 		stances.add_child(button)
 		choices[value] = button
+		TutorialTargets.add("stance:" + String(value), button)
 	var plan_scroll := ScrollContainer.new()
 	plan_scroll.custom_minimum_size.y = 36
 	plan_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -96,6 +98,7 @@ func _ready() -> void:
 	hand = StrategyHand.new();hand.name = "Hand";hand.size_flags_horizontal = Control.SIZE_FILL;add_child(hand)
 	hand.card_tapped.connect(_card_tapped);hand.lift_started.connect(_lift_started);hand.lift_moved.connect(_lift_moved)
 	hand.lift_ended.connect(_lift_ended);hand.play_requested.connect(_play_requested)
+	_register_tutorial_targets()
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)
 	detail = CardDetail.new();detail_layer.add_child(detail)
 	visible = false
@@ -108,7 +111,7 @@ func refresh(value: TurningPointManager) -> void:
 		resume_button.disabled = true;detail.hide();_clear_focus()
 		return
 	var paused: bool = manager.is_paused()
-	heading.text = "       %d초" % ceili(manager.current.remaining_real_time) if paused else "       감속"
+	heading.text = ("       ∞" if manager.no_time_limit else "       %d초" % ceili(manager.current.remaining_real_time)) if paused else "       감속"
 	resume_button.disabled = not paused
 	allies.get_parent().visible = paused
 	stances.visible = paused
@@ -152,7 +155,9 @@ func refresh(value: TurningPointManager) -> void:
 		var look: String = {&"ready":"ready", &"used":"used", &"passive":"passive", &"passive_off":"passive_off"}.get(state, "waiting")
 		hand_rows.append({"id": card.card_id, "kind": card.kind, "title": data.display_name, "state": look, "note": note, "wins": card.wins_left})
 	var new_hand: String = str(hand_rows)
-	if new_hand != hand_signature:hand_signature = new_hand;hand.set_rows(hand_rows)
+	if new_hand != hand_signature:
+		hand_signature = new_hand;hand.set_rows(hand_rows)
+		for r in hand_rows:var kind: String = String(r.kind);TutorialTargets.provide("hand_card:" + kind, func():return hand_card_rect(kind))
 	var pending: Array[String] = []
 	for command in manager.current.pending_commands:
 		if not command.executed:pending.append(StrategyCardCatalog.get_card(command.command_type).display_name)
@@ -192,6 +197,8 @@ func _rebuild_allies() -> void:
 			button.button_pressed = actor == manager.current.selected_actor_id
 			ArenaUI.bind(button,func():select_actor(actor))
 			allies.add_child(button)
+			TutorialTargets.provide("tp_enemy:" + unit.source_enemy_id if side == 1 else "tp_member:" + unit.source_member_id, func():return _chip_rect(button))
+			if side == 0:var t: int = unit.data.type_id;TutorialTargets.provide("tp_ally:%d" % t, func():return _ally_chip_rect(t))
 
 ## Chooses a unit as the card target (and, for an ally, the stance subject); the field ring follows.
 func select_actor(actor: String) -> void:
@@ -200,6 +207,33 @@ func select_actor(actor: String) -> void:
 	if unit == null or not unit.alive:return
 	manager.current.selected_actor_id = actor
 	if unit.team == 0 and not unit.source_member_id.is_empty():manager.current.selected_member_id = unit.source_member_id
+	TutorialEvents.emit("unit_selected", {"unit_id": unit.source_member_id if unit.team == 0 else unit.source_enemy_id, "unit_type": unit.data.type_id, "side": "ally" if unit.team == 0 else "enemy"})
+
+## Tutorial targets: a chip by member/enemy id or, for an ally type, the strongest member of it
+## ("tp_ally:<type>"); a hand card by kind; the stance buttons; the resume button. "card_dragging" is
+## 1 while a hand card is held.
+func _register_tutorial_targets() -> void:
+	TutorialTargets.provide_value("card_dragging", func():return 1 if hand.press_id != 0 or hand.lifting or hand.held_id != 0 else 0)
+func _ally_chip_rect(type_id: int) -> Rect2:
+	if manager == null or not is_visible_in_tree():return Rect2()
+	var best: GuildMemberState = null
+	for unit in manager.battle.units:
+		var m: GuildMemberState = manager.guild.get_member(unit.source_member_id) if unit.alive and unit.team == 0 and unit.data.type_id == type_id else null
+		if m != null and (best == null or m.stars > best.stars):best = m
+	return TutorialTargets.rect("tp_member:" + best.member_id) if best != null else Rect2()
+## A strip chip the tutorial points at: the strip scrolls it into view.
+func _chip_rect(button: Control) -> Rect2:
+	if not is_instance_valid(button) or not button.is_visible_in_tree():return Rect2()
+	var strip: ScrollContainer = allies.get_parent();strip.ensure_control_visible(button)
+	return TutorialTargets.control_rect(button).intersection(TutorialTargets.control_rect(strip))
+## A hand card's rect on screen (kind as the card catalog names it).
+func hand_card_rect(kind: String) -> Rect2:
+	if manager == null or not hand.is_visible_in_tree():return Rect2()
+	for card in manager.hand_cards():
+		if String(card.kind) == kind and hand.looks.has(card.card_id):
+			var size: Vector2 = StrategyCardTuning.HAND_CARD * float(hand.looks[card.card_id].scale)
+			var xf: Transform2D = hand.get_global_transform();return Rect2(xf * (Vector2(hand.looks[card.card_id].pos) - size * .5), size * xf.get_scale())
+	return Rect2()
 
 # ---- The hand ----
 ## Where a hand card is on screen (tests and input helpers).
@@ -266,6 +300,9 @@ func _play_requested(id: int, global_point: Vector2) -> void:
 			var target: BattleUnit = manager.battle.find_actor(manager.current.selected_actor_id) if not manager.current.selected_actor_id.is_empty() else null
 			if target == null or not StrategyCardExecutor.valid_target(manager, data, target):
 				hand.refuse(id, StrategyCardExecutor.target_hint(data));return
+			# A tutorial step that wants this card on another unit: the card springs back, unused.
+			if not TutorialEvents.allows("card_used", {"card_id": String(_card(id).kind), "target_id": target.source_enemy_id if target.team == 1 else target.source_member_id, "target_type": target.data.type_id}):
+				hand.refuse(id, "");return
 			var result: Dictionary = manager.play(id, target.actor_id())
 			if result.code == StrategyCardExecutor.Code.OK:hand.play(id, &"unit", board.screen_point(target.position) if board != null else Vector2.INF)
 			else:hand.refuse(id, _reason(result, data))

@@ -120,6 +120,9 @@ func _build_ui() -> void:
 ## the start button and the first enemy still standing.
 func _register_tutorial_targets(cards: Control) -> void:
 	TutorialTargets.add("unit_card_panel",cards);TutorialTargets.add("deploy_count",sortie_label);TutorialTargets.add("battle_start_button",start_button)
+	# Allies on the field, and how many can go (the living members, up to the sortie limit).
+	TutorialTargets.provide_value("deploy_placed",func():return plan.entries().size() if plan!=null else 0)
+	TutorialTargets.provide_value("deploy_max",func():return mini(guild.all_members().filter(func(m):return m.current_hp>0).size(),_sortie_limit()) if guild!=null else 0)
 	TutorialTargets.provide("deploy_zone",func():
 		if not board.is_visible_in_tree() or not board.editing:return Rect2()
 		var xf: Transform2D=board.get_global_transform()*board.edit_canvas()

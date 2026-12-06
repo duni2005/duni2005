@@ -30,6 +30,8 @@ var cooldown_armed: Array[int] = []
 var passive_cards: Array[int] = []
 ## Seconds between turning points this battle (지휘 깃발 shortens it; the first stays at FIRST).
 var interval: float = INTERVAL
+## Tutorial: the turning point waits for 전투 재개 however long it takes.
+var no_time_limit: bool = false
 
 func _init(owner: BattleManager, manager: GuildManager) -> void:
 	battle = owner
@@ -74,9 +76,10 @@ func advance(real_delta: float) -> void:
 					current.selected_member_id = unit.source_member_id
 					current.selected_actor_id = unit.actor_id()
 					break
-	elif battle.clock.is_turning_paused():
+			TutorialEvents.emit("turning_point_entered")
+	elif battle.clock.is_turning_paused() and not no_time_limit:
 		current.remaining_real_time = maxf(0, current.remaining_real_time - real_delta)
-	if battle.clock.is_turning_paused() and current.remaining_real_time <= 0:
+	if battle.clock.is_turning_paused() and current.remaining_real_time <= 0 and not no_time_limit:
 		resolve()
 
 ## Each turning point's strategies depend on the enemy count, the chapter (tower progress) and
@@ -121,6 +124,7 @@ func change_stance(member_id: String, value: StringName) -> bool:
 	if battle.full_characters_enabled and value==CombatStance.COVER:CharacterLifecycle.bind_cover(unit)
 	member.stance = value
 	current.selected_member_id = member_id
+	TutorialEvents.emit("stance_changed", {"unit_id": member_id, "unit_type": member.unit_type_id, "stance": String(value)})
 	return true
 
 func resolve() -> bool:
@@ -140,6 +144,7 @@ func resolve() -> bool:
 		StrategyCommandExecutor.execute_all(self)
 		cancel_card_selection()
 		battle.clock.resume()
+	TutorialEvents.emit("battle_resumed")
 	return true
 
 func cancel() -> void:
@@ -168,6 +173,15 @@ func plan_of(enemy) -> EnemyTurningPlan:
 	for plan in current.enemy_plans:
 		if plan.source_enemy_id == enemy.source_enemy_id and not plan.executed: return plan
 	return null
+## Tutorial: `enemy_id` prepares `kind` now (the turning point's other plans are dropped when
+## `only`); the badge shows over its head.
+func script_plan(enemy_id: String, kind: StringName, metadata: Dictionary, only: bool = true) -> bool:
+	var enemy: BattleUnit = EnemyPlanExecutor.find_enemy(battle, enemy_id)
+	if current == null or enemy == null or not enemy.alive:return false
+	if only:current.enemy_plans.clear()
+	var plan := EnemyTurningPlan.new();plan.plan_type = kind;plan.metadata = metadata;plan.source_enemy_id = enemy_id;plan.plan_id = current.turning_point_id + "_" + enemy_id
+	current.enemy_plans.append(plan)
+	return true
 ## Disruption: the enemy's plan is dropped, with its badge and ground warning.
 func remove_plan(enemy) -> EnemyTurningPlan:
 	var plan: EnemyTurningPlan = plan_of(enemy)
@@ -175,6 +189,7 @@ func remove_plan(enemy) -> EnemyTurningPlan:
 	current.enemy_plans.erase(plan)
 	battle.emit_combat_event(&"plan_broken", enemy.position, {"actor_id": enemy.battle_id, "plan": String(plan.plan_type), "tier": String(plan.tier())})
 	plan_broken.emit(plan.source_enemy_id, plan.plan_type)
+	TutorialEvents.emit("enemy_strategy_canceled", {"enemy_id": plan.source_enemy_id})
 	return plan
 ## 방벽 설치: a wall of `length` across the line to the enemies, blocking enemy shots for `life` s.
 func add_wall(point: Vector2, length: float, life: float) -> void:
@@ -196,6 +211,9 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 	if not is_paused(): return {"code": StrategyCardExecutor.Code.NOT_HOLD}
 	card_serial += 1
 	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, current.turning_point_id + "_play_%d" % card_serial, point)
+	if current.last_card_result.get("code") == StrategyCardExecutor.Code.OK:
+		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
+		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
 	return current.last_card_result
 
 func select_card(id: int) -> bool:

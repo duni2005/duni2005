@@ -4,7 +4,8 @@ extends CanvasLayer
 ## - Blocker: swallows every touch except inside the allowed rects (the step's targets), so only
 ##   those reach the game underneath; locked rects stay blocked even inside an allowed one.
 ## - Dim: darkens the screen with soft round-cornered holes over the highlighted targets (up to 4).
-## - Marker: a pulsing frame round each highlight and, while the player must act, a bouncing pointer;
+## - Marker: a pulsing frame round each highlight and, while the player must act, a bouncing pointer
+##   (or a finger dragging the target up);
 ##   also the burst of light when hidden UI is revealed.
 ## - the dialogue box and the goal window.
 const LAYER: int = 2000
@@ -66,6 +67,7 @@ class Marker extends Control:
 	var breaks: Array = [] # [rect, age]: a padlock that shakes, splits and falls away
 	var shut: Array[Rect2] = [] # a step's locked targets, darkened inside its highlight
 	var done: Array[Rect2] = [] # a multi-target step's finished targets: a check on each
+	var hint: String = "" # "drag_up": a finger drags up over the target instead of the pointer
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:
 		age += dt
@@ -110,6 +112,7 @@ class Marker extends Control:
 			var glow := StyleBoxFlat.new();glow.bg_color = Color(0, 0, 0, 0);glow.border_color = Color(ArenaUI.GOLD, .18 * (1 - pulse));glow.set_border_width_all(2);glow.set_corner_radius_all(18)
 			draw_style_box(glow, frame.grow(6 + 8 * pulse))
 		if not pointer:return
+		if hint == "drag_up":_draw_drag_up();return
 		# The pointer sits above the target (below it when the target is near the top) and taps towards it.
 		var below: bool = target.position.y < 110
 		var dir: float = -1.0 if below else 1.0
@@ -120,6 +123,24 @@ class Marker extends Control:
 		var shadow := PackedVector2Array();for p in pts:shadow.append(p + Vector2(2, 3))
 		draw_colored_polygon(shadow, Color(0, 0, 0, .35));draw_colored_polygon(pts, Color("fff6d8"))
 		pts.append(pts[0]);draw_polyline(pts, Color("1f2342"), 2.5, true)
+	## A fingertip that presses on the card and drags it up, again and again, with an up arrow.
+	func _draw_drag_up() -> void:
+		var k: float = fmod(age, 1.4) / 1.4;var c: Vector2 = target.get_center()
+		var rise: float = minf(target.size.y * 1.1, 120);var move: float = clampf((k - .2) / .55, 0, 1);move = move * move * (3 - 2 * move)
+		var fade: float = clampf(k / .12, 0, 1) * clampf((1 - k) / .15, 0, 1)
+		var tip: Vector2 = c + Vector2(0, target.size.y * .15 - rise * move)
+		# The up arrow beside the path.
+		var x: float = target.end.x + 16 if target.end.x + 40 < size.x else target.position.x - 16
+		var top: Vector2 = Vector2(x, c.y - rise - 6);var bottom: Vector2 = Vector2(x, c.y + 10)
+		draw_line(bottom, top + Vector2(0, 8), Color(ArenaUI.GOLD, .9), 5, true)
+		draw_colored_polygon(PackedVector2Array([top, top + Vector2(-11, 14), top + Vector2(11, 14)]), Color(ArenaUI.GOLD, .95))
+		# The trail and the fingertip (a round pad on a short finger).
+		if move > 0:draw_line(c + Vector2(0, target.size.y * .15), tip, Color(1, 1, 1, .35 * fade), 10, true)
+		draw_circle(tip + Vector2(2, 3), 16, Color(0, 0, 0, .3 * fade))
+		draw_rect(Rect2(tip + Vector2(-10, 0), Vector2(20, 34)), Color("fff6d8", fade))
+		draw_circle(tip, 14, Color("fff6d8", fade));draw_arc(tip, 14, PI, TAU, 16, Color("1f2342", fade), 2.5, true)
+		draw_line(tip + Vector2(-10, 0), tip + Vector2(-10, 34), Color("1f2342", fade), 2.5, true);draw_line(tip + Vector2(10, 0), tip + Vector2(10, 34), Color("1f2342", fade), 2.5, true)
+		if move < .05 and k < .3:draw_arc(tip, 18 + 10 * k / .3, 0, TAU, 24, Color(1, 1, 1, .6 * (1 - k / .3)), 2, true)
 
 func _ready() -> void:
 	layer = LAYER
@@ -144,8 +165,8 @@ func _process(dt: float) -> void:
 	dialogue.near = marker.target
 
 ## The highlighted targets this frame (none: empty); `dimmed` darkens the rest of the screen.
-func set_highlight(rects: Array[Rect2], dimmed: bool, pointer: bool) -> void:
-	marker.targets = rects;marker.target = rects[0] if not rects.is_empty() else Rect2()
+func set_highlight(rects: Array[Rect2], dimmed: bool, pointer: bool, hint: String = "") -> void:
+	marker.targets = rects;marker.target = rects[0] if not rects.is_empty() else Rect2();marker.hint = hint
 	var shown: bool = marker.target.size.x > 0
 	marker.pointer = pointer and shown;dim_target = 1.0 if dimmed and shown else 0.0
 	if not shown:marker.queue_redraw()

@@ -112,6 +112,12 @@ func _build_ui() -> void:
 	var aim_overlay:=TranscendenceOverlay.new();aim_overlay.screen=self;add_child(aim_overlay)
 	turning_panel = TurningPointPanel.new()
 	turning_panel.name = "TurningPointPanel";turning_panel.board = board
+	# Tutorial: the first enemy strategy badge over a head on the field.
+	TutorialTargets.provide("enemy_strategy_badge",func():
+		if not is_instance_valid(board.battle) or not board.is_visible_in_tree():return Rect2()
+		var rows: Array=EnemyStrategyView.layout(board.battle,board.presentation.parent_transform,board.get_theme_default_font())
+		if rows.is_empty():return Rect2()
+		var xf: Transform2D=board.get_global_transform();return Rect2(xf*rows[0][2].position,rows[0][2].size*xf.get_scale()))
 	debug_button=_button(start_button.get_parent(),"개발 정보 OFF",toggle_debug);debug_button.hide()
 	selected_details=Label.new();selected_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(selected_details);selected_details.hide()
 	feedback=Label.new();feedback.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;feedback.max_lines_visible=2;feedback.mouse_filter=Control.MOUSE_FILTER_IGNORE;feedback.add_theme_font_size_override("font_size",12);feedback.add_theme_color_override("font_color",ArenaUI.GOLD);board.add_child(feedback);feedback.hide()

@@ -4,6 +4,8 @@ extends PanelContainer
 ## pops when it changes. When the goal is met a check appears, the window glows and sparks fly
 ## (a sound would play here), then after about a second it slides away and `completed_shown`
 ## fires. It can also be closed while unmet.
+## A checklist goal lists its items under the title instead of a count, each with its own check
+## that draws itself in when the item is met.
 signal completed_shown
 ## Top edge: under the screen's title row (the manager moves it below a page's wallet).
 var top: float = 66
@@ -15,6 +17,9 @@ var goal_value: int = 1
 var value: int = 0
 var done_age: float = -1
 var sparks: Array = [] # [position, velocity, life]
+var list: VBoxContainer
+## Checklist rows: {label, check, met, age}
+var items: Array = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;visible = false
@@ -23,11 +28,22 @@ func _ready() -> void:
 	check = Control.new();check.custom_minimum_size = Vector2(26, 26);check.mouse_filter = Control.MOUSE_FILTER_IGNORE;check.draw.connect(_draw_check);row.add_child(check)
 	text_label = Label.new();text_label.add_theme_font_override("font", ArenaUI.heading_font());text_label.add_theme_font_size_override("font_size", 16);text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(text_label)
 	count_label = Label.new();count_label.add_theme_font_override("font", ArenaUI.heading_font());count_label.add_theme_font_size_override("font_size", 18);count_label.add_theme_color_override("font_color", ArenaUI.GOLD);row.add_child(count_label)
+	list = VBoxContainer.new();list.add_theme_constant_override("separation", 2);list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new();column.mouse_filter = Control.MOUSE_FILTER_IGNORE;remove_child(row);column.add_child(row);column.add_child(list);add_child(column)
 	fx = Control.new();fx.mouse_filter = Control.MOUSE_FILTER_IGNORE;fx.draw.connect(_draw_fx);fx.top_level = true;add_child(fx)
 
-func open(text: String, goal: int, start: int = 0) -> void:
+func open(text: String, goal: int, start: int = 0, rows: Array = []) -> void:
 	goal_value = maxi(1, goal);value = start;done_age = -1;sparks.clear()
 	text_label.text = text;count_label.text = "%d/%d" % [value, goal_value];check.queue_redraw()
+	for child in list.get_children():list.remove_child(child);child.queue_free()
+	items.clear();count_label.visible = rows.is_empty();list.visible = not rows.is_empty()
+	for r in rows:
+		var line := HBoxContainer.new();line.add_theme_constant_override("separation", 6);line.mouse_filter = Control.MOUSE_FILTER_IGNORE;list.add_child(line)
+		var box := Control.new();box.custom_minimum_size = Vector2(20, 20);box.mouse_filter = Control.MOUSE_FILTER_IGNORE;line.add_child(box)
+		var label := Label.new();label.add_theme_font_size_override("font_size", 14);line.add_child(label)
+		var item: Dictionary = {"label": label, "check": box, "met": false, "age": 1.0}
+		box.draw.connect(func():_draw_item(item));items.append(item)
+	set_items(rows)
 	visible = true;_layout();var rest: float = position.y;position.y = -size.y - 10
 	create_tween().tween_property(self, "position:y", rest, .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -37,6 +53,13 @@ func set_value(v: int) -> void:
 	value = v;count_label.text = "%d/%d" % [value, goal_value]
 	count_label.pivot_offset = count_label.size * .5;count_label.scale = Vector2.ONE * 1.45
 	create_tween().tween_property(count_label, "scale", Vector2.ONE, .25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Checklist rows [text, met]: a row just met draws its check in.
+func set_items(rows: Array) -> void:
+	for i in range(mini(rows.size(), items.size())):
+		var item: Dictionary = items[i];item.label.text = String(rows[i][0])
+		if bool(rows[i][1]) != item.met:item.met = bool(rows[i][1]);item.age = 0.0 if item.met else 1.0;item.check.queue_redraw()
+		item.label.add_theme_color_override("font_color", ArenaUI.HP if item.met else Color("e8edf7"))
 
 func is_met() -> bool:return value >= goal_value
 
@@ -63,6 +86,8 @@ func _sfx(_name: String) -> void:pass
 
 func _process(dt: float) -> void:
 	if not visible:return
+	for item in items:
+		if item.met and item.age < 1:item.age = minf(1, item.age + dt * 2.5);item.check.queue_redraw()
 	if done_age >= 0:
 		done_age += dt
 		for s in sparks:s[0] += s[1] * dt;s[1] *= .92;s[2] -= dt
@@ -88,6 +113,16 @@ func _draw_check() -> void:
 		var pts := PackedVector2Array([a, b.lerp(a, 1 - minf(1, k * 2))])
 		if k > .5:pts.append(b.lerp(e, (k - .5) * 2))
 		check.draw_polyline(pts, ArenaUI.HP, 2.6, true)
+
+func _draw_item(item: Dictionary) -> void:
+	var c: Control = item.check;var at: Vector2 = c.size * .5;var k: float = item.age if item.met else 0.0
+	var r: float = 8 * (1 + .35 * sin(clampf(k * 2, 0, 1) * PI))
+	c.draw_circle(at, r, Color("12301f") if item.met else Color("1b2644"));c.draw_arc(at, r, 0, TAU, 20, ArenaUI.HP if item.met else Color("8fa3d1", .7), 1.6, true)
+	if not item.met:return
+	var a: Vector2 = at + Vector2(-3.5, 0);var b: Vector2 = at + Vector2(-1, 3);var e: Vector2 = at + Vector2(4, -3.2)
+	var s: float = clampf(k / .5, 0, 1);var pts := PackedVector2Array([a, a.lerp(b, minf(1, s * 2))])
+	if s > .5:pts.append(b.lerp(e, (s - .5) * 2))
+	c.draw_polyline(pts, ArenaUI.HP, 2.2, true)
 
 func _draw_fx() -> void:
 	for s in sparks:fx.draw_circle(s[0], 2.4 * clampf(s[2] / .5, 0, 1) + .6, Color(ArenaUI.GOLD.lightened(.3), clampf(s[2] / .5, 0, 1)))

@@ -156,6 +156,12 @@ func receive_damage(amount: float, source, defer_death: bool = false) -> float:
 	if not battle.started or battle.finished or battle.clock.is_turning_paused() or not alive or not is_finite(amount) or amount <= 0.0:
 		return 0.0
 	var previous: float = current_hp
+	# Tutorial battle modifiers (none in a normal battle): damage scaled by side, allies keep 1 HP.
+	var mod = battle.get("tutorial_mod")
+	if mod is Dictionary and not mod.is_empty():
+		amount *= float(mod.get("enemy_damage_taken", 1.0)) if team == 1 else float(mod.get("enemy_damage_dealt", 1.0))
+		if team == 0 and mod.get("ally_min_hp", false):amount = minf(amount, maxf(0.0, current_hp - 1.0))
+		if amount <= 0.0:return 0.0
 	current_hp = clampf(current_hp - amount, 0.0, max_hp)
 	if current_hp <= 0.0:
 		alive = false

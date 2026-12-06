@@ -287,7 +287,7 @@ func _gui_input(event: InputEvent) -> void:
 				# First tap on an enemy with a strategy opens its card; the next opens the unit sheet.
 				if EnemyStrategyView.plan_for(battle,u.actor_id())!=null:
 					if inspected==u.actor_id():unit_info_requested.emit(u.data.type_id,"",null,u)
-					else:strategy_actor_id=u.actor_id()
+					else:strategy_actor_id=u.actor_id();TutorialEvents.emit("enemy_strategy_inspected",{"enemy_id":u.source_enemy_id})
 					# It is also chosen as the target of unit cards.
 					selected_actor_id=u.actor_id();battle_unit_selected.emit(selected_actor_id)
 					accept_event();return
