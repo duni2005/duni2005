@@ -17,10 +17,9 @@ const HEADER: float = 72
 const ISLAND := preload("res://assets/ui/map/island.png")
 const ISLETS := [preload("res://assets/ui/map/islet_a.png"), preload("res://assets/ui/map/islet_b.png")]
 const SKY := preload("res://assets/ui/map/sky.jpg")
-## The island art's meadow ellipse (inside the wall) and its wall-top ellipse, in image pixels.
-const MEADOW_C := Vector2(427, 372)
-const MEADOW_R := Vector2(378, 333)
-const WALL_R := Vector2(400, 346)
+## The island art's meadow ellipse (inside the wall), in image pixels.
+const MEADOW_C := Vector2(515.5, 445.5)
+const MEADOW_R := Vector2(440, 385)
 const PAD: float = 18
 const MAX_ZOOM: float = 2.2
 ## Build timing (seconds).
@@ -52,6 +51,9 @@ var zoom: float = 1
 var isle_scale: float = .5
 var layout_size := Vector2.ZERO
 var floor_ids: Array = []
+## Clips the world to the whole screen width and down to the screen's bottom (the map's own rect sits
+## inside the page margins, which would cut a zoomed island off short of the screen edges).
+var clip: Control
 var world: Control # camera space: the tower, its paths and the room cards
 var fx: Control # above the rooms: build bursts
 var hud: Control # the header over the sky
@@ -79,8 +81,9 @@ var touches: Dictionary = {} # touch index -> position, kept for every touch (ca
 var touch_prev: Dictionary = {} # touch index -> position before its latest drag
 
 func _ready() -> void:
-	clip_contents = true;mouse_filter = Control.MOUSE_FILTER_PASS;texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	world = Control.new();world.name = "World";world.mouse_filter = Control.MOUSE_FILTER_IGNORE;world.draw.connect(_draw_world);add_child(world)
+	mouse_filter = Control.MOUSE_FILTER_PASS;texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	clip = Control.new();clip.name = "Clip";clip.clip_contents = true;clip.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(clip)
+	world = Control.new();world.name = "World";world.mouse_filter = Control.MOUSE_FILTER_IGNORE;world.draw.connect(_draw_world);clip.add_child(world)
 	stairs = ArenaCard.new();stairs.name = "Stairs";stairs.card_type = "stairs";stairs.title = "다음 층";stairs.visible = false
 	ArenaUI.bind(stairs, func():if build_t < 0:stairs_pressed.emit());world.add_child(stairs)
 	fx = Control.new();fx.name = "Fx";fx.mouse_filter = Control.MOUSE_FILTER_IGNORE;fx.draw.connect(_draw_fx);world.add_child(fx)
@@ -119,8 +122,8 @@ func show_floor_ids(ids: Array) -> void:
 		for key in keys:
 			var big: bool = _big(key)
 			# Round daises: square cards, boss rooms larger.
-			var size := Vector2.ONE * rx * scale * (.46 if big else .38 if key == "stairs" else rng.randf_range(.36, .40))
-			size = size.max(Vector2(50, 50))
+			var size := Vector2.ONE * rx * scale * (.40 if big else .33 if key == "stairs" else rng.randf_range(.31, .34))
+			size = size.max(Vector2(46, 46))
 			var best := Rect2();var best_gap: float = -1
 			for k in range(40):
 				var at := Vector2(rng.randf_range(-1, 1) * rx, rng.randf_range(-1, 1) * ry)
@@ -164,7 +167,7 @@ func _big(key: String) -> bool:return room_cards.has(key) and room_cards[key].ki
 ## Inside the meadow ellipse, clear of the wall.
 func _fits(rect: Rect2) -> bool:
 	var c: Vector2 = rect.get_center();var half: float = rect.size.x * .5
-	var rx: float = meadow_radius() - 6;var ry: float = rx * MEADOW_R.y / MEADOW_R.x
+	var rx: float = meadow_radius() * .93;var ry: float = rx * MEADOW_R.y / MEADOW_R.x
 	return pow((absf(c.x) + half) / rx, 2) + pow((absf(c.y) + half) / ry, 2) <= 1
 
 ## The stairs open as a cutscene: the tower rumbles and the camera drifts to the stairs, the stair
@@ -281,7 +284,9 @@ func _place() -> void:
 		if layout_rects.is_empty():return
 	if build_t < 0:_clamp_camera()
 	var jolt := Vector2(sin(age * 61), cos(age * 47)) * 5 * shake
-	world.position = view().get_center() - cam * zoom + jolt;world.scale = Vector2.ONE * zoom
+	var page: Rect2 = get_global_rect();var screen: Vector2 = get_viewport_rect().size
+	clip.position = Vector2(-page.position.x, 0);clip.size = Vector2(screen.x, maxf(size.y, screen.y - page.position.y))
+	world.position = view().get_center() - cam * zoom + jolt - clip.position;world.scale = Vector2.ONE * zoom
 	for id in layout_rects:
 		var card: Control = stairs if id == "stairs" else room_cards.get(id)
 		if card == null:continue
@@ -391,21 +396,18 @@ func _draw_islets(c: Control) -> void:
 		var at: Vector2 = home + shift + Vector2(sin(age * TAU / (period * 3.1) + i) * 3, k * w * .05)
 		c.draw_texture_rect(tex, Rect2(at - Vector2(w, h) * .5, Vector2(w, h)), false, Color(1, 1, 1, .95 if i < 3 else .8))
 
-# The floor's island, in world units around its meadow's centre: the painted island, four flag posts
-# on its wall in the chapter colour, light motes over the grass, and the paths between the rooms.
+# The floor's island, in world units around its meadow's centre: the painted island, light motes over
+# the grass, and the paths between the rooms.
 ## World and Fx are zero-size Controls drawing around their origin; the engine would cull all of
 ## their drawing once that origin leaves the screen (zoomed in and panned), so after each Control
 ## draw notification their visibility rect is widened to the whole island and beyond.
 const CULL_RECT := Rect2(-4000, -4000, 8000, 8000)
 func _draw_world() -> void:
 	RenderingServer.canvas_item_set_custom_rect(world.get_canvas_item(), true, CULL_RECT)
-	var tint: Color = TowerArt.chapter_tint(chapter);var isle: Rect2 = island_rect();var rx: float = meadow_radius()
+	var isle: Rect2 = island_rect();var rx: float = meadow_radius()
 	VfxArt.glow(world, Vector2(isle.size.x * .04, isle.end.y - isle.size.y * .08), isle.size.x * .62, Color(.04, .16, .38), .35)
 	world.draw_texture_rect(ISLAND, isle, false)
 	TowerArt.spirits(world, Rect2(-rx * .8, -rx * .7, rx * 1.6, rx * 1.4), age, 12, clampf(rx / 200, .6, 1.2))
-	for i in range(4):
-		var d: Vector2 = Vector2.from_angle(PI * .25 + i * PI * .5)
-		_flag_post(Vector2(d.x * WALL_R.x, d.y * WALL_R.y) * isle_scale, rx * .11, tint, i)
 	# Paved roads between the rooms (under the cards), drawn in as the floor builds.
 	for i in range(edges.size()):
 		var e: Array = edges[i]
@@ -416,17 +418,6 @@ func _draw_world() -> void:
 	if stairs_open and layout_rects.has("stairs") and (build_t < 0 or build_t >= appear.get("stairs", INF)) and (unlock_t < 0 or unlock_t >= .9):
 		var at: Vector2 = layout_rects["stairs"].get_center()
 		VfxArt.glow(world, at, rx * .5 + 8 * sin(age * 3), Color("ffd27a"), .3 + .1 * sin(age * 3))
-## A flag post on the wall: a round stone plinth with a dark top and a pennant waving in the wind.
-func _flag_post(at: Vector2, r: float, color: Color, seed_value: int) -> void:
-	world.draw_circle(at + Vector2(r * .12, r * .3), r * 1.05, Color(0, .1, .2, .3))
-	world.draw_circle(at, r, Color("e9dfc6"));world.draw_arc(at, r, 0, TAU, 32, Color("b7a789"), maxf(1, r * .08), true)
-	world.draw_circle(at, r * .74, Color("33415f"));world.draw_circle(at + Vector2(-r * .1, -r * .12), r * .5, Color("3e4e70"))
-	var foot: Vector2 = at + Vector2(-r * .28, r * .5);var top: Vector2 = foot + Vector2(0, -r * 1.1)
-	world.draw_line(foot, top, Color("f1ead8"), maxf(1.4, r * .12), true)
-	var wave: float = sin(age * 3.2 + seed_value * 1.3);var len: float = r * 1.0
-	var cloth := PackedVector2Array([top, top + Vector2(len * .5, len * .05 + wave * r * .08), top + Vector2(len, len * .2 + wave * r * .12), top + Vector2(len * .5, len * .42 - wave * r * .06), top + Vector2(0, len * .5)])
-	world.draw_colored_polygon(cloth, color.lightened(.25));world.draw_polyline(PackedVector2Array([cloth[0], cloth[1], cloth[2]]), color.lightened(.4), maxf(1, r * .06), true)
-	world.draw_circle(top, maxf(1.5, r * .1), TowerArt.GOLD)
 func _curve(e: Array) -> PackedVector2Array:
 	var p: Vector2 = layout_rects[e[0]].get_center();var q: Vector2 = layout_rects[e[1]].get_center()
 	var bend: Vector2 = (p + q) * .5 + (q - p).orthogonal() * float(e[2]);var out := PackedVector2Array()
@@ -509,7 +500,7 @@ func _draw_hud() -> void:
 func _draw_unlock_banner(t: float) -> void:
 	var a: float = Motion.out_quint(Motion.phase(t, 0, .3)) * (1 - Motion.phase(t, UNLOCK - 1.0 - .45, .45))
 	# The band sits on the half of the screen away from the stairs, so the opening stays in view.
-	var stairs_y: float = world.position.y + layout_rects.get("stairs", Rect2()).get_center().y * zoom
+	var stairs_y: float = world.position.y + clip.position.y + layout_rects.get("stairs", Rect2()).get_center().y * zoom
 	var mid: Vector2 = view().get_center() + Vector2(0, view().size.y * (.24 if stairs_y < view().get_center().y else -.2));var band := Rect2(0, mid.y - 62, size.x, 124)
 	TypeArt.panels(hud, band, Motion.phase(t, 0, UNLOCK - 1.0), false, [TypeArt.NAVY, TypeArt.INDIGO, Color(.03, .035, .08, .9)], .7)
 	var gold := Color("f0d490");var font: Font = ArenaUI.heading_font();var title_size: int = 34 if size.x < 600 else 44

@@ -611,7 +611,12 @@ func _draw_dungeon_room() -> void:
 	var ring: Color=ArenaUI.GOLD if active else TowerArt.STONE_LIT if not boss else base.lightened(.25)
 	# Unexplored rooms keep the button's own "?" face.
 	_dais(at,r,base,ring,boss,active,hidden)
-	if not hidden:ArenaIcon.draw(self,at+Vector2(0,-r*.04),kind,r*.74,Color(1,1,1,.5 if spent else 1))
+	# The room's icon in white on the button's navy face (like the unexplored "?"), with a dark
+	# drop shadow; the face takes a light wash of the room's colour.
+	if not hidden:
+		var icon_at: Vector2=at+Vector2(0,-r*.02)
+		ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
+		ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
 	# Number on the rim, upper left.
 	var badge: Vector2=at+Vector2.from_angle(PI*1.25)*r*.9;var badge_r: float=clampf(r*.24,7,8.5)
 	draw_circle(badge,badge_r,Color("1d2333"));draw_arc(badge,badge_r,0,TAU,20,ring if active else Color("e9dfc6"),1.5,true);write(badge+Vector2(-9,3.5),subtitle,10 if badge_r>7.5 else 9,Color.WHITE,18,true)
@@ -620,8 +625,9 @@ func _draw_dungeon_room() -> void:
 		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("12301f"));draw_arc(stamp,9,0,TAU,20,ArenaUI.HP,2,true)
 		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),ArenaUI.HP,2.2,true)
 const ROOM_BUTTON := preload("res://assets/ui/map/room.png")
-## Round stone button: shadow, the painted stone ring (spiked for boss rooms), its face in the
-## room's colour (or the painted "?" face while unexplored), and a gold halo when selected.
+const ROOM_BLANK := preload("res://assets/ui/map/room_blank.png")
+## Round stone button: shadow, the painted stone ring (spiked for boss rooms), its navy face washed
+## with the room's colour (or the painted "?" face while unexplored), and a gold halo when selected.
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,painted_face: bool=false) -> void:
 	draw_circle(at+Vector2(r*.06,r*.12),r*1.0,Color(0,.08,0,.25))
 	if active:VfxArt.glow(self,at,r*1.6,ArenaUI.GOLD,.35)
@@ -630,15 +636,13 @@ func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool
 		for i in range(12):
 			var d: Vector2=Vector2.from_angle(i*TAU/12)
 			draw_colored_polygon(PackedVector2Array([at+d.rotated(-.13)*r*.92,at+d*r*1.16,at+d.rotated(.13)*r*.92]),ring.darkened(.15))
-	draw_texture_rect(ROOM_BUTTON,Rect2(at-Vector2(r,r),Vector2(r,r)*2),false)
-	if not painted_face:
-		draw_circle(at,r*.765,floor.darkened(.3));draw_circle(at+Vector2(0,-r*.02),r*.72,floor.darkened(.08))
-		draw_circle(at+Vector2(-r*.05,-r*.08),r*.58,floor);VfxArt.glow(self,at+Vector2(-r*.15,-r*.22),r*.45,Color.WHITE,.16)
+	draw_texture_rect(ROOM_BUTTON if painted_face else ROOM_BLANK,Rect2(at-Vector2(r,r),Vector2(r,r)*2),false)
+	if not painted_face:draw_circle(at+Vector2(0,r*.01),r*.57,Color(floor,.42))
 	if active:draw_arc(at,r*1.04,0,TAU,40,ArenaUI.GOLD,2.5,true)
 ## Name ribbon across the bottom of a dais.
 func _ribbon(center: Vector2,text: String,color: Color,dim: bool) -> void:
 	var font_size: int=10 if size.x<80 else 11
-	var w: float=minf(size.x-2,get_theme_default_font().get_string_size(ArenaUI.plain(text),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+16)
+	var w: float=minf(size.x*1.7,get_theme_default_font().get_string_size(ArenaUI.plain(text),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+16)
 	var plate:=Rect2(Vector2(center.x-w*.5,center.y-8),Vector2(w,16))
 	var style: StyleBoxFlat=ArenaUI.box(Color("1d2333",.94),Color(color.lightened(.3),.9));style.set_corner_radius_all(8);style.set_border_width_all(1);draw_style_box(style,plate)
 	write(Vector2(plate.position.x,plate.end.y-4),text,font_size,ArenaUI.MUTED if dim else Color.WHITE,plate.size.x,true)
