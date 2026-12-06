@@ -35,6 +35,8 @@ var synergy_counts: Dictionary = {}
 ## 폭발! bombs on their way down ({team, point, t, radius, damage}).
 var synergy_bombs: Array = []
 var synergy_guild: GuildManager = null
+## Tutorial: no 시너지 at all this battle (nothing set, so nothing settles either).
+var synergies_off: bool = false
 var field_objects: Array = []
 var field_layout: Array = []
 ## The unit whose ultimate is releasing right now; attacks it spawns are tagged for presentation.
@@ -128,7 +130,7 @@ func start_battle(placements: Array[Dictionary], seed_value: int = -1, map_id: i
 		for actor in units:CharacterPersistence.restore_control(actor)
 		ItemEffects.on_battle_start(self)
 		TrialEffects.start(self)
-	SynergyCatalog.apply(self,synergy_guild)
+	if not synergies_off:SynergyCatalog.apply(self,synergy_guild)
 	check_outcome()
 	return true
 

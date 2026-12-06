@@ -164,7 +164,7 @@
 		{"id": "f101", "type": "point", "target": "tp_ally:0", "text": "전사의 전투성향을 저돌적으로 바꾸세요.", "until": {"event": "unit_selected", "unit_type": 0, "side": "ally"}},
 		{"id": "f101s", "type": "point", "target": "stance:rush", "text": "전사의 전투성향을 저돌적으로 바꾸세요.", "preview": 0.1, "until": {"event": "stance_changed", "unit_type": 0, "stance": "rush"}},
 		{"id": "f102", "type": "point", "target": "battle_resume_button", "until": {"event": "battle_resumed"}},
-		{"id": "f103", "type": "battle_modifier", "clear": true},
+		{"id": "f103", "type": "battle_modifier", "set": {"ally_min_hp": true}},
 		{"id": "f103t", "type": "turning_point_options", "no_more": true},
 		{"id": "g105", "type": "wait_event", "until": {"event": "battle_won"}},
 		{"id": "g106", "type": "point", "target": "to_map_button", "until": {"event": "map_entered"}},

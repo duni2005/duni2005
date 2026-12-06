@@ -250,6 +250,12 @@ func _format_result(result: BattleResult) -> void:
 	if tower_controller.tutorial:
 		result_rewards.hide();result_reward_head.hide()
 		for child in result_actions.get_children():child.visible=child==next_button
+## Tutorial: no 시너지, so no tracker either.
+func _update_synergies() -> void:
+	if tower_controller!=null and tower_controller.tutorial:
+		if synergy_tracker!=null:synergy_tracker.visible=false
+		return
+	super._update_synergies()
 ## The clear reward of a won room. While it waits for a pick the page shows the three cards with
 ## 보상 받기 and 통계 only (no skip, no map button); a taken item gets its 획득 show, then the
 ## usual result (통계 · 탐험 지도로) comes back with the reward listed.

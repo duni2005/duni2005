@@ -48,7 +48,7 @@ extends Node
 ##              clears the tutorial's own file and goes back to the menu ("tutorial_completed").
 ## Battle control (the tower battle on screen, tutorial only):
 ##   battle_modifier       {set: {enemy_damage_taken, enemy_damage_dealt, ally_min_hp}} or {clear: true}
-##                         (clear also gives the turning points their time limit back)
+##                         (a set replaces the last one; both give the turning points their time limit back)
 ##   force_turning_point   {seconds}  the first turning point comes at that battle time
 ##   turning_point_options {no_time_limit?, no_more?}  no_more: no other turning point this battle
 ##   set_unit_hp           {unit_type, ratio}  the strongest living ally of that type
@@ -343,7 +343,8 @@ func _battle_control(s: Dictionary) -> void:
 	match String(s.type):
 		"battle_modifier":
 			battle.tutorial_mod = {} if s.get("clear", false) else s.get("set", {}).duplicate()
-			if s.get("clear", false) and battle.turning != null:battle.turning.no_time_limit = false
+			# Values left out of a set are back to normal; so is the turning point's time limit.
+			if battle.turning != null:battle.turning.no_time_limit = false
 		"force_turning_point":
 			if battle.turning != null:battle.turning.next_at = float(s.get("seconds", 8))
 		"turning_point_options":
