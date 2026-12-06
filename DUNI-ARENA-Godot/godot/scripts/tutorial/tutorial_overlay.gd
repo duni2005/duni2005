@@ -35,6 +35,7 @@ var dim_target: float = 0
 
 ## Input gate: takes every touch that is not inside an allowed rect.
 class Blocker extends Control:
+	signal tapped
 	var allow: Array[Rect2] = []
 	var locks: Array[Rect2] = []
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_STOP;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,7 +45,9 @@ class Blocker extends Control:
 		for r in allow:
 			if r.has_point(point):return false
 		return true
-	func _gui_input(event: InputEvent) -> void:accept_event()
+	func _gui_input(event: InputEvent) -> void:
+		accept_event()
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch and event.pressed:tapped.emit()
 	## While nothing may be touched, no list scrolls either (DragScroll obeys the topmost modal).
 	func set_modal(on: bool) -> void:
 		if on and not is_in_group(DragScroll.MODAL):add_to_group(DragScroll.MODAL)
@@ -87,6 +90,7 @@ func _ready() -> void:
 	marker = Marker.new();add_child(marker)
 	goal = TutorialGoalPanel.new();add_child(goal)
 	dialogue = TutorialDialogueBox.new();add_child(dialogue)
+	blocker.tapped.connect(dialogue.tap)
 
 func _process(dt: float) -> void:
 	dim_amount = move_toward(dim_amount, dim_target, dt * 3.5)
@@ -94,8 +98,8 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("area", dim_rect.size);mat.set_shader_parameter("dim", dim_amount * .62)
 	var hole: Rect2 = marker.target.grow(6) if marker.target.size.x > 0 else Rect2()
 	mat.set_shader_parameter("hole", Vector4(hole.position.x, hole.position.y, hole.size.x, hole.size.y))
-	# The dialogue box keeps clear of what it talks about.
-	dialogue.at_top = marker.target.size.x > 0 and marker.target.get_center().y > dim_rect.size.y * .55
+	# The dialogue box sits next to what it talks about.
+	dialogue.near = marker.target
 
 ## The highlighted target this frame (empty: none); `dimmed` darkens the rest of the screen.
 func set_highlight(rect: Rect2, dimmed: bool, pointer: bool) -> void:

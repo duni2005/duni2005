@@ -205,9 +205,10 @@ func open_tutorial() -> void:
 	var scenario: Dictionary=TutorialManager.load_scenario("chapter0")
 	if scenario.is_empty():return
 	_set_menu_disabled(true)
+	var manager:=TutorialManager.new();manager.scenario=scenario
 	LoadingScreen.run(self,func():
 		open_tower(TutorialWorld.build(scenario.get("world",{})))
-		var manager:=TutorialManager.new();manager.scenario=scenario;manager.tower_screen=tower_screen;tower_screen.add_child(manager))
+		manager.tower_screen=tower_screen;tower_screen.add_child(manager),manager.begin)
 func return_menu() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"));BackgroundMusic.play(&"menu")
 	if is_instance_valid(tower_screen):remove_child(tower_screen);tower_screen.queue_free();tower_screen=null

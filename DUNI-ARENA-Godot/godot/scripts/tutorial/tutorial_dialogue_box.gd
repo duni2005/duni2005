@@ -1,11 +1,13 @@
 class_name TutorialDialogueBox
 extends PanelContainer
 ## Dialogue window: the speaker's portrait, title (small, above the name) and name, and the line
-## typed out letter by letter. A tap while typing shows the whole line; a tap on a finished line
-## sends `advanced` (only when the step advances on a tap; ▼ blinks while it waits). Without a
+## typed out letter by letter. A tap anywhere on the screen counts (the overlay passes them on),
+## from a second after the line appears: while typing it shows the whole line, on a finished line
+## it sends `advanced` (only when the step advances on a tap; ▼ blinks while it waits). Without a
 ## speaker the line is a system notice: no portrait or name, centred, in a plainer frame.
 signal advanced
 const CHARS_PER_SECOND: float = 38
+const TAP_DELAY: float = 1.0
 var portrait: TextureRect
 var portrait_frame: PanelContainer
 var name_label: Label
@@ -16,8 +18,10 @@ var next_mark: Label
 var typing: float = -1
 var tap_advance: bool = true
 var age: float = 0
-## Sits at the top of the screen instead of the bottom (the highlight is low on the screen).
-var at_top: bool = false
+var line_age: float = 0
+var last_tap: int = -1000
+## The highlighted rect: the box sits just above it (just below it when it is high on the screen).
+var near := Rect2()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP;visible = false
@@ -46,7 +50,7 @@ func show_line(speaker: Dictionary, text: String, advance_on_tap: bool) -> void:
 	var style: StyleBoxFlat = ArenaUI.window_style()
 	if system:style.bg_color = Color("101a33", .96);style.border_color = Color("8fa3d1", .7)
 	add_theme_stylebox_override("panel", style)
-	tap_advance = advance_on_tap;typing = 0;body.visible_characters = 0
+	tap_advance = advance_on_tap;typing = 0;body.visible_characters = 0;line_age = 0
 	if not visible:
 		visible = true;modulate.a = 0;create_tween().tween_property(self, "modulate:a", 1.0, .18)
 	_layout()
@@ -57,17 +61,22 @@ func finished_typing() -> bool:return typing < 0
 
 func _process(dt: float) -> void:
 	if not visible:return
-	age += dt
+	age += dt;line_age += dt
 	if typing >= 0:
 		typing += dt * CHARS_PER_SECOND;body.visible_characters = int(typing)
 		if typing >= body.get_total_character_count():typing = -1;body.visible_characters = -1
-	next_mark.visible = typing < 0 and tap_advance and fmod(age, .9) < .6
+	next_mark.visible = typing < 0 and tap_advance and line_age >= TAP_DELAY and fmod(age, .9) < .6
 	_layout()
 
 func _gui_input(event: InputEvent) -> void:
 	var tapped: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch and event.pressed
 	if not tapped:return
-	accept_event()
+	accept_event();tap()
+
+## A tap on the screen. One touch arrives as a touch and as a mouse click: the second is dropped.
+func tap() -> void:
+	if not visible or line_age < TAP_DELAY or Time.get_ticks_msec() - last_tap < 250:return
+	last_tap = Time.get_ticks_msec()
 	if typing >= 0:typing = -1;body.visible_characters = -1
 	elif tap_advance:advanced.emit()
 
@@ -75,4 +84,8 @@ func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var w: float = minf(560, view.x - 24)
 	size = Vector2(w, 0);size = Vector2(w, get_combined_minimum_size().y)
-	position = Vector2((view.x - w) * .5, 76 if at_top else view.y - size.y - 18)
+	var y: float = view.y - size.y - 18
+	if near.size.x > 0:
+		y = near.position.y - size.y - 16 if near.get_center().y > view.y * .5 else near.end.y + 16
+		y = clampf(y, 8, view.y - size.y - 18)
+	position = Vector2((view.x - w) * .5, y)

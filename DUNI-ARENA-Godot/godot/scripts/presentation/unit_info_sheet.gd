@@ -107,7 +107,7 @@ func _build(column: VBoxContainer) -> void:
 	var handle := Control.new();handle.size_flags_horizontal = Control.SIZE_EXPAND_FILL;handle.custom_minimum_size.y = 8
 	handle.draw.connect(func():handle.draw_style_box(ArenaUI.box(Color("3a4a74"), Color.TRANSPARENT), Rect2(Vector2(handle.size.x * .5 - 2, 2), Vector2(44, 5))));top.add_child(handle)
 	var close_button := ArenaUI.nav_button("close", close);close_button.custom_minimum_size = Vector2(40, 40);top.add_child(close_button)
-	TutorialTargets.add("unit_info_close", close_button)
+	TutorialTargets.add("unit_info_close", close_button);TutorialTargets.add("unit_info_sheet", self)
 	# Header: portrait, name, level line, damage type.
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 12);column.add_child(head)
 	var portrait := Control.new();portrait.custom_minimum_size = Vector2(72, 72)

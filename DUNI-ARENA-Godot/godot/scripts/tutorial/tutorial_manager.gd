@@ -28,6 +28,7 @@ var speakers: Dictionary = {}
 var tower_screen: Node
 var overlay: TutorialOverlay
 var index: int = -1
+var start_at: int = 0
 var step: Dictionary = {}
 var phase: String = "" # preview, act, delay, goal_done, end
 var timer: float = 0
@@ -50,10 +51,13 @@ func _ready() -> void:
 	overlay = TutorialOverlay.new();add_child(overlay)
 	overlay.dialogue.advanced.connect(_dialogue_tapped);overlay.goal.completed_shown.connect(_goal_shown)
 	TutorialEvents.bus.fired.connect(_on_event)
-	var start: int = _start_step()
-	_replay(start)
-	if _debug_skip():start = steps.size()
-	_go(start)
+	start_at = _start_step()
+	_replay(start_at)
+	if _debug_skip():start_at = steps.size()
+
+## Runs the first step: called once the screen is shown (after the loading cover lifts).
+func begin() -> void:
+	if index < 0:_go(start_at)
 
 func _exit_tree() -> void:
 	if TutorialEvents.bus.fired.is_connected(_on_event):TutorialEvents.bus.fired.disconnect(_on_event)
