@@ -48,6 +48,8 @@ func show_line(speaker: Dictionary, text: String, advance_on_tap: bool) -> void:
 		portrait.texture = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
 	body.text = text;body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if system else HORIZONTAL_ALIGNMENT_LEFT
 	var style: StyleBoxFlat = ArenaUI.window_style()
+	# The screen round the box darkens a little.
+	style.shadow_color = Color(0, .01, .05, .55);style.shadow_size = 90;style.shadow_offset = Vector2.ZERO
 	if system:style.bg_color = Color("101a33", .96);style.border_color = Color("8fa3d1", .7)
 	add_theme_stylebox_override("panel", style)
 	tap_advance = advance_on_tap;typing = 0;body.visible_characters = 0;line_age = 0
@@ -84,8 +86,10 @@ func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var w: float = minf(560, view.x - 24)
 	size = Vector2(w, 0);size = Vector2(w, get_combined_minimum_size().y)
-	var y: float = view.y - size.y - 18
+	# Up from the bottom edge: its lower edge at most three quarters down the screen.
+	var low: float = view.y * .75 - size.y
+	var y: float = low
 	if near.size.x > 0:
 		y = near.position.y - size.y - 16 if near.get_center().y > view.y * .5 else near.end.y + 16
-		y = clampf(y, 8, view.y - size.y - 18)
+		y = clampf(y, 8, maxf(low, near.end.y + 16))
 	position = Vector2((view.x - w) * .5, y)

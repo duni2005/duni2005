@@ -8,7 +8,7 @@ extends Node
 ## save_run: rooms, floors, units, gold, tokens), the placed units, goals and hidden/locked UI. A
 ## restart loads that run (saved_controller), reopens the pages the steps before the checkpoint
 ## left open (길드관리 and its tab), then goes on from the checkpoint. A lost battle starts again
-## from the last checkpoint (restart_requested).
+## from the last checkpoint (restart_requested). Opened again from the menu it starts over.
 ## Step types:
 ##   dialogue   {speaker?, text, highlight?, allow?, until?}  tap to advance (or wait for `until`)
 ##   point      {target (id or [ids]), until, chain?, allow?, lock?, preview?}
@@ -43,7 +43,7 @@ const SAVE_PATH := "user://tutorial.json"
 const SPEAKERS_PATH := "res://data/tutorial/speakers.json"
 const DEBUG_START_STEP: int = -1
 const DEBUG_SKIP: bool = false
-const PREVIEW_SECONDS: float = 1.0
+const PREVIEW_SECONDS: float = .35
 const UNLOCK_SECONDS: float = 1.3
 signal restart_requested
 var scenario: Dictionary = {}
