@@ -246,6 +246,10 @@ func _format_result(result: BattleResult) -> void:
 	result_reward_head.visible=result_rewards.visible and victory
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
+	# Tutorial: no rewards; the result keeps only the way back to the map.
+	if tower_controller.tutorial:
+		result_rewards.hide();result_reward_head.hide()
+		for child in result_actions.get_children():child.visible=child==next_button
 ## The clear reward of a won room. While it waits for a pick the page shows the three cards with
 ## 보상 받기 and 통계 only (no skip, no map button); a taken item gets its 획득 show, then the
 ## usual result (통계 · 탐험 지도로) comes back with the reward listed.

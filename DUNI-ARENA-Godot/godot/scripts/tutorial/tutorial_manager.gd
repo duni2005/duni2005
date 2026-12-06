@@ -42,11 +42,15 @@ extends Node
 ##              room_unlock (+ room_id): the room's lock breaks and it glows (played here). The
 ##              others are the game's own shows, told by "sequence_finished" {sequence_id}:
 ##              floor_conquered, next_floor_open, recruit_reveal.
+##              tutorial_complete: the 튜토리얼 완료! banner (played here); a tap after about 2 s
+##              goes on.
+##   complete_tutorial  records tutorial_completed in the game's profile (user://saves/profile.json),
+##              clears the tutorial's own file and goes back to the menu ("tutorial_completed").
 ## Battle control (the tower battle on screen, tutorial only):
 ##   battle_modifier       {set: {enemy_damage_taken, enemy_damage_dealt, ally_min_hp}} or {clear: true}
 ##                         (clear also gives the turning points their time limit back)
 ##   force_turning_point   {seconds}  the first turning point comes at that battle time
-##   turning_point_options {no_time_limit}
+##   turning_point_options {no_time_limit?, no_more?}  no_more: no other turning point this battle
 ##   set_unit_hp           {unit_type, ratio}  the strongest living ally of that type
 ##   enemy_scripted_strategy {enemy_id, strategy, amount?}  the only plan of this turning point
 ## Any step: "checkpoint": true saves progress when the step starts.
@@ -61,15 +65,18 @@ extends Node
 ## After the last step the screen is free again (or only `end_allow` takes input, when given); the
 ## last checkpoint stays the restart point (a lost battle goes back to it).
 ## While the scenario runs, a card is played only where a step waits for that very use.
-## Debug: start at a step with the user argument --tutorial-step=N (or DEBUG_START_STEP), skip the
+## Debug: start at a step with the user argument --tutorial-step=N or =<step id> (or DEBUG_START_STEP), skip the
 ## scenario to its end with --tutorial-skip (or DEBUG_SKIP).
 const SAVE_PATH := "user://tutorial.json"
+## The game's profile: what outlives every run (the tutorial finished).
+const PROFILE_PATH := "user://saves/profile.json"
 const SPEAKERS_PATH := "res://data/tutorial/speakers.json"
 const DEBUG_START_STEP: int = -1
 const DEBUG_SKIP: bool = false
 const PREVIEW_SECONDS: float = .35
 const UNLOCK_SECONDS: float = 1.3
 signal restart_requested
+signal finished
 var scenario: Dictionary = {}
 var steps: Array = []
 var speakers: Dictionary = {}
@@ -95,6 +102,16 @@ var met: Array = []
 var sequences_done: Array = []
 ## Rooms whose gold gift has been paid.
 var gifts: Array = []
+
+static func is_completed() -> bool:
+	var profile = read_json(PROFILE_PATH)
+	return profile is Dictionary and bool(profile.get("tutorial_completed", false))
+static func mark_completed() -> void:
+	var profile = read_json(PROFILE_PATH);profile = profile if profile is Dictionary else {}
+	profile.tutorial_completed = true
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_PATH.get_base_dir()))
+	var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
+	if file != null:file.store_string(JSON.stringify(profile))
 
 static func read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):return null
@@ -122,7 +139,7 @@ func _ready() -> void:
 	steps = scenario.get("steps", [])
 	var s = read_json(SPEAKERS_PATH);speakers = s if s is Dictionary else {}
 	overlay = TutorialOverlay.new();add_child(overlay);host = get_viewport()
-	overlay.dialogue.advanced.connect(_dialogue_tapped);overlay.goal.completed_shown.connect(_goal_shown)
+	overlay.dialogue.advanced.connect(_dialogue_tapped);overlay.goal.completed_shown.connect(_goal_shown);overlay.blocker.tapped.connect(_finale_tapped)
 	start_at = _start_step()
 	_restore(start_at)
 	TutorialEvents.bus.fired.connect(_on_event);TutorialEvents.gate = _allows
@@ -144,12 +161,18 @@ func _start_step() -> int:
 	var valid: bool = saved is Dictionary and saved.get("scenario") == scenario.get("id")
 	snapshot = saved.get("state", {}) if valid else {}
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--tutorial-step="):snapshot = {};return clampi(int(arg.get_slice("=", 1)), 0, steps.size())
+		if arg.begins_with("--tutorial-step="):snapshot = {};return _step_at(arg.get_slice("=", 1))
 	if DEBUG_START_STEP >= 0:snapshot = {};return mini(DEBUG_START_STEP, steps.size())
 	if not valid:return 0
 	var at: int = int(saved.get("step", 0))
 	if at >= steps.size():snapshot = {};return 0 # a finished scenario starts over
 	return at
+## A step by its index or its id ("f90").
+func _step_at(key: String) -> int:
+	if key.is_valid_int():return clampi(int(key), 0, steps.size())
+	for i in range(steps.size()):
+		if String(steps[i].get("id", "")) == key:return i
+	return 0
 func _debug_skip() -> bool:return DEBUG_SKIP or "--tutorial-skip" in OS.get_cmdline_user_args()
 
 func _save(at: int) -> void:
@@ -254,11 +277,16 @@ func _go(i: int) -> void:
 			_apply_ui(step);_go(index + 1)
 		"delay":
 			overlay.dialogue.close();phase = "delay";timer = float(step.get("seconds", 1.0))
+		"complete_tutorial":
+			overlay.dialogue.close();phase = "end";index = steps.size()
+			TutorialManager.mark_completed();DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+			TutorialEvents.emit("tutorial_completed");finished.emit()
 		"battle_modifier", "force_turning_point", "turning_point_options", "set_unit_hp", "enemy_scripted_strategy":
 			_battle_control(step);_go(index + 1)
 		"play_sequence":
 			overlay.dialogue.close();phase = "sequence";timer = UNLOCK_SECONDS
 			var id: String = String(step.get("sequence_id", ""))
+			if id == "tutorial_complete":overlay.goal.close();overlay.finale.play()
 			if id != "room_unlock" and id in sequences_done:sequences_done.erase(id);_go(index + 1)
 		_:
 			push_warning("tutorial: unknown step type %s" % step.get("type"));_go(index + 1)
@@ -319,7 +347,8 @@ func _battle_control(s: Dictionary) -> void:
 		"force_turning_point":
 			if battle.turning != null:battle.turning.next_at = float(s.get("seconds", 8))
 		"turning_point_options":
-			if battle.turning != null:battle.turning.no_time_limit = bool(s.get("no_time_limit", false))
+			if battle.turning != null and s.has("no_time_limit"):battle.turning.no_time_limit = bool(s.no_time_limit)
+			if battle.turning != null and s.get("no_more", false):battle.turning.next_at = INF
 		"set_unit_hp":
 			var best: BattleUnit = null;var stars: int = -1
 			for u in battle.units:
@@ -364,6 +393,9 @@ func _finish() -> void:
 
 func _dialogue_tapped() -> void:
 	if step.get("type") == "dialogue" and not step.has("until"):_go(index + 1)
+
+func _finale_tapped() -> void:
+	if step.get("sequence_id") == "tutorial_complete" and overlay.finale.is_ready():overlay.finale.stop();_go(index + 1)
 
 func _goal_shown() -> void:
 	var id: String = completing_goal;completing_goal = ""

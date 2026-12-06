@@ -78,9 +78,12 @@ static func load_run(saved: Dictionary) -> TowerController:
 
 ## The scenario's locked rooms, turning-point rooms and room names on a run (fresh or loaded).
 static func mark(controller: TowerController, world: Dictionary, unlocked: Array = []) -> void:
-	controller.locked_rooms.clear();controller.tutorial_turning.clear()
-	for floor in world.get("floors", []):
+	controller.locked_rooms.clear();controller.tutorial_turning.clear();controller.tutorial_no_rewards.clear();controller.tutorial_no_conquest.clear()
+	for depth in range(world.get("floors", []).size()):
+		var floor: Dictionary = world.floors[depth]
+		if not floor.get("conquest", true):controller.tutorial_no_conquest.append(depth)
 		for spec in floor.get("rooms", []):
 			if spec.get("turning_points", false):controller.tutorial_turning.append(String(spec.id))
+			if spec.get("no_rewards", false):controller.tutorial_no_rewards.append(String(spec.id))
 			if spec.get("locked", false) and not String(spec.id) in unlocked:controller.locked_rooms.append(String(spec.id))
 			if spec.has("alias"):TutorialTargets.alias(String(spec.alias), "room:" + String(spec.id))

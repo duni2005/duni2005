@@ -157,7 +157,7 @@ func refresh(value: TurningPointManager) -> void:
 	var new_hand: String = str(hand_rows)
 	if new_hand != hand_signature:
 		hand_signature = new_hand;hand.set_rows(hand_rows)
-		for r in hand_rows:var kind: String = String(r.kind);TutorialTargets.provide("hand_card:" + kind, func():return hand_card_rect(kind))
+		for r in hand_rows:var kind: String = String(r.kind);TutorialTargets.provide("hand_card:" + kind, func():return hand_card_rect(kind),self)
 	var pending: Array[String] = []
 	for command in manager.current.pending_commands:
 		if not command.executed:pending.append(StrategyCardCatalog.get_card(command.command_type).display_name)
@@ -197,8 +197,8 @@ func _rebuild_allies() -> void:
 			button.button_pressed = actor == manager.current.selected_actor_id
 			ArenaUI.bind(button,func():select_actor(actor))
 			allies.add_child(button)
-			TutorialTargets.provide("tp_enemy:" + unit.source_enemy_id if side == 1 else "tp_member:" + unit.source_member_id, func():return _chip_rect(button))
-			if side == 0:var t: int = unit.data.type_id;TutorialTargets.provide("tp_ally:%d" % t, func():return _ally_chip_rect(t))
+			TutorialTargets.provide("tp_enemy:" + unit.source_enemy_id if side == 1 else "tp_member:" + unit.source_member_id, func():return _chip_rect(button),self)
+			if side == 0:var t: int = unit.data.type_id;TutorialTargets.provide("tp_ally:%d" % t, func():return _ally_chip_rect(t),self)
 
 ## Chooses a unit as the card target (and, for an ally, the stance subject); the field ring follows.
 func select_actor(actor: String) -> void:
@@ -213,7 +213,7 @@ func select_actor(actor: String) -> void:
 ## ("tp_ally:<type>"); a hand card by kind; the stance buttons; the resume button. "card_dragging" is
 ## 1 while a hand card is held.
 func _register_tutorial_targets() -> void:
-	TutorialTargets.provide_value("card_dragging", func():return 1 if hand.press_id != 0 or hand.lifting or hand.held_id != 0 else 0)
+	TutorialTargets.provide_value("card_dragging", func():return 1 if hand.press_id != 0 or hand.lifting or hand.held_id != 0 else 0,self)
 func _ally_chip_rect(type_id: int) -> Rect2:
 	if manager == null or not is_visible_in_tree():return Rect2()
 	var best: GuildMemberState = null

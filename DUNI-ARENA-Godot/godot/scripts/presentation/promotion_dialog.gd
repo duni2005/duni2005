@@ -42,7 +42,7 @@ func open(member_id: String) -> void:
 	popup_centered(target);_settle.call_deferred(target)
 	# Tutorial targets: this window (every guild page has its own) is the one on screen now.
 	TutorialTargets.add("promote_slots", grid.get_parent());TutorialTargets.add("promote_confirm", confirm);TutorialTargets.add("promote_close", find_child("Close", true, false))
-	TutorialTargets.provide_value("promote_selected", func():return ([lead_id] + materials).filter(func(id):return not id.is_empty()).size() if is_instance_valid(self) and visible else 0)
+	TutorialTargets.provide_value("promote_selected", func():return ([lead_id] + materials).filter(func(id):return not id.is_empty()).size() if is_instance_valid(self) and visible else 0,self)
 	TutorialEvents.emit("promote_menu_opened")
 
 func _settle(target: Vector2i) -> void:

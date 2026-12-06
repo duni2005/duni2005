@@ -129,7 +129,8 @@ func run(owner: SceneTree) -> void:
 	print("PHASE12 UI content/save")
 	await content_and_save()
 	print("PHASE12 UI paired/stress")
-	# No save: 타워 입장 starts a run at once (the camera dive is skipped without UI motion).
+	# No save (tutorial finished): 타워 입장 starts a run at once (the camera dive is skipped without UI motion).
+	TutorialManager.mark_completed()
 	var fresh:=MainMenuScreen.new();fresh.save_manager=SaveManager.new("user://phase12-tests/fresh-"+Crypto.new().generate_random_bytes(6).hex_encode()+".json");tree.root.add_child(fresh);await frames()
 	fresh.enter_tower();await tower_opened(fresh)
 	verify(fresh.tower_screen!=null and not fresh.tower_dialog.visible,"no save: 타워 입장 starts at once")

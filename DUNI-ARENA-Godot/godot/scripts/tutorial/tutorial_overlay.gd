@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   (or a finger dragging the target up);
 ##   also the burst of light when hidden UI is revealed.
 ## - the dialogue box and the goal window.
+## - Finale: the "튜토리얼 완료!" banner with its light and sparks.
 const LAYER: int = 2000
 const DIM_SHADER := """
 shader_type canvas_item;
@@ -34,6 +35,7 @@ var dim_rect: ColorRect
 var marker: Marker
 var dialogue: TutorialDialogueBox
 var goal: TutorialGoalPanel
+var finale: Finale
 var dim_amount: float = 0
 var dim_target: float = 0
 
@@ -142,6 +144,55 @@ class Marker extends Control:
 		draw_line(tip + Vector2(-10, 0), tip + Vector2(-10, 34), Color("1f2342", fade), 2.5, true);draw_line(tip + Vector2(10, 0), tip + Vector2(10, 34), Color("1f2342", fade), 2.5, true)
 		if move < .05 and k < .3:draw_arc(tip, 18 + 10 * k / .3, 0, TAU, 24, Color(1, 1, 1, .6 * (1 - k / .3)), 2, true)
 
+## 튜토리얼 완료: the screen darkens, rays turn behind the banner, sparks burst and fall; `ready`
+## once it may be tapped away (about 2 s).
+class Finale extends Control:
+	const READY: float = 2.0
+	var age: float = -1
+	var sparks: Array = [] # [position, velocity, life, colour]
+	var label: Label
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);visible = false
+		label = Label.new();label.text = "튜토리얼 완료!";label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 34);label.add_theme_color_override("font_color", ArenaUI.GOLD.lightened(.25))
+		label.add_theme_color_override("font_outline_color", Color("2a1c05"));label.add_theme_constant_override("outline_size", 8);label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(label)
+	func play() -> void:
+		age = 0;visible = true;sparks.clear();_sfx("tutorial_complete");_burst(46)
+	func is_ready() -> bool:return age >= READY
+	func stop() -> void:visible = false;age = -1
+	## Sound hook: no effect sounds are wired in yet.
+	func _sfx(_name: String) -> void:pass
+	func _burst(n: int) -> void:
+		var c: Vector2 = size * .5
+		for i in range(n):
+			var a: float = randf() * TAU;var colour: Color = [ArenaUI.GOLD, Color("fff3c4"), Color("8fe3ff"), Color("ffb4d8")][i % 4]
+			sparks.append([c + Vector2.from_angle(a) * 30, Vector2.from_angle(a) * randf_range(160, 420), randf_range(.9, 1.6), colour])
+	func _process(dt: float) -> void:
+		if age < 0:return
+		var was: float = age;age += dt
+		if was < .9 and age >= .9:_burst(24)
+		for s in sparks:s[0] += s[1] * dt;s[1] = s[1] * .95 + Vector2(0, 220) * dt;s[2] -= dt
+		sparks = sparks.filter(func(s):return s[2] > 0)
+		# The banner drops in with a bounce, then breathes.
+		var pop: float = clampf(age / .45, 0, 1);var k: float = 1 + 1.70158 * pow(pop - 1, 3) + 0.70158 * pow(pop - 1, 2) if pop < 1 else 1.0
+		label.pivot_offset = label.size * .5;label.scale = Vector2.ONE * (k + .04 * sin(age * 3) * clampf(age - .45, 0, 1))
+		label.modulate.a = pop
+		queue_redraw()
+	func _draw() -> void:
+		var c: Vector2 = size * .5;var fade: float = clampf(age / .4, 0, 1)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, .01, .05, .6 * fade))
+		var r: float = minf(size.x, size.y) * .62
+		for i in range(14):
+			var a: float = age * .35 + i * TAU / 14
+			draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - .07) * r, c + Vector2.from_angle(a + .07) * r]), Color(1, .9, .55, .12 * fade))
+		var glow: float = .5 + .5 * sin(age * 4)
+		for j in range(4):draw_circle(c, 70 + j * 26 + 10 * glow, Color(1, .85, .4, (.10 - j * .02) * fade))
+		var band := Rect2(c - Vector2(minf(size.x - 32, 360) * .5, 40), Vector2(minf(size.x - 32, 360), 80))
+		var style := StyleBoxFlat.new();style.bg_color = Color("1b2644", .92 * fade);style.border_color = Color(ArenaUI.GOLD, fade);style.set_border_width_all(3);style.set_corner_radius_all(18)
+		style.shadow_color = Color(ArenaUI.GOLD, .45 * glow * fade);style.shadow_size = 18;draw_style_box(style, band)
+		for s in sparks:draw_circle(s[0], 3.2 * clampf(s[2] / .6, 0, 1) + .8, Color(s[3], clampf(s[2] / .6, 0, 1)))
+		if is_ready():draw_arc(Vector2(c.x, band.end.y + 46), 12 + 6 * glow, 0, TAU, 28, Color(1, 1, 1, .35 + .35 * glow), 2.5, true)
+
 func _ready() -> void:
 	layer = LAYER
 	dim_rect = ColorRect.new();dim_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE;dim_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +201,7 @@ func _ready() -> void:
 	marker = Marker.new();add_child(marker)
 	goal = TutorialGoalPanel.new();add_child(goal)
 	dialogue = TutorialDialogueBox.new();add_child(dialogue)
+	finale = Finale.new();add_child(finale)
 	blocker.tapped.connect(dialogue.tap)
 
 func _process(dt: float) -> void:

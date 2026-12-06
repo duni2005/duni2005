@@ -14,12 +14,13 @@
 				]
 			},
 			{
+				"conquest": false,
 				"rooms": [
 					{"id": "1:0", "type": "recruit", "alias": "floor2_room1", "lane": 0,
 					 "recruits": [{"type": 0, "price": 2}, {"type": 3, "price": 2}, {"type": 24}, {"type": 11}]},
 					{"id": "1:1", "type": "shop", "alias": "floor2_room2", "lane": 1, "locked": true,
 					 "shop": [{"item": "woodSword"}, {"card": "disrupt"}, {"card": "mango"}]},
-					{"id": "1:2", "type": "battle", "alias": "floor2_room3", "lane": 2, "locked": true, "turning_points": true,
+					{"id": "1:2", "type": "battle", "alias": "floor2_room3", "lane": 2, "locked": true, "turning_points": true, "no_rewards": true,
 					 "enemies": [{"type": 0, "level": 1, "x": 540, "y": 200}, {"type": 0, "level": 1, "x": 600, "y": 300}, {"type": 0, "level": 1, "x": 540, "y": 400},
 					             {"type": 0, "level": 1, "x": 600, "y": 500}, {"type": 0, "level": 1, "x": 540, "y": 600}]}
 				]
@@ -163,6 +164,13 @@
 		{"id": "f101", "type": "point", "target": "tp_ally:0", "text": "전사의 전투성향을 저돌적으로 바꾸세요.", "until": {"event": "unit_selected", "unit_type": 0, "side": "ally"}},
 		{"id": "f101s", "type": "point", "target": "stance:rush", "text": "전사의 전투성향을 저돌적으로 바꾸세요.", "preview": 0.1, "until": {"event": "stance_changed", "unit_type": 0, "stance": "rush"}},
 		{"id": "f102", "type": "point", "target": "battle_resume_button", "until": {"event": "battle_resumed"}},
-		{"id": "f103", "type": "battle_modifier", "clear": true}
+		{"id": "f103", "type": "battle_modifier", "clear": true},
+		{"id": "f103t", "type": "turning_point_options", "no_more": true},
+		{"id": "g105", "type": "wait_event", "until": {"event": "battle_won"}},
+		{"id": "g106", "type": "point", "target": "to_map_button", "until": {"event": "map_entered"}},
+		{"id": "g107", "type": "dialogue", "speaker": "duni", "text": "완벽한 전투였어! 훈련은 충분한것 같네."},
+		{"id": "g108", "type": "dialogue", "speaker": "duni", "text": "황금 망고를 얻기 위한 여정을 떠나보자!"},
+		{"id": "g109", "type": "play_sequence", "sequence_id": "tutorial_complete"},
+		{"id": "g110", "type": "complete_tutorial"}
 	]
 }

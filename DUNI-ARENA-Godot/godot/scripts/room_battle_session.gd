@@ -11,6 +11,8 @@ var settlement := BattleSettlement.new()
 var turning_points: bool = true
 ## Off in the tutorial: its token count is set by its data.
 var kill_tokens: bool = true
+## Tutorial rooms that pay nothing: kills pay no gold either.
+var kill_gold: bool = true
 var settlement_status: BattleSettlement.Status = BattleSettlement.Status.INVALID_RESULT
 
 func _init(manager: GuildManager, encounter: RoomState) -> void:
@@ -71,6 +73,7 @@ func _on_death(unit: BattleUnit, _source) -> void:
 			var reward: Dictionary = {"gold": floori((10 + battle.rng.randi_range(0,30)) * factor * TrialEffects.kill_gold(room.trials) + .5), "tokens": int(battle.rng.randf() < minf(.25,.03*factor) and kill_tokens)}
 			# 행운: every kill pays more.
 			reward.gold += SynergyCatalog.kill_gold(battle)
+			if not kill_gold:reward.gold = 0
 			room.kill_rewards[enemy_id] = reward
 			guild.state.gold += reward.gold; guild.state.tokens += reward.tokens
 	if guild.state.player_hp <= 0:

@@ -19,6 +19,7 @@ var menu_margin: MarginContainer
 var scenery: TitleScenery
 var tower_dialog: AcceptDialog
 var overwrite_dialog: ConfirmationDialog
+var tutorial_dialog: ConfirmationDialog
 var settings_button: Button
 var tutorial_button: Button
 var codex_button: Button
@@ -46,13 +47,14 @@ func _ready() -> void:
 	custom_button=_menu_button("커스텀 전투","battle",open_custom,false)
 	prediction_button=_menu_button("전투 예측","prediction",open_prediction,false)
 	codex_button=_menu_button("도감","book",open_codex,false)
-	tutorial_button=_menu_button("튜토리얼","book",open_tutorial,false)
+	tutorial_button=_menu_button("튜토리얼","book",_tutorial_pressed,false)
 	settings_button=_menu_button("설정","settings",open_settings,false)
 	var below:=Control.new();below.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(below)
 	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",10);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
 	_build_tower_dialog()
 	_build_settings()
 	overwrite_dialog=ConfirmationDialog.new();overwrite_dialog.title="새로하기";overwrite_dialog.dialog_text="저장된 탐험을 새 게임으로 교체하겠습니까?";add_child(overwrite_dialog);overwrite_dialog.confirmed.connect(new_game)
+	tutorial_dialog=ConfirmationDialog.new();tutorial_dialog.title="튜토리얼";tutorial_dialog.dialog_text="튜토리얼을 처음부터 다시 진행할까요?";tutorial_dialog.ok_button_text="확인";tutorial_dialog.cancel_button_text="취소";add_child(tutorial_dialog);tutorial_dialog.confirmed.connect(restart_tutorial)
 	get_window().size_changed.connect(_fit_menu);_fit_menu()
 	refresh()
 	if not splash_shown and get_tree().current_scene==self and DisplayServer.get_name()!="headless":
@@ -105,6 +107,7 @@ func _reveal() -> void:
 	if not UiMotion.enabled:menu.modulate.a=1;return
 	menu.modulate.a=0;var t:=create_tween();t.tween_interval(.9);t.tween_property(menu,"modulate:a",1.0,.6)
 func refresh() -> void:
+	tutorial_button.text="튜토리얼 다시 진행" if TutorialManager.is_completed() else "튜토리얼"
 	continue_button.disabled=true
 	_show_metadata(SaveMenuPreview.read(save_manager.path))
 	call_deferred("_validate_preview")
@@ -119,6 +122,8 @@ func has_save() -> bool:
 	return true
 func enter_tower() -> void:
 	if is_instance_valid(tower_screen):return
+	# A first play (no tower run saved, tutorial not finished) goes through the tutorial first.
+	if not TutorialManager.is_completed() and not has_save():open_tutorial(true);return
 	if has_save():refresh();tower_dialog.popup_centered(Vector2i(mini(360,int(get_viewport_rect().size.x)-28),0))
 	else:new_game()
 func _show_metadata(saved: SaveLoadResult) -> void:
@@ -198,9 +203,17 @@ func open_tower(controller: TowerController) -> void:
 	if is_instance_valid(tower_screen):remove_child(tower_screen);tower_screen.queue_free()
 	tower_screen=load("res://scenes/tower.tscn").instantiate();tower_screen.controller=controller;tower_screen.resume_saved=true;add_child(tower_screen)
 	tower_screen.main_menu_requested.connect(func():call_deferred("return_menu"))
-## 튜토리얼: the tutorial's own tower run (built from its scenario data, never saved) with the
-## tutorial steering it. Opened from the menu it starts from the beginning (leaving it or closing
-## the game resets it); only a lost battle goes back to its last checkpoint (`resume`).
+## 튜토리얼: before it is finished the button goes on from the last checkpoint (or starts it);
+## once finished it is 튜토리얼 다시 진행, which asks first and starts over.
+func _tutorial_pressed() -> void:
+	if TutorialManager.is_completed():tutorial_dialog.popup_centered()
+	else:open_tutorial(true)
+func restart_tutorial() -> void:
+	open_tutorial();TutorialEvents.emit("tutorial_restarted")
+## 튜토리얼: the tutorial's own tower run (built from its scenario data, kept only in the tutorial's
+## own file, never in the game's save) with the tutorial steering it. `resume`: from the last
+## checkpoint (a closed game, a lost battle); otherwise from the first step. Finished, it goes back
+## to the menu.
 func open_tutorial(resume: bool=false) -> void:
 	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	var scenario: Dictionary=TutorialManager.load_scenario("chapter0")
@@ -209,6 +222,7 @@ func open_tutorial(resume: bool=false) -> void:
 	if not resume:DirAccess.remove_absolute(ProjectSettings.globalize_path(TutorialManager.SAVE_PATH))
 	var manager:=TutorialManager.new();manager.scenario=scenario
 	manager.restart_requested.connect(func():return_menu();open_tutorial(true))
+	manager.finished.connect(func():call_deferred("return_menu"))
 	LoadingScreen.run(self,func():
 		var controller: TowerController=TutorialManager.saved_controller(scenario)
 		open_tower(controller if controller!=null else TutorialWorld.build(scenario.get("world",{})))

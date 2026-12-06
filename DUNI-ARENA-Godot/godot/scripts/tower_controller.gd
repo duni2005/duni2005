@@ -27,6 +27,9 @@ var locked_rooms: Array=[]
 var tutorial: bool=false
 ## Tutorial rooms whose battle has turning points all the same.
 var tutorial_turning: Array=[]
+## Tutorial: rooms whose win pays nothing, floors whose clear is no conquest.
+var tutorial_no_rewards: Array=[]
+var tutorial_no_conquest: Array=[]
 func release_runtime_connections() -> void:
 	# Disposing a view/run must not leave a RefCounted session -> controller cycle.
 	# This does not settle or save a battle; its prebattle checkpoint remains on disk.
@@ -131,7 +134,7 @@ func _prepare_battle(plan: DeploymentPlan,manager: BattleManager) -> Dictionary:
 	var room: RoomState=current_room()
 	if guild.state.tower.phase!=&"deploy" or room==null or manager==null:return {}
 	manager.common_combat_enabled=true;manager.full_characters_enabled=true
-	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial or room.room_id in tutorial_turning;session.kill_tokens=not tutorial
+	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial or room.room_id in tutorial_turning;session.kill_tokens=not tutorial;session.kill_gold=not (tutorial and room.room_id in tutorial_no_rewards)
 	if save_manager!=null:
 		if plan==null or plan.guild!=guild or manager.started or not session.can_enter():session=null;return {}
 		var blockers: Array[Vector2]=[]
@@ -150,6 +153,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	if state.processed_results.has(result.result_id):return
 	_defer_save=true
 	state.processed_results[result.result_id]=true
+	var unpaid: Array=[guild.state.gold,guild.state.tokens] if tutorial and current_room()!=null and current_room().room_id in tutorial_no_rewards else []
 	guild.state.gold+=result.bounty_gold+result.greed_gold
 	var room: RoomState=current_room()
 	# 0.97 items: victory healing, EXP and gold, item growth (승전의 술잔, 신참의 배지, 황금 거위...).
@@ -184,6 +188,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 		# the last dead guild member after a draw; preserve that ordering.
 		if guild.state.player_hp > 0 and not guild.living_members().is_empty() and guild.state.game_over_reason == RunState.GameOverReason.NO_LIVING_MEMBERS:
 			guild.state.game_over=false;guild.state.game_over_reason=RunState.GameOverReason.NONE
+	if not unpaid.is_empty():guild.state.gold=unpaid[0];guild.state.tokens=unpaid[1]
 	state.phase=&"gameover" if guild.state.game_over else &"result"
 	if guild.state.game_over:
 		state.result=&"gameover"
@@ -239,7 +244,7 @@ func refresh_progress(changed_depth: int) -> void:
 	if state.conquered:state.result=&"conquered"
 	var changed_floor: FloorState=state.map.floors[changed_depth]
 	if changed_depth%5==4 and changed_floor.room_ids.any(func(id):return state.map.get_room(id).room_type==RoomType.BOSS and state.map.get_room(id).cleared):state.chapter_progress[changed_floor.chapter_index]=true
-	if changed_floor.cleared_count==changed_floor.room_ids.size() and not changed_floor.conquered:
+	if changed_floor.cleared_count==changed_floor.room_ids.size() and not changed_floor.conquered and not (tutorial and changed_depth in tutorial_no_conquest):
 		changed_floor.conquered=true;state.floor_conquest[changed_depth]=true
 		BuildItems.on_floor_conquered(guild)
 		# Actual web: restore PLAYER HP, do not increase guild maxHP (0.99.8 balance: 5%, web 10%).

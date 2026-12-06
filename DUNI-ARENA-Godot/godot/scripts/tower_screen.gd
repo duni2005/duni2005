@@ -64,7 +64,7 @@ func _ready() -> void:
 		controller.save_manager.status_changed.connect(_save_status)
 	map_scroll=DungeonMap.new();map_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(map_scroll)
 	map_scroll.stairs_pressed.connect(_ascend);map_scroll.reward_pressed.connect(show_reward)
-	TutorialTargets.provide("next_floor_room",func():return Rect2() if not map_scroll.stairs.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(map_scroll.stairs))
+	TutorialTargets.provide("next_floor_room",func():return Rect2() if not map_scroll.stairs.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(map_scroll.stairs),self)
 	var sky: Control=map_scroll.make_backdrop();add_child(sky);move_child(sky,margin.get_index())
 	var cinematic_layer:=CanvasLayer.new();cinematic_layer.layer=1050;add_child(cinematic_layer)
 	cinematic=TowerCinematic.new();cinematic.theme=ArenaUI.get_theme();cinematic_layer.add_child(cinematic);cinematic.finished.connect(_cinematic_done)
@@ -181,7 +181,7 @@ func show_map() -> void:
 				var button:=ArenaCard.new();button.card_type="dungeon_room";button.toggle_mode=true
 				ArenaUI.bind(button,select_room.bind(id));map_scroll.add_room(id,button);room_buttons[id]=button
 				# Tutorial target: the room's button, once the floor's build has finished.
-				TutorialTargets.provide("room:"+id,func():return Rect2() if not is_instance_valid(button) or not button.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(button))
+				TutorialTargets.provide("room:"+id,func():return Rect2() if not is_instance_valid(button) or not button.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(button),self)
 	_refresh_map_cards()
 	map_scroll.play_unfold()
 	TutorialTargets.add("guild_button",guild_button) # the map's own (a room screen has another)
