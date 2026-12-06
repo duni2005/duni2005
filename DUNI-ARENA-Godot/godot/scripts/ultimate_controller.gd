@@ -1,6 +1,8 @@
 class_name UltimateController
 extends RefCounted
 ## Gauge gain, AI thinking and casts. Character effects live in Ability hooks.
+## 촉진 (천둥 방패's ultimate): ultimate gauge gained every second on top.
+const QUICKEN_CHARGE: float = 6
 var cast: Dictionary = {}
 var serial: int = 0
 var think: float = .5
@@ -21,7 +23,7 @@ func advance(u,dt: float) -> void:
 	advance_charge(u,dt);advance_action(u,dt)
 func advance_charge(u,dt: float) -> void:
 	if not u.frog_action.is_empty() or u.unavailable():return
-	gain(u,1.5*dt*efficiency(u));think-=dt
+	gain(u,(1.5*efficiency(u)+(QUICKEN_CHARGE if u.state_value("quickenTime")>0 else 0.0))*dt);think-=dt
 	u.set_state("ultReadyAge",u.state_value("ultReadyAge")+dt if u.ultimate_gauge>=100 else 0)
 func advance_action(u,dt: float) -> void:
 	if not u.frog_action.is_empty() or u.unavailable():return

@@ -19,6 +19,8 @@ func can_attack(_u,_t) -> bool:return false
 func requires_initiative(_u=null) -> bool:return false
 ## 회전 가속: attack speed (items, wind stacks…) speeds up the spin instead.
 func movement_rate(u) -> float:return EquipmentCombatEffects.attack_speed(u)*(BOOST_SPEED if u.state_value("topBoost")>0 else 1.0)
+## 회전 가속: hits harder the faster it spins (its move speed over its base move speed).
+func attack_factor(u) -> float:return u.move_speed*movement_rate(u)/maxf(1,u.data.move_speed)
 func tick(u,dt: float) -> void:
 	if u.state_value("topBoost")>0:u.set_state("topBoost",maxf(0,u.state_value("topBoost")-dt))
 ## Called from MovementController instead of the brain: straight on, bouncing off walls and units.

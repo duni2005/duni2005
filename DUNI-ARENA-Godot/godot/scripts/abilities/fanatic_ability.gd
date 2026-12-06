@@ -21,13 +21,14 @@ func modify_movement(u,t,dt: float) -> bool:
 	if t!=null and u.position.distance_to(s.position)<120 and s.position.distance_to(t.position)<170 and u.battle.clock.elapsed<u.brain.commit_until:move=move*.25+(t.position-u.position).normalized()*.8
 	if u.position.distance_to(s.position)>145:move=(s.position-u.position).normalized()
 	u.brain.steer(u,move,dt,.3 if u.combat_state==CombatController.State.WINDUP else .6 if u.combat_state==CombatController.State.ACTIVE else 1);return true
-## Ultimate gauge the saint gains from one cast.
+## Ultimate gauge the saint gains from one cast, and the share of its max HP it is healed.
 const CHARGE: float = 35
+const HEAL: float = .15
 func ultimate_target(u):return saint(u)
-func can_ultimate(_u,t) -> bool:return t!=null and t.data.ultimate_windup>=0 and t.ultimate_gauge<100 and t.ultimate.cast.is_empty()
+func can_ultimate(_u,t) -> bool:return t!=null and (t.data.ultimate_windup>=0 and t.ultimate_gauge<100 and t.ultimate.cast.is_empty() or t.current_hp<t.max_hp*.6)
 func release_ultimate(u,a,_dt: float) -> bool:
 	var t=saint(u)
-	if t!=null and t.actor_id()==a.target:t.ultimate.gain(t,CHARGE)
+	if t!=null and t.actor_id()==a.target:t.ultimate.gain(t,CHARGE);restore_hp(t,t.max_hp*HEAL,u)
 	return true
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false
 func defensive_ultimate() -> bool:return true

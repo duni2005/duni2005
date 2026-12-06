@@ -74,7 +74,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	var duel_result: bool=options.get("duel_result",false)
 	var full: bool=battle.full_characters_enabled
 	var spec: Dictionary=UnitStatTable.spec(int(options.get("dmg_type",UnitStatTable.spec_type(source,StringName(options.get("dmg",&"basic"))) if is_instance_valid(source) else -1)),StringName(options.get("dmg",&"basic"))) if full else {}
-	if full and is_instance_valid(source):spec=ItemEffects.adjust_spec(source,spec,target,options)
+	if full and is_instance_valid(source):spec=CharacterCombat.saint_spec(source,ItemEffects.adjust_spec(source,spec,target,options))
 	var kind: StringName=spec.get("kind",&"physical")
 	var plain: bool=recoil or options.get("mirror_raw",false) or options.get("plain",false)
 	if not collision:
@@ -101,7 +101,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			# 약점: the element a unit is weak to hurts it more.
 			damage*=CharacterCatalog.weakness_factor(target,spec.get("tags",[]))
 			if not recoil and not options.get("mirror_raw",false) and not duel_result and source.state_value("paladinBlessingTime")>0:damage*=1.3
-		var interception: Dictionary=target.ability.pre_damage(target,source,damage,options)
+		var interception: Dictionary=CharacterCombat.intercept(target,source,damage,options)
 		if not interception.is_empty():out.reflected_damage=interception.get("reflected",0);return complete(source,target,out)
 	var power: float = options.get("attack_power", damage)
 	if not collision and not recoil and not transcend and target.parry.try_block(target, source, power, options.get("attack_token")):

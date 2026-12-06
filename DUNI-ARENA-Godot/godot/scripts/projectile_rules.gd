@@ -57,7 +57,7 @@ static func hit(p,target) -> DamageOutcome:
 	if p.kind=="openingAwl":
 		p.live=false;p.attack_instance.life=0
 		if not target.alive or target.invincible_remaining>0:return out
-		var intercept: Dictionary=target.ability.pre_damage(target,p.source,p.power,{"angle":0,"attack_token":p.projectile_id,"impulse":0})
+		var intercept: Dictionary=CharacterCombat.intercept(target,p.source,p.power,{"angle":0,"attack_token":p.projectile_id,"impulse":0})
 		if not intercept.is_empty():return out
 		if target.parry.try_block(target,p.source,p.power,p.projectile_id):out.parried=true;return out
 		StatusController.stun(target,4*EquipmentCombatEffects.awl_strength(p.source));return out

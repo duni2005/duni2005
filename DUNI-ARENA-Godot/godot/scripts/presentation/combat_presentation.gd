@@ -590,6 +590,19 @@ func advance(delta: float) -> void:
 					add_effect("slime_ring",e.point,Color("bfe9ff"),sr*1.3,.4)
 					add_effect("ice_spikes",e.point,Color("cfeeff"),sr,.7,float(Time.get_ticks_msec()%628)/100.0);effects[-1]["count"]=9
 					particles.burst(e.point,Color("e8f8ff"),18,280,0,"shard",true);particles.burst(e.point,Color("9fb7c4"),8,90,0,"smoke",true);camera.impact(6,e.point)
+				"thunder_slam":
+					var tr: float=float(e.metadata.get("radius",95))
+					add_effect("slime_ring",e.point,Color("ffe94a"),tr*1.2,.4);add_effect("hero_shock",e.point,Color("ffe94a"),tr,.45)
+					particles.burst(e.point,Color("fff6b0"),18,260,0,"spark",true);camera.impact(6,e.point)
+				"thunder_burst":
+					var tb: float=float(e.metadata.get("radius",180))
+					add_effect("hero_shock",e.point,Color("ffe94a"),tb*1.2,.9);add_effect("slime_ring",e.point,Color("fff6b0"),tb*1.4,.7)
+					if use_shader_fx:shader_fx.shock(e.point,tb,.8,Color("ffe94a"))
+					particles.burst(e.point,Color("ffe94a"),36,460,0,"spark",true);particles.burst(e.point,Color("ffffff"),16,300,0,"spark",true)
+					for id in e.metadata.get("allies",[]):
+						for v in battle.units:
+							if v.battle_id==int(id):add_effect("shield_hit",v.position,Color("ffe94a"),40)
+					impact_pause(90);camera.impact(12,e.point)
 				"golem_aura":
 					add_effect("slime_ring",e.point,Color("cfeeff"),float(e.metadata.get("radius",120)),.6)
 					particles.burst(e.point,Color("eaf8ff"),8,90,0,"spark",false)
@@ -856,6 +869,13 @@ func advance(delta: float) -> void:
 						for v in battle.units:
 							if v.battle_id==int(id):add_effect("shield_hit",v.position,Color("ffd36b"),40);particles.burst(v.position,Color("ffe6a0"),8,120,-PI*.5,"mote",false)
 					camera.impact(5,e.point)
+				"mirror_ward":
+					# 반사: a pale ring spreads from the mirror; every covered ally glints.
+					var wr: float=float(e.metadata.get("radius",200))
+					add_effect("slime_ring",e.point,Color("c4f4f7"),wr,.5);particles.burst(e.point,Color("f6b5ec"),18,wr*1.8,0,"shard",true)
+					for id in e.metadata.get("allies",[]):
+						for v in battle.units:
+							if v.battle_id==int(id):add_effect("shield_hit",v.position,Color("c4f4f7"),40)
 				"bleed_pop":
 					particles.burst(e.point+Vector2(0,-10),Color("d23a4a"),mini(10,3+int(e.metadata.get("stacks",1))),140,PI*.5,"spark",true)
 				"spear_thrust":
@@ -1942,6 +1962,18 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	# 둔화: a sluggish lavender ring at the feet.
 	if u.state_value("slowTime")>0:
 		VfxArt.ellipse(self,p+Vector2(0,22*s),26*s,.35,Color("c9b8ff",.8),2.5)
+	# 촉진: yellow sparks circling the unit.
+	if u.state_value("quickenTime")>0:
+		for i in range(3):
+			var a: float=real_age*6+i*TAU/3
+			draw_arc(p,32*s,a,a+.7,8,Color("ffe94a",.85),2.5,VfxArt.aa)
+	# 천둥 방패: while charging 짜릿한 힘!, sparks gather inward and the glow grows.
+	var thunder: float=u.state_value("thunderCharge")
+	if thunder>0:
+		VfxArt.glow(self,p,(40+60*thunder)*s,Color("ffe94a"),.25+.35*thunder)
+		for i in range(6):
+			var a: float=real_age*4+i*TAU/6;var rr: float=(90-60*fmod(real_age*.9+i/6.0,1.0))*s
+			draw_arc(p,rr,a,a+.6,8,Color("fff6b0",.75),2.5,VfxArt.aa)
 	# 빙하 골렘: a frosty ring at its feet; while charging, vapour spirals inward and the glow grows.
 	if u.data.type_id==39:
 		# Cold mist at the feet with snowflakes drifting around.

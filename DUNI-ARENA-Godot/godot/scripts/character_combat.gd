@@ -5,6 +5,20 @@ static func champion_factor(u) -> float:
 	if u==null or not u.battle.full_characters_enabled:return 1
 	var devotees: int=u.battle.units.filter(func(v):return v.alive and v.team==u.team and v.saint_actor==u.actor_id() and not v.character_specific_state.get("saintFallen",false)).size()
 	return u.ability.attack_factor(u)*(1+devotees*.1)
+## 광신도's 성자: followed by a living 광신도, its basic attacks also carry 출혈.
+static func saint_spec(u,spec: Dictionary) -> Dictionary:
+	if spec.get("skill",&"")!=&"basic" or &"bleed" in spec.get("tags",[]):return spec
+	if not u.battle.units.any(func(v):return v.alive and v.team==u.team and v.saint_actor==u.actor_id() and not v.character_specific_state.get("saintFallen",false)):return spec
+	spec=spec.duplicate();spec.tags=Array(spec.get("tags",[])).duplicate();spec.tags.append(&"bleed");return spec
+## Before a hit lands: 반사 (금간 거울's ultimate, on any ally it covered) turns it back, then the
+## target's own ability may intercept it.
+static func intercept(target,source,damage: float,options: Dictionary) -> Dictionary:
+	if target.state_value("mirrorReflectTime")>0:
+		var caster=target.battle.find_actor(str(target.character_specific_state.get("mirrorCaster",target.actor_id())))
+		if caster==null or not caster.ability.has_method("reflect"):caster=target
+		if caster.ability.has_method("reflect"):return caster.ability.reflect(caster,target,source,damage,options)
+		return {"blocked":true,"reflected":damage}
+	return target.ability.pre_damage(target,source,damage,options)
 ## Damage passed on to linked units keeps the hit's kind; only the receiver's defense applies.
 static func plan_share(u,hp_damage: float,source,options: Dictionary,kind: StringName=&"physical") -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]

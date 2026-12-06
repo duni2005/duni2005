@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.4
+active = 0.16
+recovery = 0.3
+reach = 100
+cone = 1.3
+impulse = 180
+
+[resource]
+script = ExtResource("1")
+type_id = 56
+display_name = "천둥 방패"
+base_gold_cost = 200
+max_hp = 280
+attack = 18
+defense_power = 34
+move_speed = 86
+attack_range = 80
+attack_interval = 1.2
+critical_chance = 0.08
+tags = PackedStringArray("일반", "돌격형")
+emoji = "⚡"
+ultimate_windup = 0.4
+attack_profile = SubResource("Attack")
+recruit_tokens = 3

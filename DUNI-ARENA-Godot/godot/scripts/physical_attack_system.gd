@@ -179,7 +179,7 @@ static func slice(battle,delta: float) -> void:
 					var previous: Vector2=projectile.position;projectile.position=attack.position+attack.velocity*float(event.time)
 					ProjectileRules.hit(projectile,target);projectile.position=previous
 			elif attack.metadata.has("grapple"):
-				if target.invincible_remaining<=0 and target.duel.is_empty() and target.ability.pre_damage(target,source,attack.power,options).is_empty() and not target.parry.try_block(target,source,attack.power,attack.attack_id):CharacterLifecycle.begin_duel(source,target,attack.metadata.get("duel_ultimate",false))
+				if target.invincible_remaining<=0 and target.duel.is_empty() and CharacterCombat.intercept(target,source,attack.power,options).is_empty() and not target.parry.try_block(target,source,attack.power,attack.attack_id):CharacterLifecycle.begin_duel(source,target,attack.metadata.get("duel_ultimate",false))
 			else:
 				var out: DamageOutcome=battle.damage_resolver.resolve(source,target,attack.damage,options)
 				source.ability.melee_hit(source,attack,target,out)

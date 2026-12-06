@@ -95,6 +95,7 @@ func run(tree: SceneTree) -> void:
 	hollywood(tree)
 	red_hunter(tree)
 	monk(tree)
+	units_0988(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -130,7 +131,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==56 and CharacterCatalog.playable().size()==52,"56 characters in the catalog (one test unit, two boss units, one summon)")
+	verify(CharacterCatalog.all().size()==57 and CharacterCatalog.playable().size()==53,"57 characters in the catalog (one test unit, two boss units, one summon)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -532,7 +533,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==56,"all 56 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==57,"all 57 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1029,7 +1030,7 @@ func fixes_0860(tree: SceneTree) -> void:
 	var shells: Array=b.projectiles.slice(before).filter(func(p):return p.kind=="tankShell")
 	verify(not shells.is_empty() and shells[0].velocity.length()>=1200,"tank shells fly about twice as fast")
 	mirror.ability.release_ultimate(mirror,{},0)
-	verify(is_equal_approx(mirror.state_value("mirrorReflectTime"),6.0),"금간 거울 reflects for 6 s")
+	verify(is_equal_approx(mirror.state_value("mirrorReflectTime"),7.0),"금간 거울 reflects for 7 s")
 	var aim: Vector2=flame.ability.ultimate_point(flame,flame.position)
 	verify(aim.distance_to(Vector2(600,670))<90 and flame.position.distance_to(aim)<=FlameRef2.PATCH_REACH+1,"화염방사기 throws its bottles at the enemy group within the longer reach")
 	b.queue_free()
@@ -1409,7 +1410,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==52,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==53,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2861,4 +2862,53 @@ func monk(tree: SceneTree) -> void:
 	var shield: float=55+m.max_hp*.08
 	verify(foe.current_hp<hp and foe.knockback_velocity.length()>0,"업화의 가호: hurts and pushes")
 	verify(is_equal_approx(m.shield_hp,shield) and is_equal_approx(ally.shield_hp,shield) and is_equal_approx(ally.shield_remaining,6.0) and far.shield_hp==0,"업화의 가호: allies in range shielded (%.1f)"%shield)
+	b.free()
+
+## 0.99.88: 금간 거울 반사 covers allies; 팽이 hits harder when faster; 광신도 heals its saint and its
+## saint's basic attacks bleed; 폭탄 장비, 챌런 서리; new unit 천둥 방패.
+func units_0988(tree: SceneTree) -> void:
+	verify(SynergyCatalog.GEAR in SynergyCatalog.of(13) and SynergyCatalog.FROST in SynergyCatalog.of(11),"폭탄 장비 · 챌런 서리")
+	# 금간 거울: allies in range reflect for 7 s; one out of range does not.
+	var b: BattleManager=duel(tree,[[21,0,Vector2(200,400)],[0,0,Vector2(260,400)],[0,0,Vector2(700,100)],[1,1,Vector2(500,400)]])
+	var m: BattleUnit=b.units[0];var near: BattleUnit=b.units[1];var far: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];b.started=true
+	m.ability.release_ultimate(m,{},.016)
+	verify(m.state_value("mirrorReflectTime")==7 and near.state_value("mirrorReflectTime")==7 and far.state_value("mirrorReflectTime")==0,"반사: itself and allies in range, 7 s")
+	var hp: float=near.current_hp;var shots: int=b.projectiles.size()
+	var out: DamageOutcome=b.damage_resolver.resolve(foe,near,20,{"dmg":&"basic","critical":false})
+	verify(near.current_hp==hp and out.reflected_damage>0 and b.projectiles.size()==shots+1 and b.projectiles.back().position.distance_to(near.position)<60,"an ally under 반사 turns the hit back from where it stands")
+	b.free()
+	# 팽이: faster means harder hits.
+	b=duel(tree,[[43,0,Vector2(200,400)],[1,1,Vector2(600,400)]])
+	var top: BattleUnit=b.units[0];var base: float=top.ability.attack_factor(top)
+	top.set_state("topBoost",5)
+	verify(is_equal_approx(top.ability.attack_factor(top),base*top.ability.BOOST_SPEED),"팽이: attack follows move speed")
+	b.free()
+	# 광신도: the ultimate heals the saint; the saint's basic hits bleed.
+	b=duel(tree,[[19,0,Vector2(200,400)],[0,0,Vector2(270,400)],[1,1,Vector2(600,400)]])
+	var f: BattleUnit=b.units[0];var saint: BattleUnit=b.units[1];var target: BattleUnit=b.units[2];b.started=true
+	verify(f.saint_actor==saint.actor_id(),"the warrior is the saint")
+	saint.current_hp=saint.max_hp*.5;f.ability.release_ultimate(f,{"target":saint.actor_id()},.016)
+	verify(is_equal_approx(saint.current_hp,saint.max_hp*.65),"광신도: heals its saint 15%")
+	verify(&"bleed" in CharacterCombat.saint_spec(saint,UnitStatTable.spec(0,&"basic")).tags and not &"bleed" in CharacterCombat.saint_spec(target,UnitStatTable.spec(1,&"basic")).tags,"성자's basic attacks carry 출혈")
+	b.free()
+	# 천둥 방패.
+	var k: int=CharacterCatalog.THUNDER_SHIELD
+	verify(CharacterCatalog.all()[k].display_name=="천둥 방패" and UnitRarity.label(k)=="희귀" and SynergyCatalog.of(k).has(SynergyCatalog.ENDURE) and SynergyCatalog.of(k).has(SynergyCatalog.SPARK),"천둥 방패: 희귀 · 인내 · 짜릿한 힘")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"lightning",&"melee"] and UnitStatTable.spec(k,&"slam").tags.has(&"area") and UnitStatTable.spec(k,&"ult").kind==&"magic","방패검 · 내려치기 · 짜릿한 힘! tags")
+	b=duel(tree,[[k,0,Vector2(200,400)],[0,0,Vector2(200,480)],[1,1,Vector2(270,400)],[1,1,Vector2(140,380)],[1,1,Vector2(700,700)]])
+	var t: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var e1: BattleUnit=b.units[2];var e2: BattleUnit=b.units[3];var e3: BattleUnit=b.units[4];b.started=true
+	for i in range(3):t.ability.release_basic(t)
+	var h1: float=e1.current_hp;var h2: float=e2.current_hp
+	t.ability.release_basic(t)
+	verify(e1.current_hp<h1 and e2.current_hp<h2 and e3.current_hp==e3.max_hp and e1.state_value("shockStacks")>=2,"4th attack slams everyone around with one more shock")
+	var cast: Dictionary={}
+	verify(not t.ability.release_ultimate(t,cast,1.0),"짜릿한 힘! charges first")
+	var hp_e: float=e1.current_hp
+	verify(t.ability.release_ultimate(t,cast,2.1) and e1.current_hp<hp_e,"bursts after 3 s")
+	verify(ally.state_value("quickenTime")==5 and t.state_value("quickenTime")==5 and e3.state_value("quickenTime")==0,"촉진 on allies in range")
+	var speed: float=EquipmentCombatEffects.attack_speed(ally);var g: float=ally.ultimate_gauge
+	ally.ultimate.advance_charge(ally,1.0)
+	verify(ally.ultimate_gauge-g>=UltimateController.QUICKEN_CHARGE,"촉진: ultimate charge every second")
+	ally.set_state("quickenTime",0)
+	verify(is_equal_approx(speed,EquipmentCombatEffects.attack_speed(ally)*EquipmentCombatEffects.QUICKEN_SPEED),"촉진: attack speed +50%")
 	b.free()

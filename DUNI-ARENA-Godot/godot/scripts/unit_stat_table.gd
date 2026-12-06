@@ -77,6 +77,7 @@ const STATS = {
 	"hollywood":[&"physical", 45, 10, 5, 30, 10],
 	"red_hunter":[&"physical", 25, 0, 5, 36, 10],
 	"monk":[&"physical", 40, 5, 10, 26, 10],
+	"thunder_shield":[&"physical", 70, 10, 10, 28, 24],
 }
 
 const DAMAGE = {
@@ -259,6 +260,10 @@ const DAMAGE = {
 	"monk":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"projectile", &"fire", &"targeting"], "불의 구 (화상 +1)"],
 		&"ult":[&"ultimate", &"physical", 10, 1.6, [&"fire", &"area"], "업화의 가호 (밀쳐냄)"]},
+	"thunder_shield":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"lightning", &"melee"], "방패검"],
+		&"slam":[&"basic", &"physical", 0, 1.3, [&"lightning", &"area"], "방패 내려치기 (4번째 공격 · 감전 +1)"],
+		&"ult":[&"ultimate", &"magic", 10, 2.2, [&"lightning", &"area"], "짜릿한 힘! (3초 차징 · 촉진)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

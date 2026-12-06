@@ -85,6 +85,7 @@ const ENTRIES = {
 	&"guard":["수호 자세", &"buff", "defense", "두비두밤이 버티며 막는 중이다. 막을 때마다 수호 스택이 쌓인다."],
 	&"guard_stacks":["수호 스택", &"buff", "defense", "다음 공격의 범위·이동속도가 스택만큼 커진다."],
 	&"guardian_ult":["수호자 결의", &"buff", "shield", "수호자 궁극기가 지속되는 중이다."],
+	&"quicken":["촉진", &"buff", "charge", "매초 궁극기가 충전되고 공격속도 +50%."],
 	&"reflect":["반사", &"buff", "evade", "금간 거울이 공격을 되돌려 보낸다."],
 	&"shadow":["은신", &"buff", "evade", "적에게 보이지 않는다. 공격하면 드러난다."],
 	&"frenzy":["광분", &"buff", "fang", "성자를 잃은 광신도. 공격력·공격속도 +30%."],
@@ -251,6 +252,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "guardStacks") > 0:add.call(&"guard_stacks", _stacks(_num(s, "guardStacks")))
 	if _num(s, "guardianUltTime") > 0:add.call(&"guardian_ult", _secs(_num(s, "guardianUltTime")))
 	if _num(s, "mirrorReflectTime") > 0:add.call(&"reflect", _secs(_num(s, "mirrorReflectTime")))
+	if _num(s, "quickenTime") > 0:add.call(&"quicken", _secs(_num(s, "quickenTime")))
 	if _num(s, "shadowTime") > 0:add.call(&"shadow", _secs(_num(s, "shadowTime")))
 	if s.get("saintFallen", false) == true:add.call(&"frenzy")
 	if type_id == 17 and not (u != null and u.hero_rescue_used):add.call(&"rescue_ready")
