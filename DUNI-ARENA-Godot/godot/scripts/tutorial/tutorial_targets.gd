@@ -2,8 +2,9 @@ class_name TutorialTargets
 extends RefCounted
 ## Registry of things a tutorial step can point at, by string id ("room:0:0", "enemy_any",
 ## "unit_card_panel", "deploy_count", ...). Screens register a Control, or a provider that returns
-## the target's rect, when they build it. Rects are in canvas coordinates (the same space as the
-## tutorial overlay) and are read every frame, so the highlight follows camera and layout changes.
+## the target's rect, when they build it. Rects are in screen coordinates (a control in a dialog
+## window is offset by the window's position) and are read every frame, so the highlight follows
+## camera and layout changes.
 ## A freed node or provider simply stops resolving.
 static var _targets: Dictionary = {} # id -> WeakRef (Control) or Callable (-> Rect2)
 static var _aliases: Dictionary = {} # id -> id
@@ -24,8 +25,10 @@ static func rect(id: String) -> Rect2:
 static func node(id: String) -> Control:
 	var entry = _targets.get(_aliases.get(id, id))
 	return entry.get_ref() if entry is WeakRef else null
-## A Control's rect in canvas coordinates (its scale and its parents' included).
+## A Control's rect on the screen (its scale and its parents' included).
 static func control_rect(node: Control) -> Rect2:
 	var xf: Transform2D = node.get_global_transform()
 	var a: Vector2 = xf * Vector2.ZERO;var b: Vector2 = xf * node.size
-	return Rect2(a.min(b), (b - a).abs())
+	var window: Window = node.get_window()
+	var origin: Vector2 = Vector2(window.position) if window != node.get_tree().root else Vector2.ZERO
+	return Rect2(a.min(b) + origin, (b - a).abs())

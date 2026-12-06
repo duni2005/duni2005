@@ -241,7 +241,9 @@ func buy_exp(member_id: String,packs: int) -> Dictionary:
 	var receipt: String="exp:%s:%d:%d"%[member_id,member.total_exp,packs]
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	var old_max: float=guild.member_stats(member).max_hp
+	var old_level: int=member.level
 	ResourceTransaction.spend(guild.state,cost,0,receipt);member.add_exp(gained)
+	if member.level>old_level:TutorialEvents.emit("unit_leveled_up",{"unit_type":member.unit_type_id,"new_level":member.level})
 	var gain: float=GuildMemberCombatStats.heal(guild,member,maxf(0,guild.member_stats(member).max_hp-old_max))
 	return success({"level":member.level,"exp_gained":gained,"hp_gained":gain,"gold_spent":cost})
 ## Buys exactly the packs needed for the next level.
@@ -257,6 +259,7 @@ func upgrade_sortie() -> Dictionary:
 	var receipt: String="sortie:%d"%guild.state.sortie_level
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,cost,0,receipt);guild.state.sortie_level+=1
+	TutorialEvents.emit("deploy_limit_changed",{"old":GrowthRules.sortie_limit(guild.state)-1,"new":GrowthRules.sortie_limit(guild.state)})
 	return success({"sortie_limit":GrowthRules.sortie_limit(guild.state),"gold_spent":cost})
 ## Guild expansion: a bigger roster (+2 members) or better recruit odds (next level).
 func upgrade_roster() -> Dictionary:

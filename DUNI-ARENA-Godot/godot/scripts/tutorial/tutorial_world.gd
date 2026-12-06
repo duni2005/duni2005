@@ -4,14 +4,17 @@ extends RefCounted
 ## its floors and rooms (enemy types, levels and spots given), the guild's units, gold and tokens,
 ## no strategy cards (so no card pick before a battle) and rooms that stay locked. The run is never
 ## saved; the tutorial keeps only its own checkpoint.
-##   {"chapter": 0, "gold": 0, "tokens": 0, "guild": [unit types],
+##   {"chapter": 0, "gold": 0, "tokens": 0, "guild": [unit type or {"type", "level"}],
 ##    "floors": [{"rooms": [{"id", "type", "lane", "alias", "locked", "enemies": [{"type", "level", "x", "y"}]}]}]}
 static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 	var controller := TowerController.new()
 	var run := RunState.new();controller.guild = GuildManager.new(run)
 	run.gold = int(world.get("gold", 0));run.tokens = int(world.get("tokens", 0));run.tower = TowerRunState.new()
 	var chapter: int = int(world.get("chapter", 0));run.tower.current_chapter = chapter
-	for type in world.get("guild", []):controller.guild.create_member(int(type))
+	# A guild entry is a unit type, or {"type", "level"} for a unit that starts above Lv.0.
+	for entry in world.get("guild", []):
+		var member: GuildMemberState = controller.guild.create_member(int(entry.type if entry is Dictionary else entry))
+		if entry is Dictionary:member.level = int(entry.get("level", 0));member.current_hp = controller.guild.member_stats(member).max_hp
 	var catalog: Dictionary = CharacterCatalog.all();var map := TowerMapState.new()
 	var floors: Array = world.get("floors", [])
 	for depth in range(floors.size()):

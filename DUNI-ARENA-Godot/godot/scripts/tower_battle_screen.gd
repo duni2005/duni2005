@@ -51,10 +51,11 @@ func _ready() -> void:
 	character_debug_row.hide()
 	management_button=ArenaUI.nav_button("guild",_open_management);navigation_row.add_child(management_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);navigation_row.add_child(menu_button)
-	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("unit_button",management_button);TutorialTargets.add("battle_menu",menu_button)
+	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("guild_button",management_button);TutorialTargets.add("battle_menu",menu_button)
 	menu_dialog=AcceptDialog.new();add_child(menu_dialog);var menu_actions:=VBoxContainer.new();menu_dialog.add_child(menu_actions);ArenaUI.dialog_header(menu_dialog,menu_actions,"메뉴");ArenaModalBackdrop.new().connect_window(menu_dialog,self)
 	var home:=Button.new();home.text="메인화면";home.custom_minimum_size=Vector2(240,48);ArenaUI.with_icon(home,"home",22);ArenaUI.bind(home,func():if not starting_battle and board.editing:menu_dialog.hide();main_menu_requested.emit());menu_actions.add_child(home)
 	management_dialog=AcceptDialog.new();management_dialog.title="전투 전 정비";management_dialog.get_ok_button().text="닫기";add_child(management_dialog)
+	management_dialog.visibility_changed.connect(func():if not management_dialog.visible:TutorialEvents.emit("deploy_screen_entered"))
 	# The large management page is created when opened, not during room entry.
 	records_button=Button.new();records_button.text="참가자 · 기록";records_button.add_theme_font_size_override("font_size",11);ArenaUI.quiet(records_button);ArenaUI.bind(records_button,_open_records);navigation_row.add_child(records_button);records_button.hide()
 	records_dialog=AcceptDialog.new();add_child(records_dialog);var record_column:=VBoxContainer.new();records_dialog.add_child(record_column);ArenaUI.dialog_header(records_dialog,record_column,"참가자 · 기록");var record_scroll:=ScrollContainer.new();record_scroll.custom_minimum_size=Vector2(250,230);record_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;record_column.add_child(record_scroll);records_label=Label.new();records_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;records_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;record_scroll.add_child(records_label);ArenaModalBackdrop.new().connect_window(records_dialog,self)
@@ -88,7 +89,7 @@ func start_battle() -> void:
 	board.battle=battle;board.editing=false
 	for button in [start_button,clear_button,remove_button,restore_button]:button.disabled=true
 	_refresh_roster();_update_room_hud()
-	battle_started.emit()
+	battle_started.emit();TutorialEvents.emit("battle_started")
 func _room_finished(result: BattleResult,applied: BattleSettlement.Status) -> void:
 	super._room_finished(result,applied)
 	next_button.disabled=applied!=BattleSettlement.Status.APPLIED
@@ -142,6 +143,7 @@ func _open_management() -> void:
 		management_panel.modified.connect(func():_refresh_roster();_update_room_hud())
 		management_panel.promoted.connect(func(e):management_dialog.hide();presentation_requested.emit(e))
 	management_panel.show_tab("inventory");management_dialog.popup(ArenaUI.page_rect(self))
+	TutorialEvents.emit("guild_menu_opened")
 func _open_menu() -> void:
 	if board.editing and not starting_battle:menu_dialog.popup_centered(Vector2i(280,0))
 

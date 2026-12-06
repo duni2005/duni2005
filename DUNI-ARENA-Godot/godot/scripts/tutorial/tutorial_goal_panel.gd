@@ -5,7 +5,8 @@ extends PanelContainer
 ## (a sound would play here), then after about a second it slides away and `completed_shown`
 ## fires. It can also be closed while unmet.
 signal completed_shown
-const TOP: float = 66 # under the screen's title row
+## Top edge: under the screen's title row (the manager moves it below a page's wallet).
+var top: float = 66
 var text_label: Label
 var count_label: Label
 var check: Control
@@ -73,7 +74,7 @@ func _process(dt: float) -> void:
 
 func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size;var w: float = minf(340, view.x - 120) # clear of the synergy tracker on the right
-	size = Vector2(w, 0);size = Vector2(w, get_combined_minimum_size().y);position = Vector2((view.x - w) * .5, TOP)
+	size = Vector2(w, 0);size = Vector2(w, get_combined_minimum_size().y);position = Vector2((view.x - w) * .5, top)
 func _layout_x() -> void:
 	var view: Vector2 = get_viewport_rect().size;position.x = (view.x - size.x) * .5
 

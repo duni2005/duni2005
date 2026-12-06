@@ -119,7 +119,7 @@ func _build_ui() -> void:
 ## Tutorial targets on the placing screen: the unit cards, the sortie count, the ally placing zone,
 ## the start button and the first enemy still standing.
 func _register_tutorial_targets(cards: Control) -> void:
-	TutorialTargets.add("unit_card_panel",cards);TutorialTargets.add("deploy_count",sortie_label);TutorialTargets.add("start_button",start_button)
+	TutorialTargets.add("unit_card_panel",cards);TutorialTargets.add("deploy_count",sortie_label);TutorialTargets.add("battle_start_button",start_button)
 	TutorialTargets.provide("deploy_zone",func():
 		if not board.is_visible_in_tree() or not board.editing:return Rect2()
 		var xf: Transform2D=board.get_global_transform()*board.edit_canvas()

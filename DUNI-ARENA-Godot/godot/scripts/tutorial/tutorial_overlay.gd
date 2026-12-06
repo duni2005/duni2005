@@ -3,20 +3,23 @@ extends CanvasLayer
 ## The tutorial's screen layer, above everything the game draws:
 ## - Blocker: swallows every touch except inside the allowed rects (the step's targets), so only
 ##   those reach the game underneath; locked rects stay blocked even inside an allowed one.
-## - Dim: darkens the screen with a soft round-cornered hole over the highlighted target.
-## - Marker: a pulsing frame round the highlight and, while the player must act, a bouncing pointer.
+## - Dim: darkens the screen with soft round-cornered holes over the highlighted targets (up to 4).
+## - Marker: a pulsing frame round each highlight and, while the player must act, a bouncing pointer;
+##   also the burst of light when hidden UI is revealed.
 ## - the dialogue box and the goal window.
 const LAYER: int = 2000
 const DIM_SHADER := """
 shader_type canvas_item;
 uniform vec2 area = vec2(1.0);
-uniform vec4 hole = vec4(0.0);
+uniform vec4 holes[4];
+uniform int hole_count = 0;
 uniform float radius = 12.0;
 uniform float dim = 0.0;
 void fragment() {
 	vec2 p = UV * area;
 	float a = dim;
-	if (hole.z > 0.0) {
+	for (int i = 0; i < hole_count; i++) {
+		vec4 hole = holes[i];
 		vec2 h = hole.zw * 0.5;
 		vec2 q = abs(p - (hole.xy + h)) - h + radius;
 		float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -53,23 +56,33 @@ class Blocker extends Control:
 		if on and not is_in_group(DragScroll.MODAL):add_to_group(DragScroll.MODAL)
 		elif not on and is_in_group(DragScroll.MODAL):remove_from_group(DragScroll.MODAL)
 
-## Pulsing frame round the highlight, and the pointer that bounces towards it.
+## Pulsing frames round the highlights, the pointer that bounces towards the first, and reveal bursts.
 class Marker extends Control:
-	var target := Rect2()
+	var targets: Array[Rect2] = []
+	var target := Rect2() # the first one
 	var pointer: bool = false
 	var age: float = 0
+	var bursts: Array = [] # [rect, age]
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:
 		age += dt
-		if target.size.x > 0:queue_redraw()
+		for b in bursts:b[1] += dt
+		bursts = bursts.filter(func(b):return b[1] < .9)
+		if target.size.x > 0 or not bursts.is_empty():queue_redraw()
 	func _draw() -> void:
+		for b in bursts:
+			var k: float = b[1] / .9;var c: Vector2 = b[0].get_center();var r: float = maxf(b[0].size.x, b[0].size.y) * (.5 + k * 1.1)
+			draw_circle(c, r * .8, Color(1, .93, .62, .35 * (1 - k)));draw_arc(c, r, 0, TAU, 48, Color(ArenaUI.GOLD, 1 - k), 4 * (1 - k) + 1, true)
+			for i in range(8):
+				var d: Vector2 = Vector2.from_angle(i * TAU / 8 + .4);draw_line(c + d * r * .7, c + d * r * (1.05 + .25 * k), Color(1, .95, .7, 1 - k), 2.5, true)
 		if target.size.x <= 0:return
 		var pulse: float = .5 + .5 * sin(age * 5.5)
-		var frame: Rect2 = target.grow(4 + 5 * pulse)
-		var style := StyleBoxFlat.new();style.bg_color = Color(0, 0, 0, 0);style.border_color = Color(ArenaUI.GOLD, .55 + .45 * pulse);style.set_border_width_all(3);style.set_corner_radius_all(14)
-		draw_style_box(style, frame)
-		var glow := StyleBoxFlat.new();glow.bg_color = Color(0, 0, 0, 0);glow.border_color = Color(ArenaUI.GOLD, .18 * (1 - pulse));glow.set_border_width_all(2);glow.set_corner_radius_all(18)
-		draw_style_box(glow, frame.grow(6 + 8 * pulse))
+		for t in targets:
+			var frame: Rect2 = t.grow(4 + 5 * pulse)
+			var style := StyleBoxFlat.new();style.bg_color = Color(0, 0, 0, 0);style.border_color = Color(ArenaUI.GOLD, .55 + .45 * pulse);style.set_border_width_all(3);style.set_corner_radius_all(14)
+			draw_style_box(style, frame)
+			var glow := StyleBoxFlat.new();glow.bg_color = Color(0, 0, 0, 0);glow.border_color = Color(ArenaUI.GOLD, .18 * (1 - pulse));glow.set_border_width_all(2);glow.set_corner_radius_all(18)
+			draw_style_box(glow, frame.grow(6 + 8 * pulse))
 		if not pointer:return
 		# The pointer sits above the target (below it when the target is near the top) and taps towards it.
 		var below: bool = target.position.y < 110
@@ -96,16 +109,29 @@ func _process(dt: float) -> void:
 	dim_amount = move_toward(dim_amount, dim_target, dt * 3.5)
 	var mat: ShaderMaterial = dim_rect.material
 	mat.set_shader_parameter("area", dim_rect.size);mat.set_shader_parameter("dim", dim_amount * .62)
-	var hole: Rect2 = marker.target.grow(6) if marker.target.size.x > 0 else Rect2()
-	mat.set_shader_parameter("hole", Vector4(hole.position.x, hole.position.y, hole.size.x, hole.size.y))
+	var holes := PackedVector4Array()
+	for t in marker.targets.slice(0, 4):var h: Rect2 = t.grow(6);holes.append(Vector4(h.position.x, h.position.y, h.size.x, h.size.y))
+	var count: int = holes.size()
+	while holes.size() < 4:holes.append(Vector4.ZERO)
+	mat.set_shader_parameter("holes", holes);mat.set_shader_parameter("hole_count", count)
 	# The dialogue box sits next to what it talks about.
 	dialogue.near = marker.target
 
-## The highlighted target this frame (empty: none); `dimmed` darkens the rest of the screen.
-func set_highlight(rect: Rect2, dimmed: bool, pointer: bool) -> void:
-	marker.target = rect;marker.pointer = pointer and rect.size.x > 0
-	dim_target = 1.0 if dimmed and rect.size.x > 0 else 0.0
-	if rect.size.x <= 0:marker.queue_redraw()
+## The highlighted targets this frame (none: empty); `dimmed` darkens the rest of the screen.
+func set_highlight(rects: Array[Rect2], dimmed: bool, pointer: bool) -> void:
+	marker.targets = rects;marker.target = rects[0] if not rects.is_empty() else Rect2()
+	var shown: bool = marker.target.size.x > 0
+	marker.pointer = pointer and shown;dim_target = 1.0 if dimmed and shown else 0.0
+	if not shown:marker.queue_redraw()
+
+## A burst of light round UI that has just appeared.
+func reveal(rect: Rect2) -> void:
+	if rect.size.x > 0:marker.bursts.append([rect, 0.0])
+
+## Free play: nothing is blocked.
+func set_free(on: bool) -> void:
+	blocker.visible = not on
+	if on:blocker.set_modal(false)
 
 func set_input(allow: Array[Rect2], locks: Array[Rect2]) -> void:
 	blocker.allow = allow;blocker.locks = locks;blocker.set_modal(allow.is_empty())

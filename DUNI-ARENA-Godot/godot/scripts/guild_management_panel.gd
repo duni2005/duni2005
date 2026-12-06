@@ -64,7 +64,7 @@ func _ready() -> void:
   var title_fx:=TitleFx.attach(page_title,TypeArt.word(&"guild"));window.about_to_popup.connect(func():title_fx.play())
   close_button=ArenaUI.nav_button("close",window.hide);close_button.tooltip_text="배치로 돌아가기" if prebattle_room!=null else "유닛 창 닫기";heading.add_child(close_button)
   menu_button=ArenaUI.nav_button("menu",_open_page_menu);heading.add_child(menu_button)
-  var wallet:=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet)
+  var wallet:=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet);TutorialTargets.add("guild_wallet",wallet)
   # Shown again after the balance changed elsewhere: start from the current figures, not the old ones.
   window.about_to_popup.connect(func():wallet.guild=controller.guild;wallet.snap())
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
@@ -123,10 +123,13 @@ func _ready() -> void:
  if window is AcceptDialog:
   menu_dialog=AcceptDialog.new();menu_dialog.title="메뉴";add_child(menu_dialog);var list:=VBoxContainer.new();menu_dialog.add_child(list);ArenaUI.dialog_header(menu_dialog,list,"메뉴")
   var home:=Button.new();home.text="메인화면";home.alignment=HORIZONTAL_ALIGNMENT_LEFT;home.custom_minimum_size=Vector2(240,54);ArenaUI.with_icon(home,"home",24);ArenaUI.bind(home,func():menu_dialog.hide();home_requested.emit());list.add_child(home);ArenaModalBackdrop.new().connect_window(menu_dialog,self)
+ TutorialTargets.add("guild_upgrade_tab",tabs["upgrade"]);TutorialTargets.add("deploy_limit_buy",sortie_button);TutorialTargets.add("warrior_levelup",level_up_button)
+ if page_action!=null:TutorialTargets.add("go_deploy_button",page_action)
  render()
 func _open_page_menu() -> void:menu_dialog.popup_centered(Vector2i(mini(300,get_viewport_rect().size.x-50),145))
 func show_tab(tab: String) -> void:
  active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog")
+ if active_tab=="upgrade":TutorialEvents.emit("guild_upgrade_opened")
 func show_upgrade_view(view: String) -> void:
  upgrade_view=view;render()
 func _fit_dialog() -> void:
