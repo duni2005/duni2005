@@ -17,10 +17,15 @@ extends Node
 ##              screen (a confirm popup's OK button on the way to the event); anything else in
 ##              that popup (cancel) stays blocked. `lock`: ids that stay blocked even inside a
 ##              target (a recruit card not to take).
-##   goal       {goal_id, text, goal, event, value?, match?, start?, wait?, allow?}
+##              `targets` instead of `target`: [{target, until}] several at once (the shop's three
+##              products). Each one done gets a check and loses its highlight; the step ends when
+##              all are done.
+##   goal       {goal_id, text, goal, event, value?, source?, match?, start?, wait?, allow?}
 ##              goal window counting `event` (`value`: the event field holding the count, else +1
 ##              per event; `match`: fields the event must have). It keeps counting, shown or
 ##              hidden, while other steps run. `wait` (default true): the step waits for it.
+##              `source`: the count shown is a state value now (TutorialTargets.value, e.g. the
+##              warriors chosen in the promotion window); the goal is met by `event`.
 ##   goal_hide  {goal_id}  hides the window, the goal keeps counting
 ##   goal_show  {goal_id}  shows it again (slides in with the current count)
 ##   wait_event {until, highlight?, allow?}
@@ -34,6 +39,8 @@ extends Node
 ## Any step: "checkpoint": true saves progress when the step starts.
 ## `until`: {"event": name, field: value...}; every listed field must match the event's data.
 ## `until` as a list: every entry must have happened (in any order) before the step ends.
+## A room's "gold_gift" (a shop's default: its shelf's total) sets the gold on the first entry
+## only, so what the tutorial asks to buy leaves exactly 0.
 ## While a game show plays (floor conquest, stairs opening, a recruit), nothing takes input.
 ## A met goal sends the event "goal_completed" {goal_id} once its window has shown it.
 ## After the last step the screen is free again (or only `end_allow` takes input, when given).
@@ -69,6 +76,8 @@ var nav: Dictionary = {}
 var met: Array = []
 ## Game shows that have finished and no play_sequence step has taken yet.
 var sequences_done: Array = []
+## Rooms whose gold gift has been paid.
+var gifts: Array = []
 
 static func read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):return null
@@ -134,7 +143,7 @@ func _battle() -> TowerBattleScreen:
 
 ## The run as it is now: what a restart needs to put back.
 func _snapshot() -> Dictionary:
-	var state: Dictionary = {"hidden": hidden.duplicate(), "locked": locked.duplicate(), "goals": goals.duplicate(true), "shown_goal": shown_goal}
+	var state: Dictionary = {"hidden": hidden.duplicate(), "locked": locked.duplicate(), "goals": goals.duplicate(true), "shown_goal": shown_goal, "gifts": gifts.duplicate()}
 	if tower_screen == null:return state
 	var guild: GuildManager = tower_screen.controller.guild
 	if guild.state.tower.phase != &"battle":state.run = TutorialWorld.save_run(tower_screen.controller)
@@ -153,7 +162,7 @@ func _snapshot() -> Dictionary:
 ## Puts the run back as the snapshot and the steps before `upto` left it (behind the loading cover).
 func _restore(upto: int) -> void:
 	hidden = snapshot.get("hidden", []).duplicate();locked = snapshot.get("locked", []).duplicate()
-	goals = snapshot.get("goals", {}).duplicate(true);shown_goal = String(snapshot.get("shown_goal", ""))
+	goals = snapshot.get("goals", {}).duplicate(true);shown_goal = String(snapshot.get("shown_goal", ""));gifts = snapshot.get("gifts", []).duplicate()
 	var guild: GuildManager = tower_screen.controller.guild if tower_screen != null else null
 	# A saved run is loaded as it was (saved_controller); older saves rebuild it from the steps.
 	var loaded: bool = snapshot.has("run")
@@ -200,7 +209,7 @@ func _go(i: int) -> void:
 		"goal":
 			overlay.dialogue.close();var id: String = _goal_id(step)
 			goals[id] = {"text": step.get("text", ""), "goal": int(step.get("goal", 1)), "value": int(step.get("start", 0)), "event": step.get("event", ""),
-				"value_key": step.get("value", ""), "match": step.get("match", {}), "done": false}
+				"value_key": step.get("value", ""), "source": step.get("source", ""), "match": step.get("match", {}), "done": false}
 			_open_goal(id)
 			if not step.get("wait", true):_go(index + 1)
 		"goal_hide":
@@ -269,11 +278,13 @@ func _until(s: Dictionary) -> Dictionary:
 	var all: Array = _conditions(s)
 	return all[0] if not all.is_empty() else {}
 func _conditions(s: Dictionary) -> Array:
+	if s.has("targets"):return s.targets.map(func(t):return t.get("until", {}))
 	if s.has("until"):return s.until if s.until is Array else [s.until]
 	if s.get("type") == "goal" and s.get("wait", true):return [{"event": "goal_completed", "goal_id": _goal_id(s)}]
 	return []
 
 func _on_event(event: String, data: Dictionary) -> void:
+	if event == "room_entered":_gift(String(data.get("room_id", "")))
 	if event == "battle_lost" and phase != "end":restart_requested.emit.call_deferred();return
 	if event == "sequence_finished":
 		var seq: String = String(data.get("sequence_id", ""))
@@ -282,7 +293,8 @@ func _on_event(event: String, data: Dictionary) -> void:
 	for id in goals:
 		var g: Dictionary = goals[id]
 		if g.done or g.event != event or not _matches(g.match, data):continue
-		g.value = int(data.get(g.value_key)) if not String(g.value_key).is_empty() and data.has(g.value_key) else int(g.value) + 1
+		if not String(g.get("source", "")).is_empty():g.value = g.goal
+		else:g.value = int(data.get(g.value_key)) if not String(g.value_key).is_empty() and data.has(g.value_key) else int(g.value) + 1
 		if id == shown_goal:overlay.goal.set_value(g.value)
 		if g.value < g.goal:continue
 		g.done = true
@@ -305,6 +317,21 @@ static func _matches(want: Dictionary, data: Dictionary) -> bool:
 		if (numbers and not is_equal_approx(float(a), float(b))) or (not numbers and str(a) != str(b)):return false
 	return true
 
+## The room's gold gift on its first entry: the gold becomes the gift (by default the shop shelf's
+## total), once per run (kept in the checkpoint).
+func _gift(room_id: String) -> void:
+	if room_id in gifts or tower_screen == null:return
+	for floor in scenario.get("world", {}).get("floors", []):
+		for spec in floor.get("rooms", []):
+			if String(spec.id) != room_id or not (spec.has("gold_gift") or spec.has("shop")):continue
+			var room: RoomState = tower_screen.controller.guild.state.tower.map.get_room(room_id)
+			var total: int = 0
+			if room != null and room.shop != null:
+				for offer in room.shop.offers:total += offer.gold_price
+			gifts.append(room_id);tower_screen.controller.guild.state.gold = int(spec.get("gold_gift", total))
+			if is_instance_valid(tower_screen.content_screen):tower_screen.content_screen.render();tower_screen.content_screen.refresh_wallet()
+			return
+
 ## A screen rect in the overlay's window.
 func _local(r: Rect2) -> Rect2:
 	if r.size.x <= 0:return r
@@ -316,6 +343,13 @@ func _rects(ids: Array) -> Array[Rect2]:
 		if r.size.x > 0:out.append(r)
 	return out
 static func _ids(v) -> Array:return v if v is Array else [v]
+## A point's targets: all of `target`, or of `targets` the ones done (or not yet).
+func _targets(s: Dictionary, finished: bool) -> Array:
+	if not s.has("targets"):return [] if finished else _ids(s.get("target", []))
+	var out: Array = []
+	for i in range(s.targets.size()):
+		if (i in met) == finished:out.append(s.targets[i].target)
+	return out
 
 ## The overlay lives in the topmost open window: a dialog page draws (and takes touches) above
 ## every layer of the screen under it.
@@ -339,9 +373,13 @@ func _process(dt: float) -> void:
 			if phase == "delay":_go(index + 1);return
 			phase = "act"
 	if phase == "sequence" and step.get("sequence_id") == "room_unlock":_play_unlock(dt)
+	for id in goals:
+		var g: Dictionary = goals[id];var v: int = TutorialTargets.value(String(g.get("source", ""))) if not String(g.get("source", "")).is_empty() else -1
+		if not g.done and v >= 0 and v != int(g.value):
+			g.value = mini(v, int(g.goal));if id == shown_goal:overlay.goal.set_value(g.value)
 	var type: String = String(step.get("type", ""))
 	var allow: Array[Rect2] = [];var locks: Array[Rect2] = _rects(locked)
-	var shut: Array[Rect2] = []
+	var shut: Array[Rect2] = [];var done: Array[Rect2] = []
 	var highlight: Array[Rect2] = [];var dimmed: bool = false;var pointer: bool = false
 	overlay.set_free(phase == "end" and not scenario.has("end_allow"))
 	if phase == "sequence" or _showing():
@@ -351,16 +389,16 @@ func _process(dt: float) -> void:
 	elif phase == "hold" or index < 0:
 		pass
 	elif type == "point" and phase == "act":
-		highlight = _rects(_ids(step.target))
+		highlight = _rects(_targets(step, false));done = _rects(_targets(step, true))
 		var chained: Array[Rect2] = _rects(step.get("chain", []))
-		if not chained.is_empty():highlight = chained
+		if not chained.is_empty():highlight = chained;done = [] # a popup is over the targets
 		dimmed = true;pointer = true;allow = highlight.duplicate();allow.append_array(_rects(step.get("allow", [])))
 		shut = _rects(step.get("lock", []));locks.append_array(shut)
 	elif type != "point":
 		if step.has("highlight"):highlight = _rects(_ids(step.highlight));dimmed = true
 		allow = _rects(step.get("allow", []))
 	overlay.set_highlight(highlight, dimmed, pointer)
-	overlay.set_shut(shut)
+	overlay.set_shut(shut);overlay.set_done(done)
 	overlay.set_input(allow, locks)
 
 ## A game show is playing (층 정복, the stairs opening, a recruit or promotion): hands off.

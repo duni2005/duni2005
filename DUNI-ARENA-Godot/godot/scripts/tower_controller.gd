@@ -25,6 +25,8 @@ var locked_rooms: Array=[]
 ## The tutorial's run: battles without turning points or an item pick, and a won battle always
 ## leaves its survivors hurt (the rest room's healing then means something). False in a normal run.
 var tutorial: bool=false
+## Tutorial rooms whose battle has turning points all the same.
+var tutorial_turning: Array=[]
 func release_runtime_connections() -> void:
 	# Disposing a view/run must not leave a RefCounted session -> controller cycle.
 	# This does not settle or save a battle; its prebattle checkpoint remains on disk.
@@ -129,7 +131,7 @@ func _prepare_battle(plan: DeploymentPlan,manager: BattleManager) -> Dictionary:
 	var room: RoomState=current_room()
 	if guild.state.tower.phase!=&"deploy" or room==null or manager==null:return {}
 	manager.common_combat_enabled=true;manager.full_characters_enabled=true
-	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial;session.kill_tokens=not tutorial
+	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial or room.room_id in tutorial_turning;session.kill_tokens=not tutorial
 	if save_manager!=null:
 		if plan==null or plan.guild!=guild or manager.started or not session.can_enter():session=null;return {}
 		var blockers: Array[Vector2]=[]

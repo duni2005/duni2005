@@ -80,7 +80,9 @@ func _ready() -> void:
 	confirm_new=ConfirmationDialog.new();confirm_new.title="새 런";confirm_new.dialog_text="저장된 탐험을 새 런으로 교체하겠습니까?";add_child(confirm_new);confirm_new.confirmed.connect(new_run)
 	if not resume_saved:new_run()
 	guild_dialog=AcceptDialog.new();guild_dialog.title="유닛";guild_dialog.get_ok_button().text="닫기";add_child(guild_dialog)
-	guild_panel=GuildManagementPanel.new();guild_panel.controller=controller;guild_dialog.add_child(guild_panel);guild_panel.modified.connect(_refresh_wallet);guild_panel.promoted.connect(func(e):guild_dialog.hide();_present_content(e))
+	guild_panel=GuildManagementPanel.new();guild_panel.controller=controller;guild_dialog.add_child(guild_panel);guild_panel.modified.connect(_refresh_wallet);guild_panel.promoted.connect(func(e):guild_dialog.hide();_present_content(e);reopen_guild=controller.tutorial)
+	# Closing 길드관리 on the map is back on the map.
+	guild_dialog.visibility_changed.connect(func():if not guild_dialog.visible and controller.guild.state.tower.phase==&"route":TutorialEvents.emit("map_entered"))
 	guild_panel.home_requested.connect(_main_menu)
 	if resume_saved:route_loaded()
 func _request_new_run() -> void:
@@ -346,11 +348,14 @@ func _process(_dt: float) -> void:
 ## Tutorial: tells when a show has finished (층 정복, 계단 개방, 영입 / 승급).
 var shown_kind: String=""
 var was_unlocking: bool=false
-const SHOW_SEQUENCES={"conquest":"floor_conquered","recruit":"recruit_reveal","promotion":"promotion_reveal"}
+const SHOW_SEQUENCES={"conquest":"floor_conquered","recruit":"recruit_reveal","promotion":"promote"}
+## Tutorial: 길드관리 opens again once the promotion show is over (the tutorial goes on there).
+var reopen_guild: bool=false
 func _report_shows() -> void:
 	var kind: String=String(fx.active.get("kind",""))
 	if kind!=shown_kind:
 		if SHOW_SEQUENCES.has(shown_kind):TutorialEvents.emit("sequence_finished",{"sequence_id":SHOW_SEQUENCES[shown_kind]})
+		if shown_kind=="promotion" and reopen_guild:reopen_guild=false;open_guild()
 		shown_kind=kind
 	if was_unlocking and not map_scroll.unlocking():TutorialEvents.emit("sequence_finished",{"sequence_id":"next_floor_open"})
 	was_unlocking=map_scroll.unlocking()

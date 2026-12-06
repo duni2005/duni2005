@@ -16,7 +16,7 @@ var info: Label
 func _ready() -> void:
 	theme = ArenaUI.get_theme();title = "승급"
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);add_child(column)
-	ArenaUI.dialog_header(self, column, "승급")
+	var close: Button = ArenaUI.dialog_header(self, column, "승급")
 	info = Label.new();info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;info.add_theme_font_size_override("font_size", 11);info.add_theme_color_override("font_color", ArenaUI.MUTED)
 	info.text = "같은 캐릭터·같은 성급의 생존 유닛 3명으로 승급합니다. 주 유닛은 남아 성급이 오르고, 재료 2명은 사라집니다.\n세 유닛의 경험치는 합쳐지고 승급 보너스가 더해집니다. 재료의 장비는 주 유닛의 빈 칸에 장착되고, 남는 장비는 인벤토리로 돌아갑니다."
 	column.add_child(info)
@@ -27,10 +27,12 @@ func _ready() -> void:
 	var footer := HBoxContainer.new();column.add_child(footer)
 	count = Label.new();count.size_flags_horizontal = Control.SIZE_EXPAND_FILL;count.add_theme_font_size_override("font_size", 12);footer.add_child(count)
 	confirm = Button.new();confirm.name = "Promote";confirm.text = "승급";confirm.custom_minimum_size = Vector2(112, 44);ArenaUI.primary(confirm);ArenaUI.bind(confirm, _promote);footer.add_child(confirm)
+	close.name = "Close";scroll.name = "Members"
 
 ## Opens with `member_id` as the lead when it can promote.
 func open(member_id: String) -> void:
-	lead_id = member_id if controller.content.promotion_eligible(controller.guild.get_member(member_id)) else ""
+	# The tutorial starts from nothing chosen (its goal counts the warriors picked, 0/3).
+	lead_id = member_id if controller.content.promotion_eligible(controller.guild.get_member(member_id)) and not controller.tutorial else ""
 	materials.clear();note.text = ""
 	_render()
 	# Sized from the screen, not the guild window this dialog lives in. Wrapped labels get their
@@ -38,6 +40,10 @@ func open(member_id: String) -> void:
 	var view: Vector2 = get_tree().root.get_visible_rect().size;var target := Vector2i(mini(440, int(view.x) - 24), mini(660, int(view.y) - 40))
 	for label in [info, note]:label.custom_minimum_size.x = target.x - 36
 	popup_centered(target);_settle.call_deferred(target)
+	# Tutorial targets: this window (every guild page has its own) is the one on screen now.
+	TutorialTargets.add("promote_slots", grid.get_parent());TutorialTargets.add("promote_confirm", confirm);TutorialTargets.add("promote_close", find_child("Close", true, false))
+	TutorialTargets.provide_value("promote_selected", func():return ([lead_id] + materials).filter(func(id):return not id.is_empty()).size() if is_instance_valid(self) and visible else 0)
+	TutorialEvents.emit("promote_menu_opened")
 
 func _settle(target: Vector2i) -> void:
 	await get_tree().process_frame

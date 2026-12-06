@@ -8,6 +8,13 @@ extends RefCounted
 ## A freed node or provider simply stops resolving.
 static var _targets: Dictionary = {} # id -> WeakRef (Control) or Callable (-> Rect2)
 static var _aliases: Dictionary = {} # id -> id
+## State values a goal can show (a count on screen now, not a count of events): id -> Callable.
+static var _values: Dictionary = {}
+static func provide_value(id: String, provider: Callable) -> void:_values[id] = provider
+## The value now, or -1 when nothing provides it.
+static func value(id: String) -> int:
+	var provider = _values.get(id)
+	return int(provider.call()) if provider is Callable and provider.is_valid() else -1
 static func add(id: String, node: Control) -> void:_targets[id] = weakref(node)
 static func provide(id: String, provider: Callable) -> void:_targets[id] = provider
 static func alias(id: String, real_id: String) -> void:_aliases[id] = real_id

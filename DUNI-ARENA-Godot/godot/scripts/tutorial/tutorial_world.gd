@@ -7,7 +7,9 @@ extends RefCounted
 ## it (save_run / load_run).
 ##   {"chapter": 0, "gold": 0, "tokens": 0, "guild": [unit type or {"type", "level"}],
 ##    "floors": [{"bonus"?: "heal", "rooms": [{"id", "type", "lane", "alias", "locked", "enemies": [{"type", "level", "x", "y"}],
-##                           "recruits": [{"type", "price"?}]}]}]}
+##                           "recruits": [{"type", "price"?}], "shop": [{"item" or "card": kind, "price"?}],
+##                           "gold_gift"?: gold on first entry (shop: default the shelf's total),
+##                           "turning_points"?: true}]}]}
 static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 	var controller := TowerController.new();controller.tutorial = true
 	var run := RunState.new();controller.guild = GuildManager.new(run)
@@ -39,6 +41,12 @@ static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 				for i in range(spec.recruits.size()):
 					var r: Dictionary = spec.recruits[i];var offer := RecruitOffer.new();offer.offer_id = "%s:recruit:0:%d" % [room.room_id, i]
 					offer.unit_type_id = int(r.type);offer.token_price = int(r.get("price", UnitRarity.price(offer.unit_type_id)));room.recruit.offers.append(offer)
+			if spec.has("shop"):
+				room.shop = ShopState.new()
+				for r in spec.shop:
+					var offer := ShopOffer.new();offer.category = &"card" if r.has("card") else &"equipment";offer.kind = StringName(r.get("card", r.get("item", "")))
+					offer.offer_id = "%s:stock:%s:%s:0" % [room.room_id, offer.category, offer.kind]
+					offer.gold_price = int(r.get("price", StrategyCardCatalog.get_card(offer.kind).gold_price if offer.category == &"card" else ItemCatalog.price(offer.kind)));room.shop.offers.append(offer)
 			floor.room_ids.append(room.room_id);map.rooms[room.room_id] = room
 		map.floors.append(floor)
 	run.tower.map = map
@@ -68,10 +76,11 @@ static func load_run(saved: Dictionary) -> TowerController:
 	controller.content = TowerContentService.new(controller.guild, controller.content_rng)
 	return controller
 
-## The scenario's locked rooms and room names on a run (fresh or loaded).
+## The scenario's locked rooms, turning-point rooms and room names on a run (fresh or loaded).
 static func mark(controller: TowerController, world: Dictionary, unlocked: Array = []) -> void:
-	controller.locked_rooms.clear()
+	controller.locked_rooms.clear();controller.tutorial_turning.clear()
 	for floor in world.get("floors", []):
 		for spec in floor.get("rooms", []):
+			if spec.get("turning_points", false):controller.tutorial_turning.append(String(spec.id))
 			if spec.get("locked", false) and not String(spec.id) in unlocked:controller.locked_rooms.append(String(spec.id))
 			if spec.has("alias"):TutorialTargets.alias(String(spec.alias), "room:" + String(spec.id))

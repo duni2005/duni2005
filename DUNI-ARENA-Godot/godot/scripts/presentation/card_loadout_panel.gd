@@ -44,6 +44,7 @@ func _ready() -> void:
 	owned = HBoxContainer.new();owned.add_theme_constant_override("separation", 6);owned_scroll.add_child(owned)
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)
 	detail = CardDetail.new();detail_layer.add_child(detail);detail.action_pressed.connect(_detail_action)
+	TutorialTargets.add("card_insert_button", detail.action);TutorialTargets.add("card_confirm_button", confirm_button)
 	flights = Flights.new();detail_layer.add_child(flights)
 
 ## Fresh choice for this entry (empty; 이전 구성 refills it).
@@ -80,6 +81,7 @@ func render() -> void:
 		t.state = "waiting" if card.wins_left > 0 else "chosen" if card.card_id in chosen else "ready"
 		t.note = "%d승 후" % card.wins_left if card.wins_left > 0 else ""
 		t.pressed.connect(_owned_pressed.bind(card.card_id));t.swiped.connect(_owned_swiped.bind(card.card_id));owned.add_child(t)
+		TutorialTargets.add("loadout_card:%s" % card.kind, t)
 
 ## 액티브 before 패시브, then ready before waiting, then the order they were got.
 static func _before(a: StrategyCardInstance, b: StrategyCardInstance) -> bool:
@@ -104,7 +106,7 @@ func add(id: int) -> bool:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id)
 	if c == null or not StrategyCardExecutor.availability(c) or id in chosen or chosen.size() >= StrategyCardTuning.LOADOUT_SIZE:return false
 	var from: Rect2 = _owned_rect(id);var slot: CardThumb = slots.get_child(chosen.size())
-	chosen.append(id);render()
+	chosen.append(id);render();TutorialEvents.emit("card_slotted", {"card_id": String(c.kind)})
 	if from.size.x > 0 and is_instance_valid(flights):slot.hidden_until_land = true;slot.queue_redraw();flights.fly(c.kind, from, slot.get_global_rect(), slot)
 	return true
 func remove(id: int) -> void:
@@ -135,7 +137,7 @@ func _owned_pressed(id: int) -> void:
 	if c == null:return
 	if c.wins_left > 0:detail.open(id, c.kind, "", true, c.wins_left);return
 	if id in chosen:detail.open(id, c.kind, "빼기")
-	else:detail.open(id, c.kind, "넣기", chosen.size() < StrategyCardTuning.LOADOUT_SIZE)
+	else:detail.open(id, c.kind, "넣기", chosen.size() < StrategyCardTuning.LOADOUT_SIZE);TutorialEvents.emit("card_selected", {"card_id": String(c.kind)})
 func _slot_pressed(i: int) -> void:
 	if i >= chosen.size():return
 	var c: StrategyCardInstance = guild.state.get_strategy_card(chosen[i])
@@ -153,7 +155,7 @@ func _detail_action(id: int) -> void:
 func confirm() -> void:
 	guild.state.card_loadout.assign(chosen)
 	guild.state.last_card_loadout.assign(chosen)
-	confirmed.emit()
+	confirmed.emit();TutorialEvents.emit("card_selection_confirmed")
 
 ## Flying cards: from `from` to `to` (screen rects) in FLY seconds along a raised arc, growing a
 ## little at the top and tilting; the card it lands on pops.

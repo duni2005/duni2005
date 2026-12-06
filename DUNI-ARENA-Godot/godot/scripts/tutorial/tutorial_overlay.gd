@@ -65,6 +65,7 @@ class Marker extends Control:
 	var bursts: Array = [] # [rect, age]
 	var breaks: Array = [] # [rect, age]: a padlock that shakes, splits and falls away
 	var shut: Array[Rect2] = [] # a step's locked targets, darkened inside its highlight
+	var done: Array[Rect2] = [] # a multi-target step's finished targets: a check on each
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:
 		age += dt
@@ -96,6 +97,10 @@ class Marker extends Control:
 				var d: Vector2 = Vector2.from_angle(i * TAU / 8 + .4);draw_line(c + d * r * .7, c + d * r * (1.05 + .25 * k), Color(1, .95, .7, 1 - k), 2.5, true)
 		for r in shut:
 			var dark := StyleBoxFlat.new();dark.bg_color = Color(.02, .03, .08, .62);dark.set_corner_radius_all(10);draw_style_box(dark, r)
+		for r in done:
+			var c: Vector2 = r.get_center();var rad: float = clampf(minf(r.size.x, r.size.y) * .22, 14, 26)
+			draw_circle(c, rad + 3, Color(0, 0, 0, .45));draw_circle(c, rad, Color("2f9e5b"));draw_arc(c, rad, 0, TAU, 32, Color("bff2cf"), 2, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-.45, 0) * rad, c + Vector2(-.12, .34) * rad, c + Vector2(.48, -.36) * rad]), Color.WHITE, maxf(3, rad * .18), true)
 		if target.size.x <= 0:return
 		var pulse: float = .5 + .5 * sin(age * 5.5)
 		for t in targets:
@@ -157,6 +162,11 @@ func unlock(rect: Rect2) -> void:
 func set_free(on: bool) -> void:
 	blocker.visible = not on
 	if on:blocker.set_modal(false)
+
+## Targets a multi-target step has finished: a check on each.
+func set_done(rects: Array[Rect2]) -> void:
+	marker.done = rects
+	if not rects.is_empty():marker.queue_redraw()
 
 ## Targets the step keeps shut: drawn dark over the highlight.
 func set_shut(rects: Array[Rect2]) -> void:

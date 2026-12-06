@@ -200,6 +200,7 @@ func buy(offer_id: String) -> Dictionary:
 	if offer.category==&"equipment" and ItemCatalog.get_item(offer.kind)==null or offer.category==&"card" and StrategyCardCatalog.get_card(offer.kind)==null:return failure(&"invalid_item")
 	if not ResourceTransaction.can_spend(guild.state,offer.gold_price,0,offer.offer_id):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,offer.gold_price,0,offer.offer_id);offer.purchased=true
+	TutorialEvents.emit("item_purchased",{"item_id":String(offer.kind)})
 	if offer.category==&"equipment":return success({"item_id":inventory.give(offer.kind,"shop:"+offer.offer_id).item_id,"gold_spent":offer.gold_price})
 	return success({"card_id":guild.state.give_strategy_card(offer.kind).card_id,"gold_spent":offer.gold_price})
 ## Equipment and upgrades are open whenever no battle is running: on the map, while deploying
@@ -227,6 +228,7 @@ func equip(item_id: int,member_id: String) -> Dictionary:
 	if item.vigor_totem and stats.vigor_totem_count==0:state["totemClock"]=5
 	if item.charge_totem and stats.charge_totem_count==0:state["chargeTotemClock"]=4
 	member.character_specific_state=state;instance.equipped_to_member_id=member_id
+	TutorialEvents.emit("item_equipped",{"item_id":String(instance.kind),"unit_id":member_id})
 	return success({"item_id":item_id,"member_id":member_id})
 ## Buys experience in packs of GrowthRules.EXP_PACK. Levels gained raise a living unit's HP by the
 ## max-HP gain (a fallen unit stays fallen); the rest stays as progress toward the next level.
@@ -539,6 +541,7 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 		else:returned.append(item.item_id)
 	# The average HP is capped by the new maximum, gear included.
 	lead.current_hp=minf(lead.current_hp,guild.member_stats(lead).max_hp)
+	TutorialEvents.emit("unit_promoted",{"unit_type":lead.unit_type_id})
 	return success({"member_id":lead.member_id,"stars":lead.stars,"level":lead.level,"equipped":placed,"returned":returned})
 func execute(action: StringName,options: Dictionary={}) -> Dictionary:
 	var result: Dictionary=_execute(action,options)

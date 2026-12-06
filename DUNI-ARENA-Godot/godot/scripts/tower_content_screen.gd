@@ -116,6 +116,7 @@ func _ready() -> void:
 		# A long label (아이템/전략카드, 길드원 추방) shrinks on a phone and takes a wider share of the row.
 		if pair[1].length()>5 and get_viewport_rect().size.x<500:tab.add_theme_font_size_override("font_size",12);tab.size_flags_stretch_ratio=1.5
 		tab.pressed.connect(func():content_tab=pair[0];render())
+		if pair[0]=="inventory":TutorialTargets.add("inventory_button",tab)
 	scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;room_column.add_child(scroll)
 	content_box=VBoxContainer.new();content_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.add_child(content_box)
 	party_strip=ScrollContainer.new();party_strip.custom_minimum_size.y=82;party_strip.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;room_column.add_child(party_strip);room_column.move_child(party_strip,1)
@@ -283,7 +284,7 @@ func render_shop(node: RoomState) -> void:
 	for key in stock:
 		var left: Array=copies[key].filter(func(o):return not o.purchased)
 		var offer: ShopOffer=left[0] if not left.is_empty() else copies[key].back()
-		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);offers_grid.add_child(cell)
+		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);offers_grid.add_child(cell);TutorialTargets.add("shop_item:%s"%offer.kind,cell)
 		var b:=_offer_card(offer,left.size());b.custom_minimum_size=Vector2(width,height);cell.add_child(b)
 		ArenaUI.bind(b,_show_offer.bind(offer.offer_id))
 		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,44);cell.add_child(buy)
@@ -318,6 +319,7 @@ func _show_offer(offer_id: String) -> void:
 		var layer:=CanvasLayer.new();layer.layer=70;add_child(layer)
 		offer_detail=CardDetail.new();offer_detail.name="OfferDetail";layer.add_child(offer_detail)
 		offer_detail.action_pressed.connect(func(_id):_action(&"buy",{"offer_id":detail_offer}))
+		TutorialTargets.add("shop_detail_buy",offer_detail.action)
 	detail_offer=offer.offer_id
 	# The product enlarged as its card; the one button under it buys it (none once sold).
 	var text: String="" if offer.purchased else "구매";var can: bool=controller.guild.state.gold>=offer.gold_price

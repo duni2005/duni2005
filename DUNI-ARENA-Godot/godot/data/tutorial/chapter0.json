@@ -17,8 +17,11 @@
 				"rooms": [
 					{"id": "1:0", "type": "recruit", "alias": "floor2_room1", "lane": 0,
 					 "recruits": [{"type": 0, "price": 2}, {"type": 3, "price": 2}, {"type": 24}, {"type": 11}]},
-					{"id": "1:1", "type": "battle", "lane": 1, "locked": true},
-					{"id": "1:2", "type": "battle", "lane": 2, "locked": true}
+					{"id": "1:1", "type": "shop", "alias": "floor2_room2", "lane": 1, "locked": true,
+					 "shop": [{"item": "woodSword"}, {"card": "disrupt"}, {"card": "mango"}]},
+					{"id": "1:2", "type": "battle", "alias": "floor2_room3", "lane": 2, "locked": true, "turning_points": true,
+					 "enemies": [{"type": 0, "level": 1, "x": 540, "y": 200}, {"type": 0, "level": 1, "x": 600, "y": 300}, {"type": 0, "level": 1, "x": 540, "y": 400},
+					             {"type": 0, "level": 1, "x": 600, "y": 500}, {"type": 0, "level": 1, "x": 540, "y": 600}]}
 				]
 			}
 		]
@@ -96,6 +99,44 @@
 		{"id": "d48", "type": "dialogue", "speaker": "duni", "text": "전사를 3명 모았네?", "checkpoint": true},
 		{"id": "d49", "type": "dialogue", "speaker": "duni", "text": "같은 성급의 유닛 3명을 모으면 승급시킬수 있어!"},
 		{"id": "d50", "type": "dialogue", "speaker": "duni", "text": "승급을 시키러 가보자!"},
-		{"id": "d50p", "type": "point", "target": "guild_button", "until": {"event": "guild_menu_opened"}}
+		{"id": "d50p", "type": "point", "target": "guild_button", "until": {"event": "guild_menu_opened"}},
+		{"id": "e52", "type": "point", "target": "guild_upgrade_tab", "until": {"event": "guild_upgrade_opened"}},
+		{"id": "e53", "type": "point", "target": "promote_button", "until": {"event": "promote_menu_opened"}},
+		{"id": "e54", "type": "dialogue", "speaker": "duni", "text": "전사 3명을 선택하고 승급시켜보자!"},
+		{"id": "e55", "type": "goal", "goal_id": "promote_warriors", "text": "전사 3명을 승급시키세요", "goal": 3,
+		 "source": "promote_selected", "event": "unit_promoted", "match": {"unit_type": 0}, "wait": false},
+		{"id": "e55p", "type": "point", "target": ["promote_slots", "promote_confirm"], "lock": ["promote_close"],
+		 "until": {"event": "unit_promoted", "unit_type": 0}},
+		{"id": "e56", "type": "wait_event", "until": {"event": "sequence_finished", "sequence_id": "promote"}},
+		{"id": "e57", "type": "point", "target": "close_button", "until": {"event": "map_entered"}},
+		{"id": "e58", "type": "play_sequence", "sequence_id": "room_unlock", "room_id": "floor2_room2", "checkpoint": true},
+		{"id": "e59", "type": "dialogue", "speaker": "duni", "text": "다음방으로 가보자!"},
+		{"id": "e59p", "type": "point", "target": "floor2_room2", "until": {"event": "room_entered", "room_id": "1:1"}},
+		{"id": "e61", "type": "dialogue", "speaker": "duni", "text": "여긴 상점이야!", "checkpoint": true},
+		{"id": "e62", "type": "dialogue", "speaker": "duni", "text": "다양한 아이템과 전략카드를 구매할 수 있어!"},
+		{"id": "e63", "type": "dialogue", "speaker": "duni", "text": "갖고있는 골드로 물건들을 사보자."},
+		{"id": "e64", "type": "point", "chain": ["shop_detail_buy"], "lock": ["to_map_button"],
+		 "targets": [{"target": "shop_item:woodSword", "until": {"event": "item_purchased", "item_id": "woodSword"}},
+		             {"target": "shop_item:disrupt", "until": {"event": "item_purchased", "item_id": "disrupt"}},
+		             {"target": "shop_item:mango", "until": {"event": "item_purchased", "item_id": "mango"}}]},
+		{"id": "e65", "type": "dialogue", "speaker": "duni", "text": "구매한 아이템들을 장착해볼까?"},
+		{"id": "e65p", "type": "point", "target": "inventory_button", "until": {"event": "inventory_opened"}},
+		{"id": "e66", "type": "dialogue", "speaker": "duni", "text": "인벤토리에서 보유중인 아이템과 전략카드들을 확인할 수 있어!"},
+		{"id": "e67", "type": "dialogue", "speaker": "duni", "text": "아이템을 유닛에게 장착시켜보자!"},
+		{"id": "e67p", "type": "point", "target": "inventory_item:woodSword", "until": {"event": "item_info_opened", "item_id": "woodSword"}},
+		{"id": "e68", "type": "dialogue", "text": "아이템을 눌러 아이템의 정보를 확인할 수 있습니다."},
+		{"id": "e69", "type": "point", "target": "equip_button", "until": {"event": "item_equipped", "item_id": "woodSword"}},
+		{"id": "e70", "type": "dialogue", "speaker": "duni", "text": "아이템은 장착한 유닛에게 다양한 효과를 제공해!"},
+		{"id": "e71", "type": "point", "target": "to_map_button", "until": {"event": "map_entered"}},
+		{"id": "e72", "type": "play_sequence", "sequence_id": "room_unlock", "room_id": "floor2_room3", "checkpoint": true},
+		{"id": "e73", "type": "dialogue", "speaker": "duni", "text": "다음방으로 가보자!"},
+		{"id": "e73p", "type": "point", "target": "floor2_room3", "until": {"event": "room_entered", "room_id": "1:2"}},
+		{"id": "e74", "type": "dialogue", "speaker": "duni", "text": "전투를 시작하기전, 이번 전투에서 사용할 전략카드를 고를 수 있어!"},
+		{"id": "e75", "type": "dialogue", "speaker": "duni", "text": "아까 구매한 망고 카드와 교란 카드를 넣어보자!"},
+		{"id": "e76", "type": "point", "target": "loadout_card:mango", "until": {"event": "card_selected", "card_id": "mango"}},
+		{"id": "e77", "type": "point", "target": "card_insert_button", "until": {"event": "card_slotted", "card_id": "mango"}},
+		{"id": "e78", "type": "point", "target": "loadout_card:disrupt", "until": {"event": "card_selected", "card_id": "disrupt"}},
+		{"id": "e79", "type": "point", "target": "card_insert_button", "until": {"event": "card_slotted", "card_id": "disrupt"}},
+		{"id": "e80", "type": "point", "target": "card_confirm_button", "until": {"event": "card_selection_confirmed"}}
 	]
 }

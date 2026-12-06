@@ -123,13 +123,20 @@ func _ready() -> void:
  if window is AcceptDialog:
   menu_dialog=AcceptDialog.new();menu_dialog.title="메뉴";add_child(menu_dialog);var list:=VBoxContainer.new();menu_dialog.add_child(list);ArenaUI.dialog_header(menu_dialog,list,"메뉴")
   var home:=Button.new();home.text="메인화면";home.alignment=HORIZONTAL_ALIGNMENT_LEFT;home.custom_minimum_size=Vector2(240,54);ArenaUI.with_icon(home,"home",24);ArenaUI.bind(home,func():menu_dialog.hide();home_requested.emit());list.add_child(home);ArenaModalBackdrop.new().connect_window(menu_dialog,self)
- TutorialTargets.add("guild_upgrade_tab",tabs["upgrade"]);TutorialTargets.add("deploy_limit_buy",sortie_button);TutorialTargets.add("warrior_levelup",level_up_button)
- if page_action!=null:TutorialTargets.add("go_deploy_button",page_action)
+ _register_targets()
+ # A page shown again (길드관리 on the map after a room's own) points the tutorial back at it.
+ if window is AcceptDialog:window.about_to_popup.connect(_register_targets)
  render()
+func _register_targets() -> void:
+ TutorialTargets.add("guild_upgrade_tab",tabs["upgrade"]);TutorialTargets.add("deploy_limit_buy",sortie_button);TutorialTargets.add("warrior_levelup",level_up_button)
+ TutorialTargets.add("promote_button",promote_button);TutorialTargets.add("equip_button",card_detail.action)
+ if close_button!=null:TutorialTargets.add("close_button",close_button)
+ if page_action!=null:TutorialTargets.add("go_deploy_button",page_action)
 func _open_page_menu() -> void:menu_dialog.popup_centered(Vector2i(mini(300,get_viewport_rect().size.x-50),145))
 func show_tab(tab: String) -> void:
  active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog")
  if active_tab=="upgrade":TutorialEvents.emit("guild_upgrade_opened")
+ if active_tab=="inventory":TutorialEvents.emit("inventory_opened")
 func show_upgrade_view(view: String) -> void:
  upgrade_view=view;render()
 func _fit_dialog() -> void:
@@ -233,6 +240,7 @@ func render() -> void:
     var owner: GuildMemberState=guild.get_member(instance.equipped_to_member_id)
     button.owner_type=owner.unit_type_id if owner!=null else -1;button.price=ArenaUI.member_label(instance.equipped_to_member_id)+" 장착" if owner!=null else "장착 중"
    else:button.price="소모" if data.consumable else "장비"
+   if group[1]=="equipment":TutorialTargets.add("inventory_item:%s"%instance.kind,button)
    button.queue_redraw();order.append(button)
  for card in ready+waiting:
   var data: StrategyCardData=StrategyCardCatalog.get_card(card.kind);var on_hold: bool=card in waiting
@@ -287,6 +295,7 @@ func _open_promotion() -> void:promotion_dialog.open(selected_member_id)
 ## (disabled with the reason when it cannot: slots full, a second 고대, already worn).
 func _inspect(id: int) -> void:
  var item: ItemInstance=controller.content.inventory.get_item(id);var data: ItemData=ItemCatalog.of(item)
+ TutorialEvents.emit("item_info_opened",{"item_id":String(item.kind)})
  var color: Color=Color(0,0,0,0) if data.consumable else ItemCatalog.instance_color(item)
  if not item.equipped_to_member_id.is_empty():
   pending_item_id=0
