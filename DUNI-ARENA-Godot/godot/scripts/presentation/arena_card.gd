@@ -27,6 +27,8 @@ var team_power: float=-1
 var dead: bool=false
 var sold: bool=false
 var spent: bool=false
+## A room that cannot be entered (tutorial): its button is dimmed under a padlock.
+var locked: bool=false
 var selected: bool=false
 var source_id: String=""
 var equipment_kinds: Array[String]=[]
@@ -613,6 +615,9 @@ func _draw_dungeon_room() -> void:
 	_dais(at,r,base,ring,boss,active,hidden)
 	# The room's icon in white on the button's navy face (like the unexplored "?"), with a dark
 	# drop shadow; the face takes a light wash of the room's colour.
+	if locked:
+		draw_circle(at,r*.62,Color(0,0,.04,.62))
+		ArenaIcon.draw(self,at+Vector2(r*.03,r*.05),"locked",r*.7,Color("1f2342",.85));ArenaIcon.draw(self,at,"locked",r*.7,Color("f4ecd8"))
 	if not hidden:
 		var icon_at: Vector2=at+Vector2(0,-r*.02)
 		ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))

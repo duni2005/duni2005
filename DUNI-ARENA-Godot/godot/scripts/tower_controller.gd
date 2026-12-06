@@ -20,6 +20,8 @@ const CONQUEST_HEAL: float = .05
 var recovery_checkpoint: Dictionary = {} # Reserved attempt seed; no battle-frame data.
 var _defer_save: bool = false
 var battle_preparing: bool=false
+## Rooms shown on the map that cannot be entered (the tutorial's locked rooms; empty in a normal run).
+var locked_rooms: Array=[]
 func release_runtime_connections() -> void:
 	# Disposing a view/run must not leave a RefCounted session -> controller cycle.
 	# This does not settle or save a battle; its prebattle checkpoint remains on disk.
@@ -51,6 +53,7 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 	update_gameover()
 	var code: TowerNavigationPolicy.Code=TowerNavigationPolicy.check(guild.state,id)
 	if code!=TowerNavigationPolicy.Code.OK:return code
+	if id in locked_rooms:return TowerNavigationPolicy.Code.LOCKED_FLOOR
 	var room: RoomState=guild.state.tower.map.get_room(id)
 	if not room.discovered:
 		if room.room_type==RoomType.EVENT and room.event_type not in EVENT_TYPES and room.event_type!=BLACKSMITH:

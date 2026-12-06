@@ -2,7 +2,7 @@ class_name TowerSceneDirector
 extends CanvasLayer
 ## Transient real-time presentation queue. Never applies a reward/transaction.
 const DURATIONS={"entry":Motion.CINEMATIC,"recruit":2.5,"promotion":4.2,"conquest":3.6,"chapter":2.8}
-const CHAPTER_NAMES={1:"무너진 회랑",2:"붉은 첨탑",3:"망고의 정상",4:"천공의 옥좌"}
+const CHAPTER_NAMES={0:"훈련장",1:"무너진 회랑",2:"붉은 첨탑",3:"망고의 정상",4:"천공의 옥좌"}
 const LIMIT=8
 var active: Dictionary={}
 var queue: Array[Dictionary]=[]

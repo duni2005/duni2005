@@ -25,6 +25,8 @@ var undo_history: Array[Array]=[]
 var redo_history: Array[Array]=[]
 var edit_before: Array=[]
 var roster_refresh_pending: bool=false
+## Allies on the field at the last placement change (the tutorial counts placements).
+var tutorial_placed: int=0
 var tool_view_state: Array=[]
 var battle: BattleManager
 var settlement := BattleSettlement.new()
@@ -112,6 +114,23 @@ func _build_ui() -> void:
 	roster = HBoxContainer.new()
 	roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(roster)
+	_register_tutorial_targets(scroll)
+
+## Tutorial targets on the placing screen: the unit cards, the sortie count, the ally placing zone,
+## the start button and the first enemy still standing.
+func _register_tutorial_targets(cards: Control) -> void:
+	TutorialTargets.add("unit_card_panel",cards);TutorialTargets.add("deploy_count",sortie_label);TutorialTargets.add("start_button",start_button)
+	TutorialTargets.provide("deploy_zone",func():
+		if not board.is_visible_in_tree() or not board.editing:return Rect2()
+		var xf: Transform2D=board.get_global_transform()*board.edit_canvas()
+		var a: Vector2=xf*DeploymentRules.MIN_POSITION;var b: Vector2=xf*DeploymentRules.MAX_POSITION
+		return Rect2(a.min(b),(b-a).abs()).intersection(TutorialTargets.control_rect(board)))
+	TutorialTargets.provide("enemy_any",func():
+		if not board.is_visible_in_tree() or not board.editing:return Rect2()
+		# The placing screen lists the living enemies only.
+		if enemies.is_empty():return Rect2()
+		var xf: Transform2D=board.get_global_transform()*board.edit_canvas()
+		var r: float=30*xf.get_scale().x;return Rect2(xf*enemies[0].position-Vector2(r,r),Vector2(r,r)*2))
 
 func _button(parent: Node, text: String, callback: Callable) -> Button:
 	var button := Button.new()
@@ -213,6 +232,10 @@ func _selection_changed(member_id: String) -> void:
 
 func _placement_changed(error: DeploymentRules.Code) -> void:
 	status.text = "배치가 변경되었습니다." if error == DeploymentRules.Code.OK else ArenaUI.reason(DeploymentRules.Code.keys()[error])
+	var placed: int=plan.entries().size()
+	if error==DeploymentRules.Code.OK and placed!=tutorial_placed:TutorialEvents.emit("unit_placed",{"count":placed})
+	elif error!=DeploymentRules.Code.OK:TutorialEvents.emit("placement_rejected",{"reason":"deploy_limit" if error==DeploymentRules.Code.SORTIE_FULL else String(DeploymentRules.Code.keys()[error]).to_lower()})
+	tutorial_placed=placed
 	_refresh_roster()
 
 func remove_selected() -> void:

@@ -20,6 +20,7 @@ var scenery: TitleScenery
 var tower_dialog: AcceptDialog
 var overwrite_dialog: ConfirmationDialog
 var settings_button: Button
+var tutorial_button: Button
 var codex_button: Button
 var codex_screen: CodexScreen
 var settings_dialog: AcceptDialog
@@ -45,6 +46,7 @@ func _ready() -> void:
 	custom_button=_menu_button("커스텀 전투","battle",open_custom,false)
 	prediction_button=_menu_button("전투 예측","prediction",open_prediction,false)
 	codex_button=_menu_button("도감","book",open_codex,false)
+	tutorial_button=_menu_button("튜토리얼","book",open_tutorial,false)
 	settings_button=_menu_button("설정","settings",open_settings,false)
 	var below:=Control.new();below.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(below)
 	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",10);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
@@ -155,7 +157,7 @@ func _dive_into(controller: TowerController,notice: String="") -> void:
 	create_tween().tween_property(menu,"modulate:a",0.0,.3)
 	scenery.dive_finished.connect(open,CONNECT_ONE_SHOT);scenery.play_dive()
 func _set_menu_disabled(on: bool) -> void:
-	for button in [tower_button,custom_button,prediction_button,codex_button,settings_button]:button.disabled=on
+	for button in [tower_button,custom_button,prediction_button,codex_button,tutorial_button,settings_button]:button.disabled=on
 func open_custom() -> void:
 	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	_set_menu_disabled(true)
@@ -196,6 +198,16 @@ func open_tower(controller: TowerController) -> void:
 	if is_instance_valid(tower_screen):remove_child(tower_screen);tower_screen.queue_free()
 	tower_screen=load("res://scenes/tower.tscn").instantiate();tower_screen.controller=controller;tower_screen.resume_saved=true;add_child(tower_screen)
 	tower_screen.main_menu_requested.connect(func():call_deferred("return_menu"))
+## 튜토리얼: the tutorial's own tower run (built from its scenario data, never saved) with the
+## tutorial steering it; it resumes from its last checkpoint.
+func open_tutorial() -> void:
+	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
+	var scenario: Dictionary=TutorialManager.load_scenario("chapter0")
+	if scenario.is_empty():return
+	_set_menu_disabled(true)
+	LoadingScreen.run(self,func():
+		open_tower(TutorialWorld.build(scenario.get("world",{})))
+		var manager:=TutorialManager.new();manager.scenario=scenario;manager.tower_screen=tower_screen;tower_screen.add_child(manager))
 func return_menu() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"));BackgroundMusic.play(&"menu")
 	if is_instance_valid(tower_screen):remove_child(tower_screen);tower_screen.queue_free();tower_screen=null

@@ -177,6 +177,8 @@ func show_map() -> void:
 			for id in floor.room_ids:
 				var button:=ArenaCard.new();button.card_type="dungeon_room";button.toggle_mode=true
 				ArenaUI.bind(button,select_room.bind(id));map_scroll.add_room(id,button);room_buttons[id]=button
+				# Tutorial target: the room's button, once the floor's build has finished.
+				TutorialTargets.provide("room:"+id,func():return Rect2() if not is_instance_valid(button) or not button.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(button))
 	_refresh_map_cards()
 	map_scroll.play_unfold()
 ## Only the current floor's rooms are on the sheet; earlier floors are behind the party.
@@ -191,7 +193,8 @@ func _refresh_map_cards() -> void:
 			button.text="%d번 방\n%s\n%s"%[room.lane+1,kind,marker];button.title=kind;button.subtitle="%d"%(room.lane+1);button.status_text=marker
 			button.kind=String(room.event_type) if room.discovered and room.room_type==RoomType.EVENT else String(room.visible_kind()) if room.visible_kind()!=&"" else "hidden"
 			button.sold=room.cleared;button.spent=room.consumed or room.cleared and RoomType.is_combat(room.room_type)
-			button.set_pressed_no_signal(id==state.selected_room_id);button.disabled=floor.floor_index!=depth or run.game_over
+			button.locked=id in controller.locked_rooms
+			button.set_pressed_no_signal(id==state.selected_room_id);button.disabled=floor.floor_index!=depth or run.game_over or button.locked
 			button.queue_redraw()
 	var floor: FloorState=state.map.floors[depth]
 	map_scroll.title="%d층 · %s"%[depth+1,TowerSceneDirector.CHAPTER_NAMES.get(floor.chapter_index,"")]
@@ -239,6 +242,7 @@ func select_room(id: String) -> void:
 	if code==TowerNavigationPolicy.Code.COMPLETED:fx.toast("이미 완료한 방입니다","flag");return
 	if code!=TowerNavigationPolicy.Code.OK:show_notice("지금은 이 방에 들어갈 수 없습니다.");return
 	_show_selected_room()
+	TutorialEvents.emit("room_entered",{"room_id":id})
 	if discovered and target!=null:
 		_update_fx_context()
 		fx.enqueue({"kind":"entry","room_id":id,"key":"entry:"+id,"icon":String(target.room_type) if target.room_type!=RoomType.EVENT else String(target.event_type),"title":RoomType.LABELS[target.room_type],"word":TypeArt.room_word(target),"detail":"%d층 · %d번 방"%[target.floor_index+1,target.lane+1]})

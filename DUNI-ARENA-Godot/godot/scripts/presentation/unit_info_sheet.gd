@@ -56,6 +56,7 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_top", 8);margin.add_theme_constant_override("margin_bottom", 12);panel.add_child(margin)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 10);margin.add_child(column)
 	_build(column)
+	TutorialEvents.emit("unit_info_opened", {"unit_type": type_id, "side": "enemy" if is_enemy() else "ally"})
 	get_viewport().size_changed.connect(_layout);_layout()
 	# Wrapped labels report a tall minimum before their width is known, which stretched the sheet
 	# past the screen (the end of the page could not be scrolled into view): fit it again.
@@ -67,6 +68,12 @@ func _ready() -> void:
 		t.tween_property(panel, "position:y", rest, .32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		t.tween_property(backdrop, "modulate:a", 1.0, .2)
 
+## Tutorial events: the sheet opened (whose unit) and closed (once, however it goes).
+var closed_reported: bool = false
+func _report_closed() -> void:
+	if not closed_reported:closed_reported = true;TutorialEvents.emit("unit_info_closed")
+func _exit_tree() -> void:_report_closed()
+
 func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var w: float = minf(560, view.x);var h: float = minf(view.y * .84, 760)
@@ -74,6 +81,7 @@ func _layout() -> void:
 	panel.size = Vector2(w, h);panel.position = Vector2((view.x - w) * .5, y)
 
 func close() -> void:
+	_report_closed()
 	if not UiMotion.enabled:queue_free();return
 	var t := create_tween().set_parallel(true)
 	t.tween_property(panel, "position:y", get_viewport_rect().size.y, .22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -99,6 +107,7 @@ func _build(column: VBoxContainer) -> void:
 	var handle := Control.new();handle.size_flags_horizontal = Control.SIZE_EXPAND_FILL;handle.custom_minimum_size.y = 8
 	handle.draw.connect(func():handle.draw_style_box(ArenaUI.box(Color("3a4a74"), Color.TRANSPARENT), Rect2(Vector2(handle.size.x * .5 - 2, 2), Vector2(44, 5))));top.add_child(handle)
 	var close_button := ArenaUI.nav_button("close", close);close_button.custom_minimum_size = Vector2(40, 40);top.add_child(close_button)
+	TutorialTargets.add("unit_info_close", close_button)
 	# Header: portrait, name, level line, damage type.
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 12);column.add_child(head)
 	var portrait := Control.new();portrait.custom_minimum_size = Vector2(72, 72)

@@ -51,6 +51,7 @@ func _ready() -> void:
 	character_debug_row.hide()
 	management_button=ArenaUI.nav_button("guild",_open_management);navigation_row.add_child(management_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);navigation_row.add_child(menu_button)
+	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("unit_button",management_button);TutorialTargets.add("battle_menu",menu_button)
 	menu_dialog=AcceptDialog.new();add_child(menu_dialog);var menu_actions:=VBoxContainer.new();menu_dialog.add_child(menu_actions);ArenaUI.dialog_header(menu_dialog,menu_actions,"메뉴");ArenaModalBackdrop.new().connect_window(menu_dialog,self)
 	var home:=Button.new();home.text="메인화면";home.custom_minimum_size=Vector2(240,48);ArenaUI.with_icon(home,"home",22);ArenaUI.bind(home,func():if not starting_battle and board.editing:menu_dialog.hide();main_menu_requested.emit());menu_actions.add_child(home)
 	management_dialog=AcceptDialog.new();management_dialog.title="전투 전 정비";management_dialog.get_ok_button().text="닫기";add_child(management_dialog)
