@@ -80,6 +80,7 @@ const STATS = {
 	"thunder_shield":[&"physical", 70, 10, 10, 28, 24],
 	"mana_guardian":[&"physical", 80, 15, 15, 32, 10],
 	"mana_roar":[&"physical", 30, 5, 5, 20, 0],
+	"breacher":[&"physical", 30, 0, 0, 26, 0],
 }
 
 const DAMAGE = {
@@ -270,6 +271,9 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"targeting"], "솟아나는 마나 (가까운 적 2명)"]},
 	"mana_roar":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"summon"], "마나 찌르기"]},
+	"breacher":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "단검"],
+		&"ult":[&"ultimate", &"physical", 10, 1.4, [&"explosion", &"area"], "연막 (실명 5초)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

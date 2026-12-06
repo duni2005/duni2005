@@ -44,6 +44,7 @@ const ENTRIES = {
 	&"rooted":["속박", &"control", "iron", "제자리에 묶여 이동할 수 없다."],
 	&"puppet":["조종", &"control", "guild", "인형술사에게 조종당해 원래 편을 공격하고, 조종 실에 0.5초마다 피해를 입는다."],
 	&"taunt":["도발", &"control", "taunt", "도발한 유닛만 노린다."],
+	&"blind":["실명", &"debuff", "hidden", "기본공격을 할 수 없다."],
 	&"charm":["매혹", &"control", "heart", "속삭이는 자에게 매혹되어 그쪽으로 천천히 걸어가며 공격 · 궁극기를 쓸 수 없다."],
 	&"duel":["결투", &"control", "battle", "가위바위보 승부 중이다. 다른 유닛의 공격은 크게 줄어든다."],
 	&"swallowed":["삼켜짐", &"control", "event", "개구리에게 삼켜져 있다."],
@@ -208,6 +209,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 		if not u.frog_carrier.is_empty():add.call(&"swallowed")
 		if u.command_retreat_until > now:add.call(&"retreat", _secs(u.command_retreat_until - now))
 	if _num(s, "charmTime") > 0:add.call(&"charm", _secs(_num(s, "charmTime")))
+	if _num(s, "blindTime") > 0:add.call(&"blind", _secs(_num(s, "blindTime")))
 	# 약화
 	if _num(s, "burnStacks") > 0:add.call(&"burn", _stacks(_num(s, "burnStacks")))
 	if _num(s, "poisonStacks") > 0:add.call(&"poison", _stacks(_num(s, "poisonStacks")))

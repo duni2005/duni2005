@@ -772,6 +772,11 @@ func advance(delta: float) -> void:
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6);particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
 				"mana_fade":
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.8);particles.burst(e.point,Color("cfeeff"),16,120,-PI*.5,"mote",true)
+				"smoke_bomb":
+					# 연막: a grey cloud bursts and lingers.
+					var sm: float=float(e.metadata.get("radius",120))
+					add_effect("explosion",e.point,Color("c8c8c8"),sm*.6,.4);add_effect("slime_ring",e.point,Color("9aa0a8"),sm,.6)
+					particles.burst(e.point,Color("b8bcc4"),30,sm*1.6,0,"smoke",true);particles.burst(e.point,Color("e0e0e0"),12,sm*2.2,0,"spark",true);camera.impact(5,e.point)
 				"beast_fade":
 					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":
@@ -2000,6 +2005,10 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 			for i in range(6):
 				var a: float=real_age*3+i*TAU/6;var rr: float=(90-60*fmod(real_age*.8+i/6.0,1.0))*s
 				draw_arc(p,rr,a,a+.8,8,Color("e8f8ff",.7),2.5,VfxArt.aa)
+	# 실명: a grey band of smoke over the eyes.
+	if u.state_value("blindTime")>0:
+		VfxArt.glow(self,p+Vector2(0,-24*s),22*s,Color("6a7078"),.5)
+		draw_line(p+Vector2(-16,-26)*s,p+Vector2(16,-26)*s,Color("4a5058",.9),6*s,VfxArt.aa)
 	# 매혹 (속삭이는 자): a pink heart bobbing over the head.
 	if u.state_value("charmTime")>0:
 		var hp_at: Vector2=p+Vector2(0,-60*s+sin(real_age*5)*3);var hs: float=9*s*(1+.12*sin(real_age*8))

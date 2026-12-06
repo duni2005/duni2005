@@ -97,6 +97,7 @@ func run(tree: SceneTree) -> void:
 	monk(tree)
 	units_0988(tree)
 	summons_0989(tree)
+	breacher(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -132,7 +133,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==59 and CharacterCatalog.playable().size()==54,"59 characters in the catalog (one test unit, two boss units, two summons)")
+	verify(CharacterCatalog.all().size()==60 and CharacterCatalog.playable().size()==55,"60 characters in the catalog (one test unit, two boss units, two summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -534,7 +535,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==59,"all 59 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==60,"all 60 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1411,7 +1412,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==54,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==55,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2944,3 +2945,18 @@ func summons_0989(tree: SceneTree) -> void:
 	var settle:=BattleSettlement.new();var fake:=BattleUnit.new();fake.data=CharacterCatalog.all()[r];fake.source_member_id=member.member_id;fake.alive=false;fake.current_hp=0
 	verify(settle.record_member_death(fake,t.guild,RoomState.new())==0.0,"a 소환수 death costs no player HP")
 	fake.free()
+
+## 0.99.89: 돌파병 — goes for ranged units; 연막 blinds (no basic attacks for 5 s).
+func breacher(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.BREACHER
+	verify(UnitRarity.label(k)=="일반" and SynergyCatalog.of(k).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(k).has(SynergyCatalog.SWIFT),"돌파병: 일반 · 특수부대 · 신속")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,1,Vector2(280,400)],[6,1,Vector2(330,470)],[0,1,Vector2(800,800)]])
+	var u: BattleUnit=b.units[0];var near: BattleUnit=b.units[1];var sniper: BattleUnit=b.units[2];var far: BattleUnit=b.units[3];b.started=true
+	verify(u.ability.choose_target(u,[near,sniper,far])==sniper,"a ranged enemy comes first")
+	u.target=sniper;var hp: float=sniper.current_hp
+	u.ability.release_ultimate(u,{},.016)
+	verify(sniper.current_hp<hp and sniper.state_value("blindTime")==5 and near.state_value("blindTime")==5 and far.state_value("blindTime")==0,"연막: area damage and 5 s 실명")
+	near.combat.cooldown=0;near.combat_state=CombatController.State.IDLE
+	verify(not near.combat.can_start(near,u),"실명: no basic attacks")
+	near.set_state("blindTime",0)
+	b.free()
