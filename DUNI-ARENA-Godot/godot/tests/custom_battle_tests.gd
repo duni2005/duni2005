@@ -103,6 +103,7 @@ func run(tree: SceneTree) -> void:
 	commander_synergy(tree)
 	wraith(tree)
 	dark_knight(tree)
+	fire_spirit(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -140,7 +141,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==65 and CharacterCatalog.playable().size()==59,"65 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==66 and CharacterCatalog.playable().size()==60,"66 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -542,7 +543,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==65,"all 65 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==66,"all 66 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1419,7 +1420,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==59,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==60,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3120,3 +3121,31 @@ func dark_knight(tree: SceneTree) -> void:
 		if d.ability.release_ultimate(d,cast,1.0/60):done=true;break
 	verify(done and d.position.distance_to(foe.position)<90 and foe.current_hp<foe.max_hp and WeaponDrop.lost(foe),"저지: leaps in, stabs, the weapon flies (놓침)")
 	b.free()
+
+## 0.100.0: 화염 정령 — no basic attack; 3 orbs circle it, each hitting an enemy once a turn;
+## 뜨거운 힘 widens and grows them and adds a burn stack.
+func fire_spirit(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.FIRE_SPIRIT;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="일반" and syn.has(SynergyCatalog.BLAZE) and syn.has(SynergyCatalog.SINGULARITY),"화염 정령: 일반 · 타오르는 힘 · 특이점")
+	verify(UnitStatTable.spec(k,&"orb").tags==[&"vortex",&"fire"] and UnitStatTable.spec(k,&"orb").kind==&"magic","화염 구체: 소용돌이 · 화염 · 마법")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[18,1,Vector2(270,400)]])
+	var f: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];b.started=true
+	verify(not f.ability.can_attack(f,foe),"no basic attack")
+	var hp: float=foe.current_hp;var hits: int=int(b.combat_event_counts.get(&"orb_hit",0))
+	for i in range(int(1.6*60)-2):f.ability.tick(f,1.0/60)
+	var one_turn: int=int(b.combat_event_counts.get(&"orb_hit",0))-hits
+	verify(foe.current_hp<hp and one_turn==3,"one turn: each of the 3 orbs hits once (%d)"%one_turn)
+	f.combat_stats.attack_speed=2.0;f.set_state("orbAngle",0.0);var a0: float=f.state_value("orbTurns")
+	for i in range(30):f.ability.tick(f,1.0/60)
+	verify(is_equal_approx(f.state_value("orbTurns")-a0,.5/1.6*2.0),"attack speed ×2: twice as fast")
+	verify(f.ability.release_ultimate(f,{},0) and f.ability.orbit(f).x>f.ability.RADIUS*f.combat_scale(),"뜨거운 힘: a wider orbit")
+	foe.set_state("burnStacks",0);var before: float=foe.state_value("burnStacks")
+	for i in range(60):f.ability.tick(f,1.0/60)
+	verify(foe.state_value("burnStacks")>=before+2,"hot orbs: burn plus one more")
+	b.free()
+	# In a real fight it walks into the enemy and the orbs do the work.
+	var c: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
+	var foe2: BattleUnit=c.units[1];var hp2: float=foe2.current_hp
+	step(c,6.0)
+	verify(foe2.current_hp<hp2,"it closes in and the orbs hurt")
+	c.free()

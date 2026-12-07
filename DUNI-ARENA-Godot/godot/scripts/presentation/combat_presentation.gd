@@ -756,6 +756,11 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"orb_hit":
+					particles.burst(e.point,Color("ffb46a"),8 if e.metadata.get("hot",false) else 5,180,0,"ember",true)
+				"hot_power":
+					add_effect("hero_shock",e.point,Color("ff7a2a"),120,.5);add_effect("slime_ring",e.point,Color("ffd27a"),110,.5)
+					particles.burst(e.point,Color("ffbf72"),22,260,0,"ember",true)
 				"knight_leap":
 					add_effect("slime_ring",e.point,Color("6a5a8a"),50,.35);particles.burst(e.point,Color("1a1026"),8,120,-PI*.5,"smoke",true)
 				"knight_stab":
@@ -2063,6 +2068,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 				var t2: float=TAU*i/16.0
 				hp2.append(at+Vector2(16*pow(sin(t2),3),-(13*cos(t2)-5*cos(2*t2)-2*cos(3*t2)-cos(4*t2)))/16.0*sz)
 			draw_colored_polygon(hp2,Color("ff7ab8",(1-cyc)*.85))
+	# 화염 구체: the fire spirit's orbs circling it.
+	if u.data.type_id==CharacterCatalog.FIRE_SPIRIT:
+		var orb: Vector2=u.ability.orbit(u);var hot: bool=u.state_value("hotTime")>0
+		for i in range(3):
+			var q: Vector2=p+Vector2.from_angle(u.state_value("orbAngle")+i*TAU/3)*orb.x
+			VfxArt.glow(self,q,orb.y*2.2,Color("ff6a1e"),.55 if hot else .4)
+			draw_circle(q,orb.y*.75,Color("ff7a2a"));draw_circle(q,orb.y*.45,Color("ffd27a"));draw_circle(q,orb.y*.2,Color("fff6dc"))
 	# 속삭임 stacks: small violet needles orbiting the unit.
 	var whispers: int=int(u.state_value("whisperStacks"))
 	for i in range(whispers):

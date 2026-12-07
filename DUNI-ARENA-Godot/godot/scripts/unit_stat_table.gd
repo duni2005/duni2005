@@ -86,6 +86,7 @@ const STATS = {
 	"doom_legion":[&"magic", 20, 0, 0, 0, 22],
 	"wraith":[&"magic", 25, 0, 10, 0, 30],
 	"dark_knight":[&"physical", 50, 10, 5, 30, 0],
+	"fire_spirit":[&"magic", 30, 0, 10, 0, 26],
 }
 
 const DAMAGE = {
@@ -294,6 +295,9 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "암흑검술 (1타)"],
 		&"basic_2":[&"basic", &"physical", 0, 1.5, [&"melee"], "암흑검술 (2타 · 크게 휘두르기)"],
 		&"ult":[&"ultimate", &"physical", 10, 2.4, [&"targeting", &"melee"], "저지 (도약 찌르기 · 놓침)"]},
+	"fire_spirit":{
+		&"orb":[&"passive", &"magic", 0, 0.6, [&"vortex", &"fire"], "화염 구체 (구체마다 한 바퀴에 1회)"],
+		&"ult":[&"ultimate", &"magic", 0, 0.9, [&"vortex", &"fire"], "뜨거운 힘 (커진 화염 구체 · 화상 +1)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
