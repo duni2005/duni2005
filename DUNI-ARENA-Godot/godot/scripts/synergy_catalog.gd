@@ -47,6 +47,7 @@ const ENDURE: StringName = &"endure"
 const SWIFT: StringName = &"swift"
 const RED: StringName = &"red"
 const RUIN: StringName = &"ruin"
+const SINGULARITY: StringName = &"singularity"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -93,11 +94,11 @@ const DEFS = {
 		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 2, 22, 50], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
+	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 50], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25, 57], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
-	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 38, 7, 14], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
+	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [38, 7, 14], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
 		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
 	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32, 59], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
 		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
@@ -124,9 +125,11 @@ const DEFS = {
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "units": [3, 52], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
 		"text": "모든 아군의 타겟팅 피해가 증가합니다. 파멸자 유닛은 타겟팅 피해와 공격력이 더 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
+	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "units": [22, 2], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
+		"text": "모든 아군의 소용돌이 피해가 증가합니다. 특이점 유닛은 소용돌이 피해와 공격력이 더 증가합니다.\n특이점: 전투 시작 시 블랙홀이 맵을 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 10%). HP 5% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -171,7 +174,7 @@ static func step_text(key: StringName, step: int) -> String:
 	var d: Dictionary = DEFS[key];var i: int = step - 1
 	match d.effect:
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해"}.get(d.tag, "피해")
+			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
@@ -232,9 +235,11 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
-		# 파멸자: its own units hit harder.
-		if active.has(RUIN):
-			for u in units.filter(func(v):return RUIN in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[RUIN].attack[int(active[RUIN]) - 1])
+		# 파멸자 · 특이점: their own units hit harder.
+		for key in [RUIN, SINGULARITY]:
+			if active.has(key):
+				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
+		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), guild)
 		var shown: int = 0
 		for row in rows:
 			if row.tier <= 0:continue
@@ -452,8 +457,56 @@ static func _ruin(battle, delta: float) -> void:
 		battle.emit_combat_event(&"ruin_hand", target.position, {"actor_id": u.battle_id})
 		battle.damage_resolver.resolve(u, target, UnitStatTable.raw(u, &"ruin_hand"), {"dmg": &"ruin_hand", "critical": true, "impulse": 120, "angle": -PI / 2, "attack_origin": target.position, "attack_token": "%s:ruin%d" % [u.actor_id(), battle.physical_serial]})
 		battle.physical_serial += 1
+## 특이점: one black hole per side wanders the map, hurting enemies inside it every HOLE_TICK s
+## (HOLE_SHARE of the 특이점 units' stats, the black_hole spec) and executing those at HOLE_EXECUTE
+## HP or less. Each kill grows it for good (the player's kills are kept in synergy_state).
+const HOLE_TICK: float = .5
+const HOLE_SPEED: float = 70.0
+const HOLE_RADIUS: float = 70.0
+const HOLE_GROWTH: float = .5
+const HOLE_MAX_RADIUS: float = 160.0
+const HOLE_KILL_DAMAGE: float = .003
+const HOLE_EXECUTE: float = .05
+static func hole_radius(kills: int) -> float:return minf(HOLE_MAX_RADIUS, HOLE_RADIUS + HOLE_GROWTH * kills)
+static func _open_hole(battle, team: int, owners: Array, guild: GuildManager) -> void:
+	if owners.is_empty():return
+	var record: Dictionary = {"kills": 0}
+	if guild != null and team == 0:
+		if not guild.state.synergy_state.has("singularity"):guild.state.synergy_state["singularity"] = {"kills": 0}
+		record = guild.state.synergy_state["singularity"]
+	var mid: float = MovementController.max_position() * .5
+	battle.black_holes.append({"team": team, "point": Vector2(mid, mid), "dir": Vector2.from_angle(battle.rng.randf() * TAU), "turn": 2.0, "clock": 0.0, "owners": owners, "record": record})
+static func _holes(battle, delta: float) -> void:
+	var low: float = MovementController.MIN_POSITION;var high: float = MovementController.max_position()
+	for hole in battle.black_holes:
+		hole.turn = float(hole.turn) - delta
+		if hole.turn <= 0:hole.turn = battle.rng.randf_range(1.5, 3.0);hole.dir = Vector2(hole.dir).rotated(battle.rng.randf_range(-1.2, 1.2))
+		var p: Vector2 = hole.point + hole.dir * HOLE_SPEED * delta
+		if p.x < low or p.x > high:hole.dir.x = -hole.dir.x
+		if p.y < low or p.y > high:hole.dir.y = -hole.dir.y
+		hole.point = p.clamp(Vector2.ONE * low, Vector2.ONE * high)
+		hole.clock = float(hole.clock) + delta
+		if hole.clock < HOLE_TICK:continue
+		hole.clock = 0.0
+		var side: Array = battle.units.filter(func(u):return u.alive and u.team == int(hole.team))
+		if side.is_empty():continue
+		var source = side[0]
+		for o in hole.owners:
+			if o.alive and o.team == int(hole.team):source = o;break
+		var kills: int = int(hole.record.kills);var r: float = hole_radius(kills)
+		var damage: float = 0.0
+		for o in hole.owners:damage += UnitStatTable.raw(o, &"black_hole")
+		damage *= 1 + HOLE_KILL_DAMAGE * kills
+		for v in battle.units.duplicate():
+			if not v.alive or v.team == int(hole.team) or v.unavailable() or v.position.distance_to(hole.point) > r + 20 * v.combat_scale():continue
+			if v.current_hp <= v.max_hp * HOLE_EXECUTE:
+				battle.emit_combat_event(&"hole_execute", v.position, {})
+				battle.damage_resolver.resolve(source, v, ceilf(v.current_hp + v.shield_hp), {"dmg": &"black_hole", "fixed": true, "critical": false, "impulse": 0})
+			else:battle.damage_resolver.resolve(source, v, damage, {"dmg": &"black_hole", "critical": false, "impulse": 0})
+			if not v.alive:hole.record.kills = int(hole.record.kills) + 1
 static func tick(battle, delta: float) -> void:
 	_ruin(battle, delta)
+	_holes(battle, delta)
 	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
 		if bomb.t > 0:continue

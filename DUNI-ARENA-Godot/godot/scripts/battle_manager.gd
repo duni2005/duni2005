@@ -34,6 +34,8 @@ var synergy_waiting: Dictionary = {}
 var synergy_counts: Dictionary = {}
 ## 폭발! bombs on their way down ({team, point, t, radius, damage}).
 var synergy_bombs: Array = []
+## 특이점: wandering black holes ({team, point, dir, turn, clock, owners, record}).
+var black_holes: Array = []
 var synergy_guild: GuildManager = null
 ## Tutorial: no 시너지 at all this battle (nothing set, so nothing settles either).
 var synergies_off: bool = false

@@ -784,6 +784,8 @@ func advance(delta: float) -> void:
 					var dr: float=float(e.metadata.get("radius",130))
 					add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
+				"hole_execute":
+					add_effect("hero_shock",e.point,Color("6f36cb"),60,.4);particles.burst(e.point,Color("ceb2ff"),14,200,0,"mote",true)
 				"ruin_hand":
 					# 파멸의 손: a violet hand bursts out of the ground under the enemy.
 					add_effect("hero_shock",e.point,Color("b05acf"),56,.4);add_effect("slime_ring",e.point,Color("e0a8ff"),44,.35)
@@ -1143,6 +1145,8 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
+	for hole in ([] if battle.finished else battle.black_holes):
+		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(hole.point),"radius":SynergyCatalog.hole_radius(int(hole.record.kills)),"life":1.0},real_age,ZONE_COLORS["blackhole"])
 	if not battle.finished:EnemyStrategyView.draw_ground(self,battle,real_age);item_fx.draw_ground(self);CardFieldView.draw_walls(self,battle,real_age)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_ground(self)
 	for u in battle.units:

@@ -100,6 +100,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	ruin_synergy(tree)
+	singularity_synergy(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2338,8 +2339,8 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(SynergyCatalog.of(18).size()==3 and SynergyCatalog.of(7).has(SynergyCatalog.PRESSURE) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.FOCUS] and SynergyCatalog.of(46).is_empty(),"탱크 three synergies; 샷건 압박 + 특수부대; 기관사 도시 + 집중; 놓침 none")
 	var side:=func(b: BattleManager):
 		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
-	# 압박 2 (은하 + 역병): damage over time +8%, critical damage +35%.
-	var p:=duel(tree,[[22,0,Vector2(200,300)],[38,0,Vector2(200,500)],[0,1,Vector2(600,400)]]);side.call(p);SynergyCatalog.apply(p)
+	# 압박 2 (샷건 + 역병): damage over time +8%, critical damage +35%.
+	var p:=duel(tree,[[7,0,Vector2(200,300)],[38,0,Vector2(200,500)],[0,1,Vector2(600,400)]]);side.call(p);SynergyCatalog.apply(p)
 	verify(is_equal_approx(SynergyCatalog.damage_factor(p.units[0],{"tags":[&"dot"],"kind":&"magic"}),1.08) and is_equal_approx(SynergyCatalog.crit_damage(p.units[0]),.35) and is_equal_approx(SynergyCatalog.crit_damage(p.units[2]),0.0),"압박 2: 지속 +8%, 치명타 피해 +35%")
 	p.free()
 	# 특수부대 3: crit chance and ultimate charge +5%; 일제사격 once per 특수부대 unit.
@@ -2467,8 +2468,8 @@ func city_jet_magic(tree: SceneTree) -> void:
 	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng)
 	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"월급 90+: 8000 G, 20 tokens, 2 고대 items")
 	b.free()
-	# 칠흑 (속삭이는 자 + 마법사): the ally on the circle is offered; the stack lifts the side's attack.
-	var j:=duel(tree,[[37,0,Vector2(120,250)],[2,0,SynergyCatalog.OFFERING_POINT],[0,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
+	# 칠흑 (속삭이는 자 + 50): the ally on the circle is offered; the stack lifts the side's attack.
+	var j:=duel(tree,[[37,0,Vector2(120,250)],[50,0,SynergyCatalog.OFFERING_POINT],[0,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
 	for u in j.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
 	run.synergy_state["offerings"]=0
 	SynergyCatalog.apply(j,t.guild);step(j,.05)
@@ -3004,4 +3005,25 @@ func ruin_synergy(tree: SceneTree) -> void:
 	for i in range(int(5.8/ (1.0/60))):SynergyCatalog.tick(b,1.0/60)
 	verify(int(b.combat_event_counts.get(&"ruin_hand",0))-before==3+SynergyCatalog.ruin_hands(b.units[1]) and foe.current_hp<hp,"파멸의 손 after 5 s, one per hand")
 	verify(UnitStatTable.spec(3,&"ruin_hand").tags==[&"targeting"] and UnitStatTable.spec(3,&"ruin_hand").kind==&"physical","파멸의 손: 타겟팅 · 물리")
+	b.free()
+
+## 0.99.94: 특이점 — 소용돌이 damage, attack for its units, a wandering black hole that executes.
+func singularity_synergy(tree: SceneTree) -> void:
+	verify(SynergyCatalog.of(22)==[SynergyCatalog.SINGULARITY] and SynergyCatalog.of(2).has(SynergyCatalog.SINGULARITY) and not SynergyCatalog.of(2).has(SynergyCatalog.JET),"은하 압박 → 특이점; 마법사 칠흑 → 특이점")
+	var b: BattleManager=duel(tree,[[22,0,Vector2(120,200)],[2,0,Vector2(120,600)],[0,0,Vector2(120,400)],[18,1,Vector2(700,400)],[18,1,Vector2(700,700)]])
+	SynergyCatalog.apply(b)
+	var g: BattleUnit=b.units[0];var w: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];var low: BattleUnit=b.units[4]
+	verify(is_equal_approx(SynergyCatalog.damage_factor(g,{"tags":[&"vortex"]}),1.15) and is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"vortex"]}),1.1) and is_equal_approx(g.synergy_attack,1.05),"소용돌이 +15% own / +10% ally; 특이점 공격력 +5%")
+	verify(b.black_holes.size()==1 and UnitStatTable.spec(22,&"black_hole").tags==[&"dot",&"vortex"],"one black hole; 지속 · 소용돌이")
+	var hole: Dictionary=b.black_holes[0];b.started=true
+	hole.point=foe.position;hole.dir=Vector2.ZERO;hole.turn=99.0
+	var hp: float=foe.current_hp
+	for i in range(40):SynergyCatalog.tick(b,1.0/60)
+	verify(foe.current_hp<hp,"black hole hurts enemies inside it")
+	low.current_hp=low.max_hp*.04;hole.point=low.position
+	for i in range(40):SynergyCatalog.tick(b,1.0/60)
+	verify(not low.alive and int(hole.record.kills)==1 and SynergyCatalog.hole_radius(1)>SynergyCatalog.hole_radius(0),"HP 5% or less executed; the kill grows the hole")
+	hole.dir=Vector2.RIGHT;hole.turn=99.0;var at: Vector2=hole.point
+	for i in range(30):SynergyCatalog.tick(b,1.0/60)
+	verify(hole.point!=at,"the black hole wanders")
 	b.free()
