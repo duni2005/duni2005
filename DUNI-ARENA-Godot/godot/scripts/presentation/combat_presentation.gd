@@ -756,6 +756,13 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"dark_storm_cast":
+					add_effect("slime_ring",e.point,Color("8d5ad0"),70,.4);particles.burst(e.point,Color("a879e0"),10,200,0,"mote",true)
+				"dark_storm":
+					# 어두운 폭풍: a dark swirl racing ahead.
+					var dsr: float=float(e.metadata.get("radius",85))
+					add_effect("slime_ring",e.point,Color("6a3aa8"),dsr,.3);add_effect("hero_shock",e.point,Color("2a1640"),dsr*.8,.3)
+					particles.burst(e.point,Color("1a1026"),8,dsr*1.2,0,"smoke",true);particles.burst(e.point,Color("c9a3ff"),6,dsr*2,0,"spark",true)
 				"lord_grasp":
 					# 군주의 손아귀: a dark hand claws up under the enemy.
 					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35)

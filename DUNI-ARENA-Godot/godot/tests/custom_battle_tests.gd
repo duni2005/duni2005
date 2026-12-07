@@ -101,6 +101,7 @@ func run(tree: SceneTree) -> void:
 	axion_calibur(tree)
 	doom_lord(tree)
 	commander_synergy(tree)
+	wraith(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -138,7 +139,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==63 and CharacterCatalog.playable().size()==57,"63 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==64 and CharacterCatalog.playable().size()==58,"64 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -540,7 +541,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==63,"all 63 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==64,"all 64 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1417,7 +1418,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==57,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==58,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3083,4 +3084,21 @@ func commander_synergy(tree: SceneTree) -> void:
 	var s: UnitCombatStats=CharacterCombat.summon_stats(mana,roar,.35)
 	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.08) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.08)),"an ally's 마나로어: damage and HP +8%")
 	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +80% / 지휘자 +120%","step 3 text")
+	b.free()
+
+## 0.99.98: 망령 — 영혼 구체 (targeting · dark), 어두운 폭풍 flies ahead hurting and blinding.
+func wraith(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.WRAITH;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="고급" and syn.has(SynergyCatalog.RUIN) and syn.has(SynergyCatalog.SINGULARITY),"망령: 고급 · 파멸자 · 특이점")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"targeting",&"dark"] and UnitStatTable.spec(k,&"ult").tags==[&"dot",&"vortex",&"dark"] and UnitStatTable.spec(k,&"ult").kind==&"magic","영혼 구체: 타겟팅 · 어둠; 어두운 폭풍: 지속 · 소용돌이 · 어둠 · 마법")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[18,1,Vector2(420,400)],[18,1,Vector2(700,700)]])
+	var w: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];var far: BattleUnit=b.units[2];b.started=true
+	verify(w.ability.release_ultimate(w,{},1.0/60) and w.has_meta("darkStorms"),"어두운 폭풍 flies off")
+	var hits: int=0
+	for i in range(120):
+		var before: float=foe.current_hp
+		w.ability.tick(w,1.0/60)
+		if foe.current_hp<before:hits+=1
+	verify(hits>=2 and foe.state_value("blindTime")>0 and far.current_hp==far.max_hp,"the storm hits more than once on its way and blinds (%d hits)"%hits)
+	verify(not w.has_meta("darkStorms"),"the storm ends")
 	b.free()

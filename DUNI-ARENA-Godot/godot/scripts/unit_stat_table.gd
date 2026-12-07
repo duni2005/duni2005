@@ -84,6 +84,7 @@ const STATS = {
 	"axion_calibur":[&"physical", 60, 10, 10, 34, 30],
 	"doom_lord":[&"magic", 45, 10, 15, 10, 40],
 	"doom_legion":[&"magic", 20, 0, 0, 0, 22],
+	"wraith":[&"magic", 25, 0, 10, 0, 30],
 }
 
 const DAMAGE = {
@@ -285,6 +286,9 @@ const DAMAGE = {
 		&"ult":[&"ultimate", &"magic", 10, 1.8, [&"dark", &"area", &"explosion"], "군단강림 (침식 흡수 · 25스택당 군단 +1)"]},
 	"doom_legion":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"summon"], "검격"]},
+	"wraith":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"targeting", &"dark"], "영혼 구체"],
+		&"ult":[&"ultimate", &"magic", 3, 0.35, [&"dot", &"vortex", &"dark"], "어두운 폭풍 (0.25초마다 · 실명 2.5초)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
