@@ -212,6 +212,7 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 	card_serial += 1
 	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, current.turning_point_id + "_play_%d" % card_serial, point)
 	if current.last_card_result.get("code") == StrategyCardExecutor.Code.OK:
+		SynergyCatalog.light_event(guild.state, &"card", 1, battle)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
 		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
 	return current.last_card_result

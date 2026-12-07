@@ -49,6 +49,7 @@ func _ready() -> void:
 	ArenaUI.bind(next_button,_return_map)
 	next_button.text="탐험 지도로"
 	character_debug_row.hide()
+	navigation_row.add_child(LightTrialButton.new(func():return guild.state))
 	management_button=ArenaUI.nav_button("guild",_open_management);navigation_row.add_child(management_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);navigation_row.add_child(menu_button)
 	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("guild_button",management_button);TutorialTargets.add("battle_menu",menu_button);TutorialTargets.add("to_map_button",next_button)
@@ -221,11 +222,10 @@ func _format_result(result: BattleResult) -> void:
 	if not gift.is_empty():
 		syn_parts.append("선물 "+String(gift.text))
 		if not result_rewards.has_node("GiftPop"):var pop:=GiftPop.new();pop.name="GiftPop";result_rewards.add_child(pop)
-	var light: Dictionary=battle.get_meta("light_result",{}) if is_instance_valid(battle) else {}
-	if not light.is_empty():
-		var trial: Dictionary=SynergyCatalog.light_trial(guild.state)
-		syn_parts.append("빛의 시련 완수! "+String(light.reward) if light.done else "빛의 시련 %d/%d"%[mini(int(trial.get("progress",0)),int(trial.get("goal",0))),int(trial.get("goal",0))])
-		if light.done and not result_rewards.has_node("LightPop"):var glow:=LightPop.new();glow.name="LightPop";result_rewards.add_child(glow)
+	var light: int=int(battle.get_meta("light_result",0)) if is_instance_valid(battle) else 0
+	if light>0:
+		syn_parts.append("신성 +%d"%light)
+		if not result_rewards.has_node("LightPop"):var glow:=LightPop.new();glow.name="LightPop";result_rewards.add_child(glow)
 	var city: Dictionary=battle.get_meta("city_result",{}) if is_instance_valid(battle) else {}
 	if city.has("text"):
 		syn_parts.append(String(city.text))

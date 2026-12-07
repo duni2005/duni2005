@@ -15,7 +15,10 @@ var player_hp: float = 100.0:
 	set(value):
 		if not is_finite(value):
 			return
+		var before: float = player_hp
 		player_hp = clampf(value, 0, player_max_hp)
+		# 빛의 시련: player HP restored.
+		if player_hp > before:SynergyCatalog.light_event(self, &"heal", player_hp - before)
 		if player_hp <= 0:
 			game_over = true
 			game_over_reason = GameOverReason.PLAYER_HP

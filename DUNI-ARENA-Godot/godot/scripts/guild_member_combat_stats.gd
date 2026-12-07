@@ -31,7 +31,10 @@ static func heal(guild: GuildManager,member: GuildMemberState,base: float,revive
 	if member==null or base<=0 or not is_finite(base) or not member.is_alive() and not revive:return 0
 	var stats: UnitCombatStats=guild.member_stats(member)
 	var gain: float=minf(maxf(0,stats.max_hp-member.current_hp),base*stats.healing_received)
+	var was_dead: bool=not member.is_alive()
 	member.current_hp+=gain
+	# 빛의 시련: a fallen unit back on its feet.
+	if was_dead and member.is_alive():SynergyCatalog.light_event(guild.state,&"revive")
 	return gain
 static func reset_bomber(member: GuildMemberState) -> void:
 	var state: Dictionary=member.character_specific_state;state["bomberRush"]=false;state["bomberRushTime"]=0;state["bomberFuse"]=null;member.character_specific_state=state

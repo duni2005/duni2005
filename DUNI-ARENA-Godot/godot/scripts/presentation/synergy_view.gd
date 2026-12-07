@@ -105,8 +105,7 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	# The run's own state of it (빛의 시련 of the floor, 월급, 재물, 마법 토큰).
 	var state: String = ""
 	if run != null:
-		if key == SynergyCatalog.LIGHT and not SynergyCatalog.light_trial(run).is_empty():
-			var trial: Dictionary = SynergyCatalog.light_trial(run);state = "%d층 빛의 시련 · %s%s" % [int(trial.floor) + 1, SynergyCatalog.light_text(trial), " · 완수" if trial.done else ""]
+		if key == SynergyCatalog.LIGHT and run.tower != null:state = "신성 %d" % SynergyCatalog.divinity(run)
 		else:state = {SynergyCatalog.CITY: "모인 월급 %d" % SynergyCatalog.salary(run), SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d개" % SynergyCatalog.magic_tokens(run)}.get(key, "")
 	if not state.is_empty():
 		var chip := PanelContainer.new();var chip_style: StyleBoxFlat = ArenaUI.box(Color(col, .14), Color(col, .6));chip_style.content_margin_left = 8;chip_style.content_margin_right = 8;chip_style.content_margin_top = 3;chip_style.content_margin_bottom = 3;chip.add_theme_stylebox_override("panel", chip_style);box.add_child(chip)

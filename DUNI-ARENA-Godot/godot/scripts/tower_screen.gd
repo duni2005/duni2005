@@ -49,6 +49,7 @@ func _ready() -> void:
 	body=VBoxContainer.new();margin.add_child(body)
 	var top:=HBoxContainer.new();top.custom_minimum_size.y=44;body.add_child(top)
 	var heading:=Label.new();heading.name="TowerHeading";heading.text="두니 타워 · 탐험 지도";heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_theme_font_override("font",ArenaUI.heading_font());heading.add_theme_font_size_override("font_size",19);top.add_child(heading)
+	top.add_child(LightTrialButton.new(func():return controller.guild.state))
 	guild_button=make_nav_button(top,"guild",open_guild);guild_button.custom_minimum_size=Vector2(44,44);guild_button.tooltip_text="유닛 / 인벤토리 / 강화"
 	menu_button=make_nav_button(top,"menu",func():menu_dialog.popup_centered(Vector2i(280,0)));menu_button.custom_minimum_size=Vector2(44,44);menu_button.tooltip_text="메뉴"
 	wallet=WalletBar.new();wallet.guild=controller.guild;body.add_child(wallet)

@@ -180,6 +180,7 @@ func dismiss(member_id: String) -> Dictionary:
 	for item in inventory.equipped(member_id):item.equipped_to_member_id="";returned.append(item.item_id)
 	guild.state.guild_members.erase(member_id)
 	guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=member_id)
+	SynergyCatalog.light_event(guild.state,&"expel")
 	return success({"dismissed":member_id,"type":member.unit_type_id,"returned":returned,"gold_spent":DISMISS_COST,"tokens":refund})
 func reroll() -> Dictionary:
 	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
@@ -228,6 +229,7 @@ func equip(item_id: int,member_id: String) -> Dictionary:
 	if item.vigor_totem and stats.vigor_totem_count==0:state["totemClock"]=5
 	if item.charge_totem and stats.charge_totem_count==0:state["chargeTotemClock"]=4
 	member.character_specific_state=state;instance.equipped_to_member_id=member_id
+	SynergyCatalog.light_event(guild.state,&"equip")
 	TutorialEvents.emit("item_equipped",{"item_id":String(instance.kind),"unit_id":member_id})
 	return success({"item_id":item_id,"member_id":member_id})
 ## Buys experience in packs of GrowthRules.EXP_PACK. Levels gained raise a living unit's HP by the
@@ -262,6 +264,7 @@ func upgrade_sortie() -> Dictionary:
 	var receipt: String="sortie:%d"%guild.state.sortie_level
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,cost,0,receipt);guild.state.sortie_level+=1
+	SynergyCatalog.light_event(guild.state,&"sortie")
 	TutorialEvents.emit("deploy_limit_changed",{"old":GrowthRules.sortie_limit(guild.state)-1,"new":GrowthRules.sortie_limit(guild.state)})
 	return success({"sortie_limit":GrowthRules.sortie_limit(guild.state),"gold_spent":cost})
 ## Guild expansion: a bigger roster (+2 members) or better recruit odds (next level).
@@ -272,6 +275,7 @@ func upgrade_roster() -> Dictionary:
 	var receipt: String="roster:%d"%guild.state.roster_level
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	ResourceTransaction.spend(guild.state,cost,0,receipt);guild.state.roster_level+=1
+	SynergyCatalog.light_event(guild.state,&"roster")
 	return success({"roster_limit":GrowthRules.roster_limit(guild.state),"gold_spent":cost})
 func upgrade_odds() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")

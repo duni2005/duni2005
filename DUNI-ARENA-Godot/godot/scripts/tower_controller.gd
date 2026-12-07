@@ -109,6 +109,7 @@ func can_ascend() -> bool:
 	return not guild.state.game_over and state.phase==&"route" and current_floor()<state.map.floors.size()-1 and state.unlocked_floor>current_floor()
 func ascend() -> bool:
 	if not can_ascend():return false
+	if not guild.state.tower.map.floors[current_floor()].conquered:SynergyCatalog.light_event(guild.state,&"unconquered")
 	guild.state.strategy_progress.current_depth+=1
 	guild.state.tower.current_chapter=guild.state.tower.map.floors[current_floor()].chapter_index
 	_autosave();changed.emit();return true
@@ -162,7 +163,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	# 크리스마스: a gift whatever the result; the result page shows it.
 	if is_instance_valid(battle) and not guild.state.game_over:battle.set_meta("christmas_gift",SynergyCatalog.christmas_gift(guild,battle,generator.rng))
 	# 빛의 시련: this battle's progress; a finished trial pays out.
-	if is_instance_valid(battle):battle.set_meta("light_result",SynergyCatalog.settle_light(guild,battle,result.end_reason==BattleEndReason.Value.VICTORY,generator.rng))
+	if is_instance_valid(battle):battle.set_meta("light_result",SynergyCatalog.settle_light(guild,battle,result))
 	# 도시 월급 and 마법 토큰.
 	if is_instance_valid(battle):
 		battle.set_meta("city_result",SynergyCatalog.settle_city(guild,battle,result.end_reason,room,generator.rng))

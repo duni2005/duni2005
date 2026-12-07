@@ -203,10 +203,6 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	target.announce_death(source)
 	# 폭발! 폭탄 투하: the side's lost HP.
 	if full and out.hp_damage>0:SynergyCatalog.on_damage_taken(battle,target,out.hp_damage)
-	# 빛의 시련: light damage and light kills count toward the floor's trial.
-	if full and is_instance_valid(source) and &"light" in spec.get("tags",[]) and out.hp_damage>0:
-		SynergyCatalog.count(battle,source.team,"light_damage",out.hp_damage)
-		if not target.alive:SynergyCatalog.count(battle,source.team,"light_kills",1)
 	# 타오르는 힘 연쇄발화: a fire kill (not a chain's own) spreads.
 	if full and not target.alive and is_instance_valid(source) and not options.get("synergy_chain",false) and (&"fire" in spec.get("tags",[]) or out.status==&"burn"):SynergyCatalog.on_fire_kill(battle,source,target)
 	if battle.full_characters_enabled:

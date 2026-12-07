@@ -725,11 +725,6 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,180,.8,Color("8d7ad0"))
 					add_effect("gift_text",e.point+Vector2(0,-80),Color("cbb8ff"),0,2.0);effects[-1]["text"]="재물 +1 (스택 %d)"%int(e.metadata.get("stacks",1))
 					impact_pause(90);camera.impact(8,e.point)
-				"light_trial":
-					# 빛의 시련 of the floor: a soft golden column over the side and its task.
-					add_effect("heal",e.point,Color("ffe27a"),44,1.0);add_effect("slime_ring",e.point,Color("fff3c0"),90,.8)
-					particles.burst(e.point,Color("ffe27a"),12,160,-PI*.5,"mote",true)
-					add_effect("gift_text",e.point+Vector2(0,-84),Color("ffe27a"),0,2.4);effects[-1]["text"]=String(e.metadata.get("text",""))
 				"light_trial_met":
 					# The trial done mid-battle: a burst of light.
 					add_effect("hero_shock",e.point,Color("ffe9a0"),260,1.0);add_effect("slime_ring",e.point,Color("ffffff"),180,.7)
