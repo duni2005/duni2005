@@ -784,6 +784,10 @@ func advance(delta: float) -> void:
 					var dr: float=float(e.metadata.get("radius",130))
 					add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
+				"ruin_hand":
+					# 파멸의 손: a violet hand bursts out of the ground under the enemy.
+					add_effect("hero_shock",e.point,Color("b05acf"),56,.4);add_effect("slime_ring",e.point,Color("e0a8ff"),44,.35)
+					particles.burst(e.point,Color("c98aff"),14,240,-PI*.5,"shard",true);particles.burst(e.point,Color("4a1a5a"),8,90,0,"smoke",true)
 				"beast_fade":
 					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":

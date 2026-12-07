@@ -46,6 +46,7 @@ const FOCUS: StringName = &"focus"
 const ENDURE: StringName = &"endure"
 const SWIFT: StringName = &"swift"
 const RED: StringName = &"red"
+const RUIN: StringName = &"ruin"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -68,7 +69,7 @@ const CHAIN_SHARE: float = .3
 const CHAIN_BURN: int = 1
 
 const DEFS = {
-	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 3, 60], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 60], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"king_hp": [1.6, 2.3, 3.5], "king_attack": [1.5, 2.1, 3.2],
 		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80],
@@ -121,9 +122,11 @@ const DEFS = {
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
 	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53, 54], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
+	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "units": [3, 52], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
+		"text": "모든 아군의 타겟팅 피해가 증가합니다. 파멸자 유닛은 타겟팅 피해와 공격력이 더 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -168,7 +171,7 @@ static func step_text(key: StringName, step: int) -> String:
 	var d: Dictionary = DEFS[key];var i: int = step - 1
 	match d.effect:
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해"}.get(d.tag, "피해")
+			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
@@ -176,6 +179,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("storm"):text += " · 혹한의 폭풍 최대 HP %d%% · 빙결 %d" % [roundi(d.storm[i] * 100), int(d.storm_frost[i])]
 			if d.has("bombs"):text += " · 폭탄 %d개 (범위 %d · 피해 %d)" % [int(d.bombs[i]), int(d.bomb_radius[i]), int(d.bomb_damage[i])]
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
+			if d.has("attack"):text += " · %s 공격력 +%d%%" % [d.name, roundi(d.attack[i] * 100)]
 			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			return text
 		&"pressure":return "지속 피해 +%d%% · 치명타 피해 +%d%%" % [roundi(d.dot[i] * 100), roundi(d.crit_damage[i] * 100)]
@@ -228,6 +232,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
+		# 파멸자: its own units hit harder.
+		if active.has(RUIN):
+			for u in units.filter(func(v):return RUIN in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[RUIN].attack[int(active[RUIN]) - 1])
 		var shown: int = 0
 		for row in rows:
 			if row.tier <= 0:continue
@@ -425,7 +432,28 @@ static func on_damage_taken(battle, target, amount: float) -> void:
 			battle.emit_combat_event(&"bomb_drop", point, {"radius": bomb.radius, "fuse": bomb.t})
 	battle.synergy_counts[key] = minf(taken, every)
 ## Each step: bombs landing, the 검의 왕 waking.
+## 파멸: every RUIN_EVERY s each 파멸자 unit calls a 파멸의 손 on the nearest enemy (physical ·
+## targeting, scaled by its own stats), one more per RUIN_PER of its physical damage, RUIN_GAP apart.
+const RUIN_EVERY: float = 5.0
+const RUIN_PER: float = 60.0
+const RUIN_GAP: float = .2
+static func ruin_hands(u) -> int:return 1 + int((u.combat_stats.physical_damage if u.combat_stats != null else 0.0) / RUIN_PER)
+static func _ruin(battle, delta: float) -> void:
+	for u in battle.units:
+		if not u.alive or u.unavailable() or step_of(u, RUIN) <= 0 or not RUIN in of(u.data.type_id):continue
+		u.set_state("ruinClock", u.state_value("ruinClock") + delta)
+		if u.state_value("ruinClock") >= RUIN_EVERY:u.set_state("ruinClock", 0.0);u.set_state("ruinLeft", float(ruin_hands(u)));u.set_state("ruinGap", 0.0)
+		if u.state_value("ruinLeft") <= 0:continue
+		u.set_state("ruinGap", u.state_value("ruinGap") - delta)
+		if u.state_value("ruinGap") > 0:continue
+		var target = CharacterAbility.nearest(u, u.enemies(false).filter(func(e):return not e.unavailable()))
+		if target == null:u.set_state("ruinLeft", 0.0);continue
+		u.set_state("ruinLeft", u.state_value("ruinLeft") - 1);u.set_state("ruinGap", RUIN_GAP)
+		battle.emit_combat_event(&"ruin_hand", target.position, {"actor_id": u.battle_id})
+		battle.damage_resolver.resolve(u, target, UnitStatTable.raw(u, &"ruin_hand"), {"dmg": &"ruin_hand", "critical": true, "impulse": 120, "angle": -PI / 2, "attack_origin": target.position, "attack_token": "%s:ruin%d" % [u.actor_id(), battle.physical_serial]})
+		battle.physical_serial += 1
 static func tick(battle, delta: float) -> void:
+	_ruin(battle, delta)
 	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
 		if bomb.t > 0:continue

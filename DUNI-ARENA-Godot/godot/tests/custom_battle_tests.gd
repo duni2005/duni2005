@@ -99,6 +99,7 @@ func run(tree: SceneTree) -> void:
 	summons_0989(tree)
 	breacher(tree)
 	axion_calibur(tree)
+	ruin_synergy(tree)
 	clear_reward_choices()
 	items_0940(tree)
 	items_0960(tree)
@@ -2291,9 +2292,9 @@ func synergy(tree: SceneTree) -> void:
 	var glad: StringName=SynergyCatalog.GLADIATOR
 	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"0~3 synergies per unit (bosses none)")
 	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad,SynergyCatalog.PRESSURE] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 검투사 + 타오르는 힘; 검객 검투사; 화염방사기 타오르는 힘")
-	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==1 and SynergyCatalog.counts([0,3,14,0]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"the same unit counts once; 검투사 steps 2 / 4 / 7")
+	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==1 and SynergyCatalog.counts([0,10,14,0]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"the same unit counts once; 검투사 steps 2 / 4 / 7")
 	# 검투사 2: melee hits +10% for allies, +15% for 검투사 units; enemies untouched.
-	var b:=duel(tree,[[0,0,Vector2(200,300)],[3,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
+	var b:=duel(tree,[[0,0,Vector2(200,300)],[10,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	SynergyCatalog.apply(b)
 	var warrior: BattleUnit=b.units[0];var archer: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3]
@@ -2496,9 +2497,9 @@ func city_jet_magic(tree: SceneTree) -> void:
 
 ## Custom battles (0.99.31): every team gets the synergies of its own placed units.
 func custom_synergies(tree: SceneTree) -> void:
-	var b:=duel(tree,[[0,0,Vector2(150,300)],[3,0,Vector2(150,450)],[24,1,Vector2(650,300)],[11,1,Vector2(650,450)],[2,2,Vector2(400,700)]])
+	var b:=duel(tree,[[0,0,Vector2(150,300)],[10,0,Vector2(150,450)],[24,1,Vector2(650,300)],[11,1,Vector2(650,450)],[2,2,Vector2(400,700)]])
 	SynergyCatalog.apply(b);step(b,.05)
-	verify(b.synergy_tiers.get(0,{}).get(SynergyCatalog.GLADIATOR,0)==1 and not b.synergy_tiers.get(0,{}).has(SynergyCatalog.WILD),"블루: 검투사 from its own 전사 + 암살자")
+	verify(b.synergy_tiers.get(0,{}).get(SynergyCatalog.GLADIATOR,0)==1 and not b.synergy_tiers.get(0,{}).has(SynergyCatalog.WILD),"블루: 검투사 from its own 전사 + 두비두밤")
 	verify(b.synergy_tiers.get(1,{}).get(SynergyCatalog.WILD,0)==1 and b.units.any(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST and u.team==1),"레드: 야생, and its 신수 joins red")
 	verify(b.synergy_tiers.get(2,{}).is_empty(),"a lone unit turns nothing on")
 	verify(is_equal_approx(SynergyCatalog.damage_factor(b.units[0],{"tags":[&"melee"],"kind":&"physical"}),1.15) and is_equal_approx(SynergyCatalog.damage_factor(b.units[2],{"tags":[&"melee"],"kind":&"physical"}),1.0),"each team only its own bonuses")
@@ -2739,7 +2740,7 @@ func round_0998b() -> void:
 ## 0.99.49: 거인 척결자 and 치유불가.
 func giant_slayer(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.GIANT_SLAYER
-	verify(CharacterCatalog.all()[k].display_name=="거인 척결자" and UnitRarity.tier(k)==4 and SynergyCatalog.of(k)==[SynergyCatalog.MIST],"거인 척결자: 영웅, 녹빛 안개")
+	verify(CharacterCatalog.all()[k].display_name=="거인 척결자" and UnitRarity.tier(k)==4 and SynergyCatalog.of(k)==[SynergyCatalog.MIST,SynergyCatalog.RUIN],"거인 척결자: 영웅, 녹빛 안개 · 파멸자")
 	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[5,1,Vector2(300,400)],[5,1,Vector2(360,400)]])
 	var g: BattleUnit=b.units[0];var a: BattleUnit=b.units[1];var c: BattleUnit=b.units[2]
 	var ha: float=a.current_hp;var hc: float=c.current_hp
@@ -2986,4 +2987,21 @@ func axion_calibur(tree: SceneTree) -> void:
 	verify(done and int(cast.rounds)==3 and int(b.combat_event_counts.get(&"dawn_spin",0))-spins==3,"41 stacks: 3 dash-spins")
 	verify(x.current_hp>=minf(x.max_hp,1+heal)-1,"여명 heals per stack spent (%.0f)"%heal)
 	verify(foe.current_hp<foe.max_hp and x.position.distance_to(Vector2(200,400))>50,"it dashed and cut")
+	b.free()
+
+## 0.99.93: 파멸자 — 타겟팅 damage, attack for its units, 파멸의 손 every 5 s (+1 per 60 physical damage).
+func ruin_synergy(tree: SceneTree) -> void:
+	verify(SynergyCatalog.of(3).has(SynergyCatalog.RUIN) and not SynergyCatalog.of(3).has(SynergyCatalog.GLADIATOR) and SynergyCatalog.of(52).has(SynergyCatalog.RUIN),"암살자 검투사 → 파멸자; 거인 척결자 파멸자")
+	var b: BattleManager=duel(tree,[[3,0,Vector2(200,300)],[52,0,Vector2(200,500)],[0,0,Vector2(120,400)],[18,1,Vector2(500,400)]])
+	SynergyCatalog.apply(b)
+	var a: BattleUnit=b.units[0];var w: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3]
+	verify(SynergyCatalog.step_of(a,SynergyCatalog.RUIN)==1,"two 파멸자 units: step 1")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(a,{"tags":[&"targeting"]}),1.15) and is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"targeting"]}),1.1),"타겟팅 피해 +15% own / +10% ally")
+	verify(is_equal_approx(a.synergy_attack,1.05) and is_equal_approx(w.synergy_attack,1.0),"파멸자 공격력 +5%")
+	a.combat_stats.physical_damage=130
+	verify(SynergyCatalog.ruin_hands(a)==3,"physical damage 130: 3 hands")
+	b.started=true;var hp: float=foe.current_hp;var before: int=int(b.combat_event_counts.get(&"ruin_hand",0))
+	for i in range(int(5.8/ (1.0/60))):SynergyCatalog.tick(b,1.0/60)
+	verify(int(b.combat_event_counts.get(&"ruin_hand",0))-before==3+SynergyCatalog.ruin_hands(b.units[1]) and foe.current_hp<hp,"파멸의 손 after 5 s, one per hand")
+	verify(UnitStatTable.spec(3,&"ruin_hand").tags==[&"targeting"] and UnitStatTable.spec(3,&"ruin_hand").kind==&"physical","파멸의 손: 타겟팅 · 물리")
 	b.free()
