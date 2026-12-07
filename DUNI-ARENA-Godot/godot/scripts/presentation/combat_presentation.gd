@@ -756,6 +756,21 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"lord_grasp":
+					# 군주의 손아귀: a dark hand claws up under the enemy.
+					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35)
+					particles.burst(e.point,Color("a879e0"),12,220,-PI*.5,"shard",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
+				"lord_blast":
+					var lr: float=float(e.metadata.get("radius",150))
+					add_effect("fireball",e.point,Color("7a4ab8"),lr,.8,randf()*TAU);add_effect("hero_shock",e.point,Color("c9a3ff"),lr*1.2,.55)
+					particles.burst(e.point,Color("a879e0"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("1a1026"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
+					if use_shader_fx:shader_fx.shock(e.point,lr,.6,Color("8d5ad0"))
+				"lord_summon":
+					add_effect("slime_ring",e.point,Color("c9a3ff"),110,.6);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
+				"legion_spawn":
+					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5);particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
+				"legion_fade":
+					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
 				"mana_spring":
 					# 솟아나는 마나: a violet column bursts up under the enemy.
 					add_effect("slime_ring",e.point,Color("9f8cff"),46,.4);add_effect("hero_shock",e.point,Color("c8bfff"),40,.35)

@@ -82,6 +82,8 @@ const STATS = {
 	"mana_roar":[&"physical", 30, 5, 5, 20, 0],
 	"breacher":[&"physical", 30, 0, 0, 26, 0],
 	"axion_calibur":[&"physical", 60, 10, 10, 34, 30],
+	"doom_lord":[&"magic", 45, 10, 15, 10, 40],
+	"doom_legion":[&"magic", 20, 0, 0, 0, 22],
 }
 
 const DAMAGE = {
@@ -278,6 +280,11 @@ const DAMAGE = {
 	"axion_calibur":{
 		&"basic":[&"basic", &"physical", 0, 1.1, [&"melee"], "빛의 검"],
 		&"ult":[&"ultimate", &"physical", 10, 1.6, [&"vortex", &"melee", &"light"], "여명 (대시 후 원형 베기 · 빛의 투지 20당 1회 더)"]},
+	"doom_lord":{
+		&"basic":[&"basic", &"magic", 0, 0.9, [&"targeting", &"dark"], "군주의 손아귀 (가까운 적 3명)"],
+		&"ult":[&"ultimate", &"magic", 10, 1.8, [&"dark", &"area", &"explosion"], "군단강림 (침식 흡수 · 25스택당 군단 +1)"]},
+	"doom_legion":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"summon"], "검격"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

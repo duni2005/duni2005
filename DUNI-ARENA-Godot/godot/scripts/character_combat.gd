@@ -14,6 +14,10 @@ static func summon_stats(summoner,data: UnitData,hp_share: float) -> UnitCombatS
 	stats.physical_damage=own.physical_damage*own.summon_damage;stats.magic_damage=own.magic_damage*own.summon_damage
 	stats.level=-1
 	return stats
+## 파멸의 군주: an enemy of a living 군주 hit by a dark attack gains a 군주의 침식 stack.
+static func dark_hit(source,target) -> void:
+	if source.battle.units.any(func(v):return v.alive and v.team==source.team and v.data.type_id==CharacterCatalog.DOOM_LORD):
+		target.set_state("lordErosion",target.state_value("lordErosion")+1)
 ## 엑시온 칼리버's 빛의 투지: a stack each time it or an ally uses a 근접공격 attack (once per attack,
 ## however many it hits).
 static func melee_used(source,options: Dictionary) -> void:

@@ -99,6 +99,7 @@ func run(tree: SceneTree) -> void:
 	summons_0989(tree)
 	breacher(tree)
 	axion_calibur(tree)
+	doom_lord(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -136,7 +137,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==61 and CharacterCatalog.playable().size()==56,"61 characters in the catalog (one test unit, two boss units, two summons)")
+	verify(CharacterCatalog.all().size()==63 and CharacterCatalog.playable().size()==57,"63 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -538,7 +539,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==61,"all 61 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==63,"all 63 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1415,7 +1416,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==56,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==57,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3042,3 +3043,30 @@ func singularity_synergy(tree: SceneTree) -> void:
 	for i in range(30):SynergyCatalog.tick(b,1.0/60)
 	verify(hole.point!=at,"the black hole wanders")
 	b.free()
+
+## 0.99.96: 파멸의 군주 — 군주의 침식 on dark hits; 군단강림 absorbs it into 파멸의 군단 (10 s summons).
+func doom_lord(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.DOOM_LORD;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.has(SynergyCatalog.RUIN) and syn.has(SynergyCatalog.JET) and CharacterCatalog.all()[k].tags.has("대치형"),"파멸의 군주: 전설 · 파멸자 · 칠흑 · 대치형")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"targeting",&"dark"] and UnitStatTable.spec(k,&"ult").tags==[&"dark",&"area",&"explosion"] and UnitStatTable.spec(k,&"ult").kind==&"magic","손아귀: 타겟팅 · 어둠 · 마법; 군단강림: 어둠 · 범위 · 폭발 · 마법")
+	verify(CharacterCatalog.DOOM_LEGION in CharacterCatalog.SUMMON_TYPES and not CharacterCatalog.DOOM_LEGION in CharacterCatalog.playable(),"파멸의 군단 is a summon")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[22,0,Vector2(120,250)],[18,1,Vector2(330,400)],[18,1,Vector2(330,520)],[18,1,Vector2(330,280)],[18,1,Vector2(700,700)]])
+	var lord: BattleUnit=b.units[0];var galaxy: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];b.started=true
+	lord.ability.release_basic(lord)
+	verify(b.units.slice(2,5).all(func(e):return e.current_hp<e.max_hp and e.state_value("lordErosion")==1) and b.units[5].current_hp==b.units[5].max_hp,"손아귀 hits the 3 nearest; each dark hit leaves a stack")
+	b.damage_resolver.resolve(galaxy,foe,5,{"dmg":&"basic","critical":false})
+	b.damage_resolver.resolve(galaxy,foe,5,{"dmg":&"ult","critical":false})
+	verify(foe.state_value("lordErosion")==3,"an ally's dark attack counts too")
+	foe.set_state("lordErosion",50)
+	verify(DoomLordAbilityProbe.count(0)==1 and DoomLordAbilityProbe.count(49)==2 and DoomLordAbilityProbe.count(50)==3,"1 군단 + 1 per 25 absorbed")
+	var cast: Dictionary={};var done: bool=false
+	for i in range(120):
+		if lord.ability.release_ultimate(lord,cast,1.0/60):done=true;break
+	b._flush_spawns()
+	var legion: Array=b.units.filter(func(v):return v.alive and v.data.type_id==CharacterCatalog.DOOM_LEGION)
+	verify(done and foe.state_value("lordErosion")==0 and legion.size()==3,"군단강림 absorbs 52 stacks: 3 파멸의 군단 (%d)"%legion.size())
+	for i in range(int(10.2*60)):legion[0].ability.tick(legion[0],1.0/60)
+	verify(not legion[0].alive,"파멸의 군단 fades after 10 s")
+	b.free()
+class DoomLordAbilityProbe:
+	static func count(n: int) -> int:return load("res://scripts/abilities/doom_lord_ability.gd").legion_count(n)
