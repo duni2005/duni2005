@@ -239,6 +239,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		for key in [RUIN, SINGULARITY]:
 			if active.has(key):
 				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
+		battle.black_holes = battle.black_holes.filter(func(h):return int(h.team) != team)
 		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), guild)
 		var shown: int = 0
 		for row in rows:
