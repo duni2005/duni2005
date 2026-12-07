@@ -10,8 +10,9 @@ static func champion_factor(u) -> float:
 static func summon_stats(summoner,data: UnitData,hp_share: float) -> UnitCombatStats:
 	var own: UnitCombatStats=summoner.combat_stats if summoner.combat_stats!=null else UnitCombatStats.from_table(summoner.data)
 	var stats:=UnitCombatStats.from_table(data)
-	stats.max_hp=roundf(summoner.max_hp*hp_share*own.summon_hp)
-	stats.physical_damage=own.physical_damage*own.summon_damage;stats.magic_damage=own.magic_damage*own.summon_damage
+	var command: float=SynergyCatalog.summon_factor(summoner) if summoner is BattleUnit else 1.0
+	stats.max_hp=roundf(summoner.max_hp*hp_share*own.summon_hp*command)
+	stats.physical_damage=own.physical_damage*own.summon_damage*command;stats.magic_damage=own.magic_damage*own.summon_damage*command
 	stats.level=-1
 	return stats
 ## 파멸의 군주: an enemy of a living 군주 hit by a dark attack gains a 군주의 침식 stack.

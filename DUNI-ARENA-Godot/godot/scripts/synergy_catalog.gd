@@ -48,6 +48,7 @@ const SWIFT: StringName = &"swift"
 const RED: StringName = &"red"
 const RUIN: StringName = &"ruin"
 const SINGULARITY: StringName = &"singularity"
+const COMMANDER: StringName = &"commander"
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -127,9 +128,11 @@ const DEFS = {
 		"text": "모든 아군의 타겟팅 피해가 증가합니다. 파멸자 유닛은 타겟팅 피해와 공격력이 더 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
 	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "units": [22, 2], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
 		"text": "모든 아군의 소용돌이 피해가 증가합니다. 특이점 유닛은 소용돌이 피해와 공격력이 더 증가합니다.\n특이점: 전투 시작 시 블랙홀이 맵을 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 10%). HP 5% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
+	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [61], "steps": [2, 4, 7], "effect": &"summon", "ally": [.08, .20, .80], "own": [.12, .30, 1.2],
+		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -196,6 +199,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
 		&"luck":return "적 처치당 골드 +%d" % int(d.kill_gold[i])
 		&"focus":return "궁극기 충전 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
 		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
@@ -349,6 +353,9 @@ static func ult_charge(unit) -> float:
 	var step: int = step_of(unit, SQUAD);var focus: int = step_of(unit, FOCUS)
 	return (float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0) + (_share(FOCUS, focus, unit) if focus > 0 else 0.0)
 ## 신속: attack speed factor.
+## 지휘자: 소환수 damage and HP factor for what `unit` summons.
+static func summon_factor(unit) -> float:
+	var step: int = step_of(unit, COMMANDER);return 1 + _share(COMMANDER, step, unit) if step > 0 else 1.0
 static func attack_speed(unit) -> float:
 	var step: int = step_of(unit, SWIFT);return 1 + _share(SWIFT, step, unit) if step > 0 else 1.0
 static func crit_damage(unit) -> float:

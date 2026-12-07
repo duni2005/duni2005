@@ -100,6 +100,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
+	commander_synergy(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -3070,3 +3071,16 @@ func doom_lord(tree: SceneTree) -> void:
 	b.free()
 class DoomLordAbilityProbe:
 	static func count(n: int) -> int:return load("res://scripts/abilities/doom_lord_ability.gd").legion_count(n)
+
+## 0.99.97: 지휘자 — 소환수 damage and HP for every ally's summons, more for 지휘자 units.
+func commander_synergy(tree: SceneTree) -> void:
+	verify(SynergyCatalog.of(CharacterCatalog.DOOM_LORD).has(SynergyCatalog.COMMANDER),"파멸의 군주: 지휘자")
+	var b: BattleManager=duel(tree,[[61,0,Vector2(200,300)],[61,0,Vector2(200,500)],[57,0,Vector2(120,400)],[18,1,Vector2(650,400)]])
+	b.synergy_tiers[0]={SynergyCatalog.COMMANDER:1}
+	var lord: BattleUnit=b.units[0];var mana: BattleUnit=b.units[2]
+	verify(SynergyCatalog.step_of(lord,SynergyCatalog.COMMANDER)==1 and is_equal_approx(SynergyCatalog.summon_factor(lord),1.12) and is_equal_approx(SynergyCatalog.summon_factor(mana),1.08),"지휘자 step 1: 지휘자 +12% / ally +8%")
+	var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
+	var s: UnitCombatStats=CharacterCombat.summon_stats(mana,roar,.35)
+	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.08) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.08)),"an ally's 마나로어: damage and HP +8%")
+	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +80% / 지휘자 +120%","step 3 text")
+	b.free()
