@@ -71,7 +71,7 @@ const CHAIN_SHARE: float = .3
 const CHAIN_BURN: int = 1
 
 const DEFS = {
-	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 60], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 60, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"king_hp": [1.6, 2.3, 3.5], "king_attack": [1.5, 2.1, 3.2],
 		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80],
@@ -124,7 +124,7 @@ const DEFS = {
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
 	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53, 54], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
-	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "units": [3, 52, 61, 63], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
+	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "units": [3, 52, 61, 63, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
 		"text": "모든 아군의 타겟팅 피해가 증가합니다. 파멸자 유닛은 타겟팅 피해와 공격력이 더 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
 	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "units": [22, 2, 63], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
 		"text": "모든 아군의 소용돌이 피해가 증가합니다. 특이점 유닛은 소용돌이 피해와 공격력이 더 증가합니다.\n특이점: 전투 시작 시 블랙홀이 맵을 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 10%). HP 5% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},

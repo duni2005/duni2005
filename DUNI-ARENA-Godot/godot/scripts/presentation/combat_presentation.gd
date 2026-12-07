@@ -756,6 +756,10 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"knight_leap":
+					add_effect("slime_ring",e.point,Color("6a5a8a"),50,.35);particles.burst(e.point,Color("1a1026"),8,120,-PI*.5,"smoke",true)
+				"knight_stab":
+					add_effect("hero_shock",e.point,Color("9a7ac8"),60,.35);particles.burst(e.point,Color("d8c2ff"),12,260,0,"spark",true);camera.impact(5,e.point)
 				"dark_storm_cast":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),70,.4);particles.burst(e.point,Color("a879e0"),10,200,0,"mote",true)
 				"dark_storm":

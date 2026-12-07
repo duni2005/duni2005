@@ -102,6 +102,7 @@ func run(tree: SceneTree) -> void:
 	doom_lord(tree)
 	commander_synergy(tree)
 	wraith(tree)
+	dark_knight(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -139,7 +140,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==64 and CharacterCatalog.playable().size()==58,"64 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==65 and CharacterCatalog.playable().size()==59,"65 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -541,7 +542,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==64,"all 64 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==65,"all 65 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1418,7 +1419,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==58,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==59,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3101,4 +3102,21 @@ func wraith(tree: SceneTree) -> void:
 		if foe.current_hp<before:hits+=1
 	verify(hits>=2 and foe.state_value("blindTime")>0 and far.current_hp==far.max_hp,"the storm hits more than once on its way and blinds (%d hits)"%hits)
 	verify(not w.has_meta("darkStorms"),"the storm ends")
+	b.free()
+
+## 0.99.99: 암흑기사 — a two-hit combo; 저지 leaps, stabs and knocks the weapon away (놓침).
+func dark_knight(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.DARK_KNIGHT;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="희귀" and syn.has(SynergyCatalog.GLADIATOR) and syn.has(SynergyCatalog.RUIN),"암흑기사: 희귀 · 검투사 · 파멸자")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"melee"] and UnitStatTable.spec(k,&"basic_2").tags==[&"melee"] and UnitStatTable.spec(k,&"ult").tags==[&"targeting",&"melee"] and UnitStatTable.spec(k,&"ult").kind==&"physical","암흑검술: 물리 · 근접; 저지: 타겟팅 · 물리 · 근접")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,1,Vector2(480,400)]])
+	var d: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];b.started=true
+	d.combat.attack_metadata={};d.ability.after_recovery(d)
+	verify(int(d.combat.attack_metadata.combo)==1 and d.combat_state==CombatController.State.WINDUP,"after the first hit comes the big swing")
+	d.combat_state=CombatController.State.IDLE;d.ability.after_recovery(d)
+	verify(d.combat_state==CombatController.State.IDLE,"two hits only")
+	var cast: Dictionary={};var done: bool=false
+	for i in range(120):
+		if d.ability.release_ultimate(d,cast,1.0/60):done=true;break
+	verify(done and d.position.distance_to(foe.position)<90 and foe.current_hp<foe.max_hp and WeaponDrop.lost(foe),"저지: leaps in, stabs, the weapon flies (놓침)")
 	b.free()
