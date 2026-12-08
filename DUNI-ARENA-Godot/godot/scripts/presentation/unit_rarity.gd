@@ -21,6 +21,9 @@ static func color(type_id: int) -> Color:return COLORS[tier(type_id)]
 static func label(type_id: int) -> String:return NAMES[tier(type_id)]
 ## Recruit price in tokens.
 static func price(type_id: int) -> int:return PRICES[tier(type_id)]
+## Unit types in grade order (일반 → 전설), then type id.
+static func sorted(types: Array) -> Array:
+	var out: Array = types.duplicate();out.sort_custom(func(a, b):return [tier(a), a] < [tier(b), b]);return out
 
 ## Wash, band and border over a card face (`rect` inside the card's own border).
 static func draw_frame(c: CanvasItem, rect: Rect2, type_id: int, radius: float, dim: bool = false, border: bool = true) -> void:

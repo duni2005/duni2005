@@ -92,7 +92,7 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var emblem := Control.new();emblem.custom_minimum_size = Vector2(52, 52);emblem.draw.connect(func():SynergyCatalog.draw_badge(emblem, Vector2(26, 26), 25, key, count < 0 or SynergyCatalog.tier(key, count) > 0, 22));head.add_child(emblem)
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.alignment = BoxContainer.ALIGNMENT_CENTER;head.add_child(names)
 	var title := Label.new();title.text = SynergyCatalog.name_of(key) + " 시너지";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", col.lightened(.3));names.add_child(title)
-	var units: Array = CharacterCatalog.playable().filter(func(t):return key in SynergyCatalog.of(t))
+	var units: Array = UnitRarity.sorted(CharacterCatalog.playable().filter(func(t):return key in SynergyCatalog.of(t)))
 	var steps: Array = SynergyCatalog.steps(key);var reached: int = SynergyCatalog.tier(key, count) if count >= 0 else 0
 	var sub := Label.new();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
 	if count < 0:sub.text = "유닛 %d종 · 단계 %s명" % [units.size(), " / ".join(steps.map(func(n):return str(n)))]

@@ -1,6 +1,6 @@
 class_name UnitIcon
 extends RefCounted
-## Original EMOJIS/type rim colors baked with the bundled color font. UI only.
+## Unit icons with a rim in the unit's grade colour (UnitRarity.COLORS) baked in. UI only.
 static var icons: Dictionary={}
 static func texture(type: int) -> Texture2D:
 	if not icons.has(type):icons[type]=load("res://assets/ui/unit-icons/%02d.png"%type)

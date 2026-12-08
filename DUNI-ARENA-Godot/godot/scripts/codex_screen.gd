@@ -292,7 +292,7 @@ func _select(node_name: String) -> void:
 	detail_icon.queue_redraw()
 ## Small unit faces under the detail text.
 func _faces(types: Array) -> void:
-	for type in types:
+	for type in UnitRarity.sorted(types):
 		var face := Control.new();face.custom_minimum_size = Vector2(26, 26);var t: int = type;face.tooltip_text = CharacterCatalog.all()[t].display_name
 		face.draw.connect(func():UnitIcon.draw(face, Rect2(Vector2.ZERO, Vector2(26, 26)), t));detail_units.add_child(face)
 ## 보스 tab: where the unit fights.
