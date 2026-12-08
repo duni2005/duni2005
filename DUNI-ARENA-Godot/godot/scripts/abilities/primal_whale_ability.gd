@@ -30,7 +30,9 @@ func tick(u,dt: float) -> void:
 	u.set_state("abyssClock",u.state_value("abyssClock")+dt)
 	if u.state_value("abyssClock")>=ABYSS_TICK:
 		u.set_state("abyssClock",0.0)
-		for e in _inside(u,r):
+		var inside: Array=_inside(u,r)
+		if not inside.is_empty():u.battle.emit_combat_event(&"abyss_pulse",u.position,{"actor_id":u.battle_id,"radius":r})
+		for e in inside:
 			u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"abyss"),{"dmg":&"abyss","critical":true,"impulse":40,"angle":(u.position-e.position).angle(),"attack_origin":u.position})
 	if not priming(u):return
 	for p in u.battle.projectiles:

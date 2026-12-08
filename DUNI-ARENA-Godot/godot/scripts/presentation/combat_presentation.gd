@@ -758,15 +758,20 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
 				"abyss_eat":
-					particles.burst(e.point,Color("8f7aff"),8,140,0,"shard",true)
+					add_effect("abyss_eat",e.point,Color("9fb4ff"),26,.35)
+					particles.burst(e.point,Color("8f7aff"),10,160,0,"shard",true)
+				"abyss_pulse":
+					add_effect("abyss_ripple",e.point,Color("7f9cff"),float(e.metadata.get("radius",90)),.5)
 				"primal_prime":
-					add_effect("slime_ring",e.point,Color("6f7cff"),160,.6);particles.burst(e.point,Color("2a1d5a"),16,120,0,"smoke",true)
+					add_effect("primal_gather",e.point,Color("8f9dff"),220,.7)
+					particles.burst(e.point,Color("2a1d5a"),20,140,0,"smoke",true);particles.burst(e.point,Color("b8c6ff"),18,260,0,"mote",true)
 				"primal_blast":
 					var br: float=float(e.metadata.get("radius",150))
-					add_effect("hero_shock",e.point,Color("6f4bd8"),br,.6);add_effect("slime_ring",e.point,Color("cbb8ff"),br,.5)
-					particles.burst(e.point,Color("b89bfa"),30,br*2.2,0,"shard",true);particles.burst(e.point,Color("1a1030"),16,160,0,"smoke",true)
-					if use_shader_fx:shader_fx.shock(e.point,br,.5,Color("cbb8ff"))
-					impact_pause(80);camera.impact(10,e.point)
+					add_effect("primal_nova",e.point,Color("8f7aff"),br,.9)
+					add_effect("hero_shock",e.point,Color("6f4bd8"),br,.6)
+					particles.burst(e.point,Color("b89bfa"),40,br*2.4,0,"shard",true);particles.burst(e.point,Color("d8e2ff"),24,br*1.8,0,"mote",true);particles.burst(e.point,Color("1a1030"),20,180,0,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,br,.6,Color("cbb8ff"))
+					impact_pause(100);camera.impact(8+mini(10,int(e.metadata.get("stacks",0))/3),e.point)
 				"orb_hit":
 					particles.burst(e.point,Color("ffb46a"),8 if e.metadata.get("hot",false) else 5,180,0,"ember",true)
 				"hot_power":
@@ -819,6 +824,7 @@ func advance(delta: float) -> void:
 				"dawn_spin":
 					# 여명: a golden ring of light swept around the swordsman.
 					var dr: float=float(e.metadata.get("radius",130))
+					add_effect("dawn_whirl",e.point,Color("ffe27a"),dr,.42,fposmod(e.point.x*.013+e.point.y*.007,TAU))
 					add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
 				"hole_execute":
@@ -1186,7 +1192,7 @@ func _draw_battle() -> void:
 		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(hole.point),"radius":SynergyCatalog.hole_radius(int(hole.record.kills)),"life":1.0},real_age,ZONE_COLORS["blackhole"])
 	# 끝없는 심연: the vortex that follows 태초의 고래.
 	for u in ([] if battle.finished else battle.units):
-		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE:VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(u.position),"radius":u.ability.abyss_radius(u),"life":1.0},real_age,ZONE_COLORS["blackhole"])
+		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE:_abyss(u)
 	if not battle.finished:EnemyStrategyView.draw_ground(self,battle,real_age);item_fx.draw_ground(self);CardFieldView.draw_walls(self,battle,real_age)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_ground(self)
 	for u in battle.units:
@@ -1538,6 +1544,19 @@ func _draw_battle() -> void:
 			var pop: float=1+.35*maxf(0,1-t*6);var ty: Vector2=e.point+Vector2(-70,-58-t*24)
 			draw_string_outline(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),5,Color(0,0,0,.85*(1-t*t)))
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
+		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
+		elif e.kind=="primal_nova":_primal_nova(e,t)
+		elif e.kind=="primal_gather":
+			# 태초의 폭발 begins: light streams into the whale.
+			for i in range(14):
+				var a: float=i*TAU/14+t*1.5;var d:=Vector2.from_angle(a)
+				VfxArt.flare(self,e.point+d*e.radius*(1-t)*.9,a,34*(1-t)+6,Color("b8c6ff"),.8*(1-t))
+			draw_arc(e.point,e.radius*(1-t),0,TAU,64,Color("8f9dff",.6*(1-t)),5*(1-t)+1,VfxArt.aa)
+		elif e.kind=="abyss_ripple":
+			draw_arc(e.point,e.radius*(.3+.7*t),0,TAU,56,Color(e.color,.35*(1-t)),4*(1-t)+1,VfxArt.aa)
+		elif e.kind=="abyss_eat":
+			VfxArt.glow(self,e.point,e.radius*(1.4-t),Color("9fb4ff"),.8*(1-t))
+			for k in range(3):VfxArt.ribbon(self,e.point,e.radius*(1-t)*.8,k*TAU/3+t*6,k*TAU/3+t*6+1.6,6,Color("e0e6ff"),.8*(1-t))
 		elif e.kind=="slime_ring":
 			# A squashy ring of slime splashing outward.
 			var rr: float=e.radius*(.35+.65*(1-pow(1-t,2)))
@@ -2479,3 +2498,72 @@ func _draw_parasite_bleed() -> void:
 					draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.45),0,e.position+Vector2(0,16)*e.combat_scale()))
 					draw_arc(Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
 					draw_set_transform_matrix(parent_transform)
+
+## 끝없는 심연: an ocean-deep vortex around 태초의 고래; brighter and faster while 태초의 폭발 gathers.
+func _abyss(u: BattleUnit) -> void:
+	var p: Vector2=u.position;var r: float=u.ability.abyss_radius(u);var time: float=real_age
+	var prime: float=clampf(1-u.state_value("primeTime")/5.0,0,1) if u.state_value("primeTime")>0 else 0.0
+	VfxArt.glow(self,p,r*1.2,Color("1b2a6e"),.5+.35*prime)
+	VfxArt.glow(self,p,r*.6,Color("05060f"),.65+.2*prime)
+	# Spiral arms, teal at the rim turning violet as they sink.
+	var spin: float=time*(1.1+prime*2.4)
+	for arm in range(5):
+		var pts:=PackedVector2Array();var cols:=PackedColorArray()
+		for i in range(25):
+			var s: float=i/24.0;var a: float=spin+arm*TAU/5+s*3.4
+			pts.append(p+Vector2.from_angle(a)*r*(1-s*.88))
+			cols.append(Color(Color("5fd0ff").lerp(Color("9a6bff"),s),(.55+.3*prime)*(1-s*.5)*minf(1,s*6)))
+		draw_polyline_colors(pts,cols,5.0-arm%2*2.0,VfxArt.aa)
+	# The rim: broken arcs turning against the arms.
+	for i in range(10):
+		var a: float=-time*.6+i*TAU/10
+		draw_arc(p,r,a,a+TAU/10*.62,10,Color("8fd8ff",.45+.4*prime),2.5+2*prime,VfxArt.aa)
+	draw_arc(p,r*.72,0,TAU,48,Color("6f7cff",.18+.25*prime),2,VfxArt.aa)
+	# Motes drawn down into the deep.
+	for i in range(22):
+		var ph: float=fposmod(time*(.3+prime*.5)+i*.137,1.0);var a: float=i*2.4+ph*4.5+time*.8
+		var at: Vector2=p+Vector2.from_angle(a)*r*(1-ph*.9)
+		draw_circle(at,1.5+2*(1-ph),Color("cfe8ff",clampf(ph*(1-ph)*4,0,1)*.8))
+	if prime<=0:return
+	# Gathering: a pulse on the rim, streaks pouring in and a core that swells with the stacks.
+	var pulse: float=.5+.5*sin(time*10)
+	draw_arc(p,r,0,TAU,72,Color("bfe3ff",.35+.4*pulse),3+3*prime,VfxArt.aa)
+	for i in range(10):
+		var ph: float=fposmod(time*1.6+i*.1,1.0);var a: float=i*TAU/10+time*.5
+		VfxArt.flare(self,p+Vector2.from_angle(a)*r*(1-ph),a,26*(1-ph)+4,Color("b8c6ff"),.7*(1-ph)*prime)
+	var core: float=14+minf(40,u.state_value("primeStacks")*2.0)
+	VfxArt.glow(self,p,core*2.6*(1+.15*pulse),Color("8f7aff"),.75)
+	draw_circle(p,core*.55,Color("e8ecff",.85));VfxArt.star(self,p,core*1.8,Color("ffffff"),.6+.3*pulse,time*2)
+## 태초의 폭발: a dark tide flashing out with light at its edge.
+func _primal_nova(e: Dictionary,t: float) -> void:
+	var p: Vector2=e.point;var reach: float=float(e.radius)*(1-pow(1-minf(1,t*1.4),3))
+	VfxArt.glow(self,p,float(e.radius)*.7*(1-t),Color("ffffff"),.9*(1-t)*(1-t))
+	draw_arc(p,reach,0,TAU,96,Color("1a1030",.75*(1-t)),36*(1-t)+2,VfxArt.aa)
+	draw_arc(p,reach,0,TAU,96,Color("cbb8ff",1-t),7*(1-t)+1,VfxArt.aa)
+	draw_arc(p,reach*.8,0,TAU,72,Color("6fd8ff",.6*(1-t)),4*(1-t)+1,VfxArt.aa)
+	for i in range(18):
+		var a: float=i*TAU/18+.17;VfxArt.flare(self,p+Vector2.from_angle(a)*reach*.55,a,reach*.5,Color("d8e2ff"),.8*(1-t))
+	for k in range(4):
+		var a: float=k*TAU/4+t*5;VfxArt.ribbon(self,p,reach*.55,a,a+1.5,18*(1-t)+2,Color("9a6bff"),.7*(1-t))
+## 여명: the light sword whirls around 엑시온 칼리버, cutting crescents of light as it turns.
+func _dawn_whirl(e: Dictionary,t: float) -> void:
+	var p: Vector2=e.point;var r: float=float(e.radius);var turn: float=1-pow(1-t,2)
+	var a: float=float(e.angle)+turn*TAU*1.25;var fade: float=1-t*t
+	# The trail the blade sweeps.
+	VfxArt.ribbon(self,p,r*.78,a-2.8,a,30,Color("ffd65c"),.45*fade)
+	VfxArt.ribbon(self,p,r*.8,a-1.9,a,14,Color("fff3c0"),.8*fade)
+	VfxArt.ribbon(self,p,r*.82,a-1.1,a,5,Color("ffffff"),fade)
+	# Crescent slashes left behind on the way round.
+	for k in range(3):
+		var at: float=float(e.angle)+k*2.2;var appear: float=clampf((turn*TAU*1.25-k*2.2)/1.2,0,1)
+		if appear<=0:continue
+		VisualShapes.slash(self,p,r*(.92+.06*k),at-.9,at+.9,Color("ffe9a0"),18,.85*appear*fade)
+	# The sword itself: blade outward, a golden guard, a glowing edge.
+	var d:=Vector2.from_angle(a);var n:=d.orthogonal()
+	var base: Vector2=p+d*r*.22;var tip: Vector2=p+d*r*.98
+	VfxArt.glow(self,(base+tip)*.5,r*.42,Color("ffe27a"),.5*fade,.45)
+	draw_colored_polygon(PackedVector2Array([base+n*7,tip-d*14+n*5,tip,tip-d*14-n*5,base-n*7]),Color("f4f8ff",fade))
+	draw_line(base,tip-d*6,Color("ffe9a0",fade),2,VfxArt.aa)
+	draw_line(base+n*14,base-n*14,Color("e8b43a",fade),6,VfxArt.aa)
+	draw_line(base,base-d*16,Color("8a5a2a",fade),5,VfxArt.aa)
+	VfxArt.star(self,tip,18,Color("ffffff"),fade,a)
