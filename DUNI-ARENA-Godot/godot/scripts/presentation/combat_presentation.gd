@@ -761,6 +761,15 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"curse_strike":
+					var from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("curse_lash",from,Color("b46aff"),0,.4,(e.point-from).angle());effects[-1]["to"]=e.point
+					particles.burst(e.point,Color("b46aff"),8,150,0,"shard",true);particles.burst(e.point,Color("2a0f3a"),4,60,-PI*.5,"plume",false)
+				"cursed_power":
+					add_effect("curse_burst",e.point,Color("b46aff"),110,.6)
+					particles.burst(e.point,Color("3a1050"),14,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("d59aff"),18,220,-PI*.5,"mote",true)
+				"cursed_regen":
+					particles.burst(e.point,Color("c58bff"),9,90,-PI*.5,"mote",false);particles.burst(e.point,Color("7fe0a0"),5,70,-PI*.5,"heal",false)
 				"abyss_eat":
 					add_effect("abyss_eat",e.point,Color("9fb4ff"),26,.35)
 					particles.burst(e.point,Color("8f7aff"),10,160,0,"shard",true)
@@ -1556,6 +1565,12 @@ func _draw_battle() -> void:
 			draw_string_outline(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),5,Color(0,0,0,.85*(1-t*t)))
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
+		elif e.kind=="curse_lash":_curse_lash(e,t)
+		elif e.kind=="curse_burst":
+			var rr: float=e.radius*(1-pow(1-t,3))
+			VfxArt.glow(self,e.point,rr*1.1,Color("6a1f9a"),.7*(1-t))
+			for k in range(6):
+				var a: float=k*TAU/6+t*2.5;VfxArt.ribbon(self,e.point,rr*.8,a,a+.7,14*(1-t)+2,Color("d59aff"),.75*(1-t))
 		elif e.kind=="primal_nova":_primal_nova(e,t)
 		elif e.kind=="primal_gather":
 			# 태초의 폭발 begins: light streams into the whale.
@@ -2112,6 +2127,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 				var t2: float=TAU*i/16.0
 				hp2.append(at+Vector2(16*pow(sin(t2),3),-(13*cos(t2)-5*cos(2*t2)-2*cos(3*t2)-cos(4*t2)))/16.0*sz)
 			draw_colored_polygon(hp2,Color("ff7ab8",(1-cyc)*.85))
+	# 저주받은 힘: a dark violet aura pulsing round the cursed one.
+	if u.data.type_id==CharacterCatalog.CURSED_ONE and u.state_value("cursedPowerTime")>0:
+		var pulse: float=.5+.5*sin(real_age*7);var sz: float=s
+		VfxArt.glow(self,p,52*sz*(1+.12*pulse),Color("7a2ab8"),.55+.2*pulse)
+		for i in range(5):
+			var ph: float=fposmod(real_age*.9+i*.2,1.0);var a: float=i*1.3+real_age*.4
+			VfxArt.flare(self,p+Vector2(cos(a)*22*sz,24*sz-ph*58*sz),-PI*.5,(18+10*(1-ph))*sz,Color("c58bff"),.7*sin(ph*PI))
 	# 화염 구체: the fire spirit's orbs circling it.
 	if u.data.type_id==CharacterCatalog.FIRE_SPIRIT:
 		var orb: Vector2=u.ability.orbit(u);var hot: bool=u.state_value("hotTime")>0
@@ -2569,3 +2591,21 @@ func _light_sword(p: Vector2,r: float,a: float,alpha: float) -> void:
 	draw_polygon(PackedVector2Array([base+n*17,base+n*13+d*5,base-n*13+d*5,base-n*17,base-n*13-d*4,base+n*13-d*4]),PackedColorArray([Color("f2c14e",alpha)]))
 	draw_circle(base,4.5,Color("7fe0ff",alpha));draw_line(base-d*4,base-d*20,Color("6a4424",alpha),6,VfxArt.aa)
 	VfxArt.star(self,tip,22,Color("ffffff"),alpha,a);VfxArt.flare(self,tip,a+PI*.5,26,Color("fff3c0"),alpha*.8)
+
+## 저주: a violet tendril lashes from the cursed one to the enemy it hurts.
+func _curse_lash(e: Dictionary,t: float) -> void:
+	var a: Vector2=e.point;var b: Vector2=e.get("to",a);var span: Vector2=b-a
+	if span.length()<1:return
+	var n: Vector2=span.orthogonal().normalized();var bend: float=span.length()*.18*sin(float(e.angle)*3.0)
+	var reach: float=minf(1,t*4);var fade: float=1-t
+	var left:=PackedVector2Array();var right:=PackedVector2Array()
+	for i in range(17):
+		var s: float=i/16.0*reach;var at: Vector2=a+span*s+n*bend*sin(s*PI)+n*sin(s*18+real_age*20)*3
+		var w: float=(7*(1-s)+1.5)*fade
+		left.append(at+n*w);right.append(at-n*w)
+	right.reverse()
+	draw_colored_polygon(left+right,Color("6a1f9a",.85*fade))
+	var core:=PackedVector2Array()
+	for i in range(17):var s: float=i/16.0*reach;core.append(a+span*s+n*bend*sin(s*PI)+n*sin(s*18+real_age*20)*3)
+	draw_polyline(core,Color("e8c8ff",.9*fade),2,VfxArt.aa)
+	if reach>=1:VfxArt.glow(self,b,34,Color("b46aff"),.8*fade);VfxArt.star(self,b,16*fade+4,Color("ffffff"),fade,float(e.angle))

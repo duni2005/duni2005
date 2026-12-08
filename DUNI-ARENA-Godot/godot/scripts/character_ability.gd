@@ -53,10 +53,15 @@ static func nearest(u,list: Array):
 static func restore_hp(target, base: float, source=null) -> float:
 	if target==null or not target.alive or base<=0 or ElementEffects.heal_blocked(target):return 0
 	var want: float=base*(source.healing_power*ElementEffects.healing(source) if source!=null else 1)*target.healing_received*ElementEffects.healing(target)*ElementEffects.healing_received(target)
+	# 저주받은 자: allies heal it less, and what its side heals it hurts the enemies around it.
+	var cursed: bool=target.data.type_id==CharacterCatalog.CURSED_ONE and source!=null and is_instance_valid(source) and source.team==target.team
+	if cursed:want*=target.ability.heal_factor(target,source)
 	# 생명의 성배 turns overhealing into a shield.
 	var gain: float=minf(target.max_hp-target.current_hp,want)
 	target.current_hp+=gain;target.battle.stats.heal(source,target,gain)
-	ItemEffects.overflow(target,want-gain,source);return gain
+	ItemEffects.overflow(target,want-gain,source)
+	if cursed:target.ability.curse(target,want)
+	return gain
 static func shoot(u,angle: float,damage: float,settings: Dictionary={}) -> BattleProjectile:
 	var p:=u.battle.PROJECTILE_SCENE.instantiate() as BattleProjectile
 	p.initialize(u,angle)

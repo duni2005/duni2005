@@ -98,6 +98,7 @@ const STATS = {
 	"dark_knight":[&"physical", 50, 10, 5, 30, 0],
 	"fire_spirit":[&"magic", 30, 0, 10, 0, 26],
 	"primal_whale":[&"magic", 55, 10, 20, 0, 36],
+	"cursed_one":[&"physical", 40, 5, 10, 28, 20],
 }
 
 const DAMAGE = {
@@ -312,6 +313,9 @@ const DAMAGE = {
 	"primal_whale":{
 		&"abyss":[&"passive", &"magic", 0, 0.35, [&"area", &"vortex", &"dot", &"dark"], "끝없는 심연 (0.5초마다)"],
 		&"ult":[&"ultimate", &"magic", 20, 1.5, [&"explosion", &"dark"], "태초의 폭발 (스택 1당 피해 +10%)"]},
+	"cursed_one":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "후려치기"],
+		&"curse":[&"passive", &"magic", 0, 0.0, [&"targeting"], "저주 (받은 치유량만큼)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

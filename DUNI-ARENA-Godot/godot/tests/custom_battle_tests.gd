@@ -105,6 +105,7 @@ func run(tree: SceneTree) -> void:
 	dark_knight(tree)
 	fire_spirit(tree)
 	primal_whale(tree)
+	cursed_one(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -142,7 +143,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==67 and CharacterCatalog.playable().size()==61,"67 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==68 and CharacterCatalog.playable().size()==62,"68 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -544,7 +545,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==67,"all 67 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==68,"all 68 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1422,7 +1423,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==61,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==62,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3197,4 +3198,27 @@ func primal_whale(tree: SceneTree) -> void:
 	var blasts: int=int(b.combat_event_counts.get(&"primal_blast",0))
 	for i in range(5*60):w.ability.tick(w,1.0/60)
 	verify(int(b.combat_event_counts.get(&"primal_blast",0))==blasts+1 and w.state_value("primeStacks")==0 and is_equal_approx(w.ability.abyss_radius(w),r0),"after 5 s every stack goes into one blast")
+	b.free()
+
+## 0.103.0: 저주받은 자 — allies heal it half; healing from its side (itself too) hurts the enemies
+## around it by that much; 저주받은 힘 heals it every second for 6 s.
+func cursed_one(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.CURSED_ONE;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="고급" and syn.has(SynergyCatalog.RUIN) and syn.has(SynergyCatalog.FORBIDDEN),"저주받은 자: 고급 · 파멸자 · 금단의 기술")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"melee"] and UnitStatTable.spec(k,&"basic").kind==&"physical" and UnitStatTable.spec(k,&"curse").tags==[&"targeting"] and UnitStatTable.spec(k,&"curse").kind==&"magic","후려치기: 물리 · 근접; 저주: 타겟팅 · 마법")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(300,400)],[5,0,Vector2(200,400)],[1,1,Vector2(400,400)],[1,1,Vector2(750,150)]])
+	var c: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var near: BattleUnit=b.units[2];var far: BattleUnit=b.units[3];b.started=true
+	c.current_hp=c.max_hp-300;var hp: float=c.current_hp;var near_hp: float=near.current_hp;var far_hp: float=far.current_hp
+	var got: float=CharacterAbility.restore_hp(c,100,ally)
+	verify(is_equal_approx(got,50*ally.healing_power) and near.current_hp<near_hp and is_equal_approx(far.current_hp,far_hp),"저주: an ally's healing is halved and hurts the enemies nearby, not the far ones")
+	near_hp=near.current_hp
+	verify(is_equal_approx(CharacterAbility.restore_hp(c,40,c),40*c.healing_power) and near.current_hp<near_hp,"its own healing is whole and hurts the enemies nearby too")
+	hp=c.current_hp;var regen: int=int(b.combat_event_counts.get(&"cursed_regen",0))
+	c.ability.release_ultimate(c,{},0)
+	verify(StatusCatalog.collect(c).any(func(r):return r.key==&"cursed_power"),"저주받은 힘 shows in 상태이상")
+	for i in range(61):c.ability.tick(c,1.0/60)
+	var want: float=(10+.05*c.combat_stats.magic_damage)*c.healing_power
+	verify(int(b.combat_event_counts.get(&"cursed_regen",0))==regen+1 and is_equal_approx(c.current_hp-hp,want),"저주받은 힘: HP 10 + 5% of magic damage a second")
+	for i in range(6*60):c.ability.tick(c,1.0/60)
+	verify(c.state_value("cursedPowerTime")==0 and int(b.combat_event_counts.get(&"cursed_regen",0))==regen+6,"it lasts 6 s")
 	b.free()
