@@ -2394,10 +2394,18 @@ func wild_beast(tree: SceneTree) -> void:
 		var beasts: Array=b.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST)
 		verify(b.units.size()==before+1 and beasts.size()==1 and beasts[0].team==0 and beasts[0].source_member_id.is_empty() and int(b.combat_event_counts.get(&"beast_summon",0))==1,"야생 %d단계: one 신수 joins the side (no guild member, not in the sortie)"%int(b.synergy_tiers[0][SynergyCatalog.WILD]))
 		hp.append(beasts[0].max_hp)
+		var tier: int=int(b.synergy_tiers[0][SynergyCatalog.WILD])
+		var wild: Array=b.units.filter(func(v):return v.team==0 and not v.source_member_id.is_empty())
+		verify(wild.all(func(v):return is_equal_approx(v.synergy_attack,1+SynergyCatalog.DEFS[SynergyCatalog.WILD].attack[tier-1])),"야생 %d단계: its units' attack +%d%%"%[tier,roundi(SynergyCatalog.DEFS[SynergyCatalog.WILD].attack[tier-1]*100)])
 		if rows.size()==3:
+			for v in wild:v.current_hp=v.max_hp-100
+			beasts[0].ability.dealt_damage(beasts[0],b.units[2],200,{})
+			verify(wild.all(func(v):return v.current_hp>v.max_hp-100 and v.current_hp<v.max_hp-100+20+.01),"유대: 10% of the 신수's damage heals the 야생 units, split")
+			SynergyCatalog.summon_beast(b,wild,3,null);step(b,.05)
+			verify(b.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST and u.alive).size()==3,"야생 3단계: two 신수 join")
 			for u in b.units.filter(func(v):return v.team==0 and not v.source_member_id.is_empty()):u.receive_damage(9999,null)
 			step(b,.05)
-			verify(not beasts[0].alive and int(b.combat_event_counts.get(&"beast_fade",0))==1,"with its guild units down it goes back to the forest")
+			verify(b.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST).all(func(u):return not u.alive) and int(b.combat_event_counts.get(&"beast_fade",0))==3,"with its guild units down every 신수 goes back to the forest")
 		b.free()
 	verify(is_equal_approx(hp[1],roundf(hp[0]*SynergyCatalog.BEAST_HP[1])),"step 2: 매우 강해진 신수 (HP %d → %d)"%[hp[0],hp[1]])
 

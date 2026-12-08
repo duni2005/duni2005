@@ -74,8 +74,8 @@ const DEFS = {
 	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 60, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"king_hp": [1.6, 2.3, 3.5], "king_attack": [1.5, 2.1, 3.2],
 		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
-	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80],
-		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
+	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80], "attack": [.08, .16, .55], "beasts": [1, 1, 2],
+		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가하고 공격력도 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [18, 32, 40, 55, 65], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.08, .20, .80], "own": [.12, .30, 1.0], "chain": CHAIN_TARGETS,
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
 	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41, 50, 53], "steps": [2, 4], "effect": &"gift",
@@ -192,7 +192,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"squad":return "궁극기 충전 +%d%% · 치명타 확률 +%d%% · 일제사격 %d회" % [roundi(d.ult[i] * 100), roundi(d.crit[i] * 100), int(d.volley[i])]
 		&"monster":return "대기 유닛당 몬스터 피해 +%d%% · 범위 피해 +%d%%" % [roundi(d.per_wait[i] * 100), roundi(d.area[i] * 100)]
 		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
-		&"heal":return "받는 치유량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"heal":return "받는 치유량 +%d%% / %s +%d%% · %s 공격력 +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), d.name, roundi(d.attack[i] * 100)] + (" · 신수 %d마리" % int(d.beasts[i]) if int(d.beasts[i]) > 1 else "")
 		&"gear":
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
@@ -239,8 +239,8 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
-		# 파멸자 · 특이점: their own units hit harder.
-		for key in [RUIN, SINGULARITY]:
+		# 파멸자 · 특이점 · 야생: their own units hit harder.
+		for key in [RUIN, SINGULARITY, WILD]:
 			if active.has(key):
 				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
 		battle.black_holes = battle.black_holes.filter(func(h):return int(h.team) != team)
@@ -300,7 +300,9 @@ static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -
 	var mid := Vector2.ZERO
 	for u in units:mid += u.position
 	mid /= maxf(1, units.size())
-	battle.queue_spawn(units[0], mid + Vector2(-60, 0), stats, {"beastStep": float(step)}, Vector2.ZERO, data)
+	var count: int = int(DEFS[WILD].beasts[step - 1])
+	for i in range(count):
+		battle.queue_spawn(units[0], mid + Vector2(-60, (i - (count - 1) * .5) * 90), stats.copy(), {"beastStep": float(step)}, Vector2.ZERO, data)
 ## 장비 and 금단의 기술: one attack factor for the whole side.
 static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) -> float:
 	var factor: float = 1

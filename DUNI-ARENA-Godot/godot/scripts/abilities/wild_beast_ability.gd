@@ -3,6 +3,8 @@ extends CharacterAbility
 ## 야생의 포효 every ROAR_EVERY s heals allies within ROAR_RADIUS by ROAR_HEAL (per step) of their max
 ## HP. Ultimate 신수의 돌진: leaps onto its target and slams everyone within SLAM_RADIUS, pushing them
 ## away. With no other unit of its side left standing it goes back to the forest.
+## 유대: BOND of the damage it deals heals the living 야생 units, split evenly.
+const BOND: float = .10
 const ROAR_EVERY: float = 7.0
 const ROAR_RADIUS: float = 230.0
 const ROAR_HEAL = [.03, .045, .06]
@@ -21,6 +23,9 @@ func tick(u,dt: float) -> void:
 		for v in u.battle.units:
 			if v.alive and v.team==u.team and v.position.distance_to(u.position)<=ROAR_RADIUS:restore_hp(v,v.max_hp*share,u)
 		u.battle.emit_combat_event(&"beast_roar",u.position,{"actor_id":u.battle_id,"radius":ROAR_RADIUS})
+func dealt_damage(u,_target,actual: float,_options: Dictionary) -> void:
+	var wild: Array=u.battle.units.filter(func(v):return v.alive and v.team==u.team and SynergyCatalog.WILD in SynergyCatalog.of(v.data.type_id))
+	for v in wild:restore_hp(v,actual*BOND/wild.size(),u)
 func release_ultimate(u,a: Dictionary,_dt: float) -> bool:
 	var target=ultimate_target(u)
 	var at: Vector2=target.position if target!=null else u.position+Vector2.from_angle(float(a.get("angle",0)))*120
