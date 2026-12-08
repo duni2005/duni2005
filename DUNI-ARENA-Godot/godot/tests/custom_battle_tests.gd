@@ -860,6 +860,7 @@ func griffin_and_crossbow(tree: SceneTree) -> void:
 	verify(reloaded and int(bow.state_value("bolts"))==0 and not bow.combat.can_start(bow,b.units[1]),"after seven bolts the crossbow reloads before shooting again")
 	step(b,CrossbowAbilityRef.RELOAD+.1)
 	verify(int(bow.state_value("bolts"))==7 and StatusCatalog.collect(bow).any(func(r):return r.key==&"bolts"),"the reload refills the magazine (shown in 상태이상)")
+	for e in b.units.slice(1):ItemEffects._own(e).luck=0
 	bow.ability.burst(bow,b.units[1].position)
 	var marked: Array=b.units.slice(1).filter(func(e):return e.state_value("targetedTime")>0)
 	verify(marked.size()==2,"the marking shell bursts and marks every enemy in the blast")
@@ -2624,9 +2625,21 @@ func luck_focus_endure(tree: SceneTree) -> void:
 	# 행운 2단계 (3 units): +100 G a kill; a win with 7,000 G pays 2 tokens.
 	var l: BattleManager=make.call([[8,0,Vector2(150,250)],[28,0,Vector2(150,400)],[42,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
 	verify(SynergyCatalog.kill_gold(l)==100,"행운 (3): +100 G a kill")
+	verify(l.units.filter(func(v):return v.team==0).all(func(v):return is_equal_approx(v.combat_stats.luck,UnitStatTable.BASE_LUCK*1.12)) and is_equal_approx(SynergyCatalog.battle_luck(l),UnitStatTable.BASE_LUCK*1.12*3),"행운 (3): its units' luck +12%, summed for the reward")
+	var stats:=UnitCombatStats.new();stats.luck=100;stats.evasion=12
+	verify(is_equal_approx(UnitStatTable.evasion(stats),20) and is_equal_approx(UnitStatTable.ignore_chance(stats),20.0/120) and UnitStatTable.ignore_chance(UnitCombatStats.new())<.01,"회피 = own + 8% of luck; ignore chance 회피/(회피+100)")
+	var odds: Dictionary=ItemRewards.lucky({&"common":60.0,&"rare":30.0,&"epic":10.0},100)
+	verify(is_equal_approx(odds[&"common"],50) and is_equal_approx(odds[&"rare"],37.5) and is_equal_approx(odds[&"epic"],12.5),"행운 100: 10%p from 일반 to the grades above")
+	odds=ItemRewards.lucky({&"common":5.0,&"rare":45.0,&"epic":50.0},100)
+	verify(is_equal_approx(odds[&"common"],0) and is_equal_approx(odds[&"rare"],45+5*45.0/95-5) and is_equal_approx(odds[&"common"]+odds[&"rare"]+odds[&"epic"],100),"행운: 일반 used up, the rest moves from 희귀")
 	t.guild.state.gold=7000;var tokens: int=t.guild.state.tokens
 	var paid: Dictionary=SynergyCatalog.settle_luck(t.guild,l,true)
-	verify(paid.get("tokens",0)==2 and t.guild.state.tokens==tokens+2 and SynergyCatalog.settle_luck(t.guild,l,false).is_empty(),"행운: a win pays a token per 3,000 G held")
+	var foe=l.units.filter(func(v):return v.team==1)[0];var hitter=l.units.filter(func(v):return v.team==0)[0]
+	ItemEffects._own(foe).evasion=1e9;var hp: float=foe.current_hp
+	var dodged: DamageOutcome=l.damage_resolver.resolve(hitter,foe,50,{"dmg":&"basic"})
+	var burned: DamageOutcome=l.damage_resolver.resolve(hitter,foe,5,{"status":&"burn"})
+	verify(dodged.ignored and dodged.avoided and dodged.hp_damage==0 and not burned.ignored and foe.current_hp<hp,"무시: 회피 ignores an attack, never damage over time")
+	verify(paid.get("tokens",0)==2 and t.guild.state.tokens==tokens+2 and SynergyCatalog.settle_luck(t.guild,l,false).is_empty(),"행운: a win pays a token per 2,500 G held")
 	l.free()
 	# 집중 1단계: ultimate charge +10% / its own +15%.
 	var f: BattleManager=make.call([[26,0,Vector2(150,250)],[9,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])

@@ -14,7 +14,7 @@ extends RefCounted
 ##   &"squad" — 아군 ultimate charge and critical chance; 일제사격 on an ally's ultimate.
 ##   &"monster" — its units +`per_wait` damage per guild unit left waiting; 아군 area damage.
 ##   &"resolve" — 아군 max HP (`ally` / `own`); a won battle gives every unit in it `exp` EXP.
-##   &"luck"  — every enemy killed pays `kill_gold` more; a won battle pays a token per LUCK_GOLD held.
+##   &"luck"  — 아군 행운 (`ally` / `own`); every enemy killed pays `kill_gold` more; a won battle pays a token per LUCK_GOLD held.
 ##   &"focus" — 아군 ultimate charge (`ally` / `own`).
 ##   &"endure"— 아군 defense (`ally` / `own`, flat).
 ##   &"swift" — 아군 attack speed (`ally` / `own`).
@@ -62,7 +62,7 @@ const TIERED_OWN = [.15, .40, 1.6]
 ## 장비: attack per worn item at each step — [일반·희귀, 영웅·전설, 고대, extra for an enhanced item].
 const GEAR_PER_ITEM = [[.01, .02, .04, .01], [.02, .04, .07, .01], [.05, .10, .15, .02]]
 ## 행운: a won battle gives one token for every LUCK_GOLD gold held.
-const LUCK_GOLD: int = 3000
+const LUCK_GOLD: int = 2500
 ## 타오르는 힘 연쇄발화: a fire kill sends fire to this many nearest enemies (per step) within
 ## CHAIN_RANGE, for CHAIN_SHARE of the killer's basic damage and CHAIN_BURN 화상 stacks.
 const CHAIN_TARGETS = [1, 3, 6]
@@ -114,8 +114,8 @@ const DEFS = {
 		"text": "투사체 유닛. 아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [20, 15, 30, 56], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
-	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 0], "steps": [2, 3, 5, 7], "effect": &"luck", "kill_gold": [30, 100, 250, 550],
-		"text": "적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 3000당 토큰 1개를 받습니다.", "later": ""},
+	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 0], "steps": [2, 3, 5, 7], "effect": &"luck", "ally": [.05, .09, .20, .60], "own": [.08, .12, .30, .90], "kill_gold": [30, 100, 250, 550],
+		"text": "모든 아군의 행운이 증가합니다. 행운 유닛은 더 많이 증가합니다.\n적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 2500당 토큰 1개를 받습니다.", "later": ""},
 	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 9, 27, 51], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [4, 10, 12, 29, 56, 57], "steps": [2, 4, 6], "effect": &"endure", "ally": [10, 20, 60], "own": [15, 30, 90],
@@ -197,7 +197,7 @@ static func step_text(key: StringName, step: int) -> String:
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
 		&"gift":return "전투 종료 선물" if i == 0 else "선물 강화: 골드 · 토큰 2배 · 아이템 한 등급 위 · 전략카드 2장 · 회복 2배"
-		&"luck":return "적 처치당 골드 +%d" % int(d.kill_gold[i])
+		&"luck":return "행운 +%d%% / %s +%d%% · 적 처치당 골드 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.kill_gold[i])]
 		&"focus":return "궁극기 충전 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
@@ -271,6 +271,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 				var stats: UnitCombatStats = ItemEffects._own(u)
 				if stats == null:continue
 				stats.max_hp += extra;u.current_hp += extra;u.synergy_hp += extra
+		# 행운: luck on every ally for this battle.
+		if active.has(LUCK):
+			for u in battle.units.filter(func(v):return v.team == team and v.alive and v.combat_stats != null):ItemEffects._own(u).luck *= 1 + _share(LUCK, active[LUCK], u)
 		# 인내: flat defense on every ally for this battle.
 		if active.has(ENDURE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
@@ -862,6 +865,13 @@ static func sync_forbidden(run: RunState, step: int) -> Dictionary:
 static func kill_gold(battle) -> int:
 	var step: int = int(battle.synergy_tiers.get(0, {}).get(LUCK, 0)) if is_instance_valid(battle) else 0
 	return int(DEFS[LUCK].kill_gold[step - 1]) if step > 0 else 0
+## 행운: the summed luck of the guild units that fought (dead ones too; summons left out).
+static func battle_luck(battle) -> float:
+	var total: float = 0
+	if not is_instance_valid(battle):return total
+	for u in battle.units:
+		if u.team == 0 and not u.source_member_id.is_empty() and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:total += u.combat_stats.luck if u.combat_stats != null else UnitStatTable.BASE_LUCK
+	return total
 ## 행운: a won battle pays a token per LUCK_GOLD held. {tokens, text} or {}.
 static func settle_luck(guild: GuildManager, battle, victory: bool) -> Dictionary:
 	if not victory or not is_instance_valid(battle) or int(battle.synergy_tiers.get(0, {}).get(LUCK, 0)) <= 0:return {}

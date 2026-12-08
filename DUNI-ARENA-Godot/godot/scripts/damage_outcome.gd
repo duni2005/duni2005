@@ -13,6 +13,8 @@ var critical: bool = false
 var accepted: bool = false
 
 var avoided: bool = false
+## 무시: 회피 let the target ignore this attack (avoided is set too).
+var ignored: bool = false
 var invulnerable: bool = false
 var parried: bool = false
 var damage_reduced: bool = false

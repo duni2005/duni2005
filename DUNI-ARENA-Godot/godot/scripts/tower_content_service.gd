@@ -389,11 +389,11 @@ func blacksmith_sell(item_id: int) -> Dictionary:
 	return success({"item_id":item_id,"gold":gold,"member_id_unequipped":wearer.member_id if wearer!=null else ""})
 ## 클리어 보상: after a win the room offers ItemTuning.REWARD_CHOICES rewards (ClearRewards), rolled
 ## once: each a kind, then a grade from the floor table cut to the room's lowest grade (전투 일반+,
-## 미니보스 희귀+, 보스 영웅+); owned 전설 left out.
-func roll_battle_reward(node: RoomState,source: RandomNumberGenerator,extra: int=0) -> void:
+## 미니보스 희귀+, 보스 영웅+), lifted by the battle's 행운; owned 전설 left out.
+func roll_battle_reward(node: RoomState,source: RandomNumberGenerator,extra: int=0,luck: float=0) -> void:
 	if node==null or not node.item_choices.is_empty() or node.item_choice!=&"":return
 	var lowest: StringName=ItemTuning.REWARD_MIN_GRADE.get(node.room_type,&"common")
-	node.item_choices=ClearRewards.roll(source,guild.state,ItemRewards.odds(node.floor_index,lowest),ItemTuning.REWARD_CHOICES+extra)
+	node.item_choices=ClearRewards.roll(source,guild.state,ItemRewards.lucky(ItemRewards.odds(node.floor_index,lowest),luck),ItemTuning.REWARD_CHOICES+extra)
 func pending_reward(node: RoomState) -> bool:return node!=null and not node.item_choices.is_empty() and node.item_choice==&""
 ## Takes one offered reward (ClearRewards entry), or &"skip" for ItemTuning.SKIP_GOLD gold. Once per room.
 func pick_reward(kind: StringName) -> Dictionary:

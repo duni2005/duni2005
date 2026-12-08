@@ -180,7 +180,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 			guild.state.gold+=roundi(room.gold_reward*TrialEffects.victory_gold(room.trials))
 			for id in result.surviving_member_ids:guild.state.gold+=int(result.member_victory_gold.get(id,0))
 			guild.state.tokens+=room.token_reward;room.reward_claimed=true
-			if content!=null and not tutorial:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials))
+			if content!=null and not tutorial:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials),SynergyCatalog.battle_luck(battle))
 			if tutorial:_tutorial_wounds(result)
 			if room.room_type==RoomType.MINIBOSS:
 				guild.state.give_strategy_card(StrategyCardCatalog.roll(generator.rng))

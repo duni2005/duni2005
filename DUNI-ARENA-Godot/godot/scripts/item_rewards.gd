@@ -17,6 +17,20 @@ static func odds(floor_index: int,min_grade: StringName=&"common") -> Dictionary
 ## Grade odds of a won room's clear reward (the floor table cut to the room's lowest grade).
 static func reward_odds(node: RoomState) -> Dictionary:
 	return odds(node.floor_index,ItemTuning.REWARD_MIN_GRADE.get(node.room_type,&"common"))
+## 행운: every LUCK_PER_POINT luck moves 1%p from the lowest grade still left to the grades above
+## it (in their ratio).
+const LUCK_PER_POINT: float = 10
+static func lucky(grade_odds: Dictionary,luck: float) -> Dictionary:
+	var out: Dictionary=grade_odds.duplicate();var left: float=maxf(0,luck)/LUCK_PER_POINT
+	var grades: Array=[&"common",&"rare",&"epic",&"legendary"].filter(func(g):return out.has(g))
+	for i in range(grades.size()-1):
+		var take: float=minf(float(out[grades[i]]),left)
+		if take<=0:continue
+		var higher: Array=grades.slice(i+1);var weight: float=0
+		for g in higher:weight+=float(out[g])
+		for g in higher:out[g]=float(out[g])+take*(float(out[g])/weight if weight>0 else (1.0 if g==higher[0] else 0.0))
+		out[grades[i]]=float(out[grades[i]])-take;left-=take
+	return out
 ## Legendary items still unowned this run (owned = in the inventory, worn or not).
 static func owned_legendaries(run: RunState) -> Array:
 	var out: Array=[]

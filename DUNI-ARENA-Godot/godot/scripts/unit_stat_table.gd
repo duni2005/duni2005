@@ -13,6 +13,16 @@ extends RefCounted
 ## damage x (2 - M / (M - defense)) below zero.
 const MITIGATION: float = 100
 const CRIT_DAMAGE: float = 1.5
+## 행운 · 회피: every unit starts at BASE_LUCK; 회피 = own + 행운 x LUCK_EVASION; the chance to
+## ignore an attack is 회피 / (회피 + EVASION_SCALE) (never 100%).
+const BASE_LUCK: float = 10
+const LUCK_EVASION: float = .08
+const EVASION_SCALE: float = 100
+static func evasion(stats: UnitCombatStats) -> float:
+	return stats.evasion + stats.luck * LUCK_EVASION if stats != null else BASE_LUCK * LUCK_EVASION
+static func ignore_chance(stats: UnitCombatStats) -> float:
+	var e: float = maxf(0, evasion(stats))
+	return e / (e + EVASION_SCALE)
 ## Elements multiply with "element damage %"; every tag can carry its own bonus.
 const ELEMENTS = [&"ice", &"fire", &"poison", &"wind", &"light", &"dark", &"lightning", &"bleed"]
 const DAMAGE_TAGS = [&"explosion", &"area", &"projectile", &"dot", &"melee", &"vortex", &"targeting", &"summon"]

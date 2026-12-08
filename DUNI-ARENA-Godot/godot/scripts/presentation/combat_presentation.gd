@@ -297,6 +297,7 @@ func _damage(source,target,out: DamageOutcome) -> void:
 			&"erosion":particles.burst(target.position,Color("a777ff"),7,200,0,"shard",true);particles.burst(target.position,Color("2a1840"),3,40,0,"plume",false)
 			&"frostbite":particles.burst(target.position,Color("d9f4ff"),7,200,0,"shard",true)
 		return
+	if out.ignored:add_effect("gift_text",target.position+Vector2(0,-40),Color("bfe6ff"),0,.7);effects[-1]["text"]="무시"
 	if out.hp_damage>0:
 		flashes[target.battle_id]=.15
 		# 홀리우드's vines strike up from the ground, not from where it stands.

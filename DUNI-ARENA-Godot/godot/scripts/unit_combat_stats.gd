@@ -20,6 +20,10 @@ var ult_damage: float = 1
 ## 소환수: its summons' damage and HP scale with these (CharacterCombat.summon_stats).
 var summon_damage: float = 1
 var summon_hp: float = 1
+## 행운: raises the battle's reward grades and gives LUCK_EVASION of itself as 회피.
+## 회피: a chance to ignore an attack (UnitStatTable.ignore_chance).
+var luck: float = UnitStatTable.BASE_LUCK
+var evasion: float = 0
 var element_bonus: Dictionary = {}
 var tag_bonus: Dictionary = {}
 

@@ -51,7 +51,7 @@ func resolve_minimal(source, target, raw_damage: float) -> DamageOutcome:
 	return outcome
 
 func complete(source, target, outcome: DamageOutcome) -> DamageOutcome:
-	if battle.full_characters_enabled and (outcome.avoided or outcome.parried):StanceRules.grant_counter(target, source);ItemEffects.on_defended(target,outcome.parried)
+	if battle.full_characters_enabled and not outcome.ignored and (outcome.avoided or outcome.parried):StanceRules.grant_counter(target, source);ItemEffects.on_defended(target,outcome.parried)
 	if outcome.hp_damage > 0: damage_applied.emit(source, target, outcome.hp_damage, outcome.critical)
 	damage_resolved.emit(source, target, outcome)
 	return outcome
@@ -114,6 +114,10 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	if target.invincible_remaining > 0 or (target.evade_remaining > 0 and can_evade):
 		out.invulnerable = target.invincible_remaining > 0
 		out.avoided = not out.invulnerable
+		return complete(source, target, out)
+	# 무시: 회피 ignores an attack (not damage over time).
+	if full and not collision and not recoil and not transcend and not duel_result and not options.get("fixed", false) and not &"dot" in spec.get("tags", []) and rng.randf() < UnitStatTable.ignore_chance(target.combat_stats):
+		out.avoided = true;out.ignored = true
 		return complete(source, target, out)
 	var amount: float = CombatRules.js_round(damage * CombatRules.taken(target)*100/(100+CombatRules.armor(target))*(1 if collision else 1+maxf(0,battle.clock.elapsed-60)/70))
 	if full:
