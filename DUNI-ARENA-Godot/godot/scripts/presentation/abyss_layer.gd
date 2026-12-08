@@ -9,7 +9,7 @@ var active: int=0
 class Surface extends Node2D:
 	func _draw() -> void:draw_texture_rect(VfxArt.GLOW,Rect2(-1,-1,2,2),false)
 func _ready() -> void:
-	mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true;show_behind_parent=true;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter=Control.MOUSE_FILTER_IGNORE;show_behind_parent=true;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 func sync(battle,parent: Transform2D,time: float) -> void:
 	active=0
 	if battle!=null and not battle.finished:

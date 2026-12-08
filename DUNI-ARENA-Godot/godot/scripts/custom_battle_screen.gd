@@ -69,7 +69,7 @@ func _ready() -> void:
 	# Each team's active 시너지 (its own placed units), next to the costs.
 	synergy_row=HFlowContainer.new();synergy_row.name="Synergies";synergy_row.add_theme_constant_override("h_separation",8);synergy_row.add_theme_constant_override("v_separation",2);column.add_child(synergy_row)
 	status_line=BattleStatusLine.new();column.add_child(status_line);status_line.hide()
-	board=CustomBattleBoard.new();board.setup=setup;board.size_flags_vertical=Control.SIZE_EXPAND_FILL;board.custom_minimum_size=Vector2(0,260);board.clip_contents=true;column.add_child(board)
+	board=CustomBattleBoard.new();board.setup=setup;board.size_flags_vertical=Control.SIZE_EXPAND_FILL;board.custom_minimum_size=Vector2(0,260);column.add_child(board)
 	board.unit_info_requested.connect(func(unit_type,_member,_stats,subject):UnitInfoSheet.open(self,unit_type,subject.combat_stats if subject is BattleUnit else null,null,subject))
 	var field:=ArenaFieldBackdrop.new();field.board=board;add_child(field)
 	board.empty_tapped.connect(_place);board.unit_tapped.connect(_unit_tapped);board.unit_moved.connect(_move)
