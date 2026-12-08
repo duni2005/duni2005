@@ -104,6 +104,7 @@ func run(tree: SceneTree) -> void:
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
+	primal_whale(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -141,7 +142,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==66 and CharacterCatalog.playable().size()==60,"66 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==67 and CharacterCatalog.playable().size()==61,"67 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -543,7 +544,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==66,"all 66 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==67,"all 67 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1421,7 +1422,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==60,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==61,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3170,3 +3171,30 @@ func fire_spirit(tree: SceneTree) -> void:
 	step(c,6.0)
 	verify(foe2.current_hp<hp2,"it closes in and the orbs hurt")
 	c.free()
+
+## 0.102.0: 태초의 고래 — no basic attack; a huge body taking two sortie places; 끝없는 심연 hurts
+## the enemies around it; 태초의 폭발 grows the vortex, eats enemy projectiles, then blasts.
+func primal_whale(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.PRIMAL_WHALE;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.has(SynergyCatalog.SINGULARITY) and syn.has(SynergyCatalog.WILD) and syn.has(SynergyCatalog.JET),"태초의 고래: 전설 · 특이점 · 야생 · 칠흑")
+	verify(UnitStatTable.spec(k,&"abyss").tags==[&"area",&"vortex",&"dot",&"dark"] and UnitStatTable.spec(k,&"abyss").kind==&"magic" and UnitStatTable.spec(k,&"ult").tags==[&"explosion",&"dark"],"심연: 범위 · 소용돌이 · 지속 · 어둠 · 마법; 폭발: 폭발 · 어둠")
+	var t:=TowerController.new();t.new_run(19,73)
+	var whale: GuildMemberState=t.guild.create_member(k);var other: GuildMemberState=t.guild.create_member(0)
+	var entry:=DeploymentEntry.new();entry.member_id=other.member_id;entry.team=0
+	verify(DeploymentRules.places(t.guild,whale)==2 and DeploymentRules.places(t.guild,other)==1 and DeploymentRules.counted(t.guild,[entry])==1,"태초의 신수: two sortie places")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(300,400)],[1,1,Vector2(380,400)]])
+	var w: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];b.started=true
+	verify(not w.ability.can_attack(w,foe) and w.combat_scale()>=1.5,"no basic attack, a very large body")
+	var hp: float=foe.current_hp
+	for i in range(40):w.ability.tick(w,1.0/60)
+	verify(foe.current_hp<hp,"끝없는 심연 hurts the enemy inside")
+	var r0: float=w.ability.abyss_radius(w)
+	w.ability.release_ultimate(w,{},0)
+	for i in range(60):w.ability.tick(w,1.0/60)
+	var p: BattleProjectile=CharacterAbility.shoot(foe,PI,10,{"dmg":&"basic"});p.position=w.position+Vector2(30,0)
+	w.ability.tick(w,1.0/60)
+	verify(not p.live and w.state_value("primeStacks")>=2 and w.ability.abyss_radius(w)>r0,"태초의 폭발: the vortex grows, eats the projectile, an enemy inside adds a stack a second")
+	var blasts: int=int(b.combat_event_counts.get(&"primal_blast",0))
+	for i in range(5*60):w.ability.tick(w,1.0/60)
+	verify(int(b.combat_event_counts.get(&"primal_blast",0))==blasts+1 and w.state_value("primeStacks")==0 and is_equal_approx(w.ability.abyss_radius(w),r0),"after 5 s every stack goes into one blast")
+	b.free()

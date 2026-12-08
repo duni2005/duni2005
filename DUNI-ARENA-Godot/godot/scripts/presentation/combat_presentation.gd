@@ -757,6 +757,16 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("9fd36b"),24,sr2*2.4,0,"shard",true);particles.burst(e.point,Color("6a5a3a"),12,120,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,sr2,.5,Color("c8f5a8"))
 					impact_pause(70);camera.impact(9,e.point)
+				"abyss_eat":
+					particles.burst(e.point,Color("8f7aff"),8,140,0,"shard",true)
+				"primal_prime":
+					add_effect("slime_ring",e.point,Color("6f7cff"),160,.6);particles.burst(e.point,Color("2a1d5a"),16,120,0,"smoke",true)
+				"primal_blast":
+					var br: float=float(e.metadata.get("radius",150))
+					add_effect("hero_shock",e.point,Color("6f4bd8"),br,.6);add_effect("slime_ring",e.point,Color("cbb8ff"),br,.5)
+					particles.burst(e.point,Color("b89bfa"),30,br*2.2,0,"shard",true);particles.burst(e.point,Color("1a1030"),16,160,0,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,br,.5,Color("cbb8ff"))
+					impact_pause(80);camera.impact(10,e.point)
 				"orb_hit":
 					particles.burst(e.point,Color("ffb46a"),8 if e.metadata.get("hot",false) else 5,180,0,"ember",true)
 				"hot_power":
@@ -1174,6 +1184,9 @@ func _draw_battle() -> void:
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
 	for hole in ([] if battle.finished else battle.black_holes):
 		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(hole.point),"radius":SynergyCatalog.hole_radius(int(hole.record.kills)),"life":1.0},real_age,ZONE_COLORS["blackhole"])
+	# 끝없는 심연: the vortex that follows 태초의 고래.
+	for u in ([] if battle.finished else battle.units):
+		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE:VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(u.position),"radius":u.ability.abyss_radius(u),"life":1.0},real_age,ZONE_COLORS["blackhole"])
 	if not battle.finished:EnemyStrategyView.draw_ground(self,battle,real_age);item_fx.draw_ground(self);CardFieldView.draw_walls(self,battle,real_age)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_ground(self)
 	for u in battle.units:

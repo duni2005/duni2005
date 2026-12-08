@@ -97,6 +97,7 @@ const STATS = {
 	"wraith":[&"magic", 25, 0, 10, 0, 30],
 	"dark_knight":[&"physical", 50, 10, 5, 30, 0],
 	"fire_spirit":[&"magic", 30, 0, 10, 0, 26],
+	"primal_whale":[&"magic", 55, 10, 20, 0, 36],
 }
 
 const DAMAGE = {
@@ -308,6 +309,9 @@ const DAMAGE = {
 	"fire_spirit":{
 		&"orb":[&"passive", &"magic", 0, 0.6, [&"vortex", &"fire"], "화염 구체 (구체마다 한 바퀴에 1회)"],
 		&"ult":[&"ultimate", &"magic", 0, 0.9, [&"vortex", &"fire"], "뜨거운 힘 (커진 화염 구체 · 화상 +1)"]},
+	"primal_whale":{
+		&"abyss":[&"passive", &"magic", 0, 0.35, [&"area", &"vortex", &"dot", &"dark"], "끝없는 심연 (0.5초마다)"],
+		&"ult":[&"ultimate", &"magic", 20, 1.5, [&"explosion", &"dark"], "태초의 폭발 (스택 1당 피해 +10%)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

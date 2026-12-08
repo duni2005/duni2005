@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.3
+active = 0.1
+recovery = 0.3
+reach = 90
+cone = 1.2
+impulse = 90
+
+[resource]
+script = ExtResource("1")
+type_id = 66
+display_name = "태초의 고래"
+base_gold_cost = 320
+max_hp = 520
+attack = 20
+defense_power = 34
+move_speed = 70
+attack_range = 70
+attack_interval = 1.2
+critical_chance = 0.05
+tags = PackedStringArray("일반", "돌격형")
+emoji = "🐋"
+ultimate_windup = 0.5
+attack_profile = SubResource("Attack")
+recruit_tokens = 5
+body_scale = 1.6

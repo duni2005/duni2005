@@ -45,7 +45,7 @@ static func validate(guild: GuildManager, entry: DeploymentEntry, entries: Array
 	if not moving and boss_locked(guild, member):
 		return Code.BOSS_LOCKED
 	# 지휘관의 홀: its bearer goes out without taking a sortie place.
-	if not moving and not ItemEffects.sortie_free(guild.member_stats(member)) and counted(guild, entries) >= (limit if limit >= 0 else GrowthRules.sortie_limit(guild.state)):
+	if not moving and places(guild, member) > 0 and counted(guild, entries) + places(guild, member) > (limit if limit >= 0 else GrowthRules.sortie_limit(guild.state)):
 		return Code.SORTIE_FULL
 	return position_error(entry.position, entries, blockers, entry.member_id if moving else "")
 
@@ -56,12 +56,15 @@ static func boss_locked(guild: GuildManager, member: GuildMemberState) -> bool:
 	var room: RoomState = guild.state.tower.map.get_room(guild.state.tower.selected_room_id)
 	return room != null and room.room_type == RoomType.BOSS and guild.member_stats(member).has(&"huntLicense")
 
-## Deployed units that take a sortie place (all but 지휘관의 홀 bearers).
+## Sortie places one member takes: none with 지휘관의 홀, two for 태초의 고래, else one.
+static func places(guild: GuildManager, member: GuildMemberState) -> int:
+	if member == null:return 1
+	if ItemEffects.sortie_free(guild.member_stats(member)):return 0
+	return 2 if member.unit_type_id == CharacterCatalog.PRIMAL_WHALE else 1
+## Sortie places the deployed units take.
 static func counted(guild: GuildManager, entries: Array) -> int:
 	var n: int = 0
-	for e in entries:
-		var m: GuildMemberState = guild.get_member(e.member_id)
-		if m == null or not ItemEffects.sortie_free(guild.member_stats(m)):n += 1
+	for e in entries:n += places(guild, guild.get_member(e.member_id))
 	return n
 
 static func validate_all(guild: GuildManager, entries: Array[DeploymentEntry], blockers: Array[Vector2], limit: int = -1) -> Code:
