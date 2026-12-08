@@ -7,6 +7,8 @@ const SHOCK=preload("res://assets/vfx/fx_shock.gdshader")
 const WARP=preload("res://assets/vfx/fx_warp.gdshader")
 const FLAME=preload("res://assets/vfx/fx_flame.gdshader")
 const BOLT=preload("res://assets/vfx/fx_bolt.gdshader")
+const NOVA=preload("res://assets/vfx/fx_nova.gdshader")
+const WHIRL=preload("res://assets/vfx/fx_whirl.gdshader")
 const NOISE=preload("res://assets/vfx/fx_noise.png")
 const LIMIT=40
 var pools: Dictionary={}
@@ -23,6 +25,14 @@ func shock(point: Vector2,radius: float,life: float,tint: Color,angle: float=0,c
 	if GameSettings.particles>0:_push({"kind":"warp","point":point,"radius":radius,"life":life})
 func bolt(from: Vector2,to: Vector2,life: float=.5) -> void:
 	_push({"kind":"bolt","point":from,"to":to,"life":life,"seed":randf()*10})
+## 태초의 폭발: the abyssal blast.
+func nova(point: Vector2,radius: float,life: float=.9) -> void:
+	_push({"kind":"nova","point":point,"radius":radius,"life":life,"seed":randf()*10})
+## 여명: the light trail of the whirling sword (`angle` where it starts).
+func whirl(point: Vector2,radius: float,angle: float,life: float=.42) -> void:
+	_push({"kind":"whirl","point":point,"radius":radius,"angle":angle,"life":life})
+## Where the whirling sword points `t` (0-1) into its turn.
+static func whirl_head(angle: float,t: float) -> float:return angle+(1-pow(1-t,2))*TAU*1.25
 func _push(e: Dictionary) -> void:
 	if bursts.size()>=LIMIT:bursts.pop_front()
 	e["age"]=0.0;bursts.append(e)
@@ -47,6 +57,15 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("angle",float(e.angle));m.set_shader_parameter("cone",float(e.cone));m.set_shader_parameter("tint",e.tint)
 			"warp":
 				var s:=_surface("warp",WARP);logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.05,0,e.point);(s.material as ShaderMaterial).set_shader_parameter("progress",t)
+			"nova":
+				var s:=_surface("nova",NOVA);var m: ShaderMaterial=s.material
+				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.1,0,e.point)
+				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed))
+			"whirl":
+				var s:=_surface("whirl",WHIRL);var m: ShaderMaterial=s.material
+				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.1,0,e.point)
+				var head: float=whirl_head(float(e.angle),t)
+				m.set_shader_parameter("head",fposmod(head,TAU));m.set_shader_parameter("sweep",clampf(head-float(e.angle)+.2,.2,3.4));m.set_shader_parameter("fade",1-t*t);m.set_shader_parameter("clock",time)
 			"bolt":
 				var s:=_surface("bolt",BOLT);var m: ShaderMaterial=s.material
 				var a: Vector2=e.point;var b: Vector2=e.to;var span: float=maxf(1,a.distance_to(b))

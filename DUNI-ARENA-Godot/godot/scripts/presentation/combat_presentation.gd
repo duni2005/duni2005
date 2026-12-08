@@ -69,6 +69,7 @@ var trans_active: bool=false
 var trans_point:=Vector2.ZERO
 var glow_layer: CombatGlowLayer
 var field_layer: MagicFieldLayer
+var abyss_layer: AbyssLayer
 ## Shader-drawn shockwaves, lightning and fire (ShaderFxLayer); false falls back to shapes.
 var shader_fx: ShaderFxLayer
 var use_shader_fx: bool=true
@@ -117,6 +118,7 @@ func _ready() -> void:
 	# The ground (floor and its surroundings) stays inside the board, behind everything else, so the
 	# screen's header and HUD above the field are never painted over.
 	ground_layer=GroundLayer.new();ground_layer.host=self;add_child(ground_layer)
+	abyss_layer=AbyssLayer.new();add_child(abyss_layer)
 	field_layer=MagicFieldLayer.new();add_child(field_layer)
 	shader_fx=ShaderFxLayer.new();add_child(shader_fx)
 	glow_layer=CombatGlowLayer.new();glow_layer.host=self;add_child(glow_layer)
@@ -148,6 +150,7 @@ func cleanup() -> void:
 	connected=false;battle=null;effects.clear();numbers.clear();previous.clear();feed.clear();event_total=0;end_age=0;camera.reset();particles.clear();flashes.clear();visual_positions.clear();freeze_positions.clear();impact_remaining=0;trans_active=false;explosive_seen.clear();tracked_projectiles.clear();projectile_trails.clear();projectile_origins.clear();release_counts.clear();weapon_releases.clear();ult_released.clear();ult_timers.clear();afterimages.clear();orbs.clear();emit_clock.clear();trail_tick=-1;queue_redraw()
 	if is_instance_valid(glow_layer):glow_layer.queue_redraw()
 	if is_instance_valid(field_layer):field_layer.clear()
+	if is_instance_valid(abyss_layer):abyss_layer.clear()
 	if is_instance_valid(shader_fx):shader_fx.clear()
 	trial_fx.clear()
 ## Effects that bring their own particles (no default burst where they are added).
@@ -458,6 +461,7 @@ func advance(delta: float) -> void:
 	if not is_instance_valid(battle):
 		camera.reset();queue_redraw()
 		if is_instance_valid(field_layer):field_layer.clear()
+		if is_instance_valid(abyss_layer):abyss_layer.clear()
 		if is_instance_valid(shader_fx):shader_fx.clear()
 		return
 	if battle.finished:
@@ -761,14 +765,15 @@ func advance(delta: float) -> void:
 					add_effect("abyss_eat",e.point,Color("9fb4ff"),26,.35)
 					particles.burst(e.point,Color("8f7aff"),10,160,0,"shard",true)
 				"abyss_pulse":
-					add_effect("abyss_ripple",e.point,Color("7f9cff"),float(e.metadata.get("radius",90)),.5)
+					if not use_shader_fx:add_effect("abyss_ripple",e.point,Color("7f9cff"),float(e.metadata.get("radius",90)),.5)
+					else:particles.burst(e.point,Color("bfe6ff"),6,float(e.metadata.get("radius",90))*1.6,0,"mote",true)
 				"primal_prime":
 					add_effect("primal_gather",e.point,Color("8f9dff"),220,.7)
 					particles.burst(e.point,Color("2a1d5a"),20,140,0,"smoke",true);particles.burst(e.point,Color("b8c6ff"),18,260,0,"mote",true)
 				"primal_blast":
 					var br: float=float(e.metadata.get("radius",150))
-					add_effect("primal_nova",e.point,Color("8f7aff"),br,.9)
-					add_effect("hero_shock",e.point,Color("6f4bd8"),br,.6)
+					if use_shader_fx:shader_fx.nova(e.point,br,.95)
+					else:add_effect("primal_nova",e.point,Color("8f7aff"),br,.9);add_effect("hero_shock",e.point,Color("6f4bd8"),br,.6)
 					particles.burst(e.point,Color("b89bfa"),40,br*2.4,0,"shard",true);particles.burst(e.point,Color("d8e2ff"),24,br*1.8,0,"mote",true);particles.burst(e.point,Color("1a1030"),20,180,0,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,br,.6,Color("cbb8ff"))
 					impact_pause(100);camera.impact(8+mini(10,int(e.metadata.get("stacks",0))/3),e.point)
@@ -824,8 +829,10 @@ func advance(delta: float) -> void:
 				"dawn_spin":
 					# 여명: a golden ring of light swept around the swordsman.
 					var dr: float=float(e.metadata.get("radius",130))
-					add_effect("dawn_whirl",e.point,Color("ffe27a"),dr,.42,fposmod(e.point.x*.013+e.point.y*.007,TAU))
-					add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
+					var start: float=fposmod(e.point.x*.013+e.point.y*.007,TAU)
+					add_effect("dawn_whirl",e.point,Color("ffe27a"),dr,.42,start)
+					if use_shader_fx:shader_fx.whirl(e.point,dr,start,.42);shader_fx.shock(e.point,dr*.95,.35,Color("ffe9a0"))
+					else:add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
 				"hole_execute":
 					add_effect("hero_shock",e.point,Color("6f36cb"),60,.4);particles.burst(e.point,Color("ceb2ff"),14,200,0,"mote",true)
@@ -1130,6 +1137,9 @@ func advance(delta: float) -> void:
 		if is_instance_valid(shader_fx):
 			if use_shader_fx:shader_fx.advance(delta);shader_fx.sync(battle,at,real_age)
 			else:shader_fx.clear()
+		if is_instance_valid(abyss_layer):
+			if use_shader_fx:abyss_layer.sync(battle,at,real_age)
+			else:abyss_layer.clear()
 ## Antialiasing off above these counts (VfxArt.aa); small fights keep smooth lines.
 const AA_UNITS: int = 12
 const AA_PARTICLES: int = 160
@@ -1173,6 +1183,7 @@ func _draw_battle() -> void:
 	draw_set_transform_matrix(parent_transform)
 	if is_instance_valid(field_layer):field_layer.align(parent_transform)
 	if is_instance_valid(shader_fx):shader_fx.align(parent_transform)
+	if is_instance_valid(abyss_layer):abyss_layer.align(parent_transform)
 	if cinematic.started and battle.finished:
 		_draw_ending();draw_set_transform(Vector2.ZERO);_draw_multi_kill(rect);return
 	for z in ([] if battle.finished else battle.zones.entries):
@@ -2499,41 +2510,28 @@ func _draw_parasite_bleed() -> void:
 					draw_arc(Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
 					draw_set_transform_matrix(parent_transform)
 
-## 끝없는 심연: an ocean-deep vortex around 태초의 고래; brighter and faster while 태초의 폭발 gathers.
+## 끝없는 심연: the shader whirlpool (AbyssLayer) under 태초의 고래; without shaders, drawn arms
+## and motes. While 태초의 폭발 gathers, light streams in from the rim.
 func _abyss(u: BattleUnit) -> void:
 	var p: Vector2=u.position;var r: float=u.ability.abyss_radius(u);var time: float=real_age
 	var prime: float=clampf(1-u.state_value("primeTime")/5.0,0,1) if u.state_value("primeTime")>0 else 0.0
-	VfxArt.glow(self,p,r*1.2,Color("1b2a6e"),.5+.35*prime)
-	VfxArt.glow(self,p,r*.6,Color("05060f"),.65+.2*prime)
-	# Spiral arms, teal at the rim turning violet as they sink.
-	var spin: float=time*(1.1+prime*2.4)
-	for arm in range(5):
-		var pts:=PackedVector2Array();var cols:=PackedColorArray()
-		for i in range(25):
-			var s: float=i/24.0;var a: float=spin+arm*TAU/5+s*3.4
-			pts.append(p+Vector2.from_angle(a)*r*(1-s*.88))
-			cols.append(Color(Color("5fd0ff").lerp(Color("9a6bff"),s),(.55+.3*prime)*(1-s*.5)*minf(1,s*6)))
-		draw_polyline_colors(pts,cols,5.0-arm%2*2.0,VfxArt.aa)
-	# The rim: broken arcs turning against the arms.
-	for i in range(10):
-		var a: float=-time*.6+i*TAU/10
-		draw_arc(p,r,a,a+TAU/10*.62,10,Color("8fd8ff",.45+.4*prime),2.5+2*prime,VfxArt.aa)
-	draw_arc(p,r*.72,0,TAU,48,Color("6f7cff",.18+.25*prime),2,VfxArt.aa)
-	# Motes drawn down into the deep.
-	for i in range(22):
-		var ph: float=fposmod(time*(.3+prime*.5)+i*.137,1.0);var a: float=i*2.4+ph*4.5+time*.8
-		var at: Vector2=p+Vector2.from_angle(a)*r*(1-ph*.9)
-		draw_circle(at,1.5+2*(1-ph),Color("cfe8ff",clampf(ph*(1-ph)*4,0,1)*.8))
+	if not use_shader_fx:
+		VfxArt.glow(self,p,r*1.2,Color("1b2a6e"),.5+.35*prime)
+		VfxArt.glow(self,p,r*.6,Color("05060f"),.65+.2*prime)
+		var spin: float=time*(1.1+prime*2.4)
+		for arm in range(5):
+			var pts:=PackedVector2Array();var cols:=PackedColorArray()
+			for i in range(25):
+				var s: float=i/24.0;var a: float=spin+arm*TAU/5+s*3.4
+				pts.append(p+Vector2.from_angle(a)*r*(1-s*.88))
+				cols.append(Color(Color("5fd0ff").lerp(Color("9a6bff"),s),(.55+.3*prime)*(1-s*.5)*minf(1,s*6)))
+			draw_polyline_colors(pts,cols,5.0-arm%2*2.0,VfxArt.aa)
+		draw_arc(p,r,0,TAU,64,Color("8fd8ff",.45+.4*prime),2.5+2*prime,VfxArt.aa)
 	if prime<=0:return
-	# Gathering: a pulse on the rim, streaks pouring in and a core that swells with the stacks.
-	var pulse: float=.5+.5*sin(time*10)
-	draw_arc(p,r,0,TAU,72,Color("bfe3ff",.35+.4*pulse),3+3*prime,VfxArt.aa)
-	for i in range(10):
-		var ph: float=fposmod(time*1.6+i*.1,1.0);var a: float=i*TAU/10+time*.5
-		VfxArt.flare(self,p+Vector2.from_angle(a)*r*(1-ph),a,26*(1-ph)+4,Color("b8c6ff"),.7*(1-ph)*prime)
-	var core: float=14+minf(40,u.state_value("primeStacks")*2.0)
-	VfxArt.glow(self,p,core*2.6*(1+.15*pulse),Color("8f7aff"),.75)
-	draw_circle(p,core*.55,Color("e8ecff",.85));VfxArt.star(self,p,core*1.8,Color("ffffff"),.6+.3*pulse,time*2)
+	for i in range(12):
+		var ph: float=fposmod(time*1.4+i*.083,1.0);var a: float=i*TAU/12+time*.7+ph*1.2
+		VfxArt.flare(self,p+Vector2.from_angle(a)*r*(1-ph*.85),a+.5,30*(1-ph)+6,Color("b8d8ff"),.75*(1-ph)*prime)
+		VfxArt.star(self,p+Vector2.from_angle(a)*r*(1-ph*.85),6*(1-ph)+2,Color("ffffff"),.8*(1-ph)*prime,a)
 ## 태초의 폭발: a dark tide flashing out with light at its edge.
 func _primal_nova(e: Dictionary,t: float) -> void:
 	var p: Vector2=e.point;var reach: float=float(e.radius)*(1-pow(1-minf(1,t*1.4),3))
@@ -2545,25 +2543,29 @@ func _primal_nova(e: Dictionary,t: float) -> void:
 		var a: float=i*TAU/18+.17;VfxArt.flare(self,p+Vector2.from_angle(a)*reach*.55,a,reach*.5,Color("d8e2ff"),.8*(1-t))
 	for k in range(4):
 		var a: float=k*TAU/4+t*5;VfxArt.ribbon(self,p,reach*.55,a,a+1.5,18*(1-t)+2,Color("9a6bff"),.7*(1-t))
-## 여명: the light sword whirls around 엑시온 칼리버, cutting crescents of light as it turns.
+## 여명: the light sword whirls around 엑시온 칼리버 (its light trail is the whirl shader; without
+## shaders, drawn ribbons and crescents).
 func _dawn_whirl(e: Dictionary,t: float) -> void:
-	var p: Vector2=e.point;var r: float=float(e.radius);var turn: float=1-pow(1-t,2)
-	var a: float=float(e.angle)+turn*TAU*1.25;var fade: float=1-t*t
-	# The trail the blade sweeps.
-	VfxArt.ribbon(self,p,r*.78,a-2.8,a,30,Color("ffd65c"),.45*fade)
-	VfxArt.ribbon(self,p,r*.8,a-1.9,a,14,Color("fff3c0"),.8*fade)
-	VfxArt.ribbon(self,p,r*.82,a-1.1,a,5,Color("ffffff"),fade)
-	# Crescent slashes left behind on the way round.
-	for k in range(3):
-		var at: float=float(e.angle)+k*2.2;var appear: float=clampf((turn*TAU*1.25-k*2.2)/1.2,0,1)
-		if appear<=0:continue
-		VisualShapes.slash(self,p,r*(.92+.06*k),at-.9,at+.9,Color("ffe9a0"),18,.85*appear*fade)
-	# The sword itself: blade outward, a golden guard, a glowing edge.
+	var p: Vector2=e.point;var r: float=float(e.radius);var fade: float=1-t*t
+	var a: float=ShaderFxLayer.whirl_head(float(e.angle),t)
+	if not use_shader_fx:
+		var turn: float=1-pow(1-t,2)
+		VfxArt.ribbon(self,p,r*.78,a-2.8,a,30,Color("ffd65c"),.45*fade)
+		VfxArt.ribbon(self,p,r*.8,a-1.9,a,14,Color("fff3c0"),.8*fade)
+		for k in range(3):
+			var at: float=float(e.angle)+k*2.2;var appear: float=clampf((turn*TAU*1.25-k*2.2)/1.2,0,1)
+			if appear>0:VisualShapes.slash(self,p,r*(.92+.06*k),at-.9,at+.9,Color("ffe9a0"),18,.85*appear*fade)
+	# Afterimages trailing the blade, then the sword itself.
+	for k in range(3,0,-1):_light_sword(p,r,a-k*.32,fade*(.22-k*.05))
+	_light_sword(p,r,a,fade)
+func _light_sword(p: Vector2,r: float,a: float,alpha: float) -> void:
+	if alpha<=.01:return
 	var d:=Vector2.from_angle(a);var n:=d.orthogonal()
-	var base: Vector2=p+d*r*.22;var tip: Vector2=p+d*r*.98
-	VfxArt.glow(self,(base+tip)*.5,r*.42,Color("ffe27a"),.5*fade,.45)
-	draw_colored_polygon(PackedVector2Array([base+n*7,tip-d*14+n*5,tip,tip-d*14-n*5,base-n*7]),Color("f4f8ff",fade))
-	draw_line(base,tip-d*6,Color("ffe9a0",fade),2,VfxArt.aa)
-	draw_line(base+n*14,base-n*14,Color("e8b43a",fade),6,VfxArt.aa)
-	draw_line(base,base-d*16,Color("8a5a2a",fade),5,VfxArt.aa)
-	VfxArt.star(self,tip,18,Color("ffffff"),fade,a)
+	var base: Vector2=p+d*r*.24;var tip: Vector2=p+d*r*1.0
+	VfxArt.glow(self,(base+tip)*.5,r*.5,Color("ffd65c"),.55*alpha,.4)
+	var edge:=Color("fffdf2",alpha);var core:=Color("dfe9ff",alpha);var shade:=Color("9fb4e8",alpha)
+	draw_polygon(PackedVector2Array([base+n*8,tip-d*18+n*6,tip,tip-d*18-n*6,base-n*8]),PackedColorArray([shade,edge,Color("ffffff",alpha),core,shade]))
+	draw_line(base+d*4,tip-d*22,Color("ffe9a0",alpha*.9),2.5,VfxArt.aa)
+	draw_polygon(PackedVector2Array([base+n*17,base+n*13+d*5,base-n*13+d*5,base-n*17,base-n*13-d*4,base+n*13-d*4]),PackedColorArray([Color("f2c14e",alpha)]))
+	draw_circle(base,4.5,Color("7fe0ff",alpha));draw_line(base-d*4,base-d*20,Color("6a4424",alpha),6,VfxArt.aa)
+	VfxArt.star(self,tip,22,Color("ffffff"),alpha,a);VfxArt.flare(self,tip,a+PI*.5,26,Color("fff3c0"),alpha*.8)
