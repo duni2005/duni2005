@@ -106,6 +106,7 @@ func run(tree: SceneTree) -> void:
 	fire_spirit(tree)
 	primal_whale(tree)
 	cursed_one(tree)
+	stargazer(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -143,7 +144,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==68 and CharacterCatalog.playable().size()==62,"68 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==69 and CharacterCatalog.playable().size()==63,"69 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -545,7 +546,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==68,"all 68 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==69,"all 69 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1423,7 +1424,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==62,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==63,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3221,4 +3222,22 @@ func cursed_one(tree: SceneTree) -> void:
 	verify(int(b.combat_event_counts.get(&"cursed_regen",0))==regen+1 and is_equal_approx(c.current_hp-hp,want),"저주받은 힘: HP 10 + 5% of magic damage a second")
 	for i in range(6*60):c.ability.tick(c,1.0/60)
 	verify(c.state_value("cursedPowerTime")==0 and int(b.combat_event_counts.get(&"cursed_regen",0))==regen+6,"it lasts 6 s")
+	b.free()
+## 별바라기 (0.104.0): 별빛 is a starlight shot; 혜성 drops a comet on every ally's spot that lands as
+## an area blast and breaks into 6 shards.
+func stargazer(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.STARGAZER;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="고급" and syn.has(SynergyCatalog.MAGIC) and syn.has(SynergyCatalog.BOOM) and "후열" in CharacterCatalog.all()[k].tags,"별바라기: 고급 · 마법길드 · 폭발! · 후열")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"explosion",&"projectile",&"light"] and UnitStatTable.spec(k,&"ult").tags==[&"area",&"explosion",&"light"] and UnitStatTable.spec(k,&"shard").tags==[&"projectile",&"light"] and UnitStatTable.spec(k,&"ult").kind==&"magic","별빛 · 혜성 · 조각: 마법, 태그대로")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(300,400)],[0,0,Vector2(200,650)],[1,1,Vector2(370,430)],[1,1,Vector2(265,690)],[1,1,Vector2(750,150)]])
+	var c: BattleUnit=b.units[0];var near: BattleUnit=b.units[2];var near2: BattleUnit=b.units[3];var far: BattleUnit=b.units[4];b.started=true
+	for e in [near,near2,far]:e.combat_stats.luck=0
+	var shots: int=b.projectiles.size();c.combat.aim_angle=0;c.ability.release_basic(c)
+	verify(b.projectiles.size()==shots+1 and b.projectiles[-1].kind=="starlight","별빛 fires one starlight shot")
+	shots=b.projectiles.size();var hp: Array=[near.current_hp,near2.current_hp,far.current_hp]
+	c.ability.release_ultimate(c,{},0)
+	verify(int(b.combat_event_counts.get(&"comet_fall",0))==2 and near.current_hp==hp[0],"혜성: one comet per ally (itself too), nothing lands at once")
+	for i in range(50):c.ability.tick(c,1.0/60)
+	verify(int(b.combat_event_counts.get(&"comet_impact",0))==2 and near.current_hp<hp[0] and near2.current_hp<hp[1] and is_equal_approx(far.current_hp,hp[2]),"the comets land on the allies' spots and hurt the enemies there, not the far one")
+	verify(b.projectiles.size()-shots==12 and b.projectiles.slice(shots).all(func(p):return p.kind=="starlight"),"each comet breaks into 6 shards")
 	b.free()

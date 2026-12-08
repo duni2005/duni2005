@@ -99,6 +99,7 @@ const STATS = {
 	"fire_spirit":[&"magic", 30, 0, 10, 0, 26],
 	"primal_whale":[&"magic", 55, 10, 20, 0, 36],
 	"cursed_one":[&"physical", 40, 5, 10, 28, 20],
+	"stargazer":[&"magic", 35, 0, 10, 10, 32],
 }
 
 const DAMAGE = {
@@ -316,6 +317,10 @@ const DAMAGE = {
 	"cursed_one":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "후려치기"],
 		&"curse":[&"passive", &"magic", 0, 0.0, [&"targeting"], "저주 (받은 치유량만큼)"]},
+	"stargazer":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"explosion", &"projectile", &"light"], "별빛"],
+		&"ult":[&"ultimate", &"magic", 10, 1.2, [&"area", &"explosion", &"light"], "혜성 (낙하 지점마다)"],
+		&"shard":[&"ultimate", &"magic", 0, 0.4, [&"projectile", &"light"], "혜성 조각 (6발)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

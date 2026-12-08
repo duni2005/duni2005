@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0:return false
@@ -99,12 +99,12 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 			canvas.draw_line(at-turn,at+turn,Color("ffe6ee"),3,VfxArt.aa);canvas.draw_line(at-turn.orthogonal(),at+turn.orthogonal(),Color("ffe6ee"),3,VfxArt.aa)
 		else:VisualShapes.streak(canvas,at,a,28*scale,4*scale,c)
 		return
-	if kind in ["magic","light","star","mirrorLight","mirrorReflection"]:
+	if kind in ["magic","light","star","starlight","mirrorLight","mirrorReflection"]:
 		VfxArt.glow(canvas,at,25*scale,c,.4)
 		for i in range(0,trail.size(),2):VfxArt.star(canvas,trail[i],3.5*scale,c,float(i+1)/maxi(1,trail.size())*.65,time+i)
 	for i in range(1,trail.size()):
 		var fade: float=float(i)/trail.size()
-		canvas.draw_line(trail[i-1],trail[i],Color(c,fade*.38),maxf(1,(4 if kind in ["magic","light","mirrorLight","star"] else 2)*scale*fade),VfxArt.aa)
+		canvas.draw_line(trail[i-1],trail[i],Color(c,fade*.38),maxf(1,(4 if kind in ["magic","light","mirrorLight","star","starlight"] else 2)*scale*fade),VfxArt.aa)
 	if kind in ["arrow","giantArrow"]:
 		if p.bounces>0 or p.bounce_count>0:c=Color("e5ff9c")
 		var length: float=80 if kind=="giantArrow" else 24

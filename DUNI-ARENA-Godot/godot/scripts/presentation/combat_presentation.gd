@@ -768,6 +768,14 @@ func advance(delta: float) -> void:
 				"cursed_power":
 					add_effect("curse_burst",e.point,Color("b46aff"),110,.6)
 					particles.burst(e.point,Color("3a1050"),14,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("d59aff"),18,220,-PI*.5,"mote",true)
+				"comet_fall":
+					add_effect("comet_fall",e.point,Color("ffe79a"),float(e.metadata.get("radius",100)),float(e.metadata.get("time",.8)))
+				"comet_impact":
+					var cr: float=float(e.metadata.get("radius",100))
+					add_effect("hero_shock",e.point,Color("ffd86a"),cr*1.2,.5);add_effect("slime_ring",e.point,Color("fff3c4"),cr,.4)
+					particles.burst(e.point,Color("ffe79a"),22,cr*2.6,0,"shard",true);particles.burst(e.point,Color("bfe1ff"),14,cr*1.8,0,"mote",true);particles.burst(e.point,Color("3a3550"),8,110,-PI*.5,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,cr,.45,Color("fff0b0"))
+					impact_pause(40);camera.impact(5,e.point)
 				"cursed_regen":
 					particles.burst(e.point,Color("c58bff"),9,90,-PI*.5,"mote",false);particles.burst(e.point,Color("7fe0a0"),5,70,-PI*.5,"heal",false)
 				"abyss_eat":
@@ -1566,6 +1574,14 @@ func _draw_battle() -> void:
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
+		elif e.kind=="comet_fall":
+			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
+			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)
+			draw_arc(e.point,e.radius*(1.4-.4*t),0,TAU,56,Color("ffe79a",.25+.45*t),2+2*t,VfxArt.aa)
+			VfxArt.glow(self,e.point,e.radius*.6*t,Color("ffd86a"),.3*t)
+			VisualShapes.streak(self,head-dir*70,dir.angle(),180,18,Color("ffe79a"),.55)
+			VisualShapes.streak(self,head-dir*30,dir.angle(),80,7,Color("fffbe6"),.9)
+			VfxArt.glow(self,head,34,Color("fff3c4"),.8);VfxArt.star(self,head,14,Color("fffbe6"),1,t*9)
 		elif e.kind=="curse_burst":
 			var rr: float=e.radius*(1-pow(1-t,3))
 			VfxArt.glow(self,e.point,rr*1.1,Color("6a1f9a"),.7*(1-t))
