@@ -35,6 +35,7 @@ var map_shows: Array[Dictionary]=[]
 var known_unlocked: int=0
 var map_rendered_run: String=""
 var confirm_new: ConfirmationDialog
+var confirm_ascend: ConfirmationDialog
 func _exit_tree() -> void:controller.release_runtime_connections()
 func _ready() -> void:
 	ArenaUI.install(self)
@@ -49,7 +50,7 @@ func _ready() -> void:
 	body=VBoxContainer.new();margin.add_child(body)
 	var top:=HBoxContainer.new();top.custom_minimum_size.y=44;body.add_child(top)
 	var heading:=Label.new();heading.name="TowerHeading";heading.text="두니 타워 · 탐험 지도";heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_theme_font_override("font",ArenaUI.heading_font());heading.add_theme_font_size_override("font_size",19);top.add_child(heading)
-	top.add_child(LightTrialButton.new(func():return controller.guild.state))
+	top.add_child(LightTrialButton.new(func():return controller.guild.state if controller!=null and controller.guild!=null else null))
 	guild_button=make_nav_button(top,"guild",open_guild);guild_button.custom_minimum_size=Vector2(44,44);guild_button.tooltip_text="유닛 / 인벤토리 / 강화"
 	menu_button=make_nav_button(top,"menu",func():menu_dialog.popup_centered(Vector2i(280,0)));menu_button.custom_minimum_size=Vector2(44,44);menu_button.tooltip_text="메뉴"
 	wallet=WalletBar.new();wallet.guild=controller.guild;body.add_child(wallet)
@@ -64,7 +65,7 @@ func _ready() -> void:
 		save_label=Label.new();save_label.add_theme_font_size_override("font_size",11);save_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;save_label.mouse_filter=Control.MOUSE_FILTER_IGNORE;save_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);save_label.offset_left=-250;save_label.offset_top=-22;add_child(save_label)
 		controller.save_manager.status_changed.connect(_save_status)
 	map_scroll=DungeonMap.new();map_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(map_scroll)
-	map_scroll.stairs_pressed.connect(_ascend);map_scroll.reward_pressed.connect(show_reward)
+	map_scroll.stairs_pressed.connect(_stairs_pressed);map_scroll.reward_pressed.connect(show_reward)
 	TutorialTargets.provide("next_floor_room",func():return Rect2() if not map_scroll.stairs.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(map_scroll.stairs),self)
 	var sky: Control=map_scroll.make_backdrop();add_child(sky);move_child(sky,margin.get_index())
 	var cinematic_layer:=CanvasLayer.new();cinematic_layer.layer=1050;add_child(cinematic_layer)
@@ -73,6 +74,8 @@ func _ready() -> void:
 	notice=Label.new();notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;body.add_child(notice);notice.add_theme_font_size_override("font_size",12);notice.hide()
 	confirm_abandon=ConfirmationDialog.new();confirm_abandon.title="탐험 포기";confirm_abandon.dialog_text="탐험을 포기하면 바로 타워 정복 실패로 처리되고,\n지금까지의 진행은 이어할 수 없습니다.\n정말 포기하겠습니까?";confirm_abandon.ok_button_text="포기하기";confirm_abandon.cancel_button_text="계속 탐험";add_child(confirm_abandon)
 	confirm_abandon.confirmed.connect(func():if controller.abandon(true):show_map())
+	confirm_ascend=ConfirmationDialog.new();confirm_ascend.title="다음 층";confirm_ascend.dialog_text="아직 클리어하지 않은 방이 있습니다.\n다음 층으로 이동하겠습니까?";confirm_ascend.ok_button_text="이동";confirm_ascend.cancel_button_text="취소";add_child(confirm_ascend)
+	confirm_ascend.confirmed.connect(_ascend)
 	reward_dialog=AcceptDialog.new();reward_dialog.title="층 정복 보상";add_child(reward_dialog)
 	var reward_column:=VBoxContainer.new();reward_column.add_theme_constant_override("separation",18);reward_dialog.add_child(reward_column)
 	ArenaUI.dialog_header(reward_dialog,reward_column,"층 정복 보상");reward_title=reward_column.get_child(0).get_child(0)
@@ -218,6 +221,11 @@ func _floor_progress(floor: FloorState,state: TowerRunState) -> String:
 		var milestone: String=TowerController.milestone_name(state.map,floor)
 		if milestone!="":text+=" + "+milestone
 	return text
+## Stairs with rooms still uncleared on this floor ask first.
+func _stairs_pressed() -> void:
+	var floor: FloorState=controller.guild.state.tower.map.floors[controller.current_floor()]
+	if floor.cleared_count<floor.room_ids.size():confirm_ascend.popup_centered()
+	else:_ascend()
 ## Stairs: climb to the next floor. Crossing into a new chapter plays the chapter-clear cutscene.
 func _ascend() -> void:
 	var before: int=controller.guild.state.tower.current_chapter
