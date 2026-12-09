@@ -790,10 +790,7 @@ func advance(delta: float) -> void:
 					impact_pause(50);camera.impact(6,e.point)
 				"cruel_storm":
 					var sr: float=float(e.metadata.get("radius",170))
-					if use_shader_fx:
-						shader_fx.vortex(e.point,sr*1.15,1.2,Color(.08,.18,.32),Color(.62,.86,1.0))
-						shader_fx.shock(e.point,sr,.7,Color("bfeaff"))
-					else:add_effect("cruel_storm",e.point,Color("bfeaff"),sr,1.1)
+					add_effect("toon_storm",e.point,Color("bfeaff"),sr,1.2)
 					particles.burst(e.point,Color("e8f8ff"),30,sr*2.2,0,"shard",true);particles.burst(e.point,Color("9fd8ff"),20,sr*1.6,0,"mote",true)
 					impact_pause(80);camera.impact(9,e.point)
 				"frost_crescent":
@@ -841,14 +838,11 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("2a1a36"),10,200,-PI*.5,"shard",true);particles.burst(e.point,Color("a879e0"),8,220,-PI*.5,"spark",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
 				"lord_blast":
 					var lr: float=float(e.metadata.get("radius",150))
-					add_effect("fireball",e.point,Color("7a4ab8"),lr,.8,randf()*TAU);add_effect("hero_shock",e.point,Color("c9a3ff"),lr*1.2,.55)
+					add_effect("toon_doom",e.point,Color("c9a3ff"),lr,.8);effects[-1]["seed"]=randf()*100
 					particles.burst(e.point,Color("a879e0"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("1a1026"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
-					if use_shader_fx:
-						shader_fx.shock(e.point,lr,.6,Color("8d5ad0"))
-						shader_fx.shadow(e.point,lr*1.2,1.0,Color("ff4fb0"),Color("d08cff"))
 					impact_pause(70)
 				"lord_summon":
-					add_effect("slime_ring",e.point,Color("c9a3ff"),110,.6);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
+					add_effect("toon_rise",e.point,Color("b46aff"),90,.8);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
 				"legion_spawn":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5);add_effect("dark_spikes",e.point,Color("c9a3ff"),52,1.0);effects[-1]["seed"]=randf()*100
 					particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
@@ -856,18 +850,13 @@ func advance(delta: float) -> void:
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
 				"mana_spring":
 					# 솟아나는 마나: a violet column bursts up under the enemy.
-					add_effect("slime_ring",e.point,Color("9f8cff"),46,.4);add_effect("hero_shock",e.point,Color("c8bfff"),40,.35)
-					if use_shader_fx:shader_fx.rune(e.point,60,.6,Color("8f7cff"),Color("bff4ff"));shader_fx.pillar(e.point,46,180,.5,Color("6f9cff"),Color("e8fbff"))
+					add_effect("toon_circle",e.point,Color("8f7cff"),56,.7);effects[-1]["glow"]=Color("bff4ff");effects[-1]["column"]=true
 					particles.burst(e.point,Color("b9adff"),12,220,-PI*.5,"spark",true);particles.burst(e.point,Color("e8f4ff"),8,320,-PI*.5,"mote",true)
 				"mana_summon":
-					add_effect("hero_shock",e.point,Color("9f8cff"),150,.8);add_effect("slime_ring",e.point,Color("c8bfff"),110,.6)
-					if use_shader_fx:
-						shader_fx.rune(e.point,170,1.2,Color("8f7cff"),Color("bff4ff"))
-						shader_fx.shock(e.point,150,.6,Color("c8bfff"))
+					add_effect("toon_circle",e.point,Color("8f7cff"),160,1.3);effects[-1]["glow"]=Color("bff4ff")
 					particles.burst(e.point,Color("b9adff"),26,300,0,"spark",true);particles.burst(e.point,Color("dff6ff"),16,260,-PI*.5,"mote",true);camera.impact(7,e.point);impact_pause(60)
 				"mana_roar_spawn":
-					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6)
-					if use_shader_fx:shader_fx.rune(e.point,70,.8,Color("4fb8ff"),Color("e8fbff"));shader_fx.pillar(e.point,60,200,.6,Color("4fb8ff"),Color("e8fbff"))
+					add_effect("toon_circle",e.point,Color("4fb8ff"),66,.8);effects[-1]["glow"]=Color("e8fbff");effects[-1]["column"]=true
 					particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
 				"mana_fade":
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.8);particles.burst(e.point,Color("cfeeff"),16,120,-PI*.5,"mote",true)
@@ -1612,16 +1601,6 @@ func _draw_battle() -> void:
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
 		elif e.kind=="dark_spikes":_dark_spikes(e,t)
-		elif e.kind=="cruel_storm":
-			# 잔혹한 바람: wind bands spiralling in on the centre with snow caught in them.
-			var fade2: float=1-t*t
-			VfxArt.glow(self,e.point,e.radius*1.1,Color("5fa8d8"),.35*fade2)
-			for k in range(5):
-				var a0: float=k*TAU/5+t*9;var rr: float=e.radius*(1-.55*t)*(.55+.12*k)
-				VfxArt.ribbon(self,e.point,rr,a0,a0+1.6,(16-2*k)*fade2+2,Color("cfefff") if k%2==0 else Color("8fd8ff"),.8*fade2)
-			for k in range(12):
-				var a1: float=k*1.7+t*14;var d1: float=e.radius*fposmod(.95-t*1.3+k*.08,1.0)
-				VfxArt.flare(self,e.point+Vector2.from_angle(a1)*d1,a1+PI*.5,14,Color("ffffff"),.8*fade2)
 		elif e.kind=="comet_fall":
 			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
 			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)
@@ -1699,9 +1678,10 @@ func _draw_battle() -> void:
 		elif e.kind=="ult_flash":
 			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.06*pow(1-t,2)))
 			draw_arc(e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.3*(1-t)),3*(1-t)+1,true)
+		elif ToonFx.draw(self,e,t):pass
 		elif VfxArt.effect(self,e):pass
 		else:draw_arc(e.point,radius,0,TAU,32,c,2)
-		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring"]:
+		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
 		if e.kind in ["parry_success","warrior_parry","clash"]:draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),{"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind],HORIZONTAL_ALIGNMENT_LEFT,-1,18,c)
@@ -2696,17 +2676,11 @@ func _gale() -> void:
 func _dark_spikes(e: Dictionary,t: float) -> void:
 	var p: Vector2=e.point;var r: float=e.radius;var seed: float=float(e.get("seed",0))
 	var fade: float=1-smoothstep(.8,1.0,t)
-	var crack: float=minf(1,t*8)*fade
-	var rim:=PackedVector2Array()
-	for k in range(14):
-		var a: float=k*TAU/14;var j: float=.75+.4*VisualParticles.noise(seed+k*1.3)
-		rim.append(p+Vector2(cos(a)*r*1.05*j,sin(a)*r*.42*j)*crack)
-	if crack>0:
-		draw_colored_polygon(rim,Color("12061c",.85*fade))
-		rim.append(rim[0]);draw_polyline(rim,Color("b46aff",.7*fade),2,VfxArt.aa)
-		for k in range(6):
-			var a: float=k*TAU/6+seed;var from: Vector2=p+Vector2(cos(a)*r*.9,sin(a)*r*.36)*crack
-			draw_line(from,from+Vector2(cos(a)*r*.25,sin(a)*r*.1)*crack,Color("12061c",.6*fade),1.5,VfxArt.aa)
+	var out: float=1-pow(1-minf(1,t*2.5),3)
+	for k in range(3):
+		var a: float=seed+k*TAU/3+out*1.4
+		ToonFx.stroke(self,ToonFx.arc(p,r*(.7+.6*out),a,a+1.6),10*fade+1,Color("b46aff"),fade,.3)
+	ToonFx.speed_lines(self,p,r*.4,r*(.7+1.1*out),10,seed,Color("d08cff"),1-smoothstep(.15,.45,t))
 	var spikes: Array=[[Vector2.ZERO,r*2.6,r*.62,0.0]]
 	for k in range(6):
 		var a: float=VisualParticles.noise(seed+k*7.1)*TAU;var d: float=.45+.55*VisualParticles.noise(seed+k*3.7)

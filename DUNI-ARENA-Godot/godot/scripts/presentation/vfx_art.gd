@@ -257,16 +257,13 @@ static func crescent(c: CanvasItem,p: Vector2,angle: float,scale: float=1,alpha:
 ## 잔혹한 바람: a frozen crescent of wind with frost trailing behind and ice shards on its rim.
 static func frost_crescent(c: CanvasItem,p: Vector2,angle: float,scale: float=1,time: float=0) -> void:
 	var dir:=Vector2.from_angle(angle)
-	for i in range(4,0,-1):
-		var tail: Vector2=p-dir*i*24*scale
-		ribbon(c,tail,(84-i*4)*scale,angle-1.55,angle+1.55,(30-i*5)*scale,Color("7fc8ff"),.26-i*.05)
-	glow(c,p+dir*40*scale,100*scale,Color("8fd8ff"),.35)
-	ribbon(c,p,86*scale,angle-1.6,angle+1.6,50*scale,Color("5fb0ff"),.9)
-	ribbon(c,p+dir*4*scale,84*scale,angle-1.5,angle+1.5,28*scale,Color("cfefff"),1)
-	ribbon(c,p+dir*7*scale,82*scale,angle-1.35,angle+1.35,9*scale,Color("ffffff"),1)
-	for k in range(7):
-		var a: float=angle-1.3+k*2.6/6;var at: Vector2=p+Vector2.from_angle(a)*90*scale
-		flare(c,at,a,(16+8*sin(time*12+k))*scale,Color("e8f8ff"),.8)
+	for i in range(3,0,-1):
+		ToonFx.stroke(c,ToonFx.arc(p-dir*i*22*scale,(84-i*6)*scale,angle-1.3,angle+1.3,0,20,1),(16-i*3)*scale,Color("6fd0ff"),.75-i*.18)
+	glow(c,p+dir*30*scale,100*scale,Color("8fd8ff"),.35)
+	ToonFx.stroke(c,ToonFx.arc(p,86*scale,angle-1.6,angle+1.6,0,28,1),32*scale,Color("5fb0ff"),1)
+	for k in range(3):
+		var a: float=angle-.9+k*.9
+		ToonFx.sparkle(c,p+Vector2.from_angle(a)*(98+6*sin(time*14+k))*scale,(9+4*sin(time*12+k*2))*scale,Color("e8f8ff"),1,time*3)
 static func field(c: CanvasItem,z: Dictionary,time: float,color: Color) -> void:
 	var p: Vector2=CharacterPersistence.vector(z.point);var r: float=z.radius;var kind: String=z.kind
 	var fade: float=clampf(float(z.life)*3,0,1)
