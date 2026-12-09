@@ -837,9 +837,8 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("1a1026"),8,dsr*1.2,0,"smoke",true);particles.burst(e.point,Color("c9a3ff"),6,dsr*2,0,"spark",true)
 				"lord_grasp":
 					# 군주의 손아귀: a dark hand claws up under the enemy.
-					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35);add_effect("lord_claw",e.point,Color("c9a3ff"),46,.45)
-					if use_shader_fx:shader_fx.rift(e.point,110,150,.7,Color("c070ff"))
-					particles.burst(e.point,Color("a879e0"),12,220,-PI*.5,"shard",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
+					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("dark_spikes",e.point,Color("c9a3ff"),38,.85);effects[-1]["seed"]=randf()*100
+					particles.burst(e.point,Color("2a1a36"),10,200,-PI*.5,"shard",true);particles.burst(e.point,Color("a879e0"),8,220,-PI*.5,"spark",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
 				"lord_blast":
 					var lr: float=float(e.metadata.get("radius",150))
 					add_effect("fireball",e.point,Color("7a4ab8"),lr,.8,randf()*TAU);add_effect("hero_shock",e.point,Color("c9a3ff"),lr*1.2,.55)
@@ -851,8 +850,7 @@ func advance(delta: float) -> void:
 				"lord_summon":
 					add_effect("slime_ring",e.point,Color("c9a3ff"),110,.6);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
 				"legion_spawn":
-					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5)
-					if use_shader_fx:shader_fx.rift(e.point,130,170,.8,Color("a060ff"))
+					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5);add_effect("dark_spikes",e.point,Color("c9a3ff"),52,1.0);effects[-1]["seed"]=randf()*100
 					particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
 				"legion_fade":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
@@ -1613,20 +1611,7 @@ func _draw_battle() -> void:
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
-		elif e.kind=="lord_claw":
-			# 군주의 손아귀: dark talons burst out of the ground and clench.
-			var grip: float=minf(1,t*2.2);var fade3: float=1-maxf(0,t-.5)*2
-			for f in range(5):
-				var side: float=(f-2)/2.0;var base: Vector2=e.point+Vector2(side*e.radius*.7,8)
-				var pts:=PackedVector2Array()
-				for k in range(7):
-					var s2: float=k/6.0;var h: float=e.radius*1.6*s2*grip
-					pts.append(base+Vector2(-side*e.radius*.6*s2*s2*grip+(1-s2)*5,-h))
-				for k in range(6,-1,-1):
-					var s2: float=k/6.0;var h: float=e.radius*1.6*s2*grip
-					pts.append(base+Vector2(-side*e.radius*.6*s2*s2*grip-(1-s2)*5,-h))
-				draw_colored_polygon(pts,Color("1a0a26",.9*fade3))
-				draw_polyline(pts,Color("e2c8ff",.95*fade3),2.5,VfxArt.aa)
+		elif e.kind=="dark_spikes":_dark_spikes(e,t)
 		elif e.kind=="cruel_storm":
 			# 잔혹한 바람: wind bands spiralling in on the centre with snow caught in them.
 			var fade2: float=1-t*t
@@ -2706,3 +2691,38 @@ func _gale() -> void:
 		var x: float=fposmod(real_age*speed+i*173.0,span.x+300)-150;var y: float=fposmod(i*97.0+sin(real_age*.7+i)*30,span.y)
 		var len: float=60+50*VisualParticles.noise(i*1.7)
 		VisualShapes.streak(self,Vector2(x,y),.12,len,3,Color("e8f6ff"),.18+.12*VisualParticles.noise(i*5.3))
+## 군주의 손아귀: the ground cracks and one big thorn of darkness bursts up through it, with
+## smaller thorns shooting up around it at random; they sink back into the crack.
+func _dark_spikes(e: Dictionary,t: float) -> void:
+	var p: Vector2=e.point;var r: float=e.radius;var seed: float=float(e.get("seed",0))
+	var fade: float=1-smoothstep(.8,1.0,t)
+	var crack: float=minf(1,t*8)*fade
+	var rim:=PackedVector2Array()
+	for k in range(14):
+		var a: float=k*TAU/14;var j: float=.75+.4*VisualParticles.noise(seed+k*1.3)
+		rim.append(p+Vector2(cos(a)*r*1.05*j,sin(a)*r*.42*j)*crack)
+	if crack>0:
+		draw_colored_polygon(rim,Color("12061c",.85*fade))
+		rim.append(rim[0]);draw_polyline(rim,Color("b46aff",.7*fade),2,VfxArt.aa)
+		for k in range(6):
+			var a: float=k*TAU/6+seed;var from: Vector2=p+Vector2(cos(a)*r*.9,sin(a)*r*.36)*crack
+			draw_line(from,from+Vector2(cos(a)*r*.25,sin(a)*r*.1)*crack,Color("12061c",.6*fade),1.5,VfxArt.aa)
+	var spikes: Array=[[Vector2.ZERO,r*2.6,r*.62,0.0]]
+	for k in range(6):
+		var a: float=VisualParticles.noise(seed+k*7.1)*TAU;var d: float=.45+.55*VisualParticles.noise(seed+k*3.7)
+		spikes.append([Vector2(cos(a)*r*1.1*d,sin(a)*r*.45*d),r*(.7+.8*VisualParticles.noise(seed+k*5.3)),r*(.22+.14*VisualParticles.noise(seed+k*2.9)),.04+.12*VisualParticles.noise(seed+k*9.1)])
+	spikes.sort_custom(func(x,y):return x[0].y<y[0].y)
+	for sp in spikes:
+		var g: float=clampf((t-float(sp[3]))/.16,0,1)
+		if g<=0:continue
+		var grow: float=1+2.7*pow(g-1,3)+1.7*pow(g-1,2)
+		grow*=1-smoothstep(.62,.95,t)
+		if grow<=.01:continue
+		var foot: Vector2=p+sp[0];var h: float=float(sp[1])*grow;var w: float=float(sp[2])
+		var lean: float=(VisualParticles.noise(seed+foot.x)-.5)*w*.8
+		var tip: Vector2=foot+Vector2(lean,-h)
+		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0);var mid: Vector2=foot+Vector2(w*.08,w*.12)
+		draw_colored_polygon(PackedVector2Array([l,mid,tip]),Color("5a2a8c",fade))
+		draw_colored_polygon(PackedVector2Array([mid,rr,tip]),Color("1c0a2a",fade))
+		draw_line(l,tip,Color("e2c8ff",.9*fade),1.6,VfxArt.aa);draw_line(mid,tip,Color("8a5ac8",.6*fade),1,VfxArt.aa)
+		VfxArt.glow(self,tip,w*.7,Color("d08cff"),.35*fade*(1-g*.5))

@@ -13,7 +13,6 @@ const PILLAR=preload("res://assets/vfx/fx_pillar.gdshader")
 const VORTEX=preload("res://assets/vfx/fx_vortex.gdshader")
 const RUNE=preload("res://assets/vfx/fx_rune.gdshader")
 const SHADOW=preload("res://assets/vfx/fx_shadow.gdshader")
-const RIFT=preload("res://assets/vfx/fx_rift.gdshader")
 const NOISE=preload("res://assets/vfx/fx_noise.png")
 const LIMIT=40
 var pools: Dictionary={}
@@ -43,9 +42,6 @@ func rune(point: Vector2,radius: float,life: float,tint: Color,glow: Color) -> v
 ## Darkness sucks in, then bursts as a spiked shadow star.
 func shadow(point: Vector2,radius: float,life: float,vein: Color,rim: Color) -> void:
 	_push({"kind":"shadow","point":point,"radius":radius,"life":life,"vein":vein,"rim":rim,"seed":randf()*10})
-## A dark crack with tendrils lashing up from `point` (its foot), `width` x `height`.
-func rift(point: Vector2,width: float,height: float,life: float,rim: Color) -> void:
-	_push({"kind":"rift","point":point,"radius":width,"height":height,"life":life,"rim":rim,"seed":randf()*10})
 ## A storm wheel closing in on `point`.
 func vortex(point: Vector2,radius: float,life: float,deep: Color,band: Color,snow: Color=Color.WHITE) -> void:
 	_push({"kind":"vortex","point":point,"radius":radius,"life":life,"deep":deep,"band":band,"snow":snow,"seed":randf()*10})
@@ -98,11 +94,6 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 				var s:=_surface("shadow",SHADOW);var m: ShaderMaterial=s.material
 				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius),0,e.point)
 				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("vein",e.vein);m.set_shader_parameter("rim",e.rim)
-			"rift":
-				var s:=_surface("rift",RIFT);var m: ShaderMaterial=s.material
-				var w: float=float(e.radius);var h: float=float(e.height)
-				logical[s]=Transform2D(0,Vector2(w*.5,h*.5),0,e.point-Vector2(0,h*.45))
-				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("rim",e.rim)
 			"vortex":
 				var s:=_surface("vortex",VORTEX);var m: ShaderMaterial=s.material
 				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius),0,e.point)
