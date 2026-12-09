@@ -2721,8 +2721,6 @@ func _dark_spikes(e: Dictionary,t: float) -> void:
 		var foot: Vector2=p+sp[0];var h: float=float(sp[1])*grow;var w: float=float(sp[2])
 		var lean: float=(VisualParticles.noise(seed+foot.x)-.5)*w*.8
 		var tip: Vector2=foot+Vector2(lean,-h)
-		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0);var mid: Vector2=foot+Vector2(w*.08,w*.12)
-		draw_colored_polygon(PackedVector2Array([l,mid,tip]),Color("5a2a8c",fade))
-		draw_colored_polygon(PackedVector2Array([mid,rr,tip]),Color("1c0a2a",fade))
-		draw_line(l,tip,Color("e2c8ff",.9*fade),1.6,VfxArt.aa);draw_line(mid,tip,Color("8a5ac8",.6*fade),1,VfxArt.aa)
-		VfxArt.glow(self,tip,w*.7,Color("d08cff"),.35*fade*(1-g*.5))
+		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0)
+		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),Color("b46aff"),.45*fade)
+		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("9a5ae8",fade))
