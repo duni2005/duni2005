@@ -26,6 +26,12 @@ func _draw() -> void:
 	if host.battle.finished:return
 	for u in host.battle.units:
 		if drawn>=LIMIT:return
+		# 태초의 폭발: the gathering core shines through the whale's body.
+		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE and u.state_value("primeTime")>0:
+			var prime: float=clampf(1-u.state_value("primeTime")/5.0,0,1);var beat: float=.5+.5*sin(host.real_age*(6+10*prime))
+			VfxArt.glow(self,u.position,(40+60*prime)*u.combat_scale()*(1+.15*beat),Color("8fb8ff"),.35+.4*prime);drawn+=1
+			VfxArt.glow(self,u.position,(14+26*prime)*u.combat_scale(),Color("ffffff"),.5+.45*prime*beat)
+			for k in range(4):VfxArt.flare(self,u.position,k*TAU/4+host.real_age*.8,(30+70*prime)*u.combat_scale(),Color("d8e8ff"),(.3+.5*prime)*beat)
 		if u.alive and not u.ultimate.cast.is_empty():
 			VfxArt.glow(self,u.position,70*u.combat_scale(),AttackVisuals.ink(u.data.type_id),.18);drawn+=1
 	var projectile_budget: int=0
