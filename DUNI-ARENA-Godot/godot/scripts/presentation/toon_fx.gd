@@ -10,16 +10,17 @@ static func draw(c: CanvasItem,e: Dictionary,t: float) -> bool:
 		"toon_doom":doom(c,e.point,e.radius,t,float(e.get("seed",0)))
 		"toon_rise":rise(c,e.point,e.radius,t,e.color)
 		"toon_circle":circle(c,e.point,e.radius,t,e.color,Color(e.get("glow",Color.WHITE)),bool(e.get("column",false)))
-		"toon_storm":storm(c,e.point,e.radius,t)
 		_:return false
 	return true
 
 ## A brush stroke along pts: widest at head (0..1 of the length), pointed at both ends.
-static func stroke(c: CanvasItem,pts: PackedVector2Array,width: float,color: Color,alpha: float=1,head: float=.5) -> void:
+## core: the bright centre line; dark strokes pass a glow colour for their halo instead.
+static func stroke(c: CanvasItem,pts: PackedVector2Array,width: float,color: Color,alpha: float=1,head: float=.5,halo: Color=Color(0,0,0,0)) -> void:
 	if pts.size()<2 or alpha<=.01 or width<=.2:return
-	_band(c,pts,width*2.6,Color(color,alpha*.3),head,true)
+	var dark: bool=halo.a>0
+	_band(c,pts,width*2.6,Color(halo if dark else color,alpha*.35),head,true)
 	_band(c,pts,width,Color(color,alpha),head,false)
-	_band(c,pts,width*.4,Color(color.lerp(Color.WHITE,.85),alpha),head,false)
+	if not dark:_band(c,pts,width*.4,Color(color.lerp(Color.WHITE,.85),alpha),head,false)
 ## A glowing line of even width (rings, sigil lines).
 static func line(c: CanvasItem,pts: PackedVector2Array,width: float,color: Color,alpha: float=1) -> void:
 	if pts.size()<2 or alpha<=.01:return
@@ -60,21 +61,21 @@ static func speed_lines(c: CanvasItem,p: Vector2,r0: float,r1: float,count: int,
 		var w: float=1.5+2.5*VisualParticles.noise(seed+k*8.9)
 		c.draw_colored_polygon(PackedVector2Array([from+o*w,from-o*w,from+Vector2(d.x,d.y*.7)*len]),Color(color.lerp(Color.WHITE,.5 if k%3==0 else 0.0),alpha))
 
-## 파멸의 군주 explosion: a white flash, dark violet brush strokes swirling out with magenta edges,
-## a ground shockwave, speed lines and sparkles.
+## 파멸의 군주 explosion: a hot flash, black brush strokes swirling out in a red glow with
+## crimson edges, a ground shockwave, speed lines and embers.
 static func doom(c: CanvasItem,p: Vector2,r: float,t: float,seed: float) -> void:
 	var out: float=1-pow(1-t,3);var fade: float=1-smoothstep(.55,1,t)
-	VfxArt.glow(c,p,r*(.5+.8*out),Color("8d3ad0"),.5*fade)
+	VfxArt.glow(c,p,r*(.5+.8*out),Color("a0101e"),.55*fade)
 	for k in range(4):
 		var a: float=seed+k*TAU/4+out*1.8;var rr: float=r*(.3+.65*out)*(.6+.5*VisualParticles.noise(seed+k));var lift: float=r*.35*out*VisualParticles.noise(seed+k*5)
-		stroke(c,arc(p,rr,a,a+1.1+.4*VisualParticles.noise(seed+k*3),lift),20*fade+2,Color("3a0f5c"),.95*fade,.25)
-		stroke(c,arc(p,rr*1.05,a+.15,a+1.0,lift),7*fade+1,Color("ff4fb0"),fade,.3)
-	for side in [0,1]:stroke(c,arc(p,r*(.3+.85*out),side*PI,side*PI+PI),12*(1-t)+1,Color("c9a3ff"),.9*(1-t),.5)
-	speed_lines(c,p,r*(.15+.4*out),r*(.6+.9*out),20,seed,Color("d08cff"),1-smoothstep(.2,.6,t))
-	VfxArt.glow(c,p,r*.55,Color.WHITE,maxf(0,1-t*4))
+		stroke(c,arc(p,rr,a,a+1.1+.4*VisualParticles.noise(seed+k*3),lift),20*fade+2,Color("0c0306"),.95*fade,.25,Color("ff2030"))
+		stroke(c,arc(p,rr*1.05,a+.15,a+1.0,lift),5*fade+1,Color("ff3a3a"),fade,.3)
+	for side in [0,1]:stroke(c,arc(p,r*(.3+.85*out),side*PI,side*PI+PI),12*(1-t)+1,Color("ff5a4a"),.9*(1-t),.5)
+	speed_lines(c,p,r*(.15+.4*out),r*(.6+.9*out),20,seed,Color("ff4a3a"),1-smoothstep(.2,.6,t))
+	VfxArt.glow(c,p,r*.55,Color("ffd0b8"),maxf(0,1-t*4))
 	for k in range(5):
 		var a: float=seed*2+k*TAU/5;var at: Vector2=p+Vector2(cos(a),sin(a)*SQUASH)*r*(.5+.5*out)+Vector2(0,-r*.3*out)
-		sparkle(c,at,14*sin(clampf(t*1.6-k*.05,0,1)*PI),Color("e2c8ff"),1,t*2)
+		sparkle(c,at,14*sin(clampf(t*1.6-k*.05,0,1)*PI),Color("ff9a80"),1,t*2)
 
 ## A swirl rising off the ground (summons): helix strokes with motes lifting away.
 static func rise(c: CanvasItem,p: Vector2,r: float,t: float,color: Color) -> void:
@@ -128,26 +129,3 @@ static func circle(c: CanvasItem,p: Vector2,r: float,t: float,tint: Color,glow: 
 			var y: float=-r*.2-fposmod(t*3+k*.3,1.0)*r*1.5
 			stroke(c,PackedVector2Array([p+Vector2(x,y),p+Vector2(x,y-len*.5),p+Vector2(x,y-len)]),(3+r*.08*VisualParticles.noise(k*9.1))*beam,glow,beam,.25)
 	sparkle(c,p-Vector2(0,r*(.5+.3*t)),r*.35*sin(clampf(t*1.4,0,1)*PI),glow,1,spin*.5)
-
-## 잔혹한 바람: a tornado - ground rings spinning in, helix strokes funnelling up and out, wind
-## streaks whipping round and snow caught in it.
-static func storm(c: CanvasItem,p: Vector2,r: float,t: float) -> void:
-	var fade: float=1-smoothstep(.7,1,t);var grow: float=1-pow(1-clampf(t*3,0,1),2);var spin: float=t*16
-	var cyan:=Color("6fd0ff");var ice:=Color("cfefff")
-	VfxArt.glow(c,p,r*1.2,Color("5fa8d8"),.35*fade,SQUASH)
-	for k in range(3):
-		var a: float=-spin*.7+k*TAU/3;var rr: float=r*(1.05-.35*t)*(1-.12*k)
-		stroke(c,arc(p,rr,a,a+2.2),(14-3*k)*fade+1,cyan if k%2==0 else ice,fade,.25)
-	var h: float=r*1.7*grow
-	for k in range(4):
-		var pts:=PackedVector2Array()
-		for i in range(33):
-			var s: float=i/32.0;var a: float=-spin+k*TAU/4+s*TAU*1.6;var rr: float=r*(.18+.62*s)*grow
-			pts.append(p+Vector2(cos(a)*rr,sin(a)*rr*SQUASH-h*s))
-		stroke(c,pts,(9+5*(k%2))*fade+1,ice if k%2 else cyan,.9*fade,.6)
-	for k in range(8):
-		var s: float=fposmod(k*.13+t*.8,1.0);var a: float=-spin*1.3+k*2.1;var rr: float=r*(.25+.7*s)*grow
-		stroke(c,arc(p,rr,a,a+.9,h*s,8),4*fade+.5,Color.WHITE,.9*fade,.2)
-	for k in range(16):
-		var s: float=fposmod(k*.07+t*.6,1.0);var a: float=-spin*1.1+k*1.9;var rr: float=r*(.2+.75*s)*grow
-		c.draw_circle(p+Vector2(cos(a)*rr,sin(a)*rr*SQUASH-h*s),2.2,Color(1,1,1,fade*(1-s*.5)))

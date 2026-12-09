@@ -9,6 +9,7 @@ const FLAME=preload("res://assets/vfx/fx_flame.gdshader")
 const BOLT=preload("res://assets/vfx/fx_bolt.gdshader")
 const NOVA=preload("res://assets/vfx/fx_nova.gdshader")
 const WHIRL=preload("res://assets/vfx/fx_whirl.gdshader")
+const VORTEX=preload("res://assets/vfx/fx_vortex.gdshader")
 const NOISE=preload("res://assets/vfx/fx_noise.png")
 const LIMIT=40
 var pools: Dictionary={}
@@ -34,6 +35,8 @@ func nova(point: Vector2,radius: float,life: float=.9,colors: Dictionary={}) -> 
 ## Darkness sucks in, then bursts as a spiked shadow star.
 ## A storm wheel closing in on `point`.
 ## 여명: the light trail of the whirling sword (`angle` where it starts).
+func vortex(point: Vector2,radius: float,life: float,deep: Color,band: Color,snow: Color=Color.WHITE) -> void:
+	_push({"kind":"vortex","point":point,"radius":radius,"life":life,"deep":deep,"band":band,"snow":snow,"seed":randf()*10})
 func whirl(point: Vector2,radius: float,angle: float,life: float=.42) -> void:
 	_push({"kind":"whirl","point":point,"radius":radius,"angle":angle,"life":life})
 ## Where the whirling sword points `t` (0-1) into its turn.
@@ -69,6 +72,10 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 				var cs: Dictionary=e.get("colors",{})
 				for pair in [["dark_tint","dark",Color(.06,.02,.16)],["shell_a","shell_a",Color(.38,.2,.85)],["shell_b","shell_b",Color(.55,.9,1.0)],["edge_tint","edge",Color(.95,.93,1.0)]]:
 					var c: Color=cs.get(pair[1],pair[2]);m.set_shader_parameter(pair[0],Vector3(c.r,c.g,c.b))
+			"vortex":
+				var s:=_surface("vortex",VORTEX);var m: ShaderMaterial=s.material
+				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius),0,e.point)
+				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("deep",e.deep);m.set_shader_parameter("band",e.band);m.set_shader_parameter("snow",e.snow)
 			"whirl":
 				var s:=_surface("whirl",WHIRL);var m: ShaderMaterial=s.material
 				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.1,0,e.point)

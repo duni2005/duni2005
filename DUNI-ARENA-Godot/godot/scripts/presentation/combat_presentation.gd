@@ -790,7 +790,10 @@ func advance(delta: float) -> void:
 					impact_pause(50);camera.impact(6,e.point)
 				"cruel_storm":
 					var sr: float=float(e.metadata.get("radius",170))
-					add_effect("toon_storm",e.point,Color("bfeaff"),sr,1.2)
+					if use_shader_fx:
+						shader_fx.vortex(e.point,sr*1.15,1.2,Color(.08,.18,.32),Color(.62,.86,1.0))
+						shader_fx.shock(e.point,sr,.7,Color("bfeaff"))
+					else:add_effect("cruel_storm",e.point,Color("bfeaff"),sr,1.1)
 					particles.burst(e.point,Color("e8f8ff"),30,sr*2.2,0,"shard",true);particles.burst(e.point,Color("9fd8ff"),20,sr*1.6,0,"mote",true)
 					impact_pause(80);camera.impact(9,e.point)
 				"frost_crescent":
@@ -834,20 +837,20 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("1a1026"),8,dsr*1.2,0,"smoke",true);particles.burst(e.point,Color("c9a3ff"),6,dsr*2,0,"spark",true)
 				"lord_grasp":
 					# 군주의 손아귀: a dark hand claws up under the enemy.
-					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("dark_spikes",e.point,Color("c9a3ff"),38,.85);effects[-1]["seed"]=randf()*100
-					particles.burst(e.point,Color("2a1a36"),10,200,-PI*.5,"shard",true);particles.burst(e.point,Color("a879e0"),8,220,-PI*.5,"spark",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
+					add_effect("hero_shock",e.point,Color("a0101e"),52,.4);add_effect("dark_spikes",e.point,Color("c9a3ff"),38,.85);effects[-1]["seed"]=randf()*100
+					particles.burst(e.point,Color("0c0306"),10,200,-PI*.5,"shard",true);particles.burst(e.point,Color("ff3a3a"),8,220,-PI*.5,"spark",true);particles.burst(e.point,Color("0c0306"),6,80,0,"smoke",true)
 				"lord_blast":
 					var lr: float=float(e.metadata.get("radius",150))
 					add_effect("toon_doom",e.point,Color("c9a3ff"),lr,.8);effects[-1]["seed"]=randf()*100
-					particles.burst(e.point,Color("a879e0"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("1a1026"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
+					particles.burst(e.point,Color("ff4a3a"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("0c0306"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
 					impact_pause(70)
 				"lord_summon":
-					add_effect("toon_rise",e.point,Color("b46aff"),90,.8);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
+					add_effect("toon_rise",e.point,Color("ff2a3a"),90,.8);particles.burst(e.point,Color("ff9a80"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
 				"legion_spawn":
-					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5);add_effect("dark_spikes",e.point,Color("c9a3ff"),52,1.0);effects[-1]["seed"]=randf()*100
-					particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
+					add_effect("slime_ring",e.point,Color("c0141e"),56,.5);add_effect("dark_spikes",e.point,Color("c9a3ff"),52,1.0);effects[-1]["seed"]=randf()*100
+					particles.burst(e.point,Color("0c0306"),10,120,-PI*.5,"smoke",true)
 				"legion_fade":
-					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
+					add_effect("slime_ring",e.point,Color("c0141e"),56,.7);particles.burst(e.point,Color("ff5a4a"),14,120,-PI*.5,"mote",true)
 				"mana_spring":
 					# 솟아나는 마나: a violet column bursts up under the enemy.
 					add_effect("toon_circle",e.point,Color("8f7cff"),56,.7);effects[-1]["glow"]=Color("bff4ff");effects[-1]["column"]=true
@@ -1601,6 +1604,16 @@ func _draw_battle() -> void:
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
 		elif e.kind=="dark_spikes":_dark_spikes(e,t)
+		elif e.kind=="cruel_storm":
+			# 잔혹한 바람: wind bands spiralling in on the centre with snow caught in them.
+			var fade2: float=1-t*t
+			VfxArt.glow(self,e.point,e.radius*1.1,Color("5fa8d8"),.35*fade2)
+			for k in range(5):
+				var a0: float=k*TAU/5+t*9;var rr: float=e.radius*(1-.55*t)*(.55+.12*k)
+				VfxArt.ribbon(self,e.point,rr,a0,a0+1.6,(16-2*k)*fade2+2,Color("cfefff") if k%2==0 else Color("8fd8ff"),.8*fade2)
+			for k in range(12):
+				var a1: float=k*1.7+t*14;var d1: float=e.radius*fposmod(.95-t*1.3+k*.08,1.0)
+				VfxArt.flare(self,e.point+Vector2.from_angle(a1)*d1,a1+PI*.5,14,Color("ffffff"),.8*fade2)
 		elif e.kind=="comet_fall":
 			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
 			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)
@@ -2671,16 +2684,16 @@ func _gale() -> void:
 		var x: float=fposmod(real_age*speed+i*173.0,span.x+300)-150;var y: float=fposmod(i*97.0+sin(real_age*.7+i)*30,span.y)
 		var len: float=60+50*VisualParticles.noise(i*1.7)
 		VisualShapes.streak(self,Vector2(x,y),.12,len,3,Color("e8f6ff"),.18+.12*VisualParticles.noise(i*5.3))
-## 군주의 손아귀: the ground cracks and one big thorn of darkness bursts up through it, with
-## smaller thorns shooting up around it at random; they sink back into the crack.
+## 군주의 손아귀: one big black thorn with a glowing red edge bursts up out of the ground, with
+## smaller thorns shooting up around it at random, in a swirl of red strokes; they sink back down.
 func _dark_spikes(e: Dictionary,t: float) -> void:
 	var p: Vector2=e.point;var r: float=e.radius;var seed: float=float(e.get("seed",0))
 	var fade: float=1-smoothstep(.8,1.0,t)
 	var out: float=1-pow(1-minf(1,t*2.5),3)
 	for k in range(3):
 		var a: float=seed+k*TAU/3+out*1.4
-		ToonFx.stroke(self,ToonFx.arc(p,r*(.7+.6*out),a,a+1.6),10*fade+1,Color("b46aff"),fade,.3)
-	ToonFx.speed_lines(self,p,r*.4,r*(.7+1.1*out),10,seed,Color("d08cff"),1-smoothstep(.15,.45,t))
+		ToonFx.stroke(self,ToonFx.arc(p,r*(.7+.6*out),a,a+1.6),10*fade+1,Color("ff2a3a"),fade,.3)
+	ToonFx.speed_lines(self,p,r*.4,r*(.7+1.1*out),10,seed,Color("ff4a3a"),1-smoothstep(.15,.45,t))
 	var spikes: Array=[[Vector2.ZERO,r*2.6,r*.62,0.0]]
 	for k in range(6):
 		var a: float=VisualParticles.noise(seed+k*7.1)*TAU;var d: float=.45+.55*VisualParticles.noise(seed+k*3.7)
@@ -2696,5 +2709,6 @@ func _dark_spikes(e: Dictionary,t: float) -> void:
 		var lean: float=(VisualParticles.noise(seed+foot.x)-.5)*w*.8
 		var tip: Vector2=foot+Vector2(lean,-h)
 		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0)
-		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),Color("b46aff"),.45*fade)
-		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("9a5ae8",fade))
+		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),Color("ff1a28"),.4*fade)
+		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("080204",fade))
+		draw_polyline(PackedVector2Array([l,tip,rr]),Color("ff3a3a",fade),2,VfxArt.aa)
