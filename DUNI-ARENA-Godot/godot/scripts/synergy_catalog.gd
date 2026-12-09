@@ -34,6 +34,7 @@ const CITY: StringName = &"city"
 const STORM: StringName = &"storm"
 const JET: StringName = &"jet"
 const MAGIC: StringName = &"magic"
+const MIGHT: StringName = &"might"
 const PRESSURE: StringName = &"pressure"
 const SQUAD: StringName = &"squad"
 const FROST: StringName = &"frost"
@@ -99,7 +100,9 @@ const DEFS = {
 		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
 	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25, 57, 68], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
-	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [38, 7, 14], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
+	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 70], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.10, .25, .80], "own": [.15, .40, 1.4],
+		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
+	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [38, 14, 22], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
 		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
 	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32, 59], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
 		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
@@ -114,7 +117,7 @@ const DEFS = {
 		"text": "투사체 유닛. 아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [20, 15, 30, 56, 69], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
-	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 0], "steps": [2, 3, 5, 7], "effect": &"luck", "ally": [.05, .09, .20, .60], "own": [.08, .12, .30, .90], "kill_gold": [30, 100, 250, 550],
+	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 5], "steps": [2, 3, 5, 7], "effect": &"luck", "ally": [.05, .09, .20, .60], "own": [.08, .12, .30, .90], "kill_gold": [30, 100, 250, 550],
 		"text": "모든 아군의 행운이 증가합니다. 행운 유닛은 더 많이 증가합니다.\n적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 2500당 토큰 1개를 받습니다.", "later": ""},
 	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [26, 9, 27, 51, 70], "steps": [2, 4, 6], "effect": &"focus", "ally": [.10, .25, .80], "own": [.15, .35, 1.10],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
@@ -132,7 +135,7 @@ const DEFS = {
 		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY, COMMANDER]
+const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, MIGHT, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -177,7 +180,7 @@ static func step_text(key: StringName, step: int) -> String:
 	var d: Dictionary = DEFS[key];var i: int = step - 1
 	match d.effect:
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해"}.get(d.tag, "피해")
+			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"physical": "물리 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
@@ -340,7 +343,7 @@ static func damage_factor(source, spec: Dictionary) -> float:
 		var d: Dictionary = DEFS[key];var i: int = int(active[key]) - 1
 		match d.effect:
 			&"tag":
-				if (d.tag == &"magic" and magic) or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
+				if (d.tag == &"magic" and magic) or (d.tag == &"physical" and spec.get("kind", &"physical") == &"physical") or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
 			&"pressure":
 				if &"dot" in tags:factor *= 1 + float(d.dot[i])
 			&"monster":
