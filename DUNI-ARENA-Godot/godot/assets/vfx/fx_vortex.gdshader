@@ -18,10 +18,10 @@ void fragment() {
 	float spin = clock * 4.0 + t * 9.0;
 	float squeeze = mix(1.0, .55, t);
 	float rr = r / squeeze;
-	float n = texture(noise_tex, vec2(a * .32 + seed, rr * .8 - clock * .9)).r;
+	float n = texture(noise_tex, vec2(a / TAU * 2.0 + seed, rr * .8 - clock * .9)).r;
 	float arms = .5 + .5 * sin(a * 4.0 + log(max(rr, .03)) * 7.0 + spin + n * 3.0);
 	float bands = smoothstep(.55, .95, arms) * smoothstep(1.05, .2, rr);
-	float flakes = pow(texture(noise_tex, vec2(a * 1.7 + spin * .25 + seed, rr * 3.0 - clock * 1.6)).r, 6.0) * 3.0 * smoothstep(1.0, .3, rr);
+	float flakes = pow(texture(noise_tex, vec2(a / TAU * 11.0 + spin * .25 + seed, rr * 3.0 - clock * 1.6)).r, 6.0) * 3.0 * smoothstep(1.0, .3, rr);
 	float eye = exp(-rr * rr * 12.0);
 	float rim = exp(-pow((rr - .92 + (n - .5) * .15) / .08, 2.0));
 	float body = smoothstep(1.0, .6, rr) * .62;

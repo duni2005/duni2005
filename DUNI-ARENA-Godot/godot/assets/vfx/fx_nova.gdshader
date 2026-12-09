@@ -17,8 +17,8 @@ void fragment() {
 	float a = atan(p.y, p.x);
 	float t = clamp(progress, 0.0, 1.0);
 	float front = (1.0 - pow(1.0 - t, 3.0)) * .92;
-	float n = texture(noise_tex, vec2(a * .3 + seed, r * .6 - clock * .6)).r;
-	float n2 = texture(noise_tex, vec2(a * .9 - seed, r * 1.4 - t * 2.0)).r;
+	float n = texture(noise_tex, vec2(a / TAU * 2.0 + seed, r * .6 - clock * .6)).r;
+	float n2 = texture(noise_tex, vec2(a / TAU * 6.0 - seed, r * 1.4 - t * 2.0)).r;
 	float rag = (n - .5) * .16;
 	float w = mix(.16, .05, t);
 	float shell = exp(-pow((r - front + rag) / w, 2.0));

@@ -838,7 +838,7 @@ func advance(delta: float) -> void:
 				"lord_grasp":
 					# 군주의 손아귀: a dark hand claws up under the enemy.
 					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35);add_effect("lord_claw",e.point,Color("c9a3ff"),46,.45)
-					if use_shader_fx:shader_fx.pillar(e.point,90,170,.6,Color("8d4ad8"),Color("ffb8f0"))
+					if use_shader_fx:shader_fx.rift(e.point,110,150,.7,Color("c070ff"))
 					particles.burst(e.point,Color("a879e0"),12,220,-PI*.5,"shard",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
 				"lord_blast":
 					var lr: float=float(e.metadata.get("radius",150))
@@ -846,30 +846,30 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("a879e0"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("1a1026"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
 					if use_shader_fx:
 						shader_fx.shock(e.point,lr,.6,Color("8d5ad0"))
-						shader_fx.nova(e.point,lr*1.15,.85,{"dark":Color(.08,.01,.10),"shell_a":Color(.45,.12,.70),"shell_b":Color(1.0,.45,.85),"edge":Color(1.0,.85,.97)})
+						shader_fx.shadow(e.point,lr*1.2,1.0,Color("ff4fb0"),Color("d08cff"))
 					impact_pause(70)
 				"lord_summon":
 					add_effect("slime_ring",e.point,Color("c9a3ff"),110,.6);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
 				"legion_spawn":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5)
-					if use_shader_fx:shader_fx.pillar(e.point,90,190,.8,Color("6a2ab8"),Color("e8c8ff"))
+					if use_shader_fx:shader_fx.rift(e.point,130,170,.8,Color("a060ff"))
 					particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
 				"legion_fade":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
 				"mana_spring":
 					# 솟아나는 마나: a violet column bursts up under the enemy.
 					add_effect("slime_ring",e.point,Color("9f8cff"),46,.4);add_effect("hero_shock",e.point,Color("c8bfff"),40,.35)
-					if use_shader_fx:shader_fx.pillar(e.point,90,190,.55,Color("7f6cff"),Color("dff6ff"))
+					if use_shader_fx:shader_fx.rune(e.point,60,.6,Color("8f7cff"),Color("bff4ff"));shader_fx.pillar(e.point,46,180,.5,Color("6f9cff"),Color("e8fbff"))
 					particles.burst(e.point,Color("b9adff"),12,220,-PI*.5,"spark",true);particles.burst(e.point,Color("e8f4ff"),8,320,-PI*.5,"mote",true)
 				"mana_summon":
 					add_effect("hero_shock",e.point,Color("9f8cff"),150,.8);add_effect("slime_ring",e.point,Color("c8bfff"),110,.6)
 					if use_shader_fx:
-						shader_fx.nova(e.point,170,.8,{"dark":Color(.05,.04,.18),"shell_a":Color(.42,.36,1.0),"shell_b":Color(.55,.95,1.0),"edge":Color(.92,.97,1.0)})
-						shader_fx.pillar(e.point,120,260,.9,Color("8f7cff"),Color("e8fbff"))
+						shader_fx.rune(e.point,170,1.2,Color("8f7cff"),Color("bff4ff"))
+						shader_fx.shock(e.point,150,.6,Color("c8bfff"))
 					particles.burst(e.point,Color("b9adff"),26,300,0,"spark",true);particles.burst(e.point,Color("dff6ff"),16,260,-PI*.5,"mote",true);camera.impact(7,e.point);impact_pause(60)
 				"mana_roar_spawn":
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6)
-					if use_shader_fx:shader_fx.pillar(e.point,80,200,.7,Color("4fb8ff"),Color("e8fbff"))
+					if use_shader_fx:shader_fx.rune(e.point,70,.8,Color("4fb8ff"),Color("e8fbff"));shader_fx.pillar(e.point,60,200,.6,Color("4fb8ff"),Color("e8fbff"))
 					particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
 				"mana_fade":
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.8);particles.burst(e.point,Color("cfeeff"),16,120,-PI*.5,"mote",true)

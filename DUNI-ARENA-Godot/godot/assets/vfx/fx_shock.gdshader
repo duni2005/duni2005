@@ -14,7 +14,7 @@ void fragment() {
 	float a = atan(p.y, p.x);
 	float t = clamp(progress, 0.0, 1.0);
 	float front = (1.0 - pow(1.0 - t, 3.0)) * .9;
-	float n = texture(noise_tex, vec2(a * .16 + clock * .03, r * .3 - clock * .35)).r;
+	float n = texture(noise_tex, vec2(a / TAU + clock * .03, r * .3 - clock * .35)).r;
 	float width = mix(.1, .03, t);
 	float ring = exp(-pow((r - front + (n - .5) * .09) / width, 2.0));
 	float dir = 1.0;

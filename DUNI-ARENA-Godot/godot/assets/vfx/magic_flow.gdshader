@@ -14,7 +14,7 @@ void fragment() {
 	float light = 0.0;
 	vec3 ink = tint.rgb;
 	if (kind == 0) {
-		float noise = texture(flow_noise, vec2(r * .7 - clock * .12, angle * .2 + clock * .04)).r;
+		float noise = texture(flow_noise, vec2(r * .7 - clock * .12, angle / TAU + clock * .04)).r;
 		float spiral = pow(max(0., sin(angle * 5.0 + r * 18.0 - clock * 2.7 + noise * 3.0)), 5.0);
 		float ring = exp(-abs(r - .255) * 100.0);
 		light = spiral * rim * smoothstep(.22, .4, r) * (.18 + grain * .4) + ring * .6;
