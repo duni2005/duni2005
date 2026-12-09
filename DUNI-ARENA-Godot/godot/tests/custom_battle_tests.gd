@@ -107,6 +107,7 @@ func run(tree: SceneTree) -> void:
 	primal_whale(tree)
 	cursed_one(tree)
 	stargazer(tree)
+	lightning_rod(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -144,7 +145,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==69 and CharacterCatalog.playable().size()==63,"69 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==70 and CharacterCatalog.playable().size()==64,"70 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -546,7 +547,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==69,"all 69 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==70,"all 70 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1424,7 +1425,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==63,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==64,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3240,4 +3241,31 @@ func stargazer(tree: SceneTree) -> void:
 	for i in range(50):c.ability.tick(c,1.0/60)
 	verify(int(b.combat_event_counts.get(&"comet_impact",0))==2 and near.current_hp<hp[0] and near2.current_hp<hp[1] and is_equal_approx(far.current_hp,hp[2]),"the comets land on the allies' spots and hurt the enemies there, not the far one")
 	verify(b.projectiles.size()-shots==12 and b.projectiles.slice(shots).all(func(p):return p.kind=="starlight"),"each comet breaks into 6 shards")
+	b.free()
+## 피뢰침 골렘 (0.105.0): 전선 wires the 3 nearest enemies (held until the next basic or death, hurting
+## every second); 충격전파 splits 30% of the damage it takes among them; 과부하 blows them up and stuns.
+func lightning_rod(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.LIGHTNING_ROD;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="희귀" and syn.has(SynergyCatalog.BOOM) and syn.has(SynergyCatalog.SPARK),"피뢰침 골렘: 희귀 · 폭발! · 짜릿한 힘")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"targeting",&"lightning"] and UnitStatTable.spec(k,&"basic").kind==&"physical" and UnitStatTable.spec(k,&"wire").tags==[&"dot",&"lightning"] and UnitStatTable.spec(k,&"shock").tags==[&"lightning"] and UnitStatTable.spec(k,&"ult").tags==[&"lightning",&"explosion"] and UnitStatTable.spec(k,&"ult").kind==&"magic","전선 · 충격전파 · 과부하: 태그대로")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(300,400)],[1,1,Vector2(380,400)],[1,1,Vector2(300,490)],[1,1,Vector2(215,400)],[1,1,Vector2(460,520)]])
+	var g: BattleUnit=b.units[0];var es: Array=b.units.slice(1,4);var fourth: BattleUnit=b.units[4];b.started=true
+	for e in b.units.slice(1):e.combat_stats.luck=0
+	verify(not g.ability.can_ultimate(g,es[0]),"과부하 needs a wired enemy")
+	var hp: Array=b.units.map(func(v):return v.current_hp)
+	g.ability.release_basic(g)
+	var held: Array=g.ability.wired(g)
+	verify(held.size()==3 and es.all(func(e):return e in held and e.current_hp<hp[1]) and not fourth in held,"전선 wires and hits the 3 nearest enemies only")
+	verify(es.all(func(e):return StatusCatalog.collect(e).any(func(r):return r.key==&"wired")) and not StatusCatalog.collect(fourth).any(func(r):return r.key==&"wired"),"전선 shows in 상태이상")
+	var before: Array=es.map(func(e):return e.current_hp)
+	for i in range(61):g.ability.tick(g,1.0/60)
+	verify(int(b.combat_event_counts.get(&"wire_zap",0))==3 and range(3).all(func(i):return es[i].current_hp<before[i]),"wired enemies take damage every second")
+	before=es.map(func(e):return e.current_hp)
+	g.ability.after_damage(g,fourth,90,{})
+	verify(int(b.combat_event_counts.get(&"wire_shock",0))==3 and range(3).all(func(i):return es[i].current_hp<before[i]),"충격전파: the damage it takes runs down the wires")
+	verify(g.ability.can_ultimate(g,es[0]),"과부하 is ready with wired enemies")
+	g.ability.release_ultimate(g,{},0)
+	verify(int(b.combat_event_counts.get(&"overload_blast",0))==3 and es.all(func(e):return not e.alive or e.state_value("stun")>0),"과부하 blows up and stuns every wired enemy")
+	es[0].current_hp=0;es[0].alive=false
+	verify(not es[0] in g.ability.wired(g) and g.ability.wired(g).size()==es.filter(func(e):return e.alive).size(),"a fallen enemy drops its wire")
 	b.free()

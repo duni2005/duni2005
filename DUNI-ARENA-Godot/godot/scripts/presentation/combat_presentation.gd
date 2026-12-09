@@ -776,6 +776,18 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("ffe79a"),22,cr*2.6,0,"shard",true);particles.burst(e.point,Color("bfe1ff"),14,cr*1.8,0,"mote",true);particles.burst(e.point,Color("3a3550"),8,110,-PI*.5,"smoke",true)
 					if use_shader_fx:shader_fx.shock(e.point,cr,.45,Color("fff0b0"))
 					impact_pause(40);camera.impact(5,e.point)
+				"wire_link","wire_shock":
+					var wf: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					if use_shader_fx:shader_fx.bolt(wf,e.point,.35)
+					else:add_effect("bounty_tracer",wf,Color("9fd8ff"),0,.25);effects[-1]["to"]=e.point
+					particles.burst(e.point,Color("cfeeff"),8 if kind=="wire_link" else 5,150,0,"spark",true)
+				"wire_zap":
+					particles.burst(e.point,Color("9fd8ff"),6,110,0,"spark",true)
+				"overload_blast":
+					add_effect("hero_shock",e.point,Color("7fc8ff"),110,.5);add_effect("slime_ring",e.point,Color("e6f6ff"),90,.4)
+					particles.burst(e.point,Color("bfe6ff"),22,260,0,"shard",true);particles.burst(e.point,Color("ffe94a"),12,200,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,95,.4,Color("cfeeff"))
+					impact_pause(50);camera.impact(6,e.point)
 				"cursed_regen":
 					particles.burst(e.point,Color("c58bff"),9,90,-PI*.5,"mote",false);particles.burst(e.point,Color("7fe0a0"),5,70,-PI*.5,"heal",false)
 				"abyss_eat":
@@ -2150,6 +2162,16 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		for i in range(5):
 			var ph: float=fposmod(real_age*.9+i*.2,1.0);var a: float=i*1.3+real_age*.4
 			VfxArt.flare(self,p+Vector2(cos(a)*22*sz,24*sz-ph*58*sz),-PI*.5,(18+10*(1-ph))*sz,Color("c58bff"),.7*sin(ph*PI))
+	# 전선: crackling wires from the lightning rod golem to every enemy it holds.
+	if u.data.type_id==CharacterCatalog.LIGHTNING_ROD:
+		var tick_seed: float=floorf(real_age*14)
+		for id in u.character_specific_state.get("wires",[]):
+			var e: BattleUnit=u.battle.find_unit(int(id))
+			if e==null or not e.alive:continue
+			var from: Vector2=p+Vector2(0,-18)*s
+			draw_line(from,e.position,Color("3a6f9a",.45),3*s,VfxArt.aa)
+			VisualShapes.bolt(self,from,e.position,Color("9fd8ff",.55+.3*flicker),tick_seed+id*13,1.4*s)
+			VfxArt.glow(self,e.position,18*s,Color("9fd8ff"),.25+.2*flicker)
 	# 화염 구체: the fire spirit's orbs circling it.
 	if u.data.type_id==CharacterCatalog.FIRE_SPIRIT:
 		var orb: Vector2=u.ability.orbit(u);var hot: bool=u.state_value("hotTime")>0

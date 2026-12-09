@@ -42,7 +42,7 @@ func golden() -> void:
 		if data.type_id in CharacterCatalog.TEST_TYPES or data.type_id in CharacterCatalog.BOSS_TYPES or data.type_id in CharacterCatalog.SUMMON_TYPES:continue
 		verify(data.recruit_tokens>=1 and data.recruit_tokens<=5,"recruit price is a 1-5 token tier")
 		per_tier[clampi(data.recruit_tokens,0,5)]+=1;verify(UnitRarity.tier(data.type_id)==data.recruit_tokens,"rarity tier follows the recruit price")
-	verify(per_tier==[0,11,14,15,14,9],"11/14/15/14/9 units per rarity tier")
+	verify(per_tier==[0,11,14,16,14,9],"11/14/16/14/9 units per rarity tier")
 	verify(UnitRarity.label(27)=="전설" and UnitRarity.label(0)=="일반","rarity names")
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var inv:=InventoryService.new(g.state)
 	var base: Dictionary={}

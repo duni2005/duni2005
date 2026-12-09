@@ -48,6 +48,7 @@ const ENTRIES = {
 	&"light_spirit":["빛의 투지", &"growth", "star", "아군이 근접공격을 할 때마다 쌓인다. 여명에 모두 써서 HP를 회복하고, 20개마다 대시 베기를 1회 더 한다."],
 	&"blind":["실명", &"debuff", "hidden", "기본공격을 할 수 없다."],
 	&"cursed_power":["저주받은 힘", &"buff", "heart", "매초 HP를 회복한다."],
+	&"wired":["전선", &"debuff", "charge", "피뢰침 골렘의 전선에 묶여 매초 피해를 받는다. 골렘이 받은 피해의 일부도 전선을 타고 들어온다."],
 	&"charm":["매혹", &"control", "heart", "속삭이는 자에게 매혹되어 그쪽으로 천천히 걸어가며 공격 · 궁극기를 쓸 수 없다."],
 	&"duel":["결투", &"control", "battle", "가위바위보 승부 중이다. 다른 유닛의 공격은 크게 줄어든다."],
 	&"swallowed":["삼켜짐", &"control", "event", "개구리에게 삼켜져 있다."],
@@ -213,6 +214,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 		if u.command_retreat_until > now:add.call(&"retreat", _secs(u.command_retreat_until - now))
 	if _num(s, "charmTime") > 0:add.call(&"charm", _secs(_num(s, "charmTime")))
 	if _num(s, "blindTime") > 0:add.call(&"blind", _secs(_num(s, "blindTime")))
+	if u != null and u.battle.units.any(func(v):return v.alive and v.data.type_id == CharacterCatalog.LIGHTNING_ROD and u.battle_id in v.character_specific_state.get("wires", [])):add.call(&"wired")
 	if _num(s, "cursedPowerTime") > 0:add.call(&"cursed_power", _secs(_num(s, "cursedPowerTime")))
 	if _num(s, "lordErosion") > 0:add.call(&"lord_erosion", str(int(_num(s, "lordErosion"))))
 	if _num(s, "lightSpirit") > 0:add.call(&"light_spirit", str(int(_num(s, "lightSpirit"))))
