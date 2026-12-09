@@ -790,12 +790,16 @@ func advance(delta: float) -> void:
 					impact_pause(50);camera.impact(6,e.point)
 				"cruel_storm":
 					var sr: float=float(e.metadata.get("radius",170))
-					if use_shader_fx:shader_fx.shock(e.point,sr,.7,Color("bfeaff"))
-					add_effect("cruel_storm",e.point,Color("bfeaff"),sr,1.1)
+					if use_shader_fx:
+						shader_fx.vortex(e.point,sr*1.15,1.2,Color(.08,.18,.32),Color(.62,.86,1.0))
+						shader_fx.shock(e.point,sr,.7,Color("bfeaff"))
+					else:add_effect("cruel_storm",e.point,Color("bfeaff"),sr,1.1)
 					particles.burst(e.point,Color("e8f8ff"),30,sr*2.2,0,"shard",true);particles.burst(e.point,Color("9fd8ff"),20,sr*1.6,0,"mote",true)
 					impact_pause(80);camera.impact(9,e.point)
 				"frost_crescent":
-					particles.burst(e.point,Color("cfefff"),16,240,float(e.metadata.get("angle",0)),"shard",true)
+					var ca: float=float(e.metadata.get("angle",0))
+					particles.burst(e.point,Color("cfefff"),16,240,ca,"shard",true);particles.burst(e.point,Color("ffffff"),10,320,ca,"mote",true)
+					if use_shader_fx:shader_fx.shock(e.point,150,.45,Color("cfefff"),ca,.9)
 					camera.impact(6,e.point)
 				"cursed_regen":
 					particles.burst(e.point,Color("c58bff"),9,90,-PI*.5,"mote",false);particles.burst(e.point,Color("7fe0a0"),5,70,-PI*.5,"heal",false)
@@ -833,28 +837,40 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("1a1026"),8,dsr*1.2,0,"smoke",true);particles.burst(e.point,Color("c9a3ff"),6,dsr*2,0,"spark",true)
 				"lord_grasp":
 					# 군주의 손아귀: a dark hand claws up under the enemy.
-					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35)
+					add_effect("hero_shock",e.point,Color("7a4ab8"),52,.4);add_effect("slime_ring",e.point,Color("c9a3ff"),40,.35);add_effect("lord_claw",e.point,Color("c9a3ff"),46,.45)
+					if use_shader_fx:shader_fx.pillar(e.point,90,170,.6,Color("8d4ad8"),Color("ffb8f0"))
 					particles.burst(e.point,Color("a879e0"),12,220,-PI*.5,"shard",true);particles.burst(e.point,Color("1a1026"),6,80,0,"smoke",true)
 				"lord_blast":
 					var lr: float=float(e.metadata.get("radius",150))
 					add_effect("fireball",e.point,Color("7a4ab8"),lr,.8,randf()*TAU);add_effect("hero_shock",e.point,Color("c9a3ff"),lr*1.2,.55)
 					particles.burst(e.point,Color("a879e0"),26,lr*2.6,0,"spark",true);particles.burst(e.point,Color("1a1026"),14,lr,-PI*.5,"smoke",true);camera.impact(8,e.point)
-					if use_shader_fx:shader_fx.shock(e.point,lr,.6,Color("8d5ad0"))
+					if use_shader_fx:
+						shader_fx.shock(e.point,lr,.6,Color("8d5ad0"))
+						shader_fx.nova(e.point,lr*1.15,.85,{"dark":Color(.08,.01,.10),"shell_a":Color(.45,.12,.70),"shell_b":Color(1.0,.45,.85),"edge":Color(1.0,.85,.97)})
+					impact_pause(70)
 				"lord_summon":
 					add_effect("slime_ring",e.point,Color("c9a3ff"),110,.6);particles.burst(e.point,Color("e2d0ff"),10+mini(30,int(e.metadata.get("count",1))*4),240,-PI*.5,"mote",true)
 				"legion_spawn":
-					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5);particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
+					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.5)
+					if use_shader_fx:shader_fx.pillar(e.point,90,190,.8,Color("6a2ab8"),Color("e8c8ff"))
+					particles.burst(e.point,Color("1a1026"),10,120,-PI*.5,"smoke",true)
 				"legion_fade":
 					add_effect("slime_ring",e.point,Color("8d5ad0"),56,.7);particles.burst(e.point,Color("a879e0"),14,120,-PI*.5,"mote",true)
 				"mana_spring":
 					# 솟아나는 마나: a violet column bursts up under the enemy.
 					add_effect("slime_ring",e.point,Color("9f8cff"),46,.4);add_effect("hero_shock",e.point,Color("c8bfff"),40,.35)
-					particles.burst(e.point,Color("b9adff"),12,220,-PI*.5,"spark",true)
+					if use_shader_fx:shader_fx.pillar(e.point,90,190,.55,Color("7f6cff"),Color("dff6ff"))
+					particles.burst(e.point,Color("b9adff"),12,220,-PI*.5,"spark",true);particles.burst(e.point,Color("e8f4ff"),8,320,-PI*.5,"mote",true)
 				"mana_summon":
 					add_effect("hero_shock",e.point,Color("9f8cff"),150,.8);add_effect("slime_ring",e.point,Color("c8bfff"),110,.6)
-					particles.burst(e.point,Color("b9adff"),26,300,0,"spark",true);camera.impact(5,e.point)
+					if use_shader_fx:
+						shader_fx.nova(e.point,170,.8,{"dark":Color(.05,.04,.18),"shell_a":Color(.42,.36,1.0),"shell_b":Color(.55,.95,1.0),"edge":Color(.92,.97,1.0)})
+						shader_fx.pillar(e.point,120,260,.9,Color("8f7cff"),Color("e8fbff"))
+					particles.burst(e.point,Color("b9adff"),26,300,0,"spark",true);particles.burst(e.point,Color("dff6ff"),16,260,-PI*.5,"mote",true);camera.impact(7,e.point);impact_pause(60)
 				"mana_roar_spawn":
-					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6);particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
+					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.6)
+					if use_shader_fx:shader_fx.pillar(e.point,80,200,.7,Color("4fb8ff"),Color("e8fbff"))
+					particles.burst(e.point,Color("cfeeff"),14,180,-PI*.5,"mote",true)
 				"mana_fade":
 					add_effect("slime_ring",e.point,Color("8fd8ff"),60,.8);particles.burst(e.point,Color("cfeeff"),16,120,-PI*.5,"mote",true)
 				"smoke_bomb":
@@ -1239,6 +1255,8 @@ func _draw_battle() -> void:
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
 	for hole in ([] if battle.finished else battle.black_holes):
 		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(hole.point),"radius":SynergyCatalog.hole_radius(int(hole.record.kills)),"life":1.0},real_age,ZONE_COLORS["blackhole"])
+	# 거센 바람: while 폭풍의 기사 stands, wind streams across the whole field.
+	if not battle.finished and battle.units.any(func(v):return v.alive and v.data.type_id==CharacterCatalog.STORM_KNIGHT):_gale()
 	# 끝없는 심연: the vortex that follows 태초의 고래.
 	for u in ([] if battle.finished else battle.units):
 		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE:_abyss(u)
@@ -1595,6 +1613,20 @@ func _draw_battle() -> void:
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
+		elif e.kind=="lord_claw":
+			# 군주의 손아귀: dark talons burst out of the ground and clench.
+			var grip: float=minf(1,t*2.2);var fade3: float=1-maxf(0,t-.5)*2
+			for f in range(5):
+				var side: float=(f-2)/2.0;var base: Vector2=e.point+Vector2(side*e.radius*.7,8)
+				var pts:=PackedVector2Array()
+				for k in range(7):
+					var s2: float=k/6.0;var h: float=e.radius*1.6*s2*grip
+					pts.append(base+Vector2(-side*e.radius*.6*s2*s2*grip+(1-s2)*5,-h))
+				for k in range(6,-1,-1):
+					var s2: float=k/6.0;var h: float=e.radius*1.6*s2*grip
+					pts.append(base+Vector2(-side*e.radius*.6*s2*s2*grip-(1-s2)*5,-h))
+				draw_colored_polygon(pts,Color("1a0a26",.9*fade3))
+				draw_polyline(pts,Color("e2c8ff",.95*fade3),2.5,VfxArt.aa)
 		elif e.kind=="cruel_storm":
 			# 잔혹한 바람: wind bands spiralling in on the centre with snow caught in them.
 			var fade2: float=1-t*t
@@ -2666,3 +2698,11 @@ func _curse_lash(e: Dictionary,t: float) -> void:
 	for i in range(17):var s: float=i/16.0*reach;core.append(a+span*s+n*bend*sin(s*PI)+n*sin(s*18+real_age*20)*3)
 	draw_polyline(core,Color("e8c8ff",.9*fade),2,VfxArt.aa)
 	if reach>=1:VfxArt.glow(self,b,34,Color("b46aff"),.8*fade);VfxArt.star(self,b,16*fade+4,Color("ffffff"),fade,float(e.angle))
+## 거센 바람: pale wind streaks sweeping over the arena.
+func _gale() -> void:
+	var span: Vector2=ArenaMap.hi(0)
+	for i in range(18):
+		var speed: float=260+60*VisualParticles.noise(i*3.1)
+		var x: float=fposmod(real_age*speed+i*173.0,span.x+300)-150;var y: float=fposmod(i*97.0+sin(real_age*.7+i)*30,span.y)
+		var len: float=60+50*VisualParticles.noise(i*1.7)
+		VisualShapes.streak(self,Vector2(x,y),.12,len,3,Color("e8f6ff"),.18+.12*VisualParticles.noise(i*5.3))

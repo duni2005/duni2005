@@ -9,6 +9,8 @@ const FLAME=preload("res://assets/vfx/fx_flame.gdshader")
 const BOLT=preload("res://assets/vfx/fx_bolt.gdshader")
 const NOVA=preload("res://assets/vfx/fx_nova.gdshader")
 const WHIRL=preload("res://assets/vfx/fx_whirl.gdshader")
+const PILLAR=preload("res://assets/vfx/fx_pillar.gdshader")
+const VORTEX=preload("res://assets/vfx/fx_vortex.gdshader")
 const NOISE=preload("res://assets/vfx/fx_noise.png")
 const LIMIT=40
 var pools: Dictionary={}
@@ -26,8 +28,15 @@ func shock(point: Vector2,radius: float,life: float,tint: Color,angle: float=0,c
 func bolt(from: Vector2,to: Vector2,life: float=.5) -> void:
 	_push({"kind":"bolt","point":from,"to":to,"life":life,"seed":randf()*10})
 ## 태초의 폭발: the abyssal blast.
-func nova(point: Vector2,radius: float,life: float=.9) -> void:
-	_push({"kind":"nova","point":point,"radius":radius,"life":life,"seed":randf()*10})
+## `colors`: dark / shell_a / shell_b / edge (Color) to tint the blast; the abyss colours otherwise.
+func nova(point: Vector2,radius: float,life: float=.9,colors: Dictionary={}) -> void:
+	_push({"kind":"nova","point":point,"radius":radius,"life":life,"seed":randf()*10,"colors":colors})
+## A column of energy bursting up from `point` (its foot), `width` x `height`.
+func pillar(point: Vector2,width: float,height: float,life: float,tint: Color,core: Color=Color.WHITE) -> void:
+	_push({"kind":"pillar","point":point,"radius":width,"height":height,"life":life,"tint":tint,"core":core,"seed":randf()*10})
+## A storm wheel closing in on `point`.
+func vortex(point: Vector2,radius: float,life: float,deep: Color,band: Color,snow: Color=Color.WHITE) -> void:
+	_push({"kind":"vortex","point":point,"radius":radius,"life":life,"deep":deep,"band":band,"snow":snow,"seed":randf()*10})
 ## 여명: the light trail of the whirling sword (`angle` where it starts).
 func whirl(point: Vector2,radius: float,angle: float,life: float=.42) -> void:
 	_push({"kind":"whirl","point":point,"radius":radius,"angle":angle,"life":life})
@@ -61,6 +70,18 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 				var s:=_surface("nova",NOVA);var m: ShaderMaterial=s.material
 				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.1,0,e.point)
 				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed))
+				var cs: Dictionary=e.get("colors",{})
+				for pair in [["dark_tint","dark",Color(.06,.02,.16)],["shell_a","shell_a",Color(.38,.2,.85)],["shell_b","shell_b",Color(.55,.9,1.0)],["edge_tint","edge",Color(.95,.93,1.0)]]:
+					var c: Color=cs.get(pair[1],pair[2]);m.set_shader_parameter(pair[0],Vector3(c.r,c.g,c.b))
+			"pillar":
+				var s:=_surface("pillar",PILLAR);var m: ShaderMaterial=s.material
+				var w: float=float(e.radius);var h: float=float(e.height)
+				logical[s]=Transform2D(0,Vector2(w*.5,h*.5),0,e.point-Vector2(0,h*.45))
+				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("tint",e.tint);m.set_shader_parameter("core",e.core)
+			"vortex":
+				var s:=_surface("vortex",VORTEX);var m: ShaderMaterial=s.material
+				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius),0,e.point)
+				m.set_shader_parameter("progress",t);m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("deep",e.deep);m.set_shader_parameter("band",e.band);m.set_shader_parameter("snow",e.snow)
 			"whirl":
 				var s:=_surface("whirl",WHIRL);var m: ShaderMaterial=s.material
 				logical[s]=Transform2D(0,Vector2.ONE*float(e.radius)*1.1,0,e.point)

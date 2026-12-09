@@ -6,6 +6,10 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear;
 uniform float progress = 0.0;
 uniform float clock = 0.0;
 uniform float seed = 0.0;
+uniform vec3 dark_tint = vec3(.06, .02, .16);
+uniform vec3 shell_a = vec3(.38, .2, .85);
+uniform vec3 shell_b = vec3(.55, .9, 1.0);
+uniform vec3 edge_tint = vec3(.95, .93, 1.0);
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
@@ -23,11 +27,11 @@ void fragment() {
 	float smoke = inside * smoothstep(.25, .8, n2) * (1.0 - t) * .75;
 	float cracks = pow(max(0.0, sin(a * 11.0 + n * 9.0 + seed)), 22.0) * inside * pow(1.0 - t, 1.3);
 	float flash = exp(-r * r * 16.0) * pow(1.0 - t, 4.0);
-	vec3 dark = vec3(.06, .02, .16);
-	vec3 shellc = mix(vec3(.38, .2, .85), vec3(.55, .9, 1.0), n2);
+	vec3 dark = dark_tint;
+	vec3 shellc = mix(shell_a, shell_b, n2);
 	vec3 col = dark;
 	col = mix(col, shellc, clamp(shell * 1.2, 0.0, 1.0));
-	col = mix(col, vec3(.95, .93, 1.0), clamp(edge * .9 + cracks + flash, 0.0, 1.0));
+	col = mix(col, edge_tint, clamp(edge * .9 + cracks + flash, 0.0, 1.0));
 	float alpha = max(max(shell * (1.0 - t * .6), smoke), max(edge, max(cracks, flash)));
 	alpha *= 1.0 - smoothstep(.75, 1.0, t);
 	COLOR = vec4(col, clamp(alpha, 0.0, .95));
