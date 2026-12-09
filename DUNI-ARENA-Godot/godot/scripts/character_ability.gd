@@ -110,6 +110,8 @@ static func dash_to(u,point: Vector2,speed: float,dt: float,stop: float=0) -> bo
 	return u.position.distance_to(point)<=stop+2
 func unique_defense(_u,_source,_amount: float,_can_evade: bool,_options: Dictionary) -> Dictionary:return {}
 func incoming_factor(_u,_source,_options) -> float:return 1
+## Its own hits on `target` deal this much more (폭풍의 기사).
+func outgoing_factor(_u,_target,_options: Dictionary) -> float:return 1
 func defense_aura(_u,_target) -> float:return 0
 func defense_factor(_u) -> float:return 1
 func on_attack_start(_u) -> void:pass

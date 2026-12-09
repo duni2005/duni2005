@@ -254,6 +254,19 @@ static func crescent(c: CanvasItem,p: Vector2,angle: float,scale: float=1,alpha:
 	ribbon(c,p+dir*3*scale,62*scale,angle-1.52,angle+1.52,24*scale,Color("fff0c7"),alpha)
 	ribbon(c,p+dir*5*scale,60*scale,angle-1.4,angle+1.4,8*scale,Color("ffffff"),alpha)
 	for side in [-1,1]:flare(c,p+Vector2.from_angle(angle+side*1.3)*54*scale,angle+side*.65,27*scale,Color("ffe4b0"),alpha*.65)
+## 잔혹한 바람: a frozen crescent of wind with frost trailing behind and ice shards on its rim.
+static func frost_crescent(c: CanvasItem,p: Vector2,angle: float,scale: float=1,time: float=0) -> void:
+	var dir:=Vector2.from_angle(angle)
+	for i in range(4,0,-1):
+		var tail: Vector2=p-dir*i*24*scale
+		ribbon(c,tail,(84-i*4)*scale,angle-1.55,angle+1.55,(30-i*5)*scale,Color("7fc8ff"),.26-i*.05)
+	glow(c,p+dir*40*scale,100*scale,Color("8fd8ff"),.35)
+	ribbon(c,p,86*scale,angle-1.6,angle+1.6,50*scale,Color("5fb0ff"),.9)
+	ribbon(c,p+dir*4*scale,84*scale,angle-1.5,angle+1.5,28*scale,Color("cfefff"),1)
+	ribbon(c,p+dir*7*scale,82*scale,angle-1.35,angle+1.35,9*scale,Color("ffffff"),1)
+	for k in range(7):
+		var a: float=angle-1.3+k*2.6/6;var at: Vector2=p+Vector2.from_angle(a)*90*scale
+		flare(c,at,a,(16+8*sin(time*12+k))*scale,Color("e8f8ff"),.8)
 static func field(c: CanvasItem,z: Dictionary,time: float,color: Color) -> void:
 	var p: Vector2=CharacterPersistence.vector(z.point);var r: float=z.radius;var kind: String=z.kind
 	var fade: float=clampf(float(z.life)*3,0,1)

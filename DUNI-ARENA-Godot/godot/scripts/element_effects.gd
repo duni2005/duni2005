@@ -110,7 +110,14 @@ static func taken(u) -> float:return (FROSTBITE_TAKEN if u.state_value("frostbit
 static func attack_speed(u) -> float:
 	if u.character_specific_state.is_empty():return 1
 	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)
-static func move_speed(u) -> float:return (HEADWIND_MOVE if u.state_value("headwindTime") > 0 else 1.0) * (SLOW_MOVE if u.state_value("slowTime") > 0 else 1.0)
+static func move_speed(u) -> float:return (HEADWIND_MOVE if u.state_value("headwindTime") > 0 else 1.0) * (SLOW_MOVE if u.state_value("slowTime") > 0 else 1.0) * (GALE_MOVE if gale(u) else 1.0)
+## 거센 바람 (폭풍의 기사): a standing storm knight on the other side slows the unit.
+const GALE_MOVE: float = .85
+static func gale(u) -> bool:
+	if not is_instance_valid(u.battle):return false
+	for v in u.battle.units:
+		if v.alive and v.team != u.team and v.data.type_id == CharacterCatalog.STORM_KNIGHT:return true
+	return false
 static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStacks") > 0 else 1.0
 ## Healing received only (on top of healing()).
 static func healing_received(u) -> float:return PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0

@@ -108,6 +108,7 @@ func run(tree: SceneTree) -> void:
 	cursed_one(tree)
 	stargazer(tree)
 	lightning_rod(tree)
+	storm_knight(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
 	clear_reward_choices()
@@ -145,7 +146,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==70 and CharacterCatalog.playable().size()==64,"70 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==71 and CharacterCatalog.playable().size()==65,"71 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -547,7 +548,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==70,"all 70 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==71,"all 71 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1425,7 +1426,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==64,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==65,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3268,4 +3269,29 @@ func lightning_rod(tree: SceneTree) -> void:
 	verify(int(b.combat_event_counts.get(&"overload_blast",0))==3 and es.all(func(e):return not e.alive or e.state_value("stun")>0),"과부하 blows up and stuns every wired enemy")
 	es[0].current_hp=0;es[0].alive=false
 	verify(not es[0] in g.ability.wired(g) and g.ability.wired(g).size()==es.filter(func(e):return e.alive).size(),"a fallen enemy drops its wire")
+	b.free()
+## 폭풍의 기사 (0.106.0): 거센 바람 slows the enemies, speeds it by wind damage % and adds damage by how
+## much faster it is; 잔혹한 바람 storms the thickest cluster, pulls and stuns, then flies a frozen crescent.
+func storm_knight(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.STORM_KNIGHT;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.has(SynergyCatalog.STORM) and syn.has(SynergyCatalog.FOCUS),"폭풍의 기사: 전설 · 태풍 · 집중")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"melee",&"wind"] and UnitStatTable.spec(k,&"basic").kind==&"physical" and UnitStatTable.spec(k,&"ult").tags==[&"vortex",&"wind",&"ice",&"area"] and UnitStatTable.spec(k,&"ult").kind==&"magic" and UnitStatTable.spec(k,&"slash").tags==[&"ice",&"wind",&"area"] and UnitStatTable.spec(k,&"slash").kind==&"physical","북풍의 검 · 폭풍 · 검기: 태그대로")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[2,1,Vector2(500,380)],[2,1,Vector2(560,470)],[2,1,Vector2(450,480)],[2,1,Vector2(700,120)],[1,0,Vector2(150,600)]])
+	var s: BattleUnit=b.units[0];var es: Array=b.units.slice(1,4);var lone: BattleUnit=b.units[4];var ally: BattleUnit=b.units[5];b.started=true
+	for e in b.units.slice(1,5):e.combat_stats.luck=0;e.combat_stats.max_hp=3000;e.current_hp=3000
+	verify(is_equal_approx(es[0].move_speed,es[0].base_move_speed*.85) and is_equal_approx(ally.move_speed,ally.base_move_speed) and StatusCatalog.collect(es[0]).any(func(r):return r.key==&"gale"),"거센 바람 slows the enemies, not its own side")
+	s.combat_stats.element_bonus[&"wind"]=.3
+	verify(is_equal_approx(s.ability.movement_rate(s),1.3),"wind damage % speeds it up")
+	var want: float=clampf(s.ability.speed_of(s)/s.ability.speed_of(es[0])-1,0,1)
+	verify(want>0 and is_equal_approx(s.ability.outgoing_factor(s,es[0],{}),1+want),"its hits grow by how much faster it is")
+	var hp: Array=b.units.map(func(v):return v.current_hp)
+	var cast: Dictionary={}
+	verify(not s.ability.release_ultimate(s,cast,0) and cast.has("storm"),"잔혹한 바람 opens with the storm")
+	var c: Vector2=CharacterPersistence.vector(cast.storm)
+	verify(c.distance_to(Vector2(500,400))<120 and int(b.combat_event_counts.get(&"cruel_storm",0))==1,"the storm lands on the thickest cluster")
+	verify(es.all(func(e):return e.current_hp<hp[e.battle_id-1] and e.stun_remaining>0) and is_equal_approx(lone.current_hp,hp[4]) and lone.stun_remaining==0,"it hurts and stuns the cluster, not the lone enemy")
+	verify(es.all(func(e):return e.position.distance_to(c)<60),"it pulls them to the centre")
+	var shots: int=b.projectiles.size()
+	verify(not s.ability.release_ultimate(s,cast,.3),"the crescent waits a moment")
+	verify(s.ability.release_ultimate(s,cast,.4) and b.projectiles.size()==shots+1 and b.projectiles[-1].kind=="frostCrescent" and b.projectiles[-1].piercing,"then the frozen crescent flies")
 	b.free()

@@ -788,6 +788,15 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("bfe6ff"),22,260,0,"shard",true);particles.burst(e.point,Color("ffe94a"),12,200,0,"spark",true)
 					if use_shader_fx:shader_fx.shock(e.point,95,.4,Color("cfeeff"))
 					impact_pause(50);camera.impact(6,e.point)
+				"cruel_storm":
+					var sr: float=float(e.metadata.get("radius",170))
+					if use_shader_fx:shader_fx.shock(e.point,sr,.7,Color("bfeaff"))
+					add_effect("cruel_storm",e.point,Color("bfeaff"),sr,1.1)
+					particles.burst(e.point,Color("e8f8ff"),30,sr*2.2,0,"shard",true);particles.burst(e.point,Color("9fd8ff"),20,sr*1.6,0,"mote",true)
+					impact_pause(80);camera.impact(9,e.point)
+				"frost_crescent":
+					particles.burst(e.point,Color("cfefff"),16,240,float(e.metadata.get("angle",0)),"shard",true)
+					camera.impact(6,e.point)
 				"cursed_regen":
 					particles.burst(e.point,Color("c58bff"),9,90,-PI*.5,"mote",false);particles.burst(e.point,Color("7fe0a0"),5,70,-PI*.5,"heal",false)
 				"abyss_eat":
@@ -1586,6 +1595,16 @@ func _draw_battle() -> void:
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
+		elif e.kind=="cruel_storm":
+			# 잔혹한 바람: wind bands spiralling in on the centre with snow caught in them.
+			var fade2: float=1-t*t
+			VfxArt.glow(self,e.point,e.radius*1.1,Color("5fa8d8"),.35*fade2)
+			for k in range(5):
+				var a0: float=k*TAU/5+t*9;var rr: float=e.radius*(1-.55*t)*(.55+.12*k)
+				VfxArt.ribbon(self,e.point,rr,a0,a0+1.6,(16-2*k)*fade2+2,Color("cfefff") if k%2==0 else Color("8fd8ff"),.8*fade2)
+			for k in range(12):
+				var a1: float=k*1.7+t*14;var d1: float=e.radius*fposmod(.95-t*1.3+k*.08,1.0)
+				VfxArt.flare(self,e.point+Vector2.from_angle(a1)*d1,a1+PI*.5,14,Color("ffffff"),.8*fade2)
 		elif e.kind=="comet_fall":
 			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
 			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)

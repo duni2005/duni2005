@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.38
+active = 0.2
+recovery = 0.28
+reach = 120
+cone = 1.5
+impulse = 220
+
+[resource]
+script = ExtResource("1")
+type_id = 70
+display_name = "폭풍의 기사"
+base_gold_cost = 320
+max_hp = 320
+attack = 24
+defense_power = 30
+move_speed = 105
+attack_range = 90
+attack_interval = 1.0
+critical_chance = 0.12
+tags = PackedStringArray("일반", "돌격형")
+emoji = "🌪"
+ultimate_windup = 0.5
+attack_profile = SubResource("Attack")
+recruit_tokens = 5

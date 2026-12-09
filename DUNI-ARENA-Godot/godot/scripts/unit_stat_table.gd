@@ -101,6 +101,7 @@ const STATS = {
 	"cursed_one":[&"physical", 40, 5, 10, 28, 20],
 	"stargazer":[&"magic", 35, 0, 10, 10, 32],
 	"lightning_rod":[&"physical", 60, 10, 10, 24, 30],
+	"storm_knight":[&"physical", 55, 10, 10, 36, 30],
 }
 
 const DAMAGE = {
@@ -327,6 +328,10 @@ const DAMAGE = {
 		&"wire":[&"basic", &"magic", 0, 0.2, [&"dot", &"lightning"], "전선 (매초)"],
 		&"shock":[&"passive", &"magic", 0, 0.0, [&"lightning"], "충격전파 (받은 피해의 30% 분배)"],
 		&"ult":[&"ultimate", &"magic", 20, 1.4, [&"lightning", &"explosion"], "과부하"]},
+	"storm_knight":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"wind"], "북풍의 검"],
+		&"ult":[&"ultimate", &"magic", 20, 1.2, [&"vortex", &"wind", &"ice", &"area"], "잔혹한 바람 (폭풍)"],
+		&"slash":[&"ultimate", &"physical", 30, 2.4, [&"ice", &"wind", &"area"], "잔혹한 바람 (얼어붙은 검기)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
