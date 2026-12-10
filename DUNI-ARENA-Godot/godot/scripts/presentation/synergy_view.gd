@@ -101,7 +101,7 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var close := ArenaUI.nav_button("close", sheet.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	# The step track: a marker per step, filled up to the deployed count.
 	if count >= 0:box.add_child(_track(key, count))
-	var text := Label.new();text.text = _text(key);text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 13);text.add_theme_constant_override("line_spacing", 2);text.add_theme_color_override("font_color", Color("dfe5f5"));box.add_child(text)
+	box.add_child(describe(key, 13))
 	# The run's own state of it (빛의 시련 of the floor, 월급, 재물, 마법 토큰).
 	var state: String = ""
 	if run != null:
@@ -128,6 +128,24 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
 	if UiMotion.enabled:panel.modulate.a = 0;sheet.create_tween().tween_property(panel, "modulate:a", 1.0, .16)
 	return sheet
+## The description: the first paragraph as the summary, each "이름: 설명" paragraph as a tinted
+## block with its name in the synergy colour, any other paragraph as a plain line.
+static func describe(key: StringName, font_size: int = 13) -> VBoxContainer:
+	var col: Color = SynergyCatalog.color_of(key)
+	var out := VBoxContainer.new();out.add_theme_constant_override("separation", 6)
+	var named := RegEx.create_from_string("^([^:.]{1,14}): (.+)$")
+	var paragraphs: PackedStringArray = _text(key).split("\n", false)
+	for i in range(paragraphs.size()):
+		var m: RegExMatch = named.search(paragraphs[i]) if i > 0 else null
+		if m == null:
+			var line := Label.new();line.text = paragraphs[i];line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;line.add_theme_font_size_override("font_size", font_size if i == 0 else font_size - 1);line.add_theme_constant_override("line_spacing", 2)
+			line.add_theme_color_override("font_color", Color("eef2fb") if i == 0 else Color("c3cbe0"));out.add_child(line);continue
+		var block := PanelContainer.new();var style: StyleBoxFlat = ArenaUI.box(Color(col, .1), Color(col, .35));style.border_width_top = 0;style.border_width_right = 0;style.border_width_bottom = 0;style.border_width_left = 3
+		style.set_corner_radius_all(4);style.content_margin_left = 10;style.content_margin_right = 8;style.content_margin_top = 5;style.content_margin_bottom = 6;block.add_theme_stylebox_override("panel", style);out.add_child(block)
+		var inner := VBoxContainer.new();inner.add_theme_constant_override("separation", 2);block.add_child(inner)
+		var name := Label.new();name.text = m.get_string(1);name.add_theme_font_override("font", ArenaUI.heading_font());name.add_theme_font_size_override("font_size", font_size);name.add_theme_color_override("font_color", col.lightened(.35));inner.add_child(name)
+		var body := Label.new();body.text = m.get_string(2);body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;body.add_theme_font_size_override("font_size", font_size - 1);body.add_theme_constant_override("line_spacing", 2);body.add_theme_color_override("font_color", Color("c3cbe0"));inner.add_child(body)
+	return out
 ## One row per step: a pill with the units it needs (lit up to `reached`) and the step's effect.
 static func step_rows(key: StringName, reached: int = 0, font_size: int = 13) -> VBoxContainer:
 	var col: Color = SynergyCatalog.color_of(key);var steps: Array = SynergyCatalog.steps(key)
@@ -141,8 +159,14 @@ static func step_rows(key: StringName, reached: int = 0, font_size: int = 13) ->
 			var f: Font = ArenaUI.heading_font();var w: float = f.get_string_size(str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			pill.draw_string(f, Vector2((pill.size.x - w) * .5, 16), str(need), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("0b1020") if lit else Color(col, .8)))
 		row.add_child(pill)
-		var line := Label.new();line.text = SynergyCatalog.step_text(key, i + 1);line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_size_override("font_size", font_size);line.add_theme_color_override("font_color", col.lightened(.4) if lit else Color("aab3cc"));row.add_child(line)
+		# The step's first effect on top; the rest (special effects) under it, smaller.
+		var parts: PackedStringArray = SynergyCatalog.step_text(key, i + 1).split(" · ", true, 1)
+		var lines := VBoxContainer.new();lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL;lines.add_theme_constant_override("separation", 0);row.add_child(lines)
+		var line := Label.new();line.text = parts[0];line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", font_size);line.add_theme_color_override("font_color", col.lightened(.4) if lit else Color("dfe5f5"));lines.add_child(line)
+		if parts.size() > 1:
+			var more := Label.new();more.text = parts[1];more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			more.add_theme_font_size_override("font_size", font_size - 1);more.add_theme_color_override("font_color", col.lightened(.2) if lit else Color("98a2bc"));lines.add_child(more)
 	return rows
 ## A small section heading with a rule.
 static func _section(box: VBoxContainer, text: String, col: Color) -> void:

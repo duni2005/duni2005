@@ -107,7 +107,7 @@ func _build_detail(wide: bool) -> void:
 	detail_action = Button.new();detail_action.text = "상세 정보";detail_action.custom_minimum_size = Vector2(96, 40);ArenaUI.secondary(detail_action);top.add_child(detail_action)
 	ArenaUI.bind(detail_action, func():if detail_open.is_valid():detail_open.call())
 	detail_text = Label.new();detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_text.add_theme_font_size_override("font_size", 13);detail_text.add_theme_constant_override("line_spacing", 2);detail_text.add_theme_color_override("font_color", Color("dfe6f6"));box.add_child(detail_text)
-	detail_steps = VBoxContainer.new();box.add_child(detail_steps)
+	detail_steps = VBoxContainer.new();detail_steps.add_theme_constant_override("separation", 10);box.add_child(detail_steps)
 	detail_cost = Label.new();detail_cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_cost.add_theme_font_size_override("font_size", 12);detail_cost.add_theme_color_override("font_color", ArenaUI.COST_RED);box.add_child(detail_cost)
 	detail_meta = Label.new();detail_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_meta.add_theme_font_size_override("font_size", 12);detail_meta.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(detail_meta)
 	detail_units = HFlowContainer.new();detail_units.add_theme_constant_override("h_separation", 4);detail_units.add_theme_constant_override("v_separation", 4);box.add_child(detail_units)
@@ -280,13 +280,13 @@ func _select(node_name: String) -> void:
 			var syn := StringName(key);var d: Dictionary = SynergyCatalog.DEFS[syn];icon_synergy = syn
 			detail_title.text = d.name;detail_title.add_theme_color_override("font_color", d.color.lightened(.3))
 			detail_sub.text = "유닛 %d종 · 단계 %s" % [d.units.size(), " / ".join(d.steps.map(func(n):return str(n)))]
-			# The panel keeps the first paragraph and the steps; the sheet (상세 정보) has it all.
-			detail_text.text = String(d.text).get_slice("\n", 0)
-			detail_steps.add_child(SynergyView.step_rows(syn, 0, 12))
+			detail_text.text = ""
+			detail_steps.add_child(SynergyView.describe(syn, 13));detail_steps.add_child(SynergyView.step_rows(syn, 0, 12))
 			_faces(d.units)
 			detail_open = func():SynergyView.open_detail(self, syn)
 	detail_action.visible = detail_open.is_valid()
 	detail_steps.visible = detail_steps.get_child_count() > 0
+	detail_text.visible = not detail_text.text.is_empty()
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
 	if tab not in ["item", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()
