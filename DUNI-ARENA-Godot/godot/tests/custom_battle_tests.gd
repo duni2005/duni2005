@@ -3148,7 +3148,7 @@ func dark_knight(tree: SceneTree) -> void:
 ## 뜨거운 힘 widens and grows them and adds a burn stack.
 func fire_spirit(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.FIRE_SPIRIT;var syn: Array=SynergyCatalog.of(k)
-	verify(UnitRarity.label(k)=="일반" and syn==[SynergyCatalog.SINGULARITY,SynergyCatalog.RESONANCE],"화염 정령: 일반 · 특이점 · 원소공명")
+	verify(UnitRarity.label(k)=="일반" and syn==[SynergyCatalog.RESONANCE,SynergyCatalog.BLAZE],"화염 정령: 일반 · 원소공명 · 타오르는 힘")
 	verify(UnitStatTable.spec(k,&"orb").tags==[&"vortex",&"fire"] and UnitStatTable.spec(k,&"orb").kind==&"magic","화염 구체: 소용돌이 · 화염 · 마법")
 	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[18,1,Vector2(270,400)]])
 	var f: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];b.started=true
