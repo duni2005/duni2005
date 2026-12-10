@@ -2325,7 +2325,7 @@ func synergy(tree: SceneTree) -> void:
 	w.free()
 	# 금단의 기술 and 장비 work from the guild (player HP, worn items).
 	var t:=TowerController.new();t.new_run(19,73);t.guild.state.player_hp=60
-	var g:=duel(tree,[[25,0,Vector2(200,300)],[45,0,Vector2(200,500)],[27,0,Vector2(150,400)],[30,0,Vector2(150,600)],[0,1,Vector2(600,400)]])
+	var g:=duel(tree,[[25,0,Vector2(200,300)],[45,0,Vector2(200,500)],[43,0,Vector2(150,400)],[30,0,Vector2(150,600)],[0,1,Vector2(600,400)]])
 	var ids: Array=[]
 	for u in g.units.filter(func(v):return v.team==0):
 		var m: GuildMemberState=t.guild.create_member(u.data.type_id);u.source_member_id=m.member_id;ids.append(m.member_id)
@@ -2348,7 +2348,7 @@ func synergy(tree: SceneTree) -> void:
 
 ## 0.99.28 synergies: 압박, 특수부대, 서리, 몬스터, 강인한 결의, 사수, 짜릿한 힘.
 func synergy_more(tree: SceneTree) -> void:
-	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.GEAR] and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 + 장비; 놓침 none")
+	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.RESOLVE,SynergyCatalog.FOCUS] and SynergyCatalog.of(13)==[SynergyCatalog.GEAR,SynergyCatalog.BOOM] and SynergyCatalog.of(15).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 · 강인한 결의 · 집중; 폭탄 장비 · 폭발!; 소형 위성 특수부대; 놓침 none")
 	var side:=func(b: BattleManager):
 		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	# 압박 2 (은하 + 금단의 연구원): damage over time +8%.
@@ -2542,7 +2542,7 @@ func custom_synergies(tree: SceneTree) -> void:
 	verify(b.synergy_tiers.get(2,{}).is_empty(),"a lone unit turns nothing on")
 	verify(is_equal_approx(b.units[0].synergy_attack,1.1) and is_equal_approx(b.units[4].synergy_attack,1.0),"each team only its own bonuses")
 	b.free()
-	var g:=duel(tree,[[27,0,Vector2(150,300)],[30,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	var g:=duel(tree,[[43,0,Vector2(150,300)],[30,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	for u in g.units.filter(func(v):return v.team==0):ItemEffects._own(u).items.assign([&"sovereignSword"])
 	SynergyCatalog.apply(g)
 	verify(is_equal_approx(g.synergy_attack[0],1+.02*2),"장비 in a custom battle: the items the units carry (전설 +2% each)")
@@ -3010,7 +3010,7 @@ func breacher(tree: SceneTree) -> void:
 func axion_calibur(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.AXION_CALIBUR
 	var syn: Array=SynergyCatalog.of(k)
-	verify(UnitRarity.label(k)=="전설" and syn==[SynergyCatalog.LIGHT,SynergyCatalog.BLADE],"엑시온 칼리버: 전설 · 환상 · 검술")
+	verify(UnitRarity.label(k)=="전설" and syn==[SynergyCatalog.LIGHT,SynergyCatalog.BLADE,SynergyCatalog.GEAR],"엑시온 칼리버: 전설 · 환상 · 검술 · 장비")
 	verify(UnitStatTable.spec(k,&"ult").tags==[&"vortex",&"melee",&"light"] and UnitStatTable.spec(k,&"ult").kind==&"physical","여명: 소용돌이 · 근접공격 · 물리 · 빛")
 	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,0,Vector2(200,500)],[1,0,Vector2(120,300)],[18,1,Vector2(420,400)],[18,1,Vector2(480,520)]])
 	var x: BattleUnit=b.units[0];var warrior: BattleUnit=b.units[1];var archer: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];var foe2: BattleUnit=b.units[4];b.started=true
@@ -3294,7 +3294,7 @@ func storm_knight(tree: SceneTree) -> void:
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]
-	verify(d.steps==[2,3] and d.ally==[.10,.25,.80] and d.own==[.15,.40,1.4] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.BLADE],"무력: 2/3 · 10/25% · 무력 15/40%")
+	verify(d.steps==[2,4,6] and d.ally==[.10,.25,.80] and d.own==[.15,.40,1.4] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.BLADE],"무력: 2/4/6 · 10/25/80% · 무력 15/40/140%")
 	var b: BattleManager=duel(tree,[[0,0,Vector2(150,300)],[7,0,Vector2(150,500)],[2,0,Vector2(150,650)],[1,1,Vector2(650,400)]])
 	b.synergy_tiers[0]={SynergyCatalog.MIGHT:1}
 	var phys: Dictionary={"kind":&"physical","tags":[&"melee"]};var mag: Dictionary={"kind":&"magic","tags":[]}
