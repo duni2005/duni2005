@@ -19,6 +19,11 @@ extends RefCounted
 ##   &"endure"— 아군 defense (`ally` / `own`, flat).
 ##   &"swift" — 아군 attack speed (`ally` / `own`).
 ##   &"none"  — no battle effect yet.
+##   &"main"  — 메인 시너지: its own units' attack (`attack`) and its special effect (by key).
+##   &"crit"  — 아군 critical chance (`crit`).
+##   &"area"  — 아군 area damage (`area`).
+##   &"element" — 아군 element hits (UnitStatTable.ELEMENTS): `ally` / `own`.
+## kind: &"main" (메인 — a build's core: attack and a special effect, 2/4/7) or sub (서브 — one stat).
 ## `later`: parts of the synergy still to be made (shown greyed in its sheet).
 
 const GLADIATOR: StringName = &"gladiator"
@@ -50,6 +55,20 @@ const RED: StringName = &"red"
 const RUIN: StringName = &"ruin"
 const SINGULARITY: StringName = &"singularity"
 const COMMANDER: StringName = &"commander"
+const VITALITY: StringName = &"vitality"
+const FLASH: StringName = &"flash"
+const ARCHER: StringName = &"archer"
+const ARCANE: StringName = &"arcane"
+const PRECISION: StringName = &"precision"
+const TEMPEST: StringName = &"tempest"
+const EXECUTOR: StringName = &"executor"
+const BLADE: StringName = &"blade"
+const DARKNESS: StringName = &"darkness"
+const DESTROY: StringName = &"destroy"
+const RESONANCE: StringName = &"resonance"
+## 메인 시너지: its own units' attack at each step.
+const MAIN_ATTACK = [.10, .25, .80]
+const MAIN_STEPS = [2, 4, 7]
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .15
@@ -72,49 +91,48 @@ const CHAIN_SHARE: float = .3
 const CHAIN_BURN: int = 1
 
 const DEFS = {
-	GLADIATOR: {"name": "검투사", "glyph": "검", "color": Color("e8a860"), "units": [0, 14, 10, 40, 60, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 14, 10, 40, 60, 64], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"king_hp": [1.6, 2.3, 3.5], "king_attack": [1.5, 2.1, 3.2],
-		"text": "근접 검 유닛. 아군이 근접공격 피해량을 얻습니다. 검투사 유닛은 더 많이 얻습니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
-	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "units": [24, 36, 12, 11, 66], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80], "attack": [.08, .16, .55], "beasts": [1, 1, 2],
-		"text": "동물 유닛. 아군이 받는 치유량이 증가합니다. 야생 유닛은 더 많이 증가하고 공격력도 증가합니다.", "later": "전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 6단계에서 엄청나게 강해집니다."},
+		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 30초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
+	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "kind": &"main", "units": [24, 36, 12, 11, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "beasts": [1, 1, 2],
+		"text": "야생 유닛의 공격력이 증가합니다.\n야생의 신수: 전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 7단계에서 엄청나게 강해집니다.", "later": ""},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [18, 32, 40, 55, 65], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.08, .20, .80], "own": [.12, .30, 1.0], "chain": CHAIN_TARGETS,
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
 	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [42, 41, 50, 53], "steps": [2, 4], "effect": &"gift",
 		"text": "크리스마스 유닛. 전투가 끝날 때마다(승리 · 패배 · 후퇴) 무작위 선물을 받습니다: 골드 · 토큰 · 아이템 · 전략카드 · 생존 유닛 회복.", "later": ""},
-	LIGHT: {"name": "빛의 시련", "glyph": "빛", "color": Color("ffe27a"), "units": [5, 16, 21, 28, 60], "steps": [2, 4, 7], "effect": &"tag", "tag": &"light", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "빛 유닛. 아군이 빛 속성 피해 증가를 얻습니다. 빛의 시련 유닛은 더 많이 얻습니다.\n층마다 빛의 시련이 주어집니다(챕터 1: 2개 · 2: 3개 · 3: 4개 · 4: 5개). 그 층에서 마지막 전투에 빛의 시련이 활성화되어 있으면 그 전투부터 다음 전투 전까지 시련을 달성할 수 있습니다.\n신성: 시련을 완수하면 난이도에 따라 신성 스택(쉬움 1 · 어려움 2 · 매우 어려움 3)을 얻습니다. 신성 1당 빛의 시련 유닛의 공격력이 3% 증가합니다.", "later": ""},
+	LIGHT: {"name": "환상", "glyph": "환", "color": Color("ffe27a"), "kind": &"main", "units": [5, 16, 21, 28, 60], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
+		"text": "환상 유닛의 공격력이 증가합니다.\n빛의 시련: 층마다 빛의 시련이 주어집니다(챕터 1: 2개 · 2: 3개 · 3: 4개 · 4: 5개). 그 층에서 마지막 전투에 환상이 활성화되어 있으면 그 전투부터 다음 전투 전까지 시련을 달성할 수 있습니다.\n신성: 시련을 완수하면 난이도에 따라 신성 스택(쉬움 1 · 어려움 2 · 매우 어려움 3)을 얻습니다. 신성 1당 환상 유닛의 공격력이 3% 증가합니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [43, 30, 21, 26, 13, 60], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
-	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "units": [25, 45, 38, 37, 19, 67], "steps": [2, 4, 7], "effect": &"cursed", "per_hp": [.002, .006, .03], "gear": [1, 2, 4],
-		"text": "플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
+	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "kind": &"main", "units": [25, 45, 38, 37, 19, 67], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_hp": [.002, .006, .03], "gear": [1, 2, 4],
+		"text": "금단의 기술 유닛의 공격력이 증가합니다. 플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [38, 35, 24, 52], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 18, 39, 68, 69], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"bombs": [2, 3, 6], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 80, 150],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
-	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "units": [17, 29, 9, 8, 45, 27], "steps": [2, 4, 7], "effect": &"salary", "win": [1, 3, 7], "boss": [2, 4, 9],
-		"text": "직업 유닛. 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
-	STORM: {"name": "태풍", "glyph": "풍", "color": Color("9fe6d8"), "units": [33, 36, 34, 1, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "바람 속성 유닛. 아군의 바람 속성 피해가 증가합니다. 태풍 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "칠흑", "glyph": "흑", "color": Color("8d7ad0"), "units": [37, 50, 61, 66], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
-		"text": "어둠 속성 유닛. 아군이 어둠 속성 피해 증가를 얻습니다. 칠흑 유닛은 더 많이 얻습니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": "", "offering": [.05, .10, .20]},
-	MAGIC: {"name": "마법길드", "glyph": "마", "color": Color("8f8cff"), "units": [2, 20, 31, 25, 57, 68], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"text": "마법 유닛. 아군의 마법 피해가 증가합니다. 마법길드 유닛은 더 많이 증가합니다.\n마법 토큰: 마법길드를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": "", "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40]},
+	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [17, 29, 9, 8, 45, 27], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "win": [1, 3, 7], "boss": [2, 4, 9],
+		"text": "도시 유닛의 공격력이 증가합니다.\n월급: 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
+	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [33, 36, 34, 1, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
+	JET: {"name": "신도", "glyph": "신", "color": Color("8d7ad0"), "kind": &"main", "units": [37, 50, 61, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "offering": [.05, .10, .20],
+		"text": "신도 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": ""},
+	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 31, 25, 57, 68], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [3, 6, 20], "tokens_loss": [9, 12, 40],
+		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 70], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.10, .25, .80], "own": [.15, .40, 1.4],
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
-	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [38, 14, 22], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30], "crit_damage": [.35, .60, 1.5],
-		"text": "아군이 지속 피해량과 치명타 피해량을 얻습니다.", "later": ""},
-	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "units": [6, 18, 7, 23, 15, 32, 59], "steps": [3, 6, 10], "effect": &"squad", "ult": [.05, .10, .30], "crit": [.05, .10, .30], "volley": [1, 2, 5],
-		"text": "밀리터리 유닛. 아군이 궁극기 충전율과 치명타 확률을 얻습니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
+	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [38, 14, 22], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.08, .15, .30],
+		"text": "아군이 지속 피해량을 얻습니다.", "later": ""},
+	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 18, 7, 23, 15, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [1, 2, 5],
+		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [41, 39, 31, 51, 11], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"storm": [.05, .09, .16], "storm_frost": [2, 4, 7],
-		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.\n혹한의 폭풍: 터닝포인트에 들어가면 모든 적에게 피해(최대 HP 비례)와 빙결 스택을 줍니다.", "later": ""},
-	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "units": [33, 39, 12, 35], "steps": [2, 4, 7], "effect": &"monster", "per_wait": [.05, .10, .20], "area": [.10, .30, .90],
-		"text": "몬스터 유닛. 참전하지 않고 대기 중인 길드원 수만큼 몬스터 유닛의 피해량이 증가하고, 아군의 범위 피해가 증가합니다.", "later": ""},
+		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
+	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [33, 39, 12, 35], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_wait": [.05, .10, .20], "lost": [.005, .01, .02],
+		"text": "몬스터 유닛의 공격력이 증가합니다.\n참전하지 않고 대기 중인 길드원 수만큼, 그리고 자신이 잃은 HP에 비례해 몬스터 유닛의 피해량이 증가합니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 17, 55], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.10, .15, .30, .90], "own": [.15, .20, .40, 1.2], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
-	MARKSMAN: {"name": "사수", "glyph": "사", "color": Color("d8b070"), "units": [44, 34, 23, 6], "steps": [2, 4, 7], "effect": &"tag", "tag": &"projectile", "ally": TIERED_ALLY, "own": TIERED_OWN, "support": SUPPORT_RULE,
-		"text": "투사체 유닛. 아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
+	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [44, 34, 23, 6], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
+		"text": "사냥꾼 유닛의 공격력이 증가합니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [20, 15, 30, 56, 69], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
 	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 28, 42, 44, 5], "steps": [2, 3, 5, 7], "effect": &"luck", "ally": [.05, .09, .20, .60], "own": [.08, .12, .30, .90], "kill_gold": [30, 100, 250, 550],
@@ -127,15 +145,37 @@ const DEFS = {
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
 	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [3, 19, 53, 54], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
-	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "units": [3, 52, 61, 63, 64, 67], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
-		"text": "모든 아군의 타겟팅 피해가 증가합니다. 파멸자 유닛은 타겟팅 피해와 공격력이 더 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
-	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "units": [22, 2, 63, 65, 66], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.10, .25, 1.0], "own": [.15, .40, 1.6], "attack": [.05, .10, .40],
-		"text": "모든 아군의 소용돌이 피해가 증가합니다. 특이점 유닛은 소용돌이 피해와 공격력이 더 증가합니다.\n특이점: 전투 시작 시 블랙홀이 맵을 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 10%). HP 5% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
+	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "kind": &"main", "units": [3, 52, 61, 63, 64, 67], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
+		"text": "파멸자 유닛의 공격력이 증가합니다.\n파멸: 파멸자 유닛은 5초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 60당 1회 더 발동합니다.", "later": ""},
+	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "kind": &"main", "units": [22, 2, 63, 65, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
+		"text": "특이점 유닛의 공격력이 증가합니다.\n특이점: 전투 시작 시 블랙홀이 맵을 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 10%). HP 5% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
 	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [61], "steps": [2, 4, 7], "effect": &"summon", "ally": [.08, .20, .80], "own": [.12, .30, 1.2],
 		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
+	VITALITY: {"name": "활력", "glyph": "활", "color": Color("a8e88a"), "units": [24, 36, 12, 11, 66], "steps": [2, 4, 6], "effect": &"heal", "ally": [.08, .20, .60], "own": [.12, .30, .80],
+		"text": "아군이 받는 치유량이 증가합니다. 활력 유닛은 더 많이 증가합니다.", "later": ""},
+	FLASH: {"name": "섬광", "glyph": "섬", "color": Color("fff0a8"), "units": [5, 16, 21, 28, 60], "steps": [2, 4, 7], "effect": &"tag", "tag": &"light", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군이 빛 속성 피해 증가를 얻습니다. 섬광 유닛은 더 많이 얻습니다.", "later": ""},
+	ARCHER: {"name": "사수", "glyph": "사", "color": Color("e8c890"), "units": [44, 34, 23, 6], "steps": [2, 4, 7], "effect": &"tag", "tag": &"projectile", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.", "later": ""},
+	ARCANE: {"name": "비전", "glyph": "비", "color": Color("a9a6ff"), "units": [2, 20, 31, 25, 57, 68], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군의 마법 피해가 증가합니다. 비전 유닛은 더 많이 증가합니다.", "later": ""},
+	PRECISION: {"name": "정밀", "glyph": "정", "color": Color("c98ae0"), "units": [3, 52, 61, 63, 64, 67], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군의 타겟팅 피해가 증가합니다. 정밀 유닛은 더 많이 증가합니다.", "later": ""},
+	TEMPEST: {"name": "폭풍", "glyph": "폭", "color": Color("8f74e8"), "units": [22, 2, 63, 65, 66], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군의 소용돌이 피해가 증가합니다. 폭풍 유닛은 더 많이 증가합니다.", "later": ""},
+	EXECUTOR: {"name": "집행자", "glyph": "집", "color": Color("a8c070"), "units": [6, 18, 7, 23, 15, 32, 59], "steps": [3, 6, 10], "effect": &"crit", "crit": [.05, .10, .30],
+		"text": "아군의 치명타 확률이 증가합니다.", "later": ""},
+	BLADE: {"name": "검술", "glyph": "검", "color": Color("f0b878"), "units": [0, 14, 10, 40, 60, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "아군이 근접공격 피해량을 얻습니다. 검술 유닛은 더 많이 얻습니다.", "later": ""},
+	DARKNESS: {"name": "암흑", "glyph": "암", "color": Color("9f8ae0"), "units": [37, 50, 61, 66], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.15, .25, .45], "own": [.20, .35, .65],
+		"text": "아군이 어둠 속성 피해 증가를 얻습니다. 암흑 유닛은 더 많이 얻습니다.", "later": ""},
+	DESTROY: {"name": "파괴", "glyph": "괴", "color": Color("d89a5a"), "units": [33, 39, 12, 35], "steps": [2, 4, 7], "effect": &"area", "area": [.10, .30, .90],
+		"text": "아군의 범위 피해가 증가합니다.", "later": ""},
+	RESONANCE: {"name": "원소공명", "glyph": "원", "color": Color("7fe0d0"), "units": [], "steps": [2, 4, 7], "effect": &"element", "ally": [.08, .20, .60], "own": [.12, .30, .90],
+		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
-## Sheet and tracker order.
-const ORDER = [GLADIATOR, WILD, BLAZE, CHRISTMAS, LIGHT, GEAR, FORBIDDEN, MIST, BOOM, CITY, STORM, JET, MAGIC, MIGHT, PRESSURE, SQUAD, FROST, MONSTER, RESOLVE, MARKSMAN, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, RUIN, SINGULARITY, COMMANDER]
+## Sheet and tracker order: the 메인 시너지 first.
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -149,6 +189,7 @@ static func name_of(key: StringName) -> String:return DEFS[key].name if DEFS.has
 static func color_of(key: StringName) -> Color:return DEFS[key].color if DEFS.has(key) else Color.WHITE
 static func steps(key: StringName) -> Array:return DEFS[key].steps if DEFS.has(key) else []
 static func units_of(key: StringName) -> Array:return DEFS[key].units if DEFS.has(key) else []
+static func is_main(key: StringName) -> bool:return DEFS.has(key) and DEFS[key].get("kind", &"sub") == &"main"
 
 ## Synergy → how many of `types` (one entry per deployed unit) have it.
 static func counts(types: Array, extra: Dictionary = {}) -> Dictionary:
@@ -179,23 +220,30 @@ static func step_text(key: StringName, step: int) -> String:
 	if not DEFS.has(key) or step <= 0:return ""
 	var d: Dictionary = DEFS[key];var i: int = step - 1
 	match d.effect:
+		&"main":
+			var text: String = "%s 공격력 +%d%%" % [d.name, roundi(d.attack[i] * 100)]
+			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s" % [str(d.king_hp[i]), str(d.king_attack[i])]
+			if d.has("beasts") and int(d.beasts[i]) > 1:text += " · 신수 %d마리" % int(d.beasts[i])
+			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
+			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
+			if d.has("win"):text += " · 승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
+			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
+			if d.has("volley"):text += " · 일제사격 %d회" % int(d.volley[i])
+			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
+			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
+			return text
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"physical": "물리 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해"}.get(d.tag, "피해")
+			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"physical": "물리 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해", &"projectile": "투사체 피해", &"ice": "얼음 속성 피해", &"lightning": "번개 속성 피해"}.get(d.tag, "피해")
 			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
-			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
-			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s" % [str(d.king_hp[i]), str(d.king_attack[i])]
-			if d.has("storm"):text += " · 혹한의 폭풍 최대 HP %d%% · 빙결 %d" % [roundi(d.storm[i] * 100), int(d.storm_frost[i])]
 			if d.has("bombs"):text += " · 폭탄 %d개 (범위 %d · 피해 %d)" % [int(d.bombs[i]), int(d.bomb_radius[i]), int(d.bomb_damage[i])]
-			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
-			if d.has("attack"):text += " · %s 공격력 +%d%%" % [d.name, roundi(d.attack[i] * 100)]
-			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			return text
-		&"pressure":return "지속 피해 +%d%% · 치명타 피해 +%d%%" % [roundi(d.dot[i] * 100), roundi(d.crit_damage[i] * 100)]
-		&"squad":return "궁극기 충전 +%d%% · 치명타 확률 +%d%% · 일제사격 %d회" % [roundi(d.ult[i] * 100), roundi(d.crit[i] * 100), int(d.volley[i])]
-		&"monster":return "대기 유닛당 몬스터 피해 +%d%% · 범위 피해 +%d%%" % [roundi(d.per_wait[i] * 100), roundi(d.area[i] * 100)]
+		&"element":return "속성 피해 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"crit":return "치명타 확률 +%d%%" % roundi(d.crit[i] * 100)
+		&"area":return "범위 피해 +%d%%" % roundi(d.area[i] * 100)
+		&"pressure":return "지속 피해 +%d%%" % roundi(d.dot[i] * 100)
 		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
-		&"heal":return "받는 치유량 +%d%% / %s +%d%% · %s 공격력 +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), d.name, roundi(d.attack[i] * 100)] + (" · 신수 %d마리" % int(d.beasts[i]) if int(d.beasts[i]) > 1 else "")
+		&"heal":return "받는 치유량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"gear":
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
@@ -205,8 +253,6 @@ static func step_text(key: StringName, step: int) -> String:
 		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
-		&"salary":return "승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
-		&"cursed":return "잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
 	return "준비 중"
 
 ## Battle start: the player's side (guild members) gets its active synergies; `guild` (when the
@@ -242,9 +288,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
 		battle.synergy_attack[team] = _team_attack(active, units, guild)
-		# 파멸자 · 특이점 · 야생: their own units hit harder.
-		for key in [RUIN, SINGULARITY, WILD]:
-			if active.has(key):
+		# 메인 시너지: their own units hit harder.
+		for key in active:
+			if is_main(key):
 				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
 		battle.black_holes = battle.black_holes.filter(func(h):return int(h.team) != team)
 		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), guild)
@@ -256,9 +302,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in units:
 				if row.key in of(u.data.type_id):u.synergies[row.key] = row.tier;actors.append(u.actor_id())
 			battle.emit_combat_event(&"synergy", units[0].position, {"key": row.key, "tier": row.tier, "count": row.count, "team": team, "actors": actors, "index": shown - 1})
-		# 야생: healing received, set once on every ally.
-		if active.has(WILD):
-			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(WILD, active[WILD], u)
+		# 활력: healing received, set once on every ally.
+		if active.has(VITALITY):
+			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(VITALITY, active[VITALITY], u)
 		if active.has(WILD):summon_beast(battle, units, int(active[WILD]), guild)
 		# 빛의 시련: this battle opens (or closes) the floor's trials; 신성 lifts its units.
 		if guild != null and team == 0 and guild.state.tower != null:
@@ -344,30 +390,34 @@ static func damage_factor(source, spec: Dictionary) -> float:
 		match d.effect:
 			&"tag":
 				if (d.tag == &"magic" and magic) or (d.tag == &"physical" and spec.get("kind", &"physical") == &"physical") or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
+			&"element":
+				if UnitStatTable.has_element(tags):factor *= 1 + _share(key, int(active[key]), source)
 			&"pressure":
 				if &"dot" in tags:factor *= 1 + float(d.dot[i])
-			&"monster":
+			&"area":
 				if &"area" in tags:factor *= 1 + float(d.area[i])
-				if key in of(source.data.type_id):factor *= 1 + float(d.per_wait[i]) * int(source.battle.synergy_waiting.get(source.team, 0))
+	# 몬스터: its own units, per guild unit left waiting and by the HP they have lost.
+	if active.has(MONSTER) and MONSTER in of(source.data.type_id):
+		var d: Dictionary = DEFS[MONSTER];var i: int = int(active[MONSTER]) - 1
+		factor *= 1 + float(d.per_wait[i]) * int(source.battle.synergy_waiting.get(source.team, 0))
+		factor *= 1 + float(d.lost[i]) * 100 * clampf(1 - source.current_hp / maxf(1, source.max_hp), 0, 1)
 	return factor
 ## The side's step of `key` for `unit` (0: none).
 static func step_of(unit, key: StringName) -> int:
 	if not is_instance_valid(unit) or not is_instance_valid(unit.battle):return 0
 	return int(unit.battle.synergy_tiers.get(unit.team, {}).get(key, 0))
-## 특수부대 critical chance and ultimate charge; 압박 critical damage.
+## 집행자 critical chance; 집중 ultimate charge.
 static func crit_chance(unit) -> float:
-	var step: int = step_of(unit, SQUAD);return float(DEFS[SQUAD].crit[step - 1]) if step > 0 else 0.0
+	var step: int = step_of(unit, EXECUTOR);return float(DEFS[EXECUTOR].crit[step - 1]) if step > 0 else 0.0
 static func ult_charge(unit) -> float:
-	var step: int = step_of(unit, SQUAD);var focus: int = step_of(unit, FOCUS)
-	return (float(DEFS[SQUAD].ult[step - 1]) if step > 0 else 0.0) + (_share(FOCUS, focus, unit) if focus > 0 else 0.0)
+	var focus: int = step_of(unit, FOCUS)
+	return _share(FOCUS, focus, unit) if focus > 0 else 0.0
 ## 신속: attack speed factor.
 ## 지휘자: 소환수 damage and HP factor for what `unit` summons.
 static func summon_factor(unit) -> float:
 	var step: int = step_of(unit, COMMANDER);return 1 + _share(COMMANDER, step, unit) if step > 0 else 1.0
 static func attack_speed(unit) -> float:
 	var step: int = step_of(unit, SWIFT);return 1 + _share(SWIFT, step, unit) if step > 0 else 1.0
-static func crit_damage(unit) -> float:
-	var step: int = step_of(unit, PRESSURE);return float(DEFS[PRESSURE].crit_damage[step - 1]) if step > 0 else 0.0
 
 ## A synergy shot (일제사격, 보조사격): `share` of the shooter's basic damage with its attack and
 ## projectile bonuses, against the target's defense; a streak shows it.
@@ -418,20 +468,6 @@ static func _crown_king(battle, units: Array, step: int) -> void:
 	stats.max_hp += extra;king.current_hp += extra;king.synergy_hp += extra
 	king.synergy_attack = float(d.king_attack[step - 1]);king.synergy_hold_until = KING_HOLD;king.set_meta("sword_king", step)
 	battle.emit_combat_event(&"sword_king", king.position, {"actor_id": king.battle_id, "step": step})
-## 서리 혹한의 폭풍: a turning point begins — every enemy of a side with 서리 takes a share of its max
-## HP and frost stacks.
-static func on_turning_point(battle) -> void:
-	for team in battle.synergy_tiers:
-		var step: int = int(battle.synergy_tiers[team].get(FROST, 0))
-		if step <= 0:continue
-		var side: Array = battle.units.filter(func(u):return u.alive and u.team == team)
-		if side.is_empty():continue
-		var source = side.filter(func(u):return FROST in of(u.data.type_id)).front() if side.any(func(u):return FROST in of(u.data.type_id)) else side[0]
-		battle.emit_combat_event(&"frost_storm", source.position, {"team": team, "step": step})
-		for v in battle.units.duplicate():
-			if not v.alive or v.team == team or v.unavailable():continue
-			battle.damage_resolver.resolve(source, v, v.max_hp * float(DEFS[FROST].storm[step - 1]), {"fixed": true, "status": &"frost_storm", "critical": false, "impulse": 0})
-			if v.alive:ElementEffects.add_frost(source, v, int(DEFS[FROST].storm_frost[step - 1]))
 ## 폭발! 폭탄 투하: every BOMB_EVERY of the side's total max HP lost drops bombs at random spots;
 ## each lands after BOMB_FUSE s and hurts only enemies.
 const BOMB_EVERY: float = .12

@@ -87,7 +87,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			var stats: UnitCombatStats=source.combat_stats
 			damage*=CombatRules.attack_factor(source)*(1+UnitStatTable.tag_bonus(stats,spec.tags))*SynergyCatalog.damage_factor(source,spec)
 			if UnitStatTable.has_element(spec.tags):damage*=stats.element_power if stats!=null else 1.0
-			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)+SynergyCatalog.crit_damage(source)
+			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0
 			if not status:damage*=StanceRules.spend_counter(source)
 	if battle.full_characters_enabled:

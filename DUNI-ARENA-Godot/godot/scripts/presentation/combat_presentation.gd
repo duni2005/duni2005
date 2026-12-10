@@ -703,17 +703,6 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,260,.8,Color("ffd36b"))
 					add_effect("gift_text",e.point+Vector2(0,-90),Color("ffd36b"),0,2.2);effects[-1]["text"]="검의 왕 각성!"
 					impact_pause(110);camera.impact(12,e.point)
-				"frost_storm":
-					# 혹한의 폭풍: snow whips across the field; every enemy is struck by ice.
-					var team_storm: int=int(e.metadata.get("team",0));var sstep: int=int(e.metadata.get("step",1))
-					for v in battle.units:
-						if v.alive and v.team!=team_storm:
-							add_effect("ice_spikes",v.position,Color("cfeeff"),40+10*sstep,.9,randf()*TAU);effects[-1]["count"]=6+2*sstep
-							particles.burst(v.position,Color("e8f8ff"),8+3*sstep,200,0,"shard",true)
-					for n in range(18+8*sstep):particles.burst(Vector2(randf()*map_side,randf()*map_side),Color("e8f8ff"),2,260,PI*.15,"mote",false)
-					if use_shader_fx:shader_fx.shock(Vector2.ONE*map_side*.5,map_side*.6,.9,Color("bfe9ff"))
-					add_effect("gift_text",e.point+Vector2(0,-90),Color("cfeeff"),0,2.0);effects[-1]["text"]="혹한의 폭풍!"
-					camera.impact(7,e.point)
 				"bomb_drop":
 					# 폭탄 투하: a warning circle while the bomb falls.
 					add_effect("bomb_warning",e.point,Color("ff6a3a"),float(e.metadata.get("radius",120)),float(e.metadata.get("fuse",1.1)))
