@@ -155,63 +155,42 @@ static func _thrust(t: float) -> float:
 	if t<1.0/3:return -8*t*3
 	if t<2.0/3:return lerpf(-8,18,ease((t-1.0/3)*3,.4))
 	return lerpf(18,0,(t-2.0/3)*3)
-static func _blade(canvas: CanvasItem,xf: Transform2D,length: float,blade: Color,edge: Color,guard: Color,alpha: float,glow: Color=Color.TRANSPARENT) -> void:
-	if glow.a>0:canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(8,-5),xf*Vector2(8+length,-2),xf*Vector2(12+length,0),xf*Vector2(8+length,2),xf*Vector2(8,5)]),Color(glow,glow.a*alpha))
-	canvas.draw_line(xf*Vector2(-2,0),xf*Vector2(8,0),Color(Color("3a2a1e"),alpha),3.5)
-	canvas.draw_line(xf*Vector2(8,-6),xf*Vector2(8,6),Color(guard,alpha),3)
-	canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(9,-3),xf*Vector2(8+length,-2),xf*Vector2(12+length,0),xf*Vector2(8+length,2),xf*Vector2(9,3)]),Color(Color("11161c"),alpha))
-	canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(10,-2),xf*Vector2(8+length,-1.2),xf*Vector2(10.5+length,0),xf*Vector2(8+length,1.2),xf*Vector2(10,2)]),Color(blade,alpha))
-	canvas.draw_line(xf*Vector2(11,-.6),xf*Vector2(7+length,-.6),Color(edge,alpha),1)
 static func _staff(canvas: CanvasItem,xf: Transform2D,shaft: Color,alpha: float) -> void:
 	canvas.draw_line(xf*Vector2(12,14),xf*Vector2(32,-12),Color(Color("11161c"),alpha),4.5)
 	canvas.draw_line(xf*Vector2(12,14),xf*Vector2(32,-12),Color(shaft,alpha),3)
+## The art of these weapons (assets/weapons/art): [file, pommel x, y, tip x, y] in its pixels.
+const ART = {
+	40:["weapon_40",2.0,13.0,123.2,56.9],60:["weapon_60",2.0,14.1,125.7,57.8],64:["weapon_64",1.6,14.3,125.0,58.1],70:["weapon_70",1.5,13.6,125.8,57.7],
+	56:["weapon_56",.7,15.8,125.8,55.5],-56:["shield_56",55.9,124.5,70.4,2.4],59:["weapon_59",.8,38.8,126.1,15.7],52:["weapon_52",.4,124.4,122.9,.9],
+	68:["weapon_68",5.4,124.3,99.4,3.1],55:["weapon_55",4.8,124.6,91.2,4.9],50:["weapon_50",125.4,59.2,6.7,6.4],51:["weapon_51",9.3,114.4,120.1,8.2]}
+static var art_textures: Dictionary = {}
+## Draws a weapon's art along +x of `xf`: `grip` (0 pommel → 1 tip) sits on the origin and the
+## weapon is `length` long. Points are mapped by hand (the caller's transform is in use).
+static func _art(canvas: CanvasItem,key: int,xf: Transform2D,grip: float,length: float,alpha: float) -> void:
+	var row: Array=ART[key]
+	if not art_textures.has(key):art_textures[key]=load("res://assets/weapons/art/%s.png"%row[0])
+	var tex: Texture2D=art_textures[key];var size: Vector2=tex.get_size()
+	var pommel:=Vector2(row[1],row[2]);var tip:=Vector2(row[3],row[4])
+	var at: Vector2=pommel.lerp(tip,grip);var turn: float=-(tip-pommel).angle();var k: float=length/maxf(1,pommel.distance_to(tip))
+	var points:=PackedVector2Array();var uvs:=PackedVector2Array()
+	for c in [Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)]:points.append(xf*((c-at).rotated(turn)*k));uvs.append(c/size)
+	canvas.draw_colored_polygon(points,Color(1,1,1,alpha),uvs,tex)
 static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> void:
 	var hand:=Vector2(14,8)
+	# A held staff: grip at the hand, leaning forward-up; lifted at each cast.
+	var staff:=Transform2D(-.3*sin(t*PI),Vector2.ZERO)*Transform2D(-.92,Vector2(22,10))
 	match type:
-		40:_blade(canvas,Transform2D(_sweep(t),hand),30,Color("ff7a3d"),Color("ffe08a"),Color("8a3a1a"),alpha,Color(1,.45,.15,.35))
-		60:_blade(canvas,Transform2D(_sweep(t),hand),34,Color("fff3b0"),Color("ffffff"),Color("ffd166"),alpha,Color(1,.95,.6,.35))
-		64:_blade(canvas,Transform2D(_sweep(t),hand),32,Color("2a1838"),Color("b48cff"),Color("5a3a7a"),alpha,Color(.6,.35,1,.3))
-		70:_blade(canvas,Transform2D(_sweep(t),hand),34,Color("cfeaff"),Color("ffffff"),Color("4a6a8a"),alpha,Color(.6,.9,1,.3))
+		40,60,64,70:_art(canvas,type,Transform2D(_sweep(t),hand),.12,44,alpha)
 		56:
-			# 방패검: a short sword swung, the round lightning shield held in front.
-			_blade(canvas,Transform2D(_sweep(t),hand),22,Color("d9dde2"),Color("ffffff"),Color("8a6a3a"),alpha)
-			var c:=Vector2(20,-10)
-			canvas.draw_circle(c,10,Color(Color("11161c"),alpha));canvas.draw_circle(c,8.8,Color(Color("3a5a9a"),alpha));canvas.draw_arc(c,8.8,0,TAU,20,Color(Color("ffe94a"),alpha),1.2)
-			canvas.draw_polyline(PackedVector2Array([c+Vector2(1,-6),c+Vector2(-2,0),c+Vector2(2,0),c+Vector2(-1,6)]),Color(Color("ffe94a"),alpha),1.8)
-		59:
-			# 단검: a quick dagger stab.
-			_blade(canvas,Transform2D(-.15,hand+Vector2(_thrust(t),0)),14,Color("c9d1da"),Color("ffffff"),Color("3a4a3a"),alpha)
-		52:
-			# 독창: a long spear thrust, the tip wet with poison.
-			var xf:=Transform2D(0,Vector2(_thrust(t)*1.2,6))
-			canvas.draw_line(xf*Vector2(-6,0),xf*Vector2(44,0),Color(Color("11161c"),alpha),4.5);canvas.draw_line(xf*Vector2(-6,0),xf*Vector2(44,0),Color(Color("8a6a48"),alpha),3)
-			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(43,-4.5),xf*Vector2(56,0),xf*Vector2(43,4.5)]),Color(Color("11161c"),alpha))
-			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(44,-3),xf*Vector2(54,0),xf*Vector2(44,3)]),Color(Color("b8e07a"),alpha))
+			# 방패검: the sword swung, the lightning shield held in front.
+			_art(canvas,56,Transform2D(_sweep(t),hand),.12,34,alpha)
+			_art(canvas,-56,Transform2D(-PI/2,Vector2(20,-10)),.5,24,alpha)
+		59:_art(canvas,59,Transform2D(-.15,hand+Vector2(_thrust(t),0)),.2,26,alpha)
+		52:_art(canvas,52,Transform2D(0,Vector2(22+_thrust(t)*1.2,6)),.45,64,alpha)
+		68,55:_art(canvas,type,staff,.3,50,alpha)
+		50:_art(canvas,50,Transform2D(_sweep(t),hand),.1,46,alpha)
+		51:_art(canvas,51,Transform2D(-.2*sin(t*PI),Vector2(2,18)),.5,46,alpha)
 		38:
 			# 역병의 지팡이: poked forward, a crooked knob at the top.
 			var xf:=Transform2D(0,Vector2(_thrust(t),0));_staff(canvas,xf,Color("4a3a2a"),alpha)
 			canvas.draw_circle(xf*Vector2(33,-13),4,Color(Color("11161c"),alpha));canvas.draw_circle(xf*Vector2(33,-13),3,Color(Color("8fd14f"),alpha))
-		68:
-			# 별 지팡이: raised at each bolt, a star at the top.
-			var xf:=Transform2D(-.3*sin(t*PI),Vector2(0,0));_staff(canvas,xf,Color("6a5a9a"),alpha)
-			var star:=PackedVector2Array()
-			for i in range(10):star.append(xf*(Vector2(34,-15)+Vector2.from_angle(-PI/2+i*PI/5)*(6.5 if i%2==0 else 2.8)))
-			canvas.draw_colored_polygon(star,Color(Color("ffe27a"),alpha));star.append(star[0]);canvas.draw_polyline(star,Color(Color("fff8d0"),alpha),1)
-		55:
-			# 석장: a ringed monk staff, lifted as the fire orb leaves.
-			var xf:=Transform2D(-.3*sin(t*PI),Vector2(0,0));_staff(canvas,xf,Color("a07a3a"),alpha)
-			canvas.draw_arc(xf*Vector2(33,-15),5,0,TAU,14,Color(Color("ffc34a"),alpha),1.6)
-			canvas.draw_circle(xf*Vector2(33,-22),2.6,Color(Color("ff7a3d"),alpha*.9))
-		50:
-			# 죄인의 사슬: a chain lashed through like a sword swing, a hook at the end.
-			var xf:=Transform2D(_sweep(t),hand);var prev:=xf*Vector2.ZERO
-			for i in range(1,10):
-				var p:=xf*Vector2(i*4,sin(i*.7+t*9)*2.5)
-				canvas.draw_line(prev,p,Color(Color("11161c"),alpha),3.5);canvas.draw_line(prev,p,Color(Color("9aa4b2"),alpha),2);prev=p
-			canvas.draw_arc(prev,4,-PI*.2,PI*1.2,10,Color(Color("cfd6dd"),alpha),2)
-		51:
-			# Ski poles, planted harder at each push.
-			for side in [-1,1]:
-				var a:=Vector2(14,side*12);var b:=Vector2(-6-8*sin(t*PI),side*32)
-				canvas.draw_line(a,b,Color(Color("11161c"),alpha),3.5);canvas.draw_line(a,b,Color(Color("d23a4a"),alpha),2)
-				canvas.draw_circle(b,2.5,Color(Color("dfe6ee"),alpha))
