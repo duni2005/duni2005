@@ -2471,7 +2471,7 @@ func light_trials(tree: SceneTree) -> void:
 	var members: Array=t.guild.all_members().slice(0,2)
 	for m in members:m.current_hp=0;GuildMemberCombatStats.heal(t.guild,m,9999,true)
 	verify(st.trials[1].done and SynergyCatalog.divinity(run)==5,"유닛 2명 부활")
-	var b:=duel(tree,[[5,0,Vector2(150,300)],[21,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	var b:=duel(tree,[[5,0,Vector2(150,300)],[28,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
 	SynergyCatalog.apply(b,t.guild)
 	verify(SynergyCatalog.light_open(run) and is_equal_approx(b.units[0].synergy_attack,1.2*(1+.03*5)),"환상 battle opens; 공격력 +10% · 신성 5: attack +15%")
