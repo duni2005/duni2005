@@ -112,6 +112,7 @@ func run(tree: SceneTree) -> void:
 	prison_hunter(tree)
 	hound_lord(tree)
 	void_nova(tree)
+	multi_match(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -3357,6 +3358,37 @@ func void_nova(tree: SceneTree) -> void:
 	verify(nova.ability.release_ultimate(nova,{},0),"확산")
 	verify(far.state_value("voidStacks")==1 and c.state_value("voidStacks")==2 and far.stun_remaining>=2.9,"확산 picks enemies without 소실점 first and stuns them")
 	b.free()
+## 멀티 대전 (단계 1, 봇): rooms → 전투 준비 → battle → the loser's HP and reward → next round.
+func multi_match(tree: SceneTree) -> void:
+	var m:=MultiMatch.new(11);m.bot=MultiBot.new()
+	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
+	var cheap: bool=m.players.all(func(c):return c.guild.all_members().size()==2 and c.guild.all_members().all(func(x):return CharacterCatalog.all()[x.unit_type_id].recruit_tokens==1))
+	verify(cheap and p0.gold==1200 and p0.tokens==5 and p0.player_hp==100 and m.round_no==1,"멀티: tower start resources, two random 1-token units")
+	var events: Array=m.players.map(func(c):return c.guild.state.tower.map.get_room("0:2").event_type)
+	verify(m.players[0].guild.state.tower.map.floors[0].room_ids.size()==5 and events[0]==events[1] and m.players[0].guild.state.tower.map.get_room("0:4").event_type==&"tokenShop","five rooms; both players get the same event")
+	verify(m.players[0].select_room("0:0")==TowerNavigationPolicy.Code.OK and m.players[0].return_map(),"the rooms can be used")
+	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
+	m.rooms_ready(0);verify(m.phase==MultiMatch.Phase.PREP and m.ready[1] and not m.formations[1].is_empty(),"both ready: 전투 준비, the bot has deployed")
+	m.submit(0,[]);verify(m.phase==MultiMatch.Phase.BATTLE and m.formations[0].size()==m.players[0].guild.living_members().size(),"확정 with nothing placed deploys every unit")
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	verify(m.launch(b,99) and b.units.filter(func(u):return u.team==1).all(func(u):return u.position.x>400),"the battle starts; the opponent stands mirrored on the right")
+	step(b,180)
+	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")
+	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
+	verify(m.players[loser].guild.state.player_hp==88 and m.players.all(func(c):return c.guild.all_members().all(func(x):return x.current_hp==c.guild.member_max_hp(x))),"the loser loses 12 HP; every unit is back at full HP")
+	if loser==0:
+		verify(m.rewards[0].size()==4,"the loser picks from 4 rewards")
+		var gold: int=p0.gold
+		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
+		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
+	m.next_ready(0);verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")
+	b.free()
+	m.advance(151);verify(m.phase==MultiMatch.Phase.PREP,"2:30 in the rooms: 전투 준비 by itself")
+	m.advance(121);verify(m.phase==MultiMatch.Phase.BATTLE and not m.formations[0].is_empty(),"2:00 in 전투 준비: the battle starts with units placed")
+	p0.player_hp=12;var r:=BattleResult.new();r.end_reason=BattleEndReason.Value.DEFEAT;r.winner_team=1;m.settle(r)
+	verify(m.phase==MultiMatch.Phase.OVER and m.winner==1,"0 HP: the match is lost")
+	var n:=MultiMatch.new(12);n.players[1].guild.state.guild_members.clear();n.rooms_ready(0);n.rooms_ready(1)
+	verify(n.phase==MultiMatch.Phase.OVER and n.winner==0,"no unit to deploy: the match is lost")
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]

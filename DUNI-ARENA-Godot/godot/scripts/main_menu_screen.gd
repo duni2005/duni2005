@@ -12,6 +12,8 @@ var new_button: Button
 var continue_button: Button
 var custom_button: Button
 var custom_screen: CustomBattleScreen
+var multi_button: Button
+var multi_screen: MultiScreen
 var prediction_button: Button
 var prediction_screen: PredictionModeScreen
 var status: Label
@@ -45,6 +47,7 @@ func _ready() -> void:
 	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;open.size_flags_stretch_ratio=2.6;menu.add_child(open)
 	tower_button=_menu_button("타워 입장","crown",enter_tower,true)
 	custom_button=_menu_button("커스텀 전투","battle",open_custom,false)
+	multi_button=_menu_button("멀티 대전","battle",open_multi,false)
 	prediction_button=_menu_button("전투 예측","prediction",open_prediction,false)
 	codex_button=_menu_button("도감","book",open_codex,false)
 	tutorial_button=_menu_button("튜토리얼","book",_tutorial_pressed,false)
@@ -162,7 +165,7 @@ func _dive_into(controller: TowerController,notice: String="") -> void:
 	create_tween().tween_property(menu,"modulate:a",0.0,.3)
 	scenery.dive_finished.connect(open,CONNECT_ONE_SHOT);scenery.play_dive()
 func _set_menu_disabled(on: bool) -> void:
-	for button in [tower_button,custom_button,prediction_button,codex_button,tutorial_button,settings_button]:button.disabled=on
+	for button in [tower_button,custom_button,multi_button,prediction_button,codex_button,tutorial_button,settings_button]:button.disabled=on
 func open_custom() -> void:
 	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	_set_menu_disabled(true)
@@ -192,6 +195,19 @@ func open_codex() -> void:
 func close_codex() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"))
 	if is_instance_valid(codex_screen):remove_child(codex_screen);codex_screen.queue_free();codex_screen=null
+	menu.get_parent().show();scenery.show();_reveal()
+## 멀티 대전 (단계 1: against the bot).
+func open_multi() -> void:
+	if is_instance_valid(multi_screen) or is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
+	_set_menu_disabled(true)
+	LoadingScreen.run(self,func():
+		menu.get_parent().hide();scenery.hide();_set_menu_disabled(false)
+		multi_screen=MultiScreen.new();add_child(multi_screen)
+		multi_screen.closed.connect(func():call_deferred("close_multi"))
+		BackgroundMusic.play(&"tower"))
+func close_multi() -> void:
+	UiTransition.play("back",TypeArt.word(&"menu"));BackgroundMusic.play(&"menu")
+	if is_instance_valid(multi_screen):remove_child(multi_screen);multi_screen.queue_free();multi_screen=null
 	menu.get_parent().show();scenery.show();_reveal()
 func close_custom() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"));BackgroundMusic.play(&"menu")

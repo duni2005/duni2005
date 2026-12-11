@@ -421,7 +421,7 @@ func _refresh_transcendence(dt: float) -> void:
 	if not trans_scroll.visible:return
 	if trans_row.get_child_count()==0:
 		for u in battle.units:
-			if u.source_member_id.is_empty():continue
+			if u.source_member_id.is_empty() or guild.get_member(u.source_member_id)==null:continue
 			var button:=ArenaCard.new();button.card_type="party";button.type_id=u.data.type_id;button.title=u.data.display_name;button.custom_minimum_size=Vector2(48,54);button.set_meta("actor",u.actor_id());button.show_member(guild,guild.get_member(u.source_member_id));button.subtitle=u.data.display_name;trans_row.add_child(button)
 			button.gui_input.connect(_trans_button_input.bind(u.actor_id(),button))
 	for button in trans_row.get_children():

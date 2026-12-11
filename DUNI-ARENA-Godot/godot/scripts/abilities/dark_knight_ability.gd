@@ -24,7 +24,7 @@ func release_ultimate(u,a: Dictionary,dt: float) -> bool:
 		u.battle.emit_combat_event(&"knight_leap",u.position,{"actor_id":u.battle_id})
 	var t=u.battle.find_actor(String(a.target))
 	if t==null or not t.alive:return true
-	u.velocity=Vector2.ZERO;a.clock=float(a.clock)+dt
+	u.velocity=Vector2.ZERO;a["clock"]=float(a.get("clock",0.0))+dt
 	var arrived: bool=dash_to(u,t.position,LEAP_SPEED,dt,(26+18*t.combat_scale())*u.combat_scale())
 	u.facing=(t.position-u.position).angle()
 	if not arrived and float(a.clock)<LEAP_TIME:return false
