@@ -19,8 +19,9 @@ extends RefCounted
 ## v11: card kinds (active / passive) and five passive cards (0.99): owned cards, cooldowns and
 ## loadouts are kept as they are.
 ## v12: tower enemies wear items (0.99.7): enemies already generated wear none.
-const CURRENT_VERSION=15
-const MIGRATION_LABEL="synergy-state-v15"
+## v16: shops record how many times they were rerolled (0.109.5).
+const CURRENT_VERSION=16
+const MIGRATION_LABEL="shop-reroll-v16"
 static func prepare(value: Variant) -> SaveLoadResult:
 	if not value is Dictionary or not SaveValueCodec.integer(value.get("schema_version")):
 		return SaveLoadResult.failure(SaveLoadResult.Code.VALIDATION_ERROR,"schema_required")
@@ -39,6 +40,7 @@ static func prepare(value: Variant) -> SaveLoadResult:
 	if int(document.schema_version)==12:document=v12_to_v13(document)
 	if int(document.schema_version)==13:document=v13_to_v14(document)
 	if int(document.schema_version)==14:document=v14_to_v15(document)
+	if int(document.schema_version)==15:document=v15_to_v16(document)
 	if int(document.schema_version)!=CURRENT_VERSION:return SaveLoadResult.failure(SaveLoadResult.Code.UNSUPPORTED_VERSION,"unsupported_schema")
 	var result:=SaveLoadResult.new();result.document=document;return result
 ## Levels become the experience that reaches them, runs start without sortie upgrades, and a
@@ -200,6 +202,13 @@ static func v13_to_v14(source: Dictionary) -> Dictionary:
 static func v14_to_v15(source: Dictionary) -> Dictionary:
 	var document: Dictionary=source.duplicate(true);document.schema_version=15;document.migration_version=MIGRATION_LABEL
 	if document.get("run") is Dictionary and not document.run.has("synergy_state"):document.run["synergy_state"]={}
+	return document
+## 상점 리롤: shops already rolled have not been rerolled.
+static func v15_to_v16(source: Dictionary) -> Dictionary:
+	var document: Dictionary=source.duplicate(true);document.schema_version=16;document.migration_version=MIGRATION_LABEL
+	var run=document.get("run");var tower=run.get("tower") if run is Dictionary else null;var map=tower.get("map") if tower is Dictionary else null
+	for room in map.get("rooms",[]) if map is Dictionary and map.get("rooms") is Array else []:
+		if room is Dictionary and room.get("shop") is Dictionary and not room.shop.has("rerolls"):room.shop["rerolls"]=0
 	return document
 ## "아이템 개편으로 사라진 조합 아이템 2개를 회수하고 520 G를 돌려드렸습니다." (empty when nothing changed)
 static func refund_notice(kinds: Array,gold: int) -> String:

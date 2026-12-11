@@ -280,7 +280,11 @@ func render_shop(node: RoomState) -> void:
 	var width: float=floorf(minf(210,(minf(view.x,760)-60)/3.0));var height: float=clampf(width*1.55,190,250)
 	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=3;offers_grid.add_theme_constant_override("h_separation",8);offers_grid.add_theme_constant_override("v_separation",12)
 	var center:=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.add_child(center);center.add_child(offers_grid)
-	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.odds(node.floor_index));content_box.add_child(odds);content_box.move_child(odds,center.get_index())
+	# The grade odds share a line with 리롤 (200 G, +150 G each time in this shop).
+	var top:=HBoxContainer.new();top.add_theme_constant_override("separation",8);content_box.add_child(top);content_box.move_child(top,center.get_index())
+	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.odds(node.floor_index));odds.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(odds)
+	var cost: int=TowerContentService.shop_reroll_cost(node)
+	var reroll: Button=button(top,"리롤 · %d G"%cost,_action.bind(&"shop_reroll"),"ShopReroll");reroll.custom_minimum_size.y=36;reroll.disabled=controller.guild.state.gold<cost;ArenaUI.price_button(reroll,"리롤","gold",cost)
 	for key in stock:
 		var left: Array=copies[key].filter(func(o):return not o.purchased)
 		var offer: ShopOffer=left[0] if not left.is_empty() else copies[key].back()
@@ -434,7 +438,7 @@ func render_event(node: RoomState) -> void:
 		else:_result("gold","복권 당첨","온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD,[_event_reward_text(node.event.outcome)])
 		return
 	var grid: GridContainer=_event_choices(node.event.choices.size())
-	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +10%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
+	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring":c.custom_minimum_size.y=146
@@ -556,6 +560,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"buy":
 		var gained: Dictionary=outcome.duplicate();gained.erase("gold_spent");gained.erase("tokens_spent")
 		event.merge({"title":"구매 완료","icon":"shop","detail":outcome_text(gained)})
+	elif action==&"shop_reroll":event.merge({"title":"새로운 상품","icon":"shop","detail":"리롤 완료"})
 	elif action==&"reroll":event.merge({"title":"새로운 모집 후보","icon":"recruit","detail":"리롤 완료"})
 	elif action==&"token_shop":event.merge({"title":"토큰 상점","icon":"gem","detail":_token_detail(outcome)})
 	elif action==&"enhance":event.merge({"title":"강화 성공","icon":"anvil","detail":_item_name(outcome.item_id)})

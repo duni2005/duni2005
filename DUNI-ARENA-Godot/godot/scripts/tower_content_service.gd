@@ -2,12 +2,16 @@ class_name TowerContentService
 extends RefCounted
 ## Pure content operations. UI sends IDs; no Nodes stored in content state.
 const REROLL_COST = 200
+const SHOP_REROLL_COST = 200
+const SHOP_REROLL_STEP = 150
 ## Candidates per recruit room (rooms entered before 0.56.0 keep their three).
 const RECRUIT_SLOTS = 4
 ## Hot spring: the bath gives living members HOT_SPRING_HEAL of max HP and HOT_SPRING_GAUGE of the
 ## ultimate gauge; the lottery costs HOT_SPRING_COST gold.
 const HOT_SPRING_COST = 150
 const HOT_SPRING_HEAL = .1
+## 보물상자 "생존 유닛 회복": living members heal this share of max HP.
+const SUPPLY_HEAL = .17
 const HOT_SPRING_GAUGE = .1
 ## Shops that add 재각인 (1-2) apart from the item stock (0.99.8).
 const REENGRAVE_SHOP_CHANCE = .5
@@ -96,7 +100,10 @@ func ensure_recruit(node: RoomState) -> void:
 ## cards as before.
 func ensure_shop(node: RoomState) -> void:
 	if node.shop!=null:return
-	node.shop=ShopState.new()
+	node.shop=ShopState.new();_stock(node)
+## Rolls the shelf; after a reroll the offer ids carry the reroll count (kept unique for receipts).
+func _stock(node: RoomState) -> void:
+	var tag: String="stock" if node.shop.rerolls==0 else "stock%d"%node.shop.rerolls
 	var count: int=rng.randi_range(ItemTuning.SHOP_ITEMS.x,ItemTuning.SHOP_ITEMS.y)
 	# 0.99.8 (balance layer): 재각인 is not part of the item stock; half the shops add 1-2 of it.
 	var skip: Array=ItemRewards.owned_legendaries(guild.state)
@@ -107,12 +114,12 @@ func ensure_shop(node: RoomState) -> void:
 	count=rng.randi_range(2,3);var cards: Array=StrategyCardCatalog.roll_many(rng,count)
 	for kind in items:
 		var copy: int=node.shop.offers.filter(func(o):return o.kind==kind).size()
-		var offer:=ShopOffer.new();offer.category=&"equipment";offer.kind=kind;offer.offer_id="%s:stock:equipment:%s:%d"%[node.room_id,kind,copy]
+		var offer:=ShopOffer.new();offer.category=&"equipment";offer.kind=kind;offer.offer_id="%s:%s:equipment:%s:%d"%[node.room_id,tag,kind,copy]
 		offer.gold_price=ItemCatalog.price(kind);node.shop.offers.append(offer)
 	for kind in cards:
 		var quantity: int=2 if rng.randf()<.2 else 1
 		for copy in range(quantity):
-			var offer:=ShopOffer.new();offer.category=&"card";offer.kind=kind;offer.offer_id="%s:stock:card:%s:%d"%[node.room_id,kind,copy]
+			var offer:=ShopOffer.new();offer.category=&"card";offer.kind=kind;offer.offer_id="%s:%s:card:%s:%d"%[node.room_id,tag,kind,copy]
 			offer.gold_price=StrategyCardCatalog.get_card(kind).gold_price;node.shop.offers.append(offer)
 func ensure_event(node: RoomState) -> void:
 	if node.event!=null:return
@@ -189,6 +196,15 @@ func reroll() -> Dictionary:
 	var offers: Array[RecruitOffer]=create_offers(room(),room().recruit.revision+1)
 	ResourceTransaction.spend(guild.state,200,0,receipt);room().recruit.revision+=1;room().recruit.offers=offers
 	return success({"gold_spent":200})
+## 상점 리롤: a new shelf for SHOP_REROLL_COST, SHOP_REROLL_STEP more for each reroll in this shop.
+static func shop_reroll_cost(node: RoomState) -> int:return SHOP_REROLL_COST+SHOP_REROLL_STEP*(node.shop.rerolls if node!=null and node.shop!=null else 0)
+func shop_reroll() -> Dictionary:
+	if not valid_room(RoomType.SHOP):return failure(&"wrong_room")
+	var cost: int=shop_reroll_cost(room());var receipt: String="%s:shop_reroll:%d"%[room().room_id,room().shop.rerolls+1]
+	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
+	ResourceTransaction.spend(guild.state,cost,0,receipt)
+	room().shop.rerolls+=1;room().shop.offers.clear();_stock(room())
+	return success({"gold_spent":cost})
 func buy(offer_id: String) -> Dictionary:
 	if not valid_room(RoomType.SHOP):return failure(&"wrong_room")
 	if not inventory.valid():return failure(&"invalid_inventory")
@@ -500,7 +516,7 @@ func event(choice: StringName) -> Dictionary:
 		match choice:
 			&"heal":guild.state.player_hp+=10
 			&"guild":
-				for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*.1)
+				for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*SUPPLY_HEAL)
 			&"gold":guild.state.gold+=300;guild.state.tokens+=1;outcome["gold"]=300;outcome["tokens"]=1
 			&"loot":
 				if not inventory.valid():return failure(&"invalid_inventory")
@@ -555,6 +571,7 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 	match action:
 		&"recruit":return recruit(options.get("offer_id",""))
 		&"reroll":return reroll()
+		&"shop_reroll":return shop_reroll()
 		&"buy":return buy(options.get("offer_id",""))
 		&"equip":return equip(options.get("item_id",0),options.get("member_id",""))
 		&"upgrade":return buy_exp(options.get("member_id",""),1)

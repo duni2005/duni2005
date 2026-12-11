@@ -133,6 +133,11 @@ func recruit_shop() -> void:
 	verify(a.item_id!=b.item_id,"same kind separate IDs")
 	t.guild.state.gold=1000;t.guild.state.next_item_number=1;gold=t.guild.state.gold;seed=t.content_rng.state
 	verify(not t.content_action(&"buy",{"offer_id":unsold.offer_id}).ok and t.guild.state.gold==gold and t.content_rng.state==seed,"invalid inventory cannot debit")
+	# 상점 리롤: 200 G, then 150 G more each time; a whole new shelf with fresh offer ids.
+	var old_ids: Array=room.shop.offers.map(func(o):return o.offer_id);t.guild.state.gold=1000
+	verify(t.content_action(&"shop_reroll").ok and t.guild.state.gold==800 and TowerContentService.shop_reroll_cost(room)==350,"shop reroll 200, next 350")
+	verify(t.content_action(&"shop_reroll").ok and t.guild.state.gold==450 and room.shop.offers.size()>=4 and room.shop.offers.all(func(o):return not o.purchased and not o.offer_id in old_ids),"second reroll 350, fresh shelf")
+	t.guild.state.gold=499;verify(not t.content_action(&"shop_reroll").ok and t.guild.state.gold==499 and room.shop.rerolls==2,"reroll needs the gold")
 func equipment_growth() -> void:
 	groups+=1
 	var t:=tower();var member: GuildMemberState=t.guild.all_members()[0];var base: UnitData=t.guild.definition(0);member.current_hp=40
@@ -289,7 +294,7 @@ func rest_events() -> void:
 		verify(result.ok and t.current_room().cleared and t.current_room().consumed,"supply single choice")
 		match choice:
 			&"heal":verify(t.guild.state.player_hp==50,"supply player10")
-			&"guild":verify(m.current_hp==45 and m.energy==0,"supply living10%, no energy")
+			&"guild":verify(is_equal_approx(m.current_hp,minf(t.guild.member_stats(m).max_hp,30+t.guild.member_stats(m).max_hp*.17)) and m.energy==0,"supply living17%, no energy")
 			&"gold":verify(t.guild.state.gold==1550 and t.guild.state.tokens==6,"supply300/1 + discovery50")
 			&"loot":verify(t.content.inventory.available().any(func(i):return i.kind==selected) if kind==&"item" else t.guild.state.strategy_cards.any(func(c):return c.kind==selected),"preselected loot actual pool")
 	t=tower();enter_event(t,&"supply");verify(t.abandon(true) and t.guild.state.game_over,"web allows abandon from active event before prediction battle")
