@@ -111,6 +111,7 @@ func run(tree: SceneTree) -> void:
 	storm_knight(tree)
 	prison_hunter(tree)
 	hound_lord(tree)
+	void_nova(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -149,7 +150,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==74 and CharacterCatalog.playable().size()==67,"74 characters in the catalog (one test unit, two boss units, four summons)")
+	verify(CharacterCatalog.all().size()==75 and CharacterCatalog.playable().size()==68,"75 characters in the catalog (one test unit, two boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -551,7 +552,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==74,"all 74 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==75,"all 75 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1429,7 +1430,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==67,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==68,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3337,6 +3338,24 @@ func hound_lord(tree: SceneTree) -> void:
 	verify(hounds[1].ability.movement_rate(hounds[1])>1 and is_equal_approx(hounds[1].combat_stats.crit_damage,2.2),"faster, with the lord's critical damage")
 	step(b,1.6)
 	verify(hounds[1].current_hp==hounds[1].max_hp,"called back, it is healed in full")
+	b.free()
+## 보이드 노바: 소실점 on the nearest enemy, +5% damage taken, waves on its own side, passed on at death; 확산 marks and stuns two.
+func void_nova(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.VOID_NOVA;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.size()==3 and SynergyCatalog.SINGULARITY in syn and SynergyCatalog.MIST in syn and SynergyCatalog.ARCANE in syn,"보이드 노바: 전설 · 특이점 · 녹빛 안개 · 비전")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[0,1,Vector2(500,400)],[0,1,Vector2(560,420)],[0,1,Vector2(900,100)]])
+	b.started=true;var nova: BattleUnit=b.units[0];var a: BattleUnit=b.units[1];var c: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
+	nova.ability.passive_tick(nova,.01)
+	verify(a.state_value("voidStacks")==1 and c.state_value("voidStacks")==0,"소실점 goes to the nearest enemy")
+	var base: float=CombatRules.taken(c)
+	verify(is_equal_approx(CombatRules.taken(a),base*1.05),"a holder takes 5% more damage")
+	var hp_a: float=a.current_hp;var hp_c: float=c.current_hp;var hp_n: float=nova.current_hp
+	a.set_state("voidPulse",.01);nova.ability.passive_tick(nova,.02)
+	verify(c.current_hp<hp_c and a.current_hp<hp_a and hp_c-c.current_hp>hp_a-a.current_hp and nova.current_hp==hp_n and c.state_value("poisonStacks")>=1,"치명적인 파동 hits the holder's side (the holder at half) and poisons")
+	a.receive_damage(99999,null);nova.ability.passive_tick(nova,.01)
+	verify(c.state_value("voidStacks")==1 and a.state_value("voidStacks")==0,"소실점 passes to the enemy nearest the fallen holder")
+	verify(nova.ability.release_ultimate(nova,{},0),"확산")
+	verify(far.state_value("voidStacks")==1 and c.state_value("voidStacks")==2 and far.stun_remaining>=2.9,"확산 picks enemies without 소실점 first and stuns them")
 	b.free()
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:

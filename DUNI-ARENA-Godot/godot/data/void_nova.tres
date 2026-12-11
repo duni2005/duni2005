@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 1
+windup = 0.32
+active = 0.08
+recovery = 0.3
+reach = 320
+cone = 0.3
+impulse = 50
+projectile_speed = 480
+projectile_lifetime = 2.0
+projectile_radius = 15
+projectile_clash_radius = 10
+projectile_offset = 30
+projectile_spread = 0.0
+aim_lead = 0.0
+
+[resource]
+script = ExtResource("1")
+type_id = 74
+display_name = "보이드 노바"
+base_gold_cost = 320
+max_hp = 220
+attack = 18
+defense_power = 20
+move_speed = 90
+attack_range = 300
+attack_interval = 1.3
+critical_chance = 0.1
+tags = PackedStringArray("일반", "후열", "대치형")
+emoji = "🌌"
+ultimate_windup = 0.5
+attack_profile = SubResource("Attack")
+recruit_tokens = 5

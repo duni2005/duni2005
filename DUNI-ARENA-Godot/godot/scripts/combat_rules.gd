@@ -32,4 +32,4 @@ static func mitigation(unit, kind: StringName, pen: float = 0) -> float:
 static func armor(unit) -> float:
 	return maxf(0, defense(unit) - unit.defense_power)
 static func taken(unit) -> float:
-	return (1.2 if unit.character_specific_state.get("saintFallen",false) and unit.data.type_id==19 else 1)*(1.15 if unit.state_value("curseTime")>0 else 1)*StanceRules.taken(unit)*ElementEffects.taken(unit)*(EnemyTurningPlan.BLESSING_TAKEN if unit.state_value("royalBlessing")>0 else 1.0)
+	return (1.2 if unit.character_specific_state.get("saintFallen",false) and unit.data.type_id==19 else 1)*(1.15 if unit.state_value("curseTime")>0 else 1)*StanceRules.taken(unit)*ElementEffects.taken(unit)*(EnemyTurningPlan.BLESSING_TAKEN if unit.state_value("royalBlessing")>0 else 1.0)*(1.05 if unit.state_value("voidStacks")>0 else 1.0)

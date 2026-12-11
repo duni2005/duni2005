@@ -105,6 +105,7 @@ const STATS = {
 	"prison_hunter":[&"physical", 35, 0, 0, 34, 10],
 	"hound_lord":[&"physical", 55, 10, 5, 38, 10],
 	"hound":[&"physical", 25, 0, 0, 18, 0],
+	"void_nova":[&"magic", 25, 0, 10, 0, 36],
 }
 
 const DAMAGE = {
@@ -344,6 +345,9 @@ const DAMAGE = {
 	"hound":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"bleed", &"summon"], "물기 (출혈 1)"],
 		&"hunt":[&"basic", &"physical", 0, 1.6, [&"melee", &"bleed", &"summon"], "사냥시간 물기 (출혈 2)"]},
+	"void_nova":{
+		&"basic":[&"basic", &"magic", 0, 1.1, [&"targeting", &"projectile"], "솟구침"],
+		&"wave":[&"passive", &"magic", 5, 0.6, [&"poison", &"area"], "치명적인 파동 (맹독 1 · 소실점 보유자는 50%)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

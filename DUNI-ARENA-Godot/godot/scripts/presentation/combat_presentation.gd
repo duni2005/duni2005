@@ -764,6 +764,19 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("ffcf8a"),18,220,0,"spark",true)
 				"hound_heal":particles.burst(e.point,Color("7fe0a0"),10,90,-PI*.5,"heal",false)
 				"hound_fade":particles.burst(e.point,Color("c9a27a"),10,80,-PI*.5,"smoke",false)
+				"void_mark":particles.burst(e.point,Color("8fd14f"),10,100,-PI*.5,"spark",false)
+				"void_transfer":
+					var vf: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("bounty_tracer",vf,Color("8fd14f"),0,.35);effects[-1]["to"]=e.point
+					particles.burst(e.point,Color("b8f07a"),8,120,0,"mote",true)
+				"void_spread":
+					add_effect("hero_shock",e.point,Color("6fc23a"),140,.5)
+					particles.burst(e.point,Color("b8f07a"),18,200,0,"spark",true)
+				"void_wave":
+					var vr: float=float(e.metadata.get("radius",120))
+					add_effect("hero_shock",e.point,Color("7fd03a"),vr,.45);add_effect("slime_ring",e.point,Color("c8f59a"),vr*.8,.4)
+					particles.burst(e.point,Color("8fd14f"),16,vr*1.8,0,"mote",true);particles.burst(e.point,Color("3d5a2a"),6,90,-PI*.5,"smoke",true)
+					if use_shader_fx:shader_fx.shock(e.point,vr,.4,Color("b8f07a"))
 				"prison_wave":
 					var pr: float=float(e.metadata.get("radius",360))
 					add_effect("hero_shock",e.point,Color("ff6a5a"),pr,.6);add_effect("slime_ring",e.point,Color("ffb0a0"),pr*.7,.5)
@@ -2225,6 +2238,14 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 			var q: Vector2=p+back*(20+i*7)*s+back.orthogonal()*(i-1)*9*s
 			draw_line(q,q+back*(14+4*sin(real_age*20+i))*s,Color("ff5a4a",.8),2.5,VfxArt.aa)
 		draw_arc(p,29*s,0,TAU,28,Color("ff7a5a",.55),2,VfxArt.aa)
+	# 소실점 (보이드 노바): a dark green vanishing point turning over the head, one dot per stack.
+	var voids: int=int(u.state_value("voidStacks"))
+	if voids>0:
+		var vp: Vector2=p+Vector2(0,-58)*s
+		VfxArt.glow(self,vp,18*s,Color("6fc23a"),.5)
+		draw_circle(vp,6*s,Color("0e1a0a"));draw_arc(vp,8*s,real_age*3,real_age*3+PI*1.4,14,Color("b8f07a"),2,VfxArt.aa)
+		for i in range(mini(voids,6)):
+			draw_circle(vp+Vector2.from_angle(-real_age*2+i*TAU/mini(voids,6))*13*s,2.2*s,Color("d8ff9a"))
 	# 칼날상처 (죄수 사냥꾼): small red slashes over the head, one per stack.
 	for i in range(int(u.state_value("bladeWounds"))):
 		var q: Vector2=p+Vector2((i-1.5)*9,-48)*s;draw_line(q+Vector2(-3,4)*s,q+Vector2(3,-4)*s,Color("ff4a4a"),2.5,VfxArt.aa)

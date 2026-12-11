@@ -46,6 +46,7 @@ const ENTRIES = {
 	&"taunt":["도발", &"control", "taunt", "도발한 유닛만 노린다."],
 	&"blade_wound":["칼날상처", &"debuff", "bleedBlade", "죄수 사냥꾼의 칼날 부메랑에 맞을 때마다 쌓인다. 4스택이 되면 모두 소모해 추가 피해와 출혈 4를 받는다."],
 	&"hunt_time":["사냥시간", &"buff", "fang", "이동속도가 빨라지고 물기가 강해지며, 하운드 로드의 치명타 확률과 치명타 피해를 쓴다."],
+	&"vanishing_point":["소실점", &"debuff", "skull", "받는 피해가 5% 늘고, 6초마다 스택 수만큼 치명적인 파동을 일으켜 주변 아군에게 피해와 맹독을 준다."],
 	&"prison_mark":["죄수 표식", &"debuff", "weakEye", "칼날상처를 받을 때마다 추가 피해를 받는다."],
 	&"lord_erosion":["군주의 침식", &"debuff", "skull", "어둠 속성 공격에 맞을 때마다 쌓인다. 파멸의 군주의 군단강림이 모두 흡수해 군단을 불러낸다."],
 	&"light_spirit":["빛의 투지", &"growth", "star", "아군이 근접공격을 할 때마다 쌓인다. 여명에 모두 써서 HP를 회복하고, 20개마다 대시 베기를 1회 더 한다."],
@@ -222,6 +223,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if u != null and u.battle.units.any(func(v):return v.alive and v.data.type_id == CharacterCatalog.LIGHTNING_ROD and u.battle_id in v.character_specific_state.get("wires", [])):add.call(&"wired")
 	if _num(s, "cursedPowerTime") > 0:add.call(&"cursed_power", _secs(_num(s, "cursedPowerTime")))
 	if u != null and _num(s, "huntUntil") > u.battle.clock.elapsed:add.call(&"hunt_time", _secs(_num(s, "huntUntil") - u.battle.clock.elapsed))
+	if _num(s, "voidStacks") > 0:add.call(&"vanishing_point", str(int(_num(s, "voidStacks"))))
 	if _num(s, "bladeWounds") > 0:add.call(&"blade_wound", str(int(_num(s, "bladeWounds"))))
 	if u != null and _num(s, "prisonMarkUntil") > u.battle.clock.elapsed:add.call(&"prison_mark", _secs(_num(s, "prisonMarkUntil") - u.battle.clock.elapsed))
 	if _num(s, "lordErosion") > 0:add.call(&"lord_erosion", str(int(_num(s, "lordErosion"))))
