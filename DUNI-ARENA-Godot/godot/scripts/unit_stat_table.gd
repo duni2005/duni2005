@@ -102,6 +102,7 @@ const STATS = {
 	"stargazer":[&"magic", 35, 0, 10, 10, 32],
 	"lightning_rod":[&"physical", 60, 10, 10, 24, 30],
 	"storm_knight":[&"physical", 55, 10, 10, 36, 30],
+	"prison_hunter":[&"physical", 35, 0, 0, 34, 10],
 }
 
 const DAMAGE = {
@@ -332,6 +333,10 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"wind"], "북풍의 검"],
 		&"ult":[&"ultimate", &"magic", 20, 1.2, [&"vortex", &"wind", &"ice", &"area"], "잔혹한 바람 (폭풍)"],
 		&"slash":[&"ultimate", &"physical", 30, 2.4, [&"ice", &"wind", &"area"], "잔혹한 바람 (얼어붙은 검기)"]},
+	"prison_hunter":{
+		&"basic":[&"basic", &"physical", 0, 0.55, [&"vortex", &"area", &"projectile", &"bleed"], "칼날 부메랑 (갈 때 · 올 때 1회씩)"],
+		&"wound":[&"basic", &"physical", 10, 0.8, [&"bleed"], "칼날상처 (4스택 소모 · 출혈 4)"],
+		&"mark":[&"ultimate", &"physical", 5, 0.3, [], "죄수 표식 (칼날상처를 받을 때마다)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

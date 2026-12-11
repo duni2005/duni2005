@@ -109,6 +109,7 @@ func run(tree: SceneTree) -> void:
 	stargazer(tree)
 	lightning_rod(tree)
 	storm_knight(tree)
+	prison_hunter(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -147,7 +148,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==71 and CharacterCatalog.playable().size()==65,"71 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==72 and CharacterCatalog.playable().size()==66,"72 characters in the catalog (one test unit, two boss units, three summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -549,7 +550,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==71,"all 71 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==72,"all 72 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1427,7 +1428,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==65,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==66,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3290,6 +3291,30 @@ func storm_knight(tree: SceneTree) -> void:
 	var shots: int=b.projectiles.size()
 	verify(not s.ability.release_ultimate(s,cast,.3),"the crescent waits a moment")
 	verify(s.ability.release_ultimate(s,cast,.4) and b.projectiles.size()==shots+1 and b.projectiles[-1].kind=="frostCrescent" and b.projectiles[-1].piercing,"then the frozen crescent flies")
+	b.free()
+## 죄수 사냥꾼 (0.109.0): the blade boomerang flies out and back; 칼날상처 bursts at 4; 죄수 표식.
+func prison_hunter(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.PRISON_HUNTER;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="영웅" and syn.size()==3 and SynergyCatalog.LIGHT in syn and SynergyCatalog.EXECUTOR in syn and SynergyCatalog.ARCHER in syn and k in WeaponDrop.HOLDERS,"죄수 사냥꾼: 영웅 · 환상 · 집행자 · 사수 · holds a weapon")
+	verify(UnitStatTable.spec(k,&"basic").tags==[&"vortex",&"area",&"projectile",&"bleed"] and UnitStatTable.spec(k,&"wound").tags==[&"bleed"],"basic: physical · 소용돌이 · 범위 · 투사체 · 출혈")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[2,1,Vector2(700,380)]])
+	var s: BattleUnit=b.units[0];var e: BattleUnit=b.units[1];b.started=true
+	e.combat_stats.luck=0;e.combat_stats.max_hp=5000;e.current_hp=5000;s.combat.cooldown=999;e.combat.cooldown=999
+	s.combat.aim_angle=PI*.5;s.ability.release_basic(s)
+	var p: BattleProjectile=b.projectiles[-1]
+	verify(p.kind=="bladeBoomerang" and p.piercing and p.metadata.phase=="out","the boomerang flies out, piercing")
+	step(b,.75)
+	verify(p.live and p.metadata.phase=="back" and p.velocity.dot(s.position-p.position)>0,"after its range it turns back to the thrower")
+	step(b,1.5)
+	verify(not b.projectiles.has(p),"and is caught on the way back")
+	var hp: float=e.current_hp
+	for i in range(3):s.ability.wound(s,e,1)
+	verify(int(e.state_value("bladeWounds"))==3 and is_equal_approx(e.current_hp,hp),"칼날상처 stacks")
+	s.ability.wound(s,e,2)
+	verify(int(e.state_value("bladeWounds"))==1 and e.current_hp<hp and int(e.state_value("bleedStacks"))>=4 and int(b.combat_event_counts.get(&"blade_wound_burst",0))==1,"at 4 they burst: extra hit and bleed 4; the rest stays")
+	verify(s.ability.release_ultimate(s,{},0) and e.state_value("prisonMarkUntil")>b.clock.elapsed+7 and StatusCatalog.collect(e).any(func(r):return r.key==&"prison_mark"),"죄수 표식 on the enemies in the wave")
+	hp=e.current_hp;s.ability.wound(s,e,1)
+	verify(e.current_hp<hp and int(b.combat_event_counts.get(&"prison_mark_hit",0))==1,"a marked enemy takes an extra hit for each 칼날상처")
 	b.free()
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:

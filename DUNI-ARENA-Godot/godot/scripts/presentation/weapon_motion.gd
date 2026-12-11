@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -190,6 +190,13 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 		68,55:_art(canvas,type,staff,.3,50,alpha)
 		50:_art(canvas,50,Transform2D(_sweep(t),hand),.1,46,alpha)
 		51:_art(canvas,51,Transform2D(-.2*sin(t*PI),Vector2(2,18)),.5,46,alpha)
+		71:
+			# 칼날 부메랑 held ready, drawn back for the throw.
+			var xf:=Transform2D(_sweep(t)*.8,hand+Vector2(6,0))
+			for arm in [-1,1]:
+				var q:=PackedVector2Array([xf*Vector2(0,0),xf*Vector2(14,arm*14),xf*Vector2(18,arm*12),xf*Vector2(6,arm*2)])
+				canvas.draw_colored_polygon(q,Color(Color("d9dee6"),alpha));canvas.draw_polyline(PackedVector2Array([xf*Vector2(0,0),xf*Vector2(14,arm*14),xf*Vector2(18,arm*12)]),Color(Color("ff5a5a"),alpha),1.4)
+			canvas.draw_circle(xf*Vector2(2,0),3,Color(Color("5a2a2a"),alpha))
 		38:
 			# 역병의 지팡이: poked forward, a crooked knob at the top.
 			var xf:=Transform2D(0,Vector2(_thrust(t),0));_staff(canvas,xf,Color("4a3a2a"),alpha)

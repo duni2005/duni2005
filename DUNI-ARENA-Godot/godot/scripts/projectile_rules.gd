@@ -34,11 +34,18 @@ static func prepare(p,dt: float) -> void:
 			var turn: float=clampf(wrapf((t.position-p.position).angle()-p.velocity.angle(),-PI,PI),-1.7*minf(dt,p.metadata.guide),1.7*minf(dt,p.metadata.guide))
 			p.velocity=p.velocity.rotated(turn)
 		p.metadata.guide=maxf(0,float(p.metadata.guide)-dt)
+## 칼날 부메랑 (죄수 사냥꾼): flying out it turns back for its thrower; it may hit everyone again.
+static func boomerang_turn(p) -> void:
+	if String(p.metadata.get("phase",""))!="out":return
+	p.metadata.phase="back"
+	if p.attack_instance!=null:p.attack_instance.hit_ids.clear()
+	p.velocity=(p.source.position-p.position).normalized()*p.velocity.length()
 static func boundary(p) -> bool:
 	var tx: bool=(p.position.x<=20.00001 and p.velocity.x<0) or (p.position.x>=ArenaMap.side-20.00001 and p.velocity.x>0)
 	var ty: bool=(p.position.y<=20.00001 and p.velocity.y<0) or (p.position.y>=ArenaMap.side-20.00001 and p.velocity.y>0)
 	if not tx and not ty:return true
 	if p.kind=="frogBody":CharacterLifecycle.finish_body(p);return false
+	if p.kind=="bladeBoomerang":p.position=p.position.clamp(Vector2(20.001,20.001),ArenaMap.hi(20.001));boomerang_turn(p);return true
 	if p.kind=="tankShell" or p.kind=="gunnerShell":explode(p);return false
 	if p.kind=="bomb":p.position=p.position.clamp(Vector2(20.001,20.001),ArenaMap.hi(20.001));p.velocity=Vector2.ZERO;p.metadata.flight=0;return true
 	if p.bounces>0:

@@ -759,6 +759,17 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("3a1050"),14,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("d59aff"),18,220,-PI*.5,"mote",true)
 				"comet_fall":
 					add_effect("comet_fall",e.point,Color("ffe79a"),float(e.metadata.get("radius",100)),float(e.metadata.get("time",.8)))
+				"prison_wave":
+					var pr: float=float(e.metadata.get("radius",360))
+					add_effect("hero_shock",e.point,Color("ff6a5a"),pr,.6);add_effect("slime_ring",e.point,Color("ffb0a0"),pr*.7,.5)
+					particles.burst(e.point,Color("ff7a6a"),26,pr*1.6,0,"shard",true)
+					if use_shader_fx:shader_fx.shock(e.point,pr,.55,Color("ff8a7a"))
+					camera.impact(7,e.point)
+				"prison_mark":particles.burst(e.point,Color("ff6a5a"),6,90,-PI*.5,"spark",false)
+				"prison_mark_hit":particles.burst(e.point,Color("ffd0c0"),4,80,0,"spark",false)
+				"blade_wound_burst":
+					add_effect("slime_ring",e.point,Color("ff4a4a"),46,.35)
+					particles.burst(e.point,Color("d4202a"),16,170,0,"shard",true);particles.burst(e.point,Color("ff8a8a"),8,120,0,"spark",true)
 				"comet_impact":
 					var cr: float=float(e.metadata.get("radius",100))
 					add_effect("hero_shock",e.point,Color("ffd86a"),cr*1.2,.5);add_effect("slime_ring",e.point,Color("fff3c4"),cr,.4)
@@ -2202,6 +2213,15 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	for i in range(whispers):
 		var a: float=-real_age*2+i*TAU/3
 		var q: Vector2=p+Vector2.from_angle(a)*26*s;draw_line(q,q+Vector2.from_angle(a+1.2)*8*s,Color("c9a6ff"),2,VfxArt.aa)
+	# 칼날상처 (죄수 사냥꾼): small red slashes over the head, one per stack.
+	for i in range(int(u.state_value("bladeWounds"))):
+		var q: Vector2=p+Vector2((i-1.5)*9,-48)*s;draw_line(q+Vector2(-3,4)*s,q+Vector2(3,-4)*s,Color("ff4a4a"),2.5,VfxArt.aa)
+	# 죄수 표식: a red shackle ring under the unit while it lasts.
+	if u.state_value("prisonMarkUntil")>u.battle.clock.elapsed:
+		var mr: float=30*s
+		draw_arc(p+Vector2(0,10*s),mr,0,TAU,32,Color("ff5a4a",.8),3,VfxArt.aa)
+		for i in range(6):
+			var d:=Vector2.from_angle(real_age*.8+i*TAU/6);draw_circle(p+Vector2(0,10*s)+d*mr,3*s,Color("ffb0a0"))
 	# 목표 (석궁): a red reticle turning over the unit.
 	if u.state_value("targetedTime")>0:
 		var rr: float=31*s;var spin: float=real_age*1.5

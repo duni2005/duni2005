@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0:return false
@@ -62,6 +62,20 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 	var u: BattleUnit=p.source;var kind: String=p.kind if not p.kind.is_empty() else "magic" if u.data.type_id==2 else "light" if u.data.type_id==5 else "arrow"
 	var scale: float=float(p.metadata.get("scale",u.combat_scale()));var dir: Vector2=p.velocity.normalized();var a: float=dir.angle();var at: Vector2=p.position
 	var c: Color=ink(u.data.type_id)
+	if kind=="bladeBoomerang":
+		# 칼날 부메랑: a two-armed steel blade spinning fast, red-edged, with a faint swirl.
+		for i in range(trail.size()):VfxArt.glow(canvas,trail[i],24*scale,Color("ff8a8a"),float(i+1)/maxi(1,trail.size())*.18)
+		var spin: float=time*24
+		for arm in [0.0,PI]:
+			var q:=PackedVector2Array();var edge:=PackedVector2Array()
+			for k in range(7):
+				var t: float=k/6.0;var r: float=(6+28*t)*scale;var ang: float=spin+arm+t*1.1
+				q.append(at+Vector2.from_angle(ang)*r+Vector2.from_angle(ang+PI*.5)*(9*(1-t)+2)*scale);edge.append(at+Vector2.from_angle(ang)*r)
+			for k in range(6,-1,-1):
+				var t: float=k/6.0;q.append(at+Vector2.from_angle(spin+arm+t*1.1)*(6+28*t)*scale-Vector2.from_angle(spin+arm+t*1.1+PI*.5)*(4*(1-t))*scale)
+			canvas.draw_colored_polygon(q,Color("d9dee6"));canvas.draw_polyline(edge,Color("ff5a5a"),2.4*scale,true)
+		canvas.draw_circle(at,6*scale,Color("5a2a2a"));canvas.draw_circle(at,3.5*scale,Color("ffb0a0"))
+		return
 	if kind=="frogTongue":
 		tongue(canvas,u.position,at,scale);VfxArt.glow(canvas,at,18*scale,Color("ffb9d3"),.3);return
 	if kind=="frogBody":

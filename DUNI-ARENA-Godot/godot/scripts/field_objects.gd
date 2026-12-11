@@ -119,6 +119,10 @@ static func blocks(p) -> bool:
 	for o in battle.field_objects:
 		if not o.alive or o.projectiles_pass:continue
 		if Geometry2D.get_closest_point_to_segment(o.position, p.previous_position, p.position).distance_to(o.position) > o.radius + p.hit_radius * .5:continue
+		# 칼날 부메랑 turns back at a structure (and flies through on its way back).
+		if p.kind == "bladeBoomerang":
+			if String(p.metadata.get("phase", "")) == "out":hit(battle, o);p.position = p.previous_position;ProjectileRules.boomerang_turn(p)
+			return false
 		hit(battle, o)
 		if p.metadata.has("blast_radius") and battle.full_characters_enabled:ProjectileRules.explode(p)
 		p.live = false

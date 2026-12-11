@@ -30,6 +30,9 @@ static func blocks(p) -> bool:
 	for w in battle.card_walls:
 		if int(w.team) == p.source.team: continue
 		if _crosses(p.previous_position, p.position, Vector2(w.a), Vector2(w.b), StrategyCardTuning.WALL_THICKNESS * .5 + p.hit_radius * .5):
+			if p.kind == "bladeBoomerang":
+				if String(p.metadata.get("phase", "")) == "out":p.position = p.previous_position;ProjectileRules.boomerang_turn(p)
+				return false
 			w.hits = int(w.hits) + 1
 			p.live = false
 			if p.attack_instance != null: p.attack_instance.life = 0

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 1
+windup = 0.22
+active = 0.06
+recovery = 0.18
+reach = 300
+cone = 0.3
+impulse = 60
+projectile_speed = 560
+projectile_lifetime = 6.0
+projectile_radius = 22
+projectile_clash_radius = 10
+projectile_offset = 28
+aim_lead = 0.2
+
+[resource]
+script = ExtResource("1")
+type_id = 71
+display_name = "죄수 사냥꾼"
+base_gold_cost = 300
+max_hp = 190
+attack = 20
+defense_power = 28
+move_speed = 98
+attack_range = 300
+attack_interval = 1.4
+critical_chance = 0.12
+tags = PackedStringArray("일반", "후열", "대치형")
+emoji = "🪃"
+ultimate_windup = 0.5
+attack_profile = SubResource("Attack")
+recruit_tokens = 4

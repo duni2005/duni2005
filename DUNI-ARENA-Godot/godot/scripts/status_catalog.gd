@@ -44,6 +44,8 @@ const ENTRIES = {
 	&"rooted":["속박", &"control", "iron", "제자리에 묶여 이동할 수 없다."],
 	&"puppet":["조종", &"control", "guild", "인형술사에게 조종당해 원래 편을 공격하고, 조종 실에 0.5초마다 피해를 입는다."],
 	&"taunt":["도발", &"control", "taunt", "도발한 유닛만 노린다."],
+	&"blade_wound":["칼날상처", &"debuff", "bleedBlade", "죄수 사냥꾼의 칼날 부메랑에 맞을 때마다 쌓인다. 4스택이 되면 모두 소모해 추가 피해와 출혈 4를 받는다."],
+	&"prison_mark":["죄수 표식", &"debuff", "weakEye", "칼날상처를 받을 때마다 추가 피해를 받는다."],
 	&"lord_erosion":["군주의 침식", &"debuff", "skull", "어둠 속성 공격에 맞을 때마다 쌓인다. 파멸의 군주의 군단강림이 모두 흡수해 군단을 불러낸다."],
 	&"light_spirit":["빛의 투지", &"growth", "star", "아군이 근접공격을 할 때마다 쌓인다. 여명에 모두 써서 HP를 회복하고, 20개마다 대시 베기를 1회 더 한다."],
 	&"blind":["실명", &"debuff", "hidden", "기본공격을 할 수 없다."],
@@ -218,6 +220,8 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if u != null and ElementEffects.gale(u):add.call(&"gale")
 	if u != null and u.battle.units.any(func(v):return v.alive and v.data.type_id == CharacterCatalog.LIGHTNING_ROD and u.battle_id in v.character_specific_state.get("wires", [])):add.call(&"wired")
 	if _num(s, "cursedPowerTime") > 0:add.call(&"cursed_power", _secs(_num(s, "cursedPowerTime")))
+	if _num(s, "bladeWounds") > 0:add.call(&"blade_wound", str(int(_num(s, "bladeWounds"))))
+	if u != null and _num(s, "prisonMarkUntil") > u.battle.clock.elapsed:add.call(&"prison_mark", _secs(_num(s, "prisonMarkUntil") - u.battle.clock.elapsed))
 	if _num(s, "lordErosion") > 0:add.call(&"lord_erosion", str(int(_num(s, "lordErosion"))))
 	if _num(s, "lightSpirit") > 0:add.call(&"light_spirit", str(int(_num(s, "lightSpirit"))))
 	# 약화

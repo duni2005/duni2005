@@ -5,7 +5,7 @@ extends RefCounted
 ## back comes before everything else it does. Only units that hold a weapon can lose one.
 ## The loose weapon lives in BattleUnit.lost_sword (also used by 두비두밤's own slip).
 ## Units holding a weapon: swords, bows, staves, guns, the stake mallet, the flask...
-const HOLDERS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 16, 19, 20, 23, 26, 31, 32, 34, 38, 40, 44, 45, 50, 51, 52, 54, 55, 56, 59, 60, 64, 68, 70]
+const HOLDERS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 16, 19, 20, 23, 26, 31, 32, 34, 38, 40, 44, 45, 50, 51, 52, 54, 55, 56, 59, 60, 64, 68, 70, 71]
 const SPEED: float = 480
 const FLIGHT: float = .6
 const PICKUP_RANGE: float = 34
