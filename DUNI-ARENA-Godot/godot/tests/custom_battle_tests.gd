@@ -3372,6 +3372,7 @@ func multi_match(tree: SceneTree) -> void:
 	m.submit(0,[]);verify(m.phase==MultiMatch.Phase.BATTLE and m.formations[0].size()==m.players[0].guild.living_members().size(),"확정 with nothing placed deploys every unit")
 	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
 	verify(m.launch(b,99) and b.units.filter(func(u):return u.team==1).all(func(u):return u.position.x>400),"the battle starts; the opponent stands mirrored on the right")
+	verify(p0.last_formation.entries.size()==m.formations[0].size() and p1.last_formation.entries[0].position==m.formations[1][0].position,"the deployment is kept for the next round")
 	step(b,180)
 	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")
 	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
@@ -3381,7 +3382,9 @@ func multi_match(tree: SceneTree) -> void:
 		var gold: int=p0.gold
 		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
 		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
-	m.next_ready(0);verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")
+	var purse: Array=[p0.gold,p0.tokens]
+	m.next_ready(0);verify(p0.gold==purse[0]+1200 and p0.tokens==purse[1]+5,"a new round pays 1200 G and 5 tokens again")
+	verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")
 	b.free()
 	m.advance(151);verify(m.phase==MultiMatch.Phase.PREP,"2:30 in the rooms: 전투 준비 by itself")
 	m.advance(121);verify(m.phase==MultiMatch.Phase.BATTLE and not m.formations[0].is_empty(),"2:00 in 전투 준비: the battle starts with units placed")

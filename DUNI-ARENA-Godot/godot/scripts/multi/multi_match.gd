@@ -5,7 +5,7 @@ extends RefCounted
 ## 토큰상점, up to ROOM_TIME s, or until both press 전투 준비) → PREP (cards and deployment, up to
 ## PREP_TIME s, or until both press 확정) → BATTLE (player 0's phone computes it) → RESULT (the
 ## loser loses LOSS_HP player HP and picks a reward; a draw counts as a loss for both) → next round.
-## Unit deaths cost no player HP, and every unit is back at full HP after the battle. A player at
+## Every new round pays the start gold and tokens again. Unit deaths cost no player HP, and every unit is back at full HP after the battle. A player at
 ## 0 HP, or with no unit to deploy when PREP starts, loses the match.
 ## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready: the seam the
 ## network will drive for the remote player.
@@ -38,10 +38,14 @@ var last_winner: int = -1
 ## The match: 0 / 1 won, -1 draw (while OVER).
 var winner: int = -1
 var bot: MultiBot
+## The tower's start gold and tokens: paid again at every new round.
+var start_gold: int = 0
+var start_tokens: int = 0
 
 func _init(seed_value: int = 1) -> void:
 	rng.seed = seed_value
 	for i in range(2):players.append(_make_player(seed_value + i * 7919, i))
+	start_gold = players[0].guild.state.gold;start_tokens = players[0].guild.state.tokens
 	# One run id for the battle (placements from both guilds share it); the member ids differ.
 	players[1].guild.state.run_id = players[0].guild.state.run_id
 	_open_round()
@@ -64,6 +68,7 @@ func _open_round() -> void:
 	var event: StringName = EVENTS[rng.randi_range(0, EVENTS.size() - 1)]
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
+		if round_no > 1:state.gold += start_gold;state.tokens += start_tokens
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
 		# No tower floor conquest (its heal and bonus) when every room is used.
 		floor.conquered = true
@@ -142,6 +147,11 @@ func launch(battle: BattleManager, seed_value: int) -> bool:
 	battle.room_id = "pvp:%d" % round_no;battle.synergy_guild = players[0].guild
 	if not battle.start_battle(placements, seed_value):return false
 	battle.enable_turning_points(players[0].guild)
+	# The next 전투 준비 starts from this deployment, as in the tower.
+	for i in range(2):
+		var kept := FormationState.new()
+		for f in formations[i]:kept.entries.append(DeploymentEntry.new(f.member_id, f.position, 0))
+		players[i].guild.state.last_formation = kept
 	battle.battle_finished.connect(settle)
 	return true
 

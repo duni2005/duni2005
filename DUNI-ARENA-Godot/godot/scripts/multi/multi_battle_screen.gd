@@ -9,6 +9,8 @@ var me: int = 0
 var confirmed: bool = false
 var title_label: Label
 var reward_box: VBoxContainer
+var management_dialog: AcceptDialog
+var management_panel: GuildManagementPanel
 
 func _ready() -> void:
 	guild = game.players[me].guild
@@ -16,7 +18,10 @@ func _ready() -> void:
 	room = RoomState.new("pvp:%d" % game.round_no);room.floor_index = game.round_no - 1;room.source_run_id = guild.state.run_id
 	_build_ui();begin_deployment()
 	title_label = status.get_parent().get_child(0)
-	title_label.add_theme_font_override("font", ArenaUI.heading_font());title_label.add_theme_font_size_override("font_size", 18)
+	title_label.add_theme_font_override("font", ArenaUI.heading_font());title_label.add_theme_font_size_override("font_size", 18);title_label.custom_minimum_size.y = 44
+	var nav := HBoxContainer.new();title_label.add_child(nav);nav.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);nav.offset_bottom = 44;nav.alignment = BoxContainer.ALIGNMENT_END
+	nav.add_child(ArenaUI.nav_button("guild", _open_management))
+	management_dialog = AcceptDialog.new();management_dialog.title = "전투 전 정비";management_dialog.get_ok_button().text = "닫기";add_child(management_dialog)
 	start_button.text = "확정"
 	ArenaUI.bind(next_button, _next_round)
 	character_debug_row.hide();retreat_button.hide()
@@ -25,6 +30,14 @@ func _ready() -> void:
 	game.changed.connect(_sync)
 	_sync()
 
+## 길드: items and units before the battle (as the tower's deployment screen).
+func _open_management() -> void:
+	if not board.editing or confirmed:return
+	if management_panel == null:
+		management_panel = GuildManagementPanel.new();management_panel.controller = game.players[me];management_panel.prebattle_room = room;management_dialog.add_child(management_panel)
+		management_panel.modified.connect(func():_refresh_roster();_update_room_hud())
+	management_panel.show_tab("inventory");management_dialog.popup(ArenaUI.page_rect(self))
+
 func _formation() -> Array:
 	return plan.entries().map(func(e):return {"member_id": e.member_id, "position": e.position})
 
@@ -32,7 +45,7 @@ func _formation() -> Array:
 func start_battle() -> void:
 	if not board.editing or card_stage or confirmed or game.phase != MultiMatch.Phase.PREP:return
 	if plan.entries().is_empty():status.text = "유닛을 배치하세요";return
-	confirmed = true
+	confirmed = true;management_dialog.hide()
 	game.submit(me, _formation())
 
 func _sync() -> void:
