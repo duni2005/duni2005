@@ -759,6 +759,11 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("3a1050"),14,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("d59aff"),18,220,-PI*.5,"mote",true)
 				"comet_fall":
 					add_effect("comet_fall",e.point,Color("ffe79a"),float(e.metadata.get("radius",100)),float(e.metadata.get("time",.8)))
+				"hunt_call":
+					add_effect("hero_shock",e.point,Color("e8a860"),150,.5)
+					particles.burst(e.point,Color("ffcf8a"),18,220,0,"spark",true)
+				"hound_heal":particles.burst(e.point,Color("7fe0a0"),10,90,-PI*.5,"heal",false)
+				"hound_fade":particles.burst(e.point,Color("c9a27a"),10,80,-PI*.5,"smoke",false)
 				"prison_wave":
 					var pr: float=float(e.metadata.get("radius",360))
 					add_effect("hero_shock",e.point,Color("ff6a5a"),pr,.6);add_effect("slime_ring",e.point,Color("ffb0a0"),pr*.7,.5)
@@ -2213,6 +2218,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	for i in range(whispers):
 		var a: float=-real_age*2+i*TAU/3
 		var q: Vector2=p+Vector2.from_angle(a)*26*s;draw_line(q,q+Vector2.from_angle(a+1.2)*8*s,Color("c9a6ff"),2,VfxArt.aa)
+	# 사냥시간 (사냥개): red speed streaks trailing behind it.
+	if u.state_value("huntUntil")>u.battle.clock.elapsed:
+		var back: Vector2=-Vector2.from_angle(u.facing)
+		for i in range(3):
+			var q: Vector2=p+back*(20+i*7)*s+back.orthogonal()*(i-1)*9*s
+			draw_line(q,q+back*(14+4*sin(real_age*20+i))*s,Color("ff5a4a",.8),2.5,VfxArt.aa)
+		draw_arc(p,29*s,0,TAU,28,Color("ff7a5a",.55),2,VfxArt.aa)
 	# 칼날상처 (죄수 사냥꾼): small red slashes over the head, one per stack.
 	for i in range(int(u.state_value("bladeWounds"))):
 		var q: Vector2=p+Vector2((i-1.5)*9,-48)*s;draw_line(q+Vector2(-3,4)*s,q+Vector2(3,-4)*s,Color("ff4a4a"),2.5,VfxArt.aa)

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.42
+active = 0.18
+recovery = 0.3
+reach = 115
+cone = 1.4
+impulse = 240
+
+[resource]
+script = ExtResource("1")
+type_id = 72
+display_name = "하운드 로드"
+base_gold_cost = 320
+max_hp = 300
+attack = 26
+defense_power = 32
+move_speed = 100
+attack_range = 90
+attack_interval = 1.2
+critical_chance = 0.15
+tags = PackedStringArray("일반", "돌격형")
+emoji = "🐺"
+ultimate_windup = 0.4
+attack_profile = SubResource("Attack")
+recruit_tokens = 5

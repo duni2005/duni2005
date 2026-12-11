@@ -110,6 +110,7 @@ func run(tree: SceneTree) -> void:
 	lightning_rod(tree)
 	storm_knight(tree)
 	prison_hunter(tree)
+	hound_lord(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -148,7 +149,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==72 and CharacterCatalog.playable().size()==66,"72 characters in the catalog (one test unit, two boss units, three summons)")
+	verify(CharacterCatalog.all().size()==74 and CharacterCatalog.playable().size()==67,"74 characters in the catalog (one test unit, two boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -550,7 +551,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==72,"all 72 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==74,"all 74 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1428,7 +1429,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==66,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==67,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3315,6 +3316,27 @@ func prison_hunter(tree: SceneTree) -> void:
 	verify(s.ability.release_ultimate(s,{},0) and e.state_value("prisonMarkUntil")>b.clock.elapsed+7 and StatusCatalog.collect(e).any(func(r):return r.key==&"prison_mark"),"죄수 표식 on the enemies in the wave")
 	hp=e.current_hp;s.ability.wound(s,e,1)
 	verify(e.current_hp<hp and int(b.combat_event_counts.get(&"prison_mark_hit",0))==1,"a marked enemy takes an extra hit for each 칼날상처")
+	b.free()
+## 하운드 로드 (0.109.1): two 사냥개 join; 사냥시간 calls them back, heals, revives and hunts.
+func hound_lord(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.HOUND_LORD;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="전설" and syn.size()==3 and SynergyCatalog.MARKSMAN in syn and SynergyCatalog.COMMANDER in syn and SynergyCatalog.EXECUTOR in syn and not CharacterCatalog.HOUND in CharacterCatalog.playable(),"하운드 로드: 전설 · 사냥꾼 · 지휘자 · 집행자; 사냥개 is a summon")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[2,1,Vector2(700,300)],[2,1,Vector2(700,500)]])
+	b.started=true;var lord: BattleUnit=b.units[0]
+	step(b,.1)
+	var hounds: Array=b.units.filter(func(v):return v.data.type_id==CharacterCatalog.HOUND)
+	verify(hounds.size()==2 and hounds.all(func(h):return h.team==0 and h.stance==CombatStance.RUSH),"two 저돌적 사냥개 join")
+	b.units[2].current_hp=b.units[2].max_hp*.3
+	verify(hounds[0].ability.choose_target(hounds[0],[b.units[1],b.units[2]])==b.units[2],"they go for the enemy with the least HP")
+	hounds[0].receive_damage(99999,null);hounds[1].current_hp=10
+	lord.combat_stats.crit_damage=2.2
+	verify(lord.ability.release_ultimate(lord,{},0),"사냥시간")
+	step(b,.05)
+	var now: Array=b.units.filter(func(v):return v.data.type_id==CharacterCatalog.HOUND and v.alive)
+	verify(now.size()==2 and now.all(func(h):return h.state_value("huntUntil")>b.clock.elapsed+9),"the fallen 사냥개 is back; both hunt for 10 s")
+	verify(hounds[1].ability.movement_rate(hounds[1])>1 and is_equal_approx(hounds[1].combat_stats.crit_damage,2.2),"faster, with the lord's critical damage")
+	step(b,1.6)
+	verify(hounds[1].current_hp==hounds[1].max_hp,"called back, it is healed in full")
 	b.free()
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:

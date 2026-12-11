@@ -103,6 +103,8 @@ const STATS = {
 	"lightning_rod":[&"physical", 60, 10, 10, 24, 30],
 	"storm_knight":[&"physical", 55, 10, 10, 36, 30],
 	"prison_hunter":[&"physical", 35, 0, 0, 34, 10],
+	"hound_lord":[&"physical", 55, 10, 5, 38, 10],
+	"hound":[&"physical", 25, 0, 0, 18, 0],
 }
 
 const DAMAGE = {
@@ -337,6 +339,11 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 0.55, [&"vortex", &"area", &"projectile", &"bleed"], "칼날 부메랑 (갈 때 · 올 때 1회씩)"],
 		&"wound":[&"basic", &"physical", 10, 0.8, [&"bleed"], "칼날상처 (4스택 소모 · 출혈 4)"],
 		&"mark":[&"ultimate", &"physical", 5, 0.3, [], "죄수 표식 (칼날상처를 받을 때마다)"]},
+	"hound_lord":{
+		&"basic":[&"basic", &"physical", 0, 1.2, [&"melee"], "도끼"]},
+	"hound":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"bleed", &"summon"], "물기 (출혈 1)"],
+		&"hunt":[&"basic", &"physical", 0, 1.6, [&"melee", &"bleed", &"summon"], "사냥시간 물기 (출혈 2)"]},
 }
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]

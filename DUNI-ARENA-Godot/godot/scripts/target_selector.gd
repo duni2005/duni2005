@@ -13,7 +13,7 @@ func select_target(unit, candidates: Array):
 		var side: int=int(unit.character_specific_state.frenzyTeam)
 		var mates: Array=unit.battle.units.filter(func(v):return v!=unit and v.alive and not v.unavailable() and v.team==side)
 		return CharacterAbility.nearest(unit,mates if not mates.is_empty() else unit.enemies(false))
-	if unit.battle.full_characters_enabled and unit.data.type_id in [15,24]:return unit.ability.choose_target(unit,unit.enemies())
+	if unit.battle.full_characters_enabled and unit.data.type_id in [15,24,CharacterCatalog.HOUND]:return unit.ability.choose_target(unit,unit.enemies())
 	if unit.taunted_until > unit.battle.clock.elapsed:
 		for candidate in candidates:
 			if (candidate.source_member_id == unit.taunted_member_id or candidate.source_member_id.is_empty() and candidate.actor_id() == unit.taunted_member_id) and is_valid_enemy(unit, candidate):
