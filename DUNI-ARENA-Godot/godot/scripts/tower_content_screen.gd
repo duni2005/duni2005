@@ -511,7 +511,7 @@ func _start_prediction() -> void:
 	speed_row=HBoxContainer.new();speed_row.alignment=BoxContainer.ALIGNMENT_END;speed_row.add_theme_constant_override("separation",4);column.add_child(speed_row);column.move_child(speed_row,board.get_index()+1)
 	watch_paused=false;pause_button=Button.new();pause_button.name="Pause";pause_button.text="Ⅱ 일시정지";pause_button.custom_minimum_size=Vector2(96,40);pause_button.add_theme_font_size_override("font_size",12)
 	ArenaUI.bind(pause_button,func():if is_instance_valid(battle) and not battle.finished:watch_paused=PredictionModeScreen.set_paused(battle,board,not watch_paused,pause_button));ArenaUI.quiet(pause_button);speed_row.add_child(pause_button)
-	var label:=Label.new();label.text="배속";label.add_theme_font_size_override("font_size",12);label.add_theme_color_override("font_color",ArenaUI.MUTED);speed_row.add_child(label)
+	var label:=Label.new();label.text="배속";label.add_theme_font_size_override("font_size",11);label.add_theme_color_override("font_color",ArenaUI.MUTED);speed_row.add_child(label)
 	speed_buttons.clear()
 	for speed in [1,2,4]:
 		var choice:=Button.new();choice.name="Speed%d"%speed;choice.text="%d×"%speed;choice.toggle_mode=true;choice.custom_minimum_size=Vector2(44,40);choice.add_theme_font_size_override("font_size",13)
@@ -600,7 +600,7 @@ func render_blacksmith(_node: RoomState) -> void:
 		"shop":_render_forge_shop()
 		_:_render_enhance()
 func _hint(text: String) -> void:
-	var label:=Label.new();label.text=text;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size",13);label.add_theme_color_override("font_color",ArenaUI.MUTED);label.custom_minimum_size.y=48;content_box.add_child(label)
+	var label:=Label.new();label.text=text;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size",11);label.add_theme_color_override("font_color",ArenaUI.MUTED);label.custom_minimum_size.y=48;content_box.add_child(label)
 ## Columns for a grid of item slots: as many as the width allows, four to eight.
 func _slot_columns() -> int:return clampi(int((get_viewport_rect().size.x-60)/86),4,8)
 func _grid(columns: int) -> GridContainer:

@@ -94,7 +94,7 @@ func _ready() -> void:
  content.add_child(HSeparator.new())
  inventory_heading=HBoxContainer.new();content.add_child(inventory_heading)
  inventory_name=Label.new();inventory_name.add_theme_font_override("font",ArenaUI.heading_font());inventory_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_heading.add_child(inventory_name)
- inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",12);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
+ inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",11);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
  details=Label.new();details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.add_theme_font_size_override("font_size",12);content.add_child(details)
  upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));content.add_child(upgrade_frame)
  var upgrade_column:=VBoxContainer.new();upgrade_frame.add_child(upgrade_column)

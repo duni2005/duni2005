@@ -123,7 +123,7 @@ func _build(column: VBoxContainer) -> void:
 	var name_label := Label.new();name_label.text = data.display_name + ("  " + "★".repeat(member.stars) if member != null and member.stars > 0 else "")
 	name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 22);name_label.add_theme_color_override("font_color", ArenaUI.GOLD)
 	var title_row := HBoxContainer.new();title_row.add_theme_constant_override("separation", 8);title_row.add_child(name_label);title_row.add_child(_rarity_chip());names.add_child(title_row)
-	var line := Label.new();line.add_theme_font_size_override("font_size", 12);line.add_theme_color_override("font_color", ArenaUI.MUTED)
+	var line := Label.new();line.add_theme_font_size_override("font_size", 11);line.add_theme_color_override("font_color", ArenaUI.MUTED)
 	var enemy_level: int = stats.level if stats != null else -1
 	line.text = ("%s · Lv.%d" % [ArenaUI.member_label(member.member_id), member.level] if member != null else "적 · Lv.%d" % enemy_level if enemy_level >= 0 else "적" if is_enemy() else "기본 능력치") + "  ·  " + CharacterCatalog.damage_label(type_id) + " 피해" + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type_id)[0]] if not CharacterCatalog.weakness(type_id).is_empty() else "")
 	if is_enemy():line.add_theme_color_override("font_color", Color("ffb3b3"))
@@ -189,14 +189,14 @@ func _render_status() -> void:
 	var worn: Array = stats.items if stats != null else []
 	status_body.add_child(_heading("장착 아이템  %d" % worn.size(), null))
 	if worn.is_empty():
-		var bare := Label.new();bare.text = "장착한 아이템이 없습니다.";bare.add_theme_font_size_override("font_size", 13);bare.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(bare)
+		var bare := Label.new();bare.text = "장착한 아이템이 없습니다.";bare.add_theme_font_size_override("font_size", 11);bare.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(bare)
 	else:
 		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);status_body.add_child(row)
 		for item in worn:row.add_child(_item_slot(item))
 	var rows: Array[Dictionary] = StatusCatalog.collect(subject, stats, type_id)
 	status_body.add_child(_heading("상태이상  %d" % rows.size(), null))
 	if rows.is_empty():
-		var none := Label.new();none.text = "걸려 있는 상태이상이 없습니다.";none.add_theme_font_size_override("font_size", 13);none.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(none)
+		var none := Label.new();none.text = "걸려 있는 상태이상이 없습니다.";none.add_theme_font_size_override("font_size", 11);none.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(none)
 	for row in rows:status_body.add_child(_status_row(row.key, row.value))
 
 ## A worn item: its icon in a slot framed in its grade colour; a tap shows its card.
@@ -277,7 +277,7 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 func _pct(value: float) -> String:return "%d%%" % roundi(value * 100)
 func _heading(text: String, side: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 14);label.add_theme_color_override("font_color", ArenaUI.MUTED);row.add_child(label)
+	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 11);label.add_theme_color_override("font_color", ArenaUI.MUTED);row.add_child(label)
 	if side != null:row.add_child(side)
 	return row
 ## Small icon + value chips, four to a row.
@@ -342,7 +342,7 @@ func _instance_row(d: Dictionary) -> Control:
 	var parts: Array = []
 	if d.base > 0:parts.append(ArenaUI.number(d.base))
 	if d.ratio > 0:parts.append("%s의 %d%%" % [stat_name, roundi(d.ratio * 100)])
-	var formula := Label.new();formula.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;formula.add_theme_font_size_override("font_size", 12);formula.add_theme_color_override("font_color", ArenaUI.MUTED)
+	var formula := Label.new();formula.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;formula.add_theme_font_size_override("font_size", 11);formula.add_theme_color_override("font_color", ArenaUI.MUTED)
 	formula.text = "%s  →  예상 %d" % [" + ".join(parts), roundi(UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage))]
 	box.add_child(formula)
 	return box
@@ -353,7 +353,7 @@ func _effect_row(e: Array) -> Control:
 	var line := HFlowContainer.new();line.add_theme_constant_override("h_separation", 4);line.add_theme_constant_override("v_separation", 4);box.add_child(line)
 	var title := Label.new();title.text = e[2];title.add_theme_font_size_override("font_size", 13);title.add_theme_color_override("font_color", Color("eef1fa"));line.add_child(title)
 	line.add_child(_chip(e[1], EFFECT_COLORS.get(e[1], Color("a9b6d6"))))
-	var detail := Label.new();detail.text = e[3];detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size", 12);detail.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(detail)
+	var detail := Label.new();detail.text = e[3];detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size", 11);detail.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(detail)
 	return box
 func _chip(text: String, tint: Color) -> PanelContainer:
 	var chip := PanelContainer.new()

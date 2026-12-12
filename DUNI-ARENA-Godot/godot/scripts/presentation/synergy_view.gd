@@ -94,7 +94,7 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var title := Label.new();title.text = SynergyCatalog.name_of(key) + (" 메인 시너지" if SynergyCatalog.is_main(key) else " 서브 시너지");title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", col.lightened(.3));names.add_child(title)
 	var units: Array = UnitRarity.sorted(CharacterCatalog.playable().filter(func(t):return key in SynergyCatalog.of(t)))
 	var steps: Array = SynergyCatalog.steps(key);var reached: int = SynergyCatalog.tier(key, count) if count >= 0 else 0
-	var sub := Label.new();sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
+	var sub := Label.new();sub.add_theme_font_size_override("font_size", 11);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
 	if count < 0:sub.text = "유닛 %d종 · 단계 %s명" % [units.size(), " / ".join(steps.map(func(n):return str(n)))]
 	elif reached >= steps.size():sub.text = "출전 %d명 · 최고 단계" % count
 	else:sub.text = "출전 %d명 · 다음 단계까지 %d명" % [count, int(steps[reached]) - count]

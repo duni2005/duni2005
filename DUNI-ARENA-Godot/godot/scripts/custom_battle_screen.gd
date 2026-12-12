@@ -261,7 +261,7 @@ func _render_unit() -> void:
 			b.toggle_mode=true;b.custom_minimum_size.y=52;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.add_theme_font_size_override("font_size",13);ArenaUI.tab(b);b.set_pressed_no_signal(entry.stance==stance)
 	else:
 		var stats: UnitCombatStats=setup.stats_for(entry)
-		var heading:=Label.new();heading.text="아이템 %d / %d · 무료 장착 · 자유롭게 해제"%[entry.items.size(),CustomBattleSetup.MAX_ITEMS];heading.add_theme_font_size_override("font_size",12);heading.add_theme_color_override("font_color",ArenaUI.MUTED);unit_body.add_child(heading)
+		var heading:=Label.new();heading.text="아이템 %d / %d · 무료 장착 · 자유롭게 해제"%[entry.items.size(),CustomBattleSetup.MAX_ITEMS];heading.add_theme_font_size_override("font_size",11);heading.add_theme_color_override("font_color",ArenaUI.MUTED);unit_body.add_child(heading)
 		var slots:=HBoxContainer.new();unit_body.add_child(slots)
 		for i in range(CustomBattleSetup.MAX_ITEMS):
 			if i<entry.items.size():

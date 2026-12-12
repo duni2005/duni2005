@@ -47,7 +47,7 @@ static func open_sheet(host: Node, run: RunState) -> Control:
 	var emblem := Control.new();emblem.custom_minimum_size = Vector2(44, 44);emblem.draw.connect(func():SynergyCatalog.draw_badge(emblem, Vector2(22, 22), 21, SynergyCatalog.LIGHT, true, 18));head.add_child(emblem)
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.alignment = BoxContainer.ALIGNMENT_CENTER;head.add_child(names)
 	var title := Label.new();title.text = "%d층 빛의 시련" % (int(state.floor) + 1);title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", col.lightened(.3));names.add_child(title)
-	var sub := Label.new();sub.text = "신성 %d · 공격력 +%d%%" % [SynergyCatalog.divinity(run), roundi(SynergyCatalog.DIVINITY_ATTACK * 100 * SynergyCatalog.divinity(run))];sub.add_theme_font_size_override("font_size", 12);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
+	var sub := Label.new();sub.text = "신성 %d · 공격력 +%d%%" % [SynergyCatalog.divinity(run), roundi(SynergyCatalog.DIVINITY_ATTACK * 100 * SynergyCatalog.divinity(run))];sub.add_theme_font_size_override("font_size", 11);sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(sub)
 	var close := ArenaUI.nav_button("close", sheet.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	for trial in state.trials:
 		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);box.add_child(row)

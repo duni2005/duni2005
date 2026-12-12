@@ -112,11 +112,10 @@ func draw_member_summary(compact: bool=false) -> void:
 	var tint: Color=ArenaUI.DANGER if dead else ArenaUI.HP
 	if compact and strip_style:
 		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1)
-		write(Vector2(0,48),subtitle,12,ArenaUI.MUTED,size.x,true)
+		write(Vector2(0,48),subtitle,10,Color(ArenaUI.MUTED,.8),size.x,true)
 		if not equipment_kinds.is_empty():
 			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,59),equipment_kinds[i],11,Color.WHITE)
-		else:write(Vector2(0,62),"·",12,ArenaUI.MUTED,size.x,true)
-		write(Vector2(0,77),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],12,tint,size.x,true)
+		write(Vector2(0,77),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
 		draw_rect(Rect2(5,81,size.x-10,3),Color("0e1424"));draw_rect(Rect2(5,81,(size.x-10)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
 		return
 	if compact:
@@ -378,7 +377,7 @@ func _draw() -> void:
 		return
 	if card_type=="room":
 		var compact_room: bool=size.y<110
-		write(Vector2(0,17 if compact_room else 22),subtitle,10 if compact_room else 12,muted,size.x,true)
+		write(Vector2(0,17 if compact_room else 22),subtitle,10 if compact_room else 11,muted,size.x,true)
 		ArenaIcon.draw(self,Vector2(size.x*.5,41 if compact_room else 55),kind,22 if compact_room else 30,gold if not disabled else Color("4a5578"))
 		write(Vector2(0,70 if compact_room else 92),title,11 if compact_room else 14,Color("eef1fa") if not disabled else muted,size.x,true)
 		write(Vector2(0,89 if compact_room else 114),status_text,10 if compact_room else 11,muted,size.x,true)
@@ -418,9 +417,9 @@ func _draw() -> void:
 			VfxArt.glow(self,Vector2(size.x*.5,22),22,rarity,.22);draw_rect(Rect2(6,size.y-2,size.x-12,2),Color(rarity,.85))
 		ArenaIcon.draw(self,Vector2(size.x*.5,22),kind,20,Color(gold,.45) if waiting else gold)
 		var tag: String=SLOT_COLORS[slot_kind][2] if SLOT_COLORS.has(slot_kind) else status_text
-		write(Vector2(0,size.y-21),title,12,Color(muted,.8) if waiting else rarity.lightened(.25) if rarity.a>0 else gold,size.x,true)
+		write(Vector2(0,size.y-21),title,fit_size(title,12,size.x-6),Color(muted,.8) if waiting else rarity.lightened(.25) if rarity.a>0 else gold,size.x,true)
 		# Without a price the bottom line names the kind (장비 · 소모품 · 장착 …).
-		write(Vector2(0,size.y-6),price if not price.is_empty() else tag if not tag.is_empty() else "설명",12,Color(rim.lightened(.3),.9) if waiting else muted,size.x,true)
+		write(Vector2(0,size.y-6),price if not price.is_empty() else tag if not tag.is_empty() else "설명",12 if not price.is_empty() else 10,Color(rim.lightened(.3),.9) if waiting else Color(muted,.75),size.x,true)
 		# The kind chip only where it clears the icon (wide cards with a price on the bottom line).
 		if not tag.is_empty() and not price.is_empty() and size.x>=96:
 			# Kind tag: a small coloured chip in the top-left corner, clear of the centred icon.

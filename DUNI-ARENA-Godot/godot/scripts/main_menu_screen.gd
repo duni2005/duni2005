@@ -133,7 +133,7 @@ func _mode_card(parent: Container,name_text: String,icon: String,note: String,ca
 	var picture:=TextureRect.new();picture.texture=ArenaIcon.texture(icon);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;picture.custom_minimum_size=Vector2(36,36);picture.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(picture)
 	var texts:=VBoxContainer.new();texts.alignment=BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation",2);texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(texts)
 	var label:=Label.new();label.text=name_text;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);texts.add_child(label)
-	var line:=Label.new();line.text=note;line.add_theme_font_size_override("font_size",12);line.add_theme_color_override("font_color",ArenaUI.MUTED);line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;texts.add_child(line)
+	var line:=Label.new();line.text=note;line.add_theme_font_size_override("font_size",11);line.add_theme_color_override("font_color",ArenaUI.MUTED);line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;texts.add_child(line)
 	for node in [picture,texts,label,line]:node.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	card.set_meta("note",line)
 	return card
