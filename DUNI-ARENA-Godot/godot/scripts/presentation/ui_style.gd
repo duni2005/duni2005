@@ -6,12 +6,17 @@ extends RefCounted
 ##   cards    - flat (1px line, radius 12, no shadow): sections and lists inside a page;
 ##   buttons  - raised (rim + a darker lip underneath, radius 12) and sink when pressed.
 const BACKGROUND=Color("0a0e18")
-const PANEL=Color("151c30")
-const SURFACE=Color("1c2540")
-const BORDER=Color("33416a")
+const PANEL=Color("131a2b")
+const SURFACE=Color("1b2438")
+const BORDER=Color("36446a")
 const WINDOW_RIM=Color("4d5d92")
 const CARD_LINE=Color("2b375a")
-const TEXT=Color("eef2ff")
+const TEXT=Color("eef1fa")
+const DISABLED=Color("5a6585")
+const SUCCESS=Color("7ee0a1")
+const INFO=Color("7cc4ff")
+## UI rules 2: the smallest touch target.
+const TOUCH=48
 const SECONDARY=Color("2e3c66")
 const DANGER_FILL=Color("b04656")
 const RADIUS_WINDOW=16
@@ -133,7 +138,11 @@ static func primary(button: Button) -> void:
 	button.set_meta("primary_cta",true);style_button(button,ACCENT,Color("2a1c10"))
 ## Everyday action: steel blue (also the theme default).
 static func secondary(button: Button) -> void:style_button(button,SECONDARY)
-static func danger(button: Button) -> void:style_button(button,DANGER_FILL)
+## Irreversible action: a dark face with a red rim and red text (it always asks first).
+static func danger(button: Button) -> void:
+	style_button(button,Color("3a1a24"),Color("ffb3b8"))
+	for state in ["normal","hover","pressed","hover_pressed"]:
+		var s: StyleBoxFlat=button.get_theme_stylebox(state).duplicate();s.border_color=DANGER;s.set_border_width_all(2);button.add_theme_stylebox_override(state,s)
 static func button_box(color: Color,border: Color) -> StyleBoxFlat:
 	var s: StyleBoxFlat=box(color,border);return s
 ## Framed window surface (dialogs, sheets, overlays).
@@ -226,13 +235,13 @@ static func stance(value: StringName) -> String:return STANCE_NAMES.get(value,St
 static func nav_button(kind: String,callback: Callable) -> ArenaCard:
 	var button:=ArenaCard.new();button.card_type="nav";button.kind=kind
 	button.text={"guild":"유닛 / 인벤토리","menu":"메뉴","close":"닫기"}.get(kind,kind)
-	button.tooltip_text=button.text;button.custom_minimum_size=Vector2(44,44)
+	button.tooltip_text=button.text;button.custom_minimum_size=Vector2(TOUCH,TOUCH)
 	bind(button,callback);return button
 static func room_title(room: RoomState) -> String:
 	var label: String=EVENT_NAMES.get(room.event_type,RoomType.LABELS[room.room_type])
 	return "%d층 · %d번 방 · %s"%[room.floor_index+1,room.lane+1,label]
 static func bind(button: Button,callback: Callable) -> void:
-	button.custom_minimum_size.y=maxf(44,button.custom_minimum_size.y)
+	button.custom_minimum_size.y=maxf(TOUCH,button.custom_minimum_size.y)
 	button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	button.mouse_filter=Control.MOUSE_FILTER_PASS
 	if not button.has_meta("tap_hooked"):
@@ -305,9 +314,25 @@ static func dialog_header(window: AcceptDialog,column: VBoxContainer,title: Stri
 	var close:=close_button(window.hide);row.add_child(close)
 	var line:=HSeparator.new();column.add_child(line);column.move_child(line,1)
 	return close
+## Every yes/no question (UI rules 6-7): the same window as the other dialogs - title and close on
+## top, the question in body type, then 취소 (secondary) and the answer (main, or red when it cannot
+## be undone) side by side at touch height - over the dimmed page. A plain notice (AcceptDialog)
+## gets the same window with its one button.
+static func confirm(dialog: AcceptDialog,parent: Control,irreversible: bool=false) -> void:
+	var question: String=dialog.dialog_text;dialog.dialog_text=""
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",12);dialog.add_child(column)
+	dialog_header(dialog,column,dialog.title);dialog.get_ok_button().show()
+	var text:=Label.new();text.text=question;text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;text.custom_minimum_size.x=280;text.add_theme_font_size_override("font_size",16);column.add_child(text)
+	var ok: Button=dialog.get_ok_button();var buttons: Array=[ok]
+	dialog.add_theme_constant_override("buttons_min_width",124);dialog.add_theme_constant_override("buttons_min_height",TOUCH);dialog.add_theme_constant_override("buttons_separation",12)
+	if dialog is ConfirmationDialog:buttons.append(dialog.get_cancel_button());secondary(dialog.get_cancel_button())
+	for b in buttons:b.custom_minimum_size=Vector2(124,TOUCH);b.add_theme_font_override("font",heading_font());b.add_theme_font_size_override("font_size",16)
+	if irreversible:danger(ok)
+	else:primary(ok)
+	ArenaModalBackdrop.new().connect_window(dialog,parent)
 ## Round close button, the same raised circle as the page close buttons.
 static func close_button(callback: Callable) -> Button:
-	var close:=nav_button("close",callback);close.tooltip_text="닫기";close.custom_minimum_size=Vector2(40,40);close.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var close:=nav_button("close",callback);close.tooltip_text="닫기";close.custom_minimum_size=Vector2(TOUCH,TOUCH);close.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	return close
 static func with_icon(button: Button,kind: String,width: int=16,right: bool=false) -> void:
 	button.icon=ArenaIcon.texture(kind);button.expand_icon=true;button.add_theme_constant_override("icon_max_width",width)

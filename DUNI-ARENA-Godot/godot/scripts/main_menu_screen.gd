@@ -61,8 +61,8 @@ func _ready() -> void:
 	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",12);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
 	_build_tower_dialog()
 	_build_settings()
-	overwrite_dialog=ConfirmationDialog.new();overwrite_dialog.title="새로하기";overwrite_dialog.dialog_text="저장된 탐험을 새 게임으로 교체하겠습니까?";add_child(overwrite_dialog);overwrite_dialog.confirmed.connect(new_game)
-	tutorial_dialog=ConfirmationDialog.new();tutorial_dialog.title="튜토리얼";tutorial_dialog.dialog_text="튜토리얼을 처음부터 다시 진행할까요?";tutorial_dialog.ok_button_text="확인";tutorial_dialog.cancel_button_text="취소";add_child(tutorial_dialog);tutorial_dialog.confirmed.connect(restart_tutorial)
+	overwrite_dialog=ConfirmationDialog.new();overwrite_dialog.title="새로하기";overwrite_dialog.dialog_text="저장된 탐험을 새 게임으로 교체하겠습니까?";overwrite_dialog.ok_button_text="교체";overwrite_dialog.cancel_button_text="취소";add_child(overwrite_dialog);ArenaUI.confirm(overwrite_dialog,self,true);overwrite_dialog.confirmed.connect(new_game)
+	tutorial_dialog=ConfirmationDialog.new();tutorial_dialog.title="튜토리얼";tutorial_dialog.dialog_text="튜토리얼을 처음부터 다시 진행할까요?";tutorial_dialog.ok_button_text="확인";tutorial_dialog.cancel_button_text="취소";add_child(tutorial_dialog);ArenaUI.confirm(tutorial_dialog,self);tutorial_dialog.confirmed.connect(restart_tutorial)
 	get_window().size_changed.connect(_fit_menu);_fit_menu()
 	refresh()
 	if not splash_shown and get_tree().current_scene==self and DisplayServer.get_name()!="headless":

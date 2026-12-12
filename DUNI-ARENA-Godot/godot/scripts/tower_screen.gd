@@ -72,16 +72,16 @@ func _ready() -> void:
 	cinematic=TowerCinematic.new();cinematic.theme=ArenaUI.get_theme();cinematic_layer.add_child(cinematic);cinematic.finished.connect(_cinematic_done)
 	map_scroll.hold=cinematic.active
 	notice=Label.new();notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;body.add_child(notice);notice.add_theme_font_size_override("font_size",12);notice.hide()
-	confirm_abandon=ConfirmationDialog.new();confirm_abandon.title="탐험 포기";confirm_abandon.dialog_text="탐험을 포기하면 바로 타워 정복 실패로 처리되고,\n지금까지의 진행은 이어할 수 없습니다.\n정말 포기하겠습니까?";confirm_abandon.ok_button_text="포기하기";confirm_abandon.cancel_button_text="계속 탐험";add_child(confirm_abandon)
+	confirm_abandon=ConfirmationDialog.new();confirm_abandon.title="탐험 포기";confirm_abandon.dialog_text="탐험을 포기하면 바로 타워 정복 실패로 처리되고,\n지금까지의 진행은 이어할 수 없습니다.\n정말 포기하겠습니까?";confirm_abandon.ok_button_text="포기하기";confirm_abandon.cancel_button_text="계속 탐험";add_child(confirm_abandon);ArenaUI.confirm(confirm_abandon,self,true)
 	confirm_abandon.confirmed.connect(func():if controller.abandon(true):show_map())
-	confirm_ascend=ConfirmationDialog.new();confirm_ascend.title="다음 층";confirm_ascend.dialog_text="아직 클리어하지 않은 방이 있습니다.\n다음 층으로 이동하겠습니까?";confirm_ascend.ok_button_text="이동";confirm_ascend.cancel_button_text="취소";add_child(confirm_ascend)
+	confirm_ascend=ConfirmationDialog.new();confirm_ascend.title="다음 층";confirm_ascend.dialog_text="아직 클리어하지 않은 방이 있습니다.\n다음 층으로 이동하겠습니까?";confirm_ascend.ok_button_text="이동";confirm_ascend.cancel_button_text="취소";add_child(confirm_ascend);ArenaUI.confirm(confirm_ascend,self)
 	confirm_ascend.confirmed.connect(_ascend)
 	reward_dialog=AcceptDialog.new();reward_dialog.title="층 정복 보상";add_child(reward_dialog)
 	var reward_column:=VBoxContainer.new();reward_column.add_theme_constant_override("separation",18);reward_dialog.add_child(reward_column)
 	ArenaUI.dialog_header(reward_dialog,reward_column,"층 정복 보상");reward_title=reward_column.get_child(0).get_child(0)
 	reward_panel=ConquestRewardPanel.new();reward_panel.custom_minimum_size.x=280;reward_column.add_child(reward_panel)
 	ArenaModalBackdrop.new().connect_window(reward_dialog,self)
-	confirm_new=ConfirmationDialog.new();confirm_new.title="새 런";confirm_new.dialog_text="저장된 탐험을 새 런으로 교체하겠습니까?";add_child(confirm_new);confirm_new.confirmed.connect(new_run)
+	confirm_new=ConfirmationDialog.new();confirm_new.title="새 런";confirm_new.dialog_text="저장된 탐험을 새 런으로 교체하겠습니까?";confirm_new.ok_button_text="교체";confirm_new.cancel_button_text="취소";add_child(confirm_new);ArenaUI.confirm(confirm_new,self,true);confirm_new.confirmed.connect(new_run)
 	if not resume_saved:new_run()
 	guild_dialog=AcceptDialog.new();guild_dialog.title="유닛";guild_dialog.get_ok_button().text="닫기";add_child(guild_dialog)
 	guild_panel=GuildManagementPanel.new();guild_panel.controller=controller;guild_dialog.add_child(guild_panel);guild_panel.modified.connect(_refresh_wallet);guild_panel.promoted.connect(func(e):guild_dialog.hide();_present_content(e);reopen_guild=controller.tutorial)
@@ -125,7 +125,7 @@ func _show_item_notice() -> void:
 	var note: String=controller.guild.state.item_notice
 	if note.is_empty():return
 	controller.guild.state.item_notice="";controller.request_save()
-	var dialog:=AcceptDialog.new();dialog.title="아이템 개편 안내";dialog.dialog_text=note;dialog.dialog_autowrap=true;dialog.get_ok_button().text="확인";add_child(dialog)
+	var dialog:=AcceptDialog.new();dialog.title="아이템 개편 안내";dialog.dialog_text=note;dialog.get_ok_button().text="확인";add_child(dialog);ArenaUI.confirm(dialog,self)
 	dialog.confirmed.connect(dialog.queue_free);dialog.popup_centered(Vector2i(mini(360,int(get_viewport_rect().size.x)-24),0))
 ## The run is over: the tower failure screen takes over. Leaving it to the main menu deletes the
 ## save (nothing to continue); 다시하기 starts a fresh run in its place.

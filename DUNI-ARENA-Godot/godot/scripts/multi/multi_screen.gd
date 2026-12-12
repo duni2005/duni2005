@@ -38,7 +38,7 @@ func _ready() -> void:
 	# The tower's run menu: only leaving the match.
 	new_button.hide();abandon_button.hide()
 	var leave: Button = make_button(new_button.get_parent(), "대전 포기", func():menu_dialog.hide();leave_dialog.popup_centered());ArenaUI.danger(leave)
-	leave_dialog = ConfirmationDialog.new();leave_dialog.title = "대전 포기";leave_dialog.dialog_text = "대전을 포기하고 나갈까요?";leave_dialog.ok_button_text = "나가기";leave_dialog.cancel_button_text = "취소";add_child(leave_dialog)
+	leave_dialog = ConfirmationDialog.new();leave_dialog.title = "대전 포기";leave_dialog.dialog_text = "대전을 포기하고 나갈까요?";leave_dialog.ok_button_text = "나가기";leave_dialog.cancel_button_text = "취소";add_child(leave_dialog);ArenaUI.confirm(leave_dialog, self, true)
 	leave_dialog.confirmed.connect(func():closed.emit())
 	rival_dialog = AcceptDialog.new();rival_dialog.title = "상대 정보";rival_dialog.get_ok_button().text = "닫기";add_child(rival_dialog);ArenaModalBackdrop.new().connect_window(rival_dialog, self)
 	rival_box = VBoxContainer.new();rival_box.add_theme_constant_override("separation", 8);rival_dialog.add_child(rival_box)
