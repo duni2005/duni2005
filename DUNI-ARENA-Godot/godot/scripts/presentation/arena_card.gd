@@ -416,8 +416,8 @@ func _draw() -> void:
 	if card_type=="slot":
 		var waiting: bool=slot_kind=="cooldown";var rim: Color=Color(SLOT_COLORS[slot_kind][1]) if SLOT_COLORS.has(slot_kind) else muted
 		if rarity.a>0:
-			# Grade: soft glow behind the icon and a coloured base line.
-			VfxArt.glow(self,Vector2(size.x*.5,22),22,rarity,.22);draw_rect(Rect2(6,size.y-2,size.x-12,2),Color(rarity,.85))
+			# Grade: soft glow behind the icon (the rim already carries the colour).
+			VfxArt.glow(self,Vector2(size.x*.5,22),22,rarity,.22)
 		ArenaIcon.draw(self,Vector2(size.x*.5,22),kind,20,Color(gold,.45) if waiting else gold)
 		var tag: String=SLOT_COLORS[slot_kind][2] if SLOT_COLORS.has(slot_kind) else status_text
 		write(Vector2(0,size.y-21),title,fit_size(title,12,size.x-6),Color(muted,.8) if waiting else rarity.lightened(.25) if rarity.a>0 else gold,size.x,true)

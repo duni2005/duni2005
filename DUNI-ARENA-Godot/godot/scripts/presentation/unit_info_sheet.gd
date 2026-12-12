@@ -323,16 +323,16 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	var none: bool = data.attack_interval <= 0 or data.attack_range <= 0
 	# Grouped: 생존, 공격, 기타.
 	var groups: Array = [
-		["생존", [["heart", "최대 HP", ArenaUI.number(stats.max_hp)], ["shield", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["leatherArmor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["defense", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
-		["공격", [["woodSword", "공격력", _pct(stats.attack)], ["woodSword", "물리 피해", ArenaUI.number(stats.physical_damage)], ["staff", "마법 피해", ArenaUI.number(stats.magic_damage)], ["hawkFeather", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["redThorn", "치명타 확률", _pct(stats.crit)], ["fang", "치명타 피해량", _pct(stats.crit_damage)]]],
-		["기타", [["boots", "이동속도", ArenaUI.number(stats.speed)], ["wheel_fortune", "행운", String.num(stats.luck, 1)]]],
+		["생존", Color("7fe0a0"), [["heart", "최대 HP", ArenaUI.number(stats.max_hp)], ["shield", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["leatherArmor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["defense", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
+		["공격", Color("ff9f68"), [["woodSword", "공격력", _pct(stats.attack)], ["woodSword", "물리 피해", ArenaUI.number(stats.physical_damage)], ["staff", "마법 피해", ArenaUI.number(stats.magic_damage)], ["hawkFeather", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["redThorn", "치명타 확률", _pct(stats.crit)], ["fang", "치명타 피해량", _pct(stats.crit_damage)]]],
+		["기타", Color("8fd0ff"), [["boots", "이동속도", ArenaUI.number(stats.speed)], ["wheel_fortune", "행운", String.num(stats.luck, 1)]]],
 	]
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false
 	var more := Button.new();more.text = "전체 보기";more.flat = true;more.custom_minimum_size = Vector2(80, 32);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", Color("8fe3ff"))
 	more.pressed.connect(func():extra.visible = not extra.visible;more.text = "접기" if extra.visible else "전체 보기")
 	for i in range(groups.size()):
-		body.add_child(_heading(groups[i][0], more if i == 0 else null))
-		body.add_child(_grid(groups[i][1]))
+		body.add_child(_heading(groups[i][0], more if i == 0 else null, groups[i][1]))
+		body.add_child(_grid(groups[i][2]))
 	body.add_child(extra)
 	var special: Array = [["warmNecklace", "주는 치유량", _pct(stats.healing_power)], ["greenNecklace", "받는 치유량", _pct(stats.healing_received)], ["charge", "궁극기 피해량", _pct(stats.ult_damage)], ["currentOrb", "궁극기 충전률", _pct(stats.ultimate_power)], ["ether", "속성 피해", _pct(stats.element_power)], ["fang", "소환수 피해", _pct(stats.summon_damage)], ["heart", "소환수 HP", _pct(stats.summon_hp)]]
 	var folded: Array = []
@@ -341,7 +341,7 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 		var value: float = float(stats.element_bonus.get(tag, 0)) + float(stats.tag_bonus.get(tag, 0))
 		(special if not is_zero_approx(value) else folded).append(["ether" if tag in UnitStatTable.ELEMENTS else "dragonHeart", UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
 	# Special stats (all of them, bonuses at 0% included) only after 전체 보기.
-	extra.add_child(_heading("특수 스탯", null))
+	extra.add_child(_heading("특수 스탯", null, Color("c59bff")))
 	extra.add_child(_grid(special + folded))
 func _pct(value: float) -> String:return "%d%%" % roundi(value * 100)
 ## The four numbers at a glance: HP, 공격력, 마법 and 물리 피해, each with its icon, its own
@@ -360,11 +360,15 @@ func _key_numbers(_data: UnitData) -> Control:
 			cell.draw_string(get_theme_default_font(), Vector2(25, 17), it[1], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 11, Color(tint, .8))
 			cell.draw_string(ArenaUI.numbers_font(), Vector2(25, 35), it[2], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 16, tint.lightened(.3)))
 	return row
-func _heading(text: String, side: Control) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", ArenaUI.MUTED);row.add_child(label)
+func _heading(text: String, side: Control, tint: Color = Color("a9b6d6")) -> PanelContainer:
+	# The same thin colour band as the skill cards' headers, washed in from the left.
+	var band := PanelContainer.new();var band_style := StyleBoxEmpty.new();band_style.content_margin_left = 8;band_style.content_margin_right = 4
+	band.add_theme_stylebox_override("panel", band_style)
+	band.draw.connect(func():_band(band, Rect2(Vector2.ZERO, band.size), 8, Color(tint, .24), Color(tint, 0)))
+	var row := HBoxContainer.new();row.custom_minimum_size.y = 24;band.add_child(row)
+	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.size_flags_vertical = Control.SIZE_SHRINK_CENTER;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", tint.lightened(.2));row.add_child(label)
 	if side != null:row.add_child(side)
-	return row
+	return band
 ## Stat chips, three to a row.
 func _grid(rows: Array) -> GridContainer:
 	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 4);grid.add_theme_constant_override("v_separation", 4)
