@@ -10,6 +10,10 @@ const COLORS := {
 	&"ult_dmg": Color("c49dff"), &"ult_charge": Color("d7b6ff"), &"element": Color("ffb05e"), &"tag": Color("c9d0e6"),
 	&"summon": Color("e0a0ff"), &"stance": Color("8fe3ff"), &"basic": Color("f3d48e"), &"passive": Color("9fe08a"),
 	&"transcend": Color("ff9ec4"),
+	&"ice": Color("9fe4ff"), &"fire": Color("ff8a4c"), &"poison": Color("a6e05a"), &"wind": Color("8fe8c8"),
+	&"light": Color("ffe27a"), &"dark": Color("b08cff"), &"lightning": Color("ffd94a"), &"bleed": Color("ff5f6d"),
+	&"explosion": Color("ffa04a"), &"area": Color("7fd0ff"), &"projectile": Color("c8d4ec"), &"dot": Color("c59bff"),
+	&"melee": Color("ff9f68"), &"vortex": Color("7fc8ff"), &"targeting": Color("ff7f8a"),
 }
 static var _textures: Dictionary = {}
 

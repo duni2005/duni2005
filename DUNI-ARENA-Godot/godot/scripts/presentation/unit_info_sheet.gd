@@ -345,7 +345,7 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	for tag in UnitStatTable.ELEMENTS + UnitStatTable.DAMAGE_TAGS:
 		if tag == &"summon":continue
 		var value: float = float(stats.element_bonus.get(tag, 0)) + float(stats.tag_bonus.get(tag, 0))
-		(special if not is_zero_approx(value) else folded).append(["element" if tag in UnitStatTable.ELEMENTS else "tag", UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
+		(special if not is_zero_approx(value) else folded).append([String(tag), UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
 	# Special stats (all of them, bonuses at 0% included) only after 전체 보기.
 	extra.add_child(_heading("특수 스탯", null, Color("c59bff")))
 	extra.add_child(_grid(special + folded))
