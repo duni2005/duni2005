@@ -120,10 +120,11 @@ static func raised(base: Color,state: String="normal") -> StyleBoxFlat:
 	var s:=StyleBoxFlat.new();s.set_corner_radius_all(RADIUS_BUTTON)
 	s.content_margin_left=10;s.content_margin_right=10;s.content_margin_top=8;s.content_margin_bottom=8
 	var face: Color=base.lightened(.08) if state=="hover" else base.darkened(.1) if state in ["pressed","hover_pressed"] else base
-	if state=="disabled":face=Color(base.lerp(Color("1a2030"),.75),.85)
+	# Disabled: one neutral dark slate for every kind of button.
+	if state=="disabled":face=Color("1f2638")
 	s.bg_color=face;s.set_border_width_all(1);s.border_color=face.lightened(.22) if state!="disabled" else Color(1,1,1,.06)
 	# The lip is a hard 1px-soft shadow straight below (Godot skips a shadow of size 0).
-	s.shadow_color=Color(base.darkened(.6),1 if state!="disabled" else .5);s.shadow_size=1
+	s.shadow_color=base.darkened(.6) if state!="disabled" else Color("0e1320");s.shadow_size=1
 	var lip: int=1 if state in ["pressed","hover_pressed"] else 2 if state=="disabled" else LIP
 	s.shadow_offset=Vector2(0,lip);s.expand_margin_bottom=0
 	# Sinking: the face moves down by the lip it loses, the text with it.

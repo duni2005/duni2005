@@ -109,7 +109,8 @@ func _render_reward() -> void:
 	row.setup(game.rewards[me], &"", ItemRewards.odds(game.round_no - 1))
 	row.picked.connect(func(kind):game.pick_reward(me, kind))
 	var cost: int = game.reroll_cost(me)
-	var reroll := Button.new();reroll.name = "RewardReroll";reroll.custom_minimum_size.y = 40;reward_box.add_child(reroll)
+	# 리롤 is a small price chip under the cards, right-aligned.
+	var reroll := Button.new();reroll.name = "RewardReroll";reroll.custom_minimum_size.y = 40;reroll.size_flags_horizontal = Control.SIZE_SHRINK_END;reward_box.add_child(reroll)
 	ArenaUI.price_button(reroll, "리롤", "gold", cost);reroll.disabled = guild.state.gold < cost
 	ArenaUI.bind(reroll, func():game.reroll_reward(me))
 

@@ -159,6 +159,8 @@ func _open_records() -> void:
 func _build_tower_result() -> void:
 	# Tower results are a page with the existing wallet, not a modal over combat.
 	for control in [result_heading,result_scroll,result_actions,result_banner]:control.get_parent().remove_child(control)
+	# The tower page shows the heading itself (the base window puts it on the banner's ribbon).
+	result_heading.show();result_banner.heading=null
 	for child in result_overlay.get_children():result_overlay.remove_child(child);child.queue_free()
 	result_overlay.color=ArenaUI.BACKGROUND
 	var margin:=MarginContainer.new();margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);result_overlay.add_child(margin);ArenaUI.safe_margin(margin)
@@ -172,6 +174,8 @@ func _build_tower_result() -> void:
 	result_column=VBoxContainer.new();result_column.add_theme_constant_override("separation",16);center.add_child(result_column)
 	result_banner.hide();result_column.add_child(result_banner)
 	result_kicker=Label.new();result_kicker.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_kicker.add_theme_font_override("font",ArenaUI.numbers_font());result_kicker.add_theme_font_size_override("font_size",16);result_kicker.add_theme_color_override("font_color",ArenaUI.ACCENT);result_column.add_child(result_kicker)
+	# The English kicker repeats the heading: kept for its state, not shown.
+	result_kicker.hide()
 	result_heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font",ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size",30);result_heading.add_theme_color_override("font_color",Color("eef1fa"));result_column.add_child(result_heading)
 	var summary_center:=CenterContainer.new();result_column.add_child(summary_center)
 	var summary:=PanelContainer.new();summary.custom_minimum_size.x=260;var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=20;summary_style.content_margin_right=20;summary_style.content_margin_top=14;summary_style.content_margin_bottom=14;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
@@ -199,7 +203,9 @@ func _format_result(result: BattleResult) -> void:
 	var death_loss: float=losses.values().reduce(func(a,b):return a+float(b),0.0)
 	var penalty: float=20 if result.end_reason==BattleEndReason.Value.DEFEAT else 0
 	result_losses.text="유닛 손실 %d명 · 플레이어 HP -%s"%[result.dead_member_ids.size(),ArenaUI.number(death_loss+penalty)]
-	result_losses.add_theme_color_override("font_color",ArenaUI.MUTED if result.dead_member_ids.is_empty() and death_loss+penalty<=0 else ArenaUI.DANGER)
+	# Nothing lost: no line at all.
+	result_losses.visible=not result.dead_member_ids.is_empty() or death_loss+penalty>0
+	result_losses.add_theme_color_override("font_color",ArenaUI.DANGER)
 	result_rewards.visible=room.reward_claimed and victory
 	if result_rewards.visible:
 		var equipment_gold: int=0
@@ -243,7 +249,8 @@ func _format_result(result: BattleResult) -> void:
 		ArenaUI.bind(shop_button,func():MagicShop.open(self,tower_controller).bought.connect(func():_update_wallet_after_shop()));result_actions.add_child(shop_button);result_actions.move_child(shop_button,0)
 	if shop_button!=null:shop_button.visible=magic_open
 	# The heading only over a won room's rewards.
-	result_reward_head.visible=result_rewards.visible and victory
+	# No heading over the rewards: "골드 +N · 토큰 +N" reads on its own.
+	result_reward_head.visible=false
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
 	# Tutorial: no rewards; the result keeps only the way back to the map.

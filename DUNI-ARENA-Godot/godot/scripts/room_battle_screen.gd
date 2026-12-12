@@ -124,13 +124,16 @@ func _build_ui() -> void:
 	result_overlay=ColorRect.new();result_overlay.name="BattleResultOverlay";result_overlay.color=Color(0,0,0,.68);result_overlay.z_index=20;result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(result_overlay)
 	var result_margin:=MarginContainer.new();result_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);result_overlay.add_child(result_margin);ArenaUI.safe_margin(result_margin)
 	var center:=CenterContainer.new();result_margin.add_child(center)
-	result_panel=PanelContainer.new();center.add_child(result_panel);var result_column:=VBoxContainer.new();result_panel.add_child(result_column)
+	result_panel=PanelContainer.new();center.add_child(result_panel);var result_column:=VBoxContainer.new();result_column.add_theme_constant_override("separation",12);result_panel.add_child(result_column)
+	# The title rides the banner's ribbon; the heading label only holds its text.
 	result_banner=BattleResultBanner.new();result_column.add_child(result_banner)
-	result_heading=Label.new();result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.add_theme_font_size_override("font_size",24);result_column.add_child(result_heading)
-	result_scroll=ScrollContainer.new();result_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;result_column.add_child(result_scroll)
+	result_heading=Label.new();result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.add_theme_font_size_override("font_size",24);result_column.add_child(result_heading);result_heading.hide();result_banner.heading=result_heading
+	# The numbers sit in an inset card under the ribbon.
+	var result_card:=PanelContainer.new();result_card.add_theme_stylebox_override("panel",ArenaUI.card_style());result_column.add_child(result_card)
+	result_scroll=ScrollContainer.new();result_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;result_card.add_child(result_scroll)
 	result_label=Label.new();result_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_label.add_theme_font_size_override("font_size",14);result_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_scroll.add_child(result_label)
 	result_actions=HBoxContainer.new();result_actions.alignment=BoxContainer.ALIGNMENT_CENTER;result_actions.add_theme_constant_override("separation",10);result_column.add_child(result_actions)
-	stats_button=Button.new();stats_button.text="통계";stats_button.custom_minimum_size=Vector2(96,48);ArenaUI.quiet(stats_button);ArenaUI.bind(stats_button,_open_stats);result_actions.add_child(stats_button)
+	stats_button=Button.new();stats_button.text="통계";stats_button.custom_minimum_size=Vector2(96,48);stats_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.quiet(stats_button);ArenaUI.bind(stats_button,_open_stats);result_actions.add_child(stats_button)
 	ArenaUI.primary(next_button);next_button.custom_minimum_size.y=48
 	result_panel.hide();result_overlay.hide()
 	column.add_child(turning_panel)
@@ -262,13 +265,13 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 		var member: GuildMemberState=guild.get_member(id)
 		if member!=null:result_label.text+="\n%s 사망 · 플레이어 HP -%s"%[guild.definition(member.unit_type_id).display_name,ArenaUI.number(float(losses[id]))]
 	var tint: Color=Color("93bd8d") if result.end_reason==BattleEndReason.Value.VICTORY else Color("edc08b") if result.end_reason==BattleEndReason.Value.RETREAT else Color("dc8d7c")
-	result_panel.add_theme_stylebox_override("panel",ArenaUI.box(Color(tint*.16,1),tint))
+	result_panel.add_theme_stylebox_override("panel",ArenaUI.window_style(tint))
 	result_icon="crown" if result.end_reason==BattleEndReason.Value.VICTORY else "rest" if result.end_reason==BattleEndReason.Value.RETREAT else "boss"
 	result_banner.reveal("victory" if result.end_reason==BattleEndReason.Value.VICTORY else "retreat" if result.end_reason==BattleEndReason.Value.RETREAT else "defeat")
 	result_heading.queue_redraw()
 	result_heading.text="방 클리어!" if result.end_reason==BattleEndReason.Value.VICTORY else "후퇴 완료" if result.end_reason==BattleEndReason.Value.RETREAT else "탐험 종료" if guild.state.game_over else "전투 패배"
 	result_heading.add_theme_color_override("font_color",tint)
-	result_label.add_theme_color_override("font_color",tint)
+	result_label.add_theme_color_override("font_color",ArenaUI.TEXT)
 	result_panel.show()
 	next_button.disabled = applied != BattleSettlement.Status.APPLIED or guild.state.game_over or room.cleared
 	retreat_button.disabled = true
@@ -376,8 +379,9 @@ func _process(delta: float) -> void:
 		board.presentation.hide();end_sequence.release_visuals()
 	if end_presenting:status.text=" "
 	result_panel.visible=finished and not end_presenting;result_overlay.visible=finished and not end_presenting
-	if finished and next_button.get_parent()!=result_actions:next_button.reparent(result_actions)
-	elif not finished and next_button.get_parent()!=actions_home:next_button.reparent(actions_home)
+	# In the result window the two actions share the row evenly.
+	if finished and next_button.get_parent()!=result_actions:next_button.reparent(result_actions);next_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	elif not finished and next_button.get_parent()!=actions_home:next_button.reparent(actions_home);next_button.size_flags_horizontal=Control.SIZE_FILL
 	if is_instance_valid(board.presentation):
 		feedback.text=" · ".join(board.presentation.feed)
 		if is_instance_valid(battle):
@@ -524,7 +528,7 @@ func _layout_arena() -> void:
 	start_button.custom_minimum_size.x=(128 if viewport.x<720 else 180) if board.editing else 0
 	if board.editing and start_button.get_index()!=actions_home.get_child_count()-1:actions_home.move_child(start_button,-1)
 	result_panel.custom_minimum_size.x=minf(520,viewport.x-48)
-	result_scroll.custom_minimum_size.y=clampf(maxf(result_label.get_minimum_size().y,result_label.get_line_count()*20.0)+12,80,minf(260,maxf(80,viewport.y-240)))
+	result_scroll.custom_minimum_size.y=clampf(maxf(result_label.get_minimum_size().y,result_label.get_line_count()*20.0)+4,24,minf(260,maxf(80,viewport.y-240)))
 
 func _move_layout_child(child: Node,index: int) -> void:
 	# Moving a Control every frame cancels a held mouse press. Reorder only on
