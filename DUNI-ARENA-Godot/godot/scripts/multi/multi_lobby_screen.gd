@@ -33,7 +33,7 @@ func _ready() -> void:
 	actions.append(_button("봇과 연습", _practice))
 	status = Label.new();status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;status.add_theme_color_override("font_color", ArenaUI.GOLD);page.add_child(status)
 	cancel_button = _button("취소", _cancel);cancel_button.hide()
-	server_edit = LineEdit.new();server_edit.placeholder_text = "서버 주소";server_edit.text = MultiNet.saved_server();server_edit.custom_minimum_size.y = 40;server_edit.add_theme_font_size_override("font_size", 12);page.add_child(server_edit)
+	server_edit = LineEdit.new();server_edit.placeholder_text = "서버 주소";server_edit.text = MultiNet.saved_server();server_edit.custom_minimum_size.y = 40;server_edit.visible = false;server_edit.add_theme_font_size_override("font_size", 12);page.add_child(server_edit)
 	var back := _button("메인으로", func():net.close();closed.emit());ArenaUI.quiet(back);ArenaUI.with_icon(back, "home")
 
 func _button(text: String, callback: Callable, primary: bool = false) -> Button:

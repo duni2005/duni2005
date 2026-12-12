@@ -28,7 +28,8 @@ func _ready() -> void:
 	character_debug_row.hide();retreat_button.hide()
 	reward_box = VBoxContainer.new();reward_box.add_theme_constant_override("separation", 6)
 	result_actions.get_parent().add_child(reward_box);result_actions.get_parent().move_child(reward_box, result_actions.get_index())
-	if _networked():speed_row.hide()
+	# No battle speed in 멀티 대전.
+	speed_row.hide()
 	game.changed.connect(_sync)
 	_sync()
 
@@ -122,5 +123,4 @@ func _process(delta: float) -> void:
 	retreat_button.hide()
 	if board.editing and not confirmed:game.drafts[me] = _formation()
 	if title_label != null and title_label.visible:
-		var phase_name: String = "전투 준비 · %d:%02d" % [int(ceilf(game.time_left)) / 60, int(ceilf(game.time_left)) % 60] if game.phase == MultiMatch.Phase.PREP else "전투"
-		title_label.text = "라운드 %d · %s" % [game.round_no, phase_name]
+		title_label.text = "라운드 %d" % game.round_no if game.phase == MultiMatch.Phase.PREP else "라운드 %d · 전투" % game.round_no

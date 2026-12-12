@@ -3368,6 +3368,12 @@ func multi_match(tree: SceneTree) -> void:
 	verify(m.players[0].guild.state.tower.map.floors[0].room_ids.size()==5 and events[0]==events[1] and m.players[0].guild.state.tower.map.get_room("0:4").event_type==&"tokenShop","five rooms; both players get the same event")
 	verify(m.players[0].select_room("0:0")==TowerNavigationPolicy.Code.OK and m.players[0].return_map(),"the rooms can be used")
 	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
+	var shop_event: EventState=m.players[1].guild.state.tower.map.get_room("0:4").event
+	var random_event: EventState=m.players[1].guild.state.tower.map.get_room("0:2").event
+	verify(shop_event!=null and shop_event.resolved and (events[1]==&"prediction" or random_event.resolved) and p1.gold<GrowthRules.pack_cost()+MultiBot.GOLD_RESERVE,"the bot takes its events and spends its gold on levels")
+	var rich:=MultiMatch.new(12);var rp: RunState=rich.players[1].guild.state;rp.gold=9000
+	for i in range(3):rich.players[1].guild.create_member(0)
+	MultiBot.new().act(rich);verify(rp.sortie_level==1 and rich.players[1].guild.living_members().any(func(x):return x.level>1),"a bot with more units than slots raises its sortie and levels its units")
 	m.rooms_ready(0);verify(m.phase==MultiMatch.Phase.PREP and m.ready[1] and not m.formations[1].is_empty(),"both ready: 전투 준비, the bot has deployed")
 	m.submit(0,[]);verify(m.phase==MultiMatch.Phase.BATTLE and m.formations[0].size()==m.players[0].guild.living_members().size(),"확정 with nothing placed deploys every unit")
 	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)

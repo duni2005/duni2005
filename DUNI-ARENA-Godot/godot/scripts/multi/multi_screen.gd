@@ -6,7 +6,10 @@ extends TowerScreen
 signal closed
 var game: MultiMatch
 var me: int = 0
-var timer_label: Label
+## The time left (rooms and 전투 준비), over every room, event and window.
+var clock_window: Window
+var clock_box: PanelContainer
+var clock_label: Label
 var ready_button: Button
 var rival_dialog: AcceptDialog
 var rival_box: VBoxContainer
@@ -23,7 +26,12 @@ func _ready() -> void:
 	controller = game.players[me];resume_saved = true
 	super._ready()
 	var top: HBoxContainer = body.get_child(0)
-	timer_label = Label.new();timer_label.add_theme_font_size_override("font_size", 18);timer_label.add_theme_color_override("font_color", ArenaUI.GOLD);top.add_child(timer_label);top.move_child(timer_label, 1)
+	# The clock is its own small window so it stays above every dialog and content page.
+	clock_window = Window.new();clock_window.borderless = true;clock_window.transparent = true;clock_window.transparent_bg = true;clock_window.unfocusable = true;clock_window.always_on_top = true;clock_window.wrap_controls = true;clock_window.unresizable = true;add_child(clock_window)
+	clock_box = PanelContainer.new();clock_box.mouse_filter = Control.MOUSE_FILTER_IGNORE;clock_window.add_child(clock_box)
+	var style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .72), ArenaUI.GOLD);style.set_corner_radius_all(10);style.content_margin_left = 10;style.content_margin_right = 10;style.content_margin_top = 1;style.content_margin_bottom = 1
+	clock_box.add_theme_stylebox_override("panel", style)
+	clock_label = Label.new();clock_label.add_theme_font_size_override("font_size", 13);clock_box.add_child(clock_label)
 	var rival: ArenaCard = ArenaUI.nav_button("miniboss", _open_rival);rival.name = "RivalButton";rival.text = "상대 정보";rival.tooltip_text = "상대 정보";top.add_child(rival);top.move_child(rival, 2)
 	ready_button = Button.new();ready_button.custom_minimum_size.y = 52;ArenaUI.primary(ready_button);ArenaUI.bind(ready_button, func():game.rooms_ready(me);_refresh_ready())
 	body.add_child(ready_button);body.move_child(ready_button, map_scroll.get_index() + 1)
@@ -45,7 +53,11 @@ func _process(dt: float) -> void:
 	known_unlocked = state.unlocked_floor
 	super._process(dt)
 	var t: int = int(ceilf(maxf(0, game.time_left)))
-	timer_label.text = "%d:%02d" % [t / 60, t % 60] if game.phase == MultiMatch.Phase.ROOMS else ""
+	clock_window.visible = game.phase in [MultiMatch.Phase.ROOMS, MultiMatch.Phase.PREP]
+	clock_label.text = "%s %d:%02d" % ["방" if game.phase == MultiMatch.Phase.ROOMS else "배치", t / 60, t % 60]
+	clock_label.add_theme_color_override("font_color", Color("ff6b6b") if t <= 10 else ArenaUI.GOLD)
+	clock_window.size = Vector2i(clock_box.get_combined_minimum_size())
+	clock_window.position = Vector2i(int((get_viewport_rect().size.x - clock_window.size.x) / 2), maxi(0, int(body.get_child(0).global_position.y) - 8))
 
 ## A new round opens on its own banner (the tower's chapter title shot).
 func _chapter_banner(_chapter: int, cleared: bool) -> void:
