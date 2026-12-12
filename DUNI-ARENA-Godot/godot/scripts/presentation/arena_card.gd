@@ -271,15 +271,19 @@ func _draw() -> void:
 		cached_style.set_corner_radius_all(10)
 		if plain:cached_style.bg_color=Color("1b2440");cached_style.border_color=Color("5a6aa0")
 		if plain and SLOT_COLORS.has(slot_kind):cached_style.bg_color=Color(SLOT_COLORS[slot_kind][0]);cached_style.border_color=Color(SLOT_COLORS[slot_kind][1])
-	if card_type=="deploy_member" and plain:
-		# Placed members read teal with a green rim; the rest stay dark and quiet.
-		cached_style.bg_color=Color("1c3a3a") if deployed else Color("161d30");cached_style.border_color=Color("5fc9a0") if deployed else Color("37425f")
-		if deployed:cached_style.set_border_width_all(2)
-	# Unit and item cards: a dark shade of their grade colour as the face.
-	var grade_col: Color=ItemTuning.GRADE_COLORS.get(item_grade,Color.WHITE) if item_grade!=&"" else UnitRarity.color(type_id) if card_type in RARITY_TYPES and type_id>0 else Color(0,0,0,0)
-	if grade_col.a>0 and not dead and not deployed and (plain or (card_type in SHOP_TYPES and disabled and not active)):
-		cached_style.bg_color=Color(Color.from_hsv(grade_col.h,minf(.55,grade_col.s*.6),.22 if hovered else .18),cached_style.bg_color.a)
-	if held:cached_style.bg_color=cached_style.bg_color.lightened(.12);cached_style.border_color=ArenaUI.ACCENT
+	# Unit and item cards wear their grade colour: a dark shade of it as the face. Selected cards
+	# keep that colour, brighter, with a light rim of it (no gold of their own); fallen units turn red.
+	var grade_col: Color=ItemTuning.GRADE_COLORS.get(item_grade,Color.WHITE) if item_grade!=&"" else UnitRarity.color(type_id) if card_type in RARITY_TYPES else Color(0,0,0,0)
+	if grade_col.a>0:
+		var face: Color=Color.from_hsv(grade_col.h,minf(.6,grade_col.s*(.8 if active else .6)),.3 if active else .22 if hovered else .18)
+		if dead:face=face.lerp(Color("5a1e28"),.7)
+		cached_style.bg_color=Color(face,cached_style.bg_color.a)
+		if active:cached_style.border_color=grade_col.lightened(.3)
+		elif dead:cached_style.border_color=Color(ArenaUI.DANGER,.6)
+	if held:cached_style.bg_color=cached_style.bg_color.lightened(.12);cached_style.border_color=grade_col.lightened(.3) if grade_col.a>0 else ArenaUI.ACCENT
+	# Placed deploy cards and fallen units fade; the rest stay at full strength.
+	var fade: float=.5 if card_type=="deploy_member" and deployed and not active else .55 if dead else 1.0
+	if not is_equal_approx(self_modulate.a,fade):self_modulate.a=fade
 	# Every card is a button: a darker lip underneath that it sinks onto when held; disabled ones lie flat.
 	var lip: float=0 if disabled and not active else 1 if held else 3
 	cached_style.shadow_offset=Vector2(0,lip);cached_style.shadow_color=Color(cached_style.bg_color.darkened(.6),cached_style.bg_color.a if lip>0 else 0)
@@ -296,16 +300,16 @@ func _draw() -> void:
 	if bw>0 and cached_style.border_color.a>.3 and cached_style.border_color.s>.08:
 		var rim: Array=ArenaUI.rim_line(Rect2(Vector2.ONE,size-Vector2.ONE*2),cached_style.corner_radius_top_left,bw,cached_style.border_color)
 		draw_polyline_colors(rim[0],rim[1],bw,true)
-	# The selected card keeps its own gold rim, deploy cards their placed/waiting border.
-	if item_grade!=&"" and not active:
+	# The grade frame (wash, rim, top-grade light); a selected card has its brighter rim instead.
+	if item_grade!=&"" and not active and not dead:
 		UnitRarity.draw_item_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),item_grade,cached_style.corner_radius_top_left,sold or disabled)
 		if _shimmers() and not is_processing():set_process(true)
-	elif card_type in RARITY_TYPES and not active:
-		UnitRarity.draw_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),type_id,cached_style.corner_radius_top_left,dead or sold or disabled,card_type!="deploy_member")
+	elif card_type in RARITY_TYPES and not active and not dead:
+		UnitRarity.draw_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),type_id,cached_style.corner_radius_top_left,sold or (disabled and card_type!="deploy_member"))
 		if _shimmers() and not is_processing():set_process(true)
 	if UiMotion.enabled:
 		TypeArt.sweep(self,Rect2(Vector2(3,3),size-Vector2(6,6)),Motion.phase(reveal_age,Motion.ENTER*.5,.4),.2,minf(30,size.x*.25))
-		if active and card_type!="nav":_rim_light(cached_style.corner_radius_top_left)
+		if active and card_type!="nav":_rim_light(cached_style.corner_radius_top_left,grade_col)
 		if (active or _revealing()) and not is_processing():set_process(true)
 	var muted: Color=Color("9aa5c2");var gold: Color=ArenaUI.GOLD
 	if dead or (disabled and card_type not in ["room","nav","promotion_slot"]):muted=ArenaUI.DANGER;gold=ArenaUI.DANGER
@@ -610,12 +614,13 @@ func _rarity_line(y: float,dim: bool) -> void:
 	UnitRarity.draw_pips(self,Vector2(x+2.7,y),type_id,3.4,dim)
 	write(Vector2(x+pips+5,y+4),label,11,Color(col.lightened(.25),a))
 ## A short bright segment of light running around the selected card's border.
-func _rim_light(radius: float) -> void:
+func _rim_light(radius: float,tint: Color=Color(0,0,0,0)) -> void:
+	var light: Color=tint.lightened(.55) if tint.a>0 else Color(1,.95,.78)
 	var rect:=Rect2(Vector2.ONE,size-Vector2.ONE*2);var head: float=Time.get_ticks_msec()/1000.0*.42
 	var points:=PackedVector2Array();var colors:=PackedColorArray()
 	for i in range(13):
 		var k: float=i/12.0
-		points.append(Motion.perimeter_point(rect,radius,head-.16*(1-k)));colors.append(Color(1,.95,.78,k*k*.95))
+		points.append(Motion.perimeter_point(rect,radius,head-.16*(1-k)));colors.append(Color(light,k*k*.95))
 	draw_polyline_colors(points,colors,2.5,true)
 ## Turning-point ally chip: unit icon in a ring (gold and glowing when selected), HP bar, stance.
 func _draw_tp_member() -> void:
