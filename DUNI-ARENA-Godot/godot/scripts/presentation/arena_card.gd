@@ -110,12 +110,12 @@ func draw_member_summary(compact: bool=false) -> void:
 	var tint: Color=ArenaUI.DANGER if dead else ArenaUI.HP
 	if compact and strip_style:
 		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1)
-		write(Vector2(0,45),subtitle,9,ArenaUI.MUTED,size.x,true)
+		write(Vector2(0,48),subtitle,12,ArenaUI.MUTED,size.x,true)
 		if not equipment_kinds.is_empty():
-			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,55),equipment_kinds[i],11,Color.WHITE)
-		else:write(Vector2(0,57),"·",10,ArenaUI.MUTED,size.x,true)
-		write(Vector2(0,69),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],9,tint,size.x,true)
-		draw_rect(Rect2(5,73,size.x-10,3),Color("0e1424"));draw_rect(Rect2(5,73,(size.x-10)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
+			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,59),equipment_kinds[i],11,Color.WHITE)
+		else:write(Vector2(0,62),"·",12,ArenaUI.MUTED,size.x,true)
+		write(Vector2(0,77),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],12,tint,size.x,true)
+		draw_rect(Rect2(5,81,size.x-10,3),Color("0e1424"));draw_rect(Rect2(5,81,(size.x-10)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
 		return
 	if compact:
 		var tiny: bool=size.y<84;var p: float=24 if tiny else 28
@@ -127,19 +127,19 @@ func draw_member_summary(compact: bool=false) -> void:
 		draw_equipment(hp_y+12,12)
 		return
 	var small: bool=card_type=="deploy_member"
-	write(Vector2(0,17),title,12 if small else 13,Color("eef1fa"),size.x,true)
+	write(Vector2(0,17),title,12 if small else 14,Color("eef1fa"),size.x,true)
 	var portrait: float=32 if small else 42
 	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5,21,portrait,portrait),type_id,.4 if dead else 1)
 	if not trial_warning.is_empty() and not dead:
 		var mark: Rect2=warning_rect()
 		draw_style_box(ArenaUI.box(Color("5a1418",.95),Color("ff5a5a")),mark)
 		draw_string(ArenaUI.heading_font(),Vector2(mark.position.x,mark.position.y+11.5),"불리",HORIZONTAL_ALIGNMENT_CENTER,mark.size.x,10,Color("ffd0d0"))
-	write(Vector2(0,65 if small else 76),subtitle,9 if small else 10,ArenaUI.MUTED,size.x,true)
-	var hp_y: float=80 if small else 91
-	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),10,tint,size.x,true)
+	write(Vector2(0,65 if small else 78),subtitle,9 if small else 12,ArenaUI.MUTED,size.x,true)
+	var hp_y: float=80 if small else 94
+	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),10 if small else 12,tint,size.x,true)
 	draw_rect(Rect2(10,hp_y+4,size.x-20,3),Color("0e1424"));draw_rect(Rect2(10,hp_y+4,(size.x-20)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
 	draw_equipment(hp_y+16,13 if small else 15)
-	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,10,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
+	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,12,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
 	for i in range(stars):ArenaIcon.draw(self,Vector2(size.x-11-i*12,33),"star",11,ArenaUI.GOLD)
 	# The unit's 시너지: small emblems down the right edge (under the stars).
 	if small:_synergy_marks(size.x-10,47,dead)
@@ -406,16 +406,18 @@ func _draw() -> void:
 		var waiting: bool=slot_kind=="cooldown";var rim: Color=Color(SLOT_COLORS[slot_kind][1]) if SLOT_COLORS.has(slot_kind) else muted
 		if rarity.a>0:
 			# Grade: soft glow behind the icon and a coloured base line.
-			VfxArt.glow(self,Vector2(size.x*.5,24),22,rarity,.22);draw_rect(Rect2(6,size.y-2,size.x-12,2),Color(rarity,.85))
-		ArenaIcon.draw(self,Vector2(size.x*.5,24),kind,22,Color(gold,.45) if waiting else gold)
-		write(Vector2(0,47),title,10,Color(muted,.8) if waiting else rarity.lightened(.25) if rarity.a>0 else gold,size.x,true)
-		write(Vector2(0,size.y-5),price if not price.is_empty() else "설명",9,Color(rim.lightened(.3),.9) if waiting else muted,size.x,true)
+			VfxArt.glow(self,Vector2(size.x*.5,22),22,rarity,.22);draw_rect(Rect2(6,size.y-2,size.x-12,2),Color(rarity,.85))
+		ArenaIcon.draw(self,Vector2(size.x*.5,22),kind,20,Color(gold,.45) if waiting else gold)
 		var tag: String=SLOT_COLORS[slot_kind][2] if SLOT_COLORS.has(slot_kind) else status_text
-		if not tag.is_empty():
+		write(Vector2(0,size.y-21),title,12,Color(muted,.8) if waiting else rarity.lightened(.25) if rarity.a>0 else gold,size.x,true)
+		# Without a price the bottom line names the kind (장비 · 소모품 · 장착 …).
+		write(Vector2(0,size.y-6),price if not price.is_empty() else tag if not tag.is_empty() else "설명",12,Color(rim.lightened(.3),.9) if waiting else muted,size.x,true)
+		# The kind chip only where it clears the icon (wide cards with a price on the bottom line).
+		if not tag.is_empty() and not price.is_empty() and size.x>=96:
 			# Kind tag: a small coloured chip in the top-left corner, clear of the centred icon.
-			var tag_w: float=get_theme_default_font().get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x+8
-			draw_style_box(ArenaUI.box(Color(rim,.28),Color(rim,.8)),Rect2(4,4,tag_w,13))
-			write(Vector2(8,14),tag,8,rim.lightened(.45))
+			var tag_w: float=get_theme_default_font().get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+8
+			draw_style_box(ArenaUI.box(Color(rim,.28),Color(rim,.8)),Rect2(4,4,tag_w,17))
+			write(Vector2(8,17),tag,12,rim.lightened(.45))
 		if waiting:
 			var clock:=Vector2(size.x-12,12);draw_arc(clock,6,0,TAU,20,rim.lightened(.3),1.5,true);draw_line(clock,clock+Vector2(0,-4),rim.lightened(.3),1.5);draw_line(clock,clock+Vector2(3,0),rim.lightened(.3),1.5)
 		# Worn by a unit: shaded so it reads apart from the free items (the wearer's face stays clear).

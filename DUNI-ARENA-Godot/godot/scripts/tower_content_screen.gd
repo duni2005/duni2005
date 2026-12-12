@@ -605,7 +605,7 @@ func _item_slot(parent: Node,item: ItemInstance,caption: String,callback: Callab
 	var data: ItemData=ItemCatalog.of(item);var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id) if not item.equipped_to_member_id.is_empty() else null
 	var card:=ArenaCard.new();card.name="item_%d"%item.item_id;card.card_type="slot";card.slot_kind="equipped" if owner!=null else "consumable" if data.consumable else "equipment";card.equipped_plain=true;card.kind=String(item.kind);card.title=data.display_name;card.description=data.description;card.text=data.display_name
 	card.rarity=ItemCatalog.instance_color(item) if not data.consumable else Color(0,0,0,0);card.item_grade=data.grade if not data.consumable else &"";card.owner_type=owner.unit_type_id if owner!=null else -1;card.price=caption;card.tooltip_text=data.description
-	card.custom_minimum_size=Vector2(60,64);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(card,callback);parent.add_child(card);return card
+	card.custom_minimum_size=Vector2(60,72);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(card,callback);parent.add_child(card);return card
 ## Every owned item (worn ones too), for the blacksmith's grids.
 func _owned_items() -> Array:return controller.guild.state.inventory.filter(func(i):return not i.consumed)
 ## The forge page: a heading, the item grid (its own scroll, taking the free height) and the
@@ -672,7 +672,7 @@ func _render_forge_shop() -> void:
 		var data: ItemData=ItemCatalog.get_item(o.kind)
 		var card:=ArenaCard.new();card.name="forge_shop_%d"%o.index;card.card_type="slot";card.slot_kind="consumable" if data.consumable else "equipment";card.kind=String(o.kind);card.title=data.display_name;card.text=data.display_name
 		card.rarity=ItemCatalog.grade_color(o.kind) if not data.consumable else Color(0,0,0,0);card.item_grade=data.grade if not data.consumable else &"";card.price="구매 완료" if o.sold else "%d G"%ItemCatalog.price(o.kind);card.sold=o.sold
-		card.custom_minimum_size=Vector2(60,64);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.selected=o.index==forge_shop_pick
+		card.custom_minimum_size=Vector2(60,72);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.selected=o.index==forge_shop_pick
 		var index: int=o.index;ArenaUI.bind(card,func():forge_shop_pick=index;call_deferred("render"));page[0].add_child(card)
 	var chosen: Dictionary=stock.filter(func(o):return o.index==forge_shop_pick)[0];var item: ItemData=ItemCatalog.get_item(chosen.kind);var box: VBoxContainer=page[1]
 	var title:=Label.new();title.text=item.display_name;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",ItemCatalog.grade_color(chosen.kind));box.add_child(title)

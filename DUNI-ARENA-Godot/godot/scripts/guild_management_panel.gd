@@ -19,6 +19,8 @@ var active_tab: String="guild"
 ## EXP) or "guild" (promotion and guild expansion).
 var upgrade_view: String="unit"
 var upgrade_switch: HBoxContainer
+## The unit's upgrade card and guild growth: stacked on a phone, side by side on a wide screen.
+var upgrade_pair: BoxContainer
 var upgrade_views: Dictionary={}
 var tabs: Dictionary={}
 var roster_scroll: ScrollContainer
@@ -81,7 +83,7 @@ func _ready() -> void:
  var tab_row:=HBoxContainer.new();content.add_child(tab_row);tab_row.visible=window is AcceptDialog
  var definitions: Array=[["inventory","인벤토리"],["upgrade","강화"]] if prebattle_room!=null else [["guild","유닛목록"],["inventory","인벤토리"],["upgrade","강화"]]
  for pair in definitions:
-  var tab:=Button.new();tab.text=pair[1];tab.toggle_mode=true;tab.custom_minimum_size.y=36;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(tab,show_tab.bind(pair[0]));tab_row.add_child(tab);tabs[pair[0]]=tab
+  var tab:=Button.new();tab.text=pair[1];tab.toggle_mode=true;tab.custom_minimum_size.y=48;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(tab,show_tab.bind(pair[0]));tab_row.add_child(tab);tabs[pair[0]]=tab
   ArenaUI.tab(tab)
  upgrade_switch=HBoxContainer.new();upgrade_switch.alignment=BoxContainer.ALIGNMENT_CENTER;content.add_child(upgrade_switch)
  for pair in [["unit","유닛 강화"],["guild","길드 성장"]]:
@@ -93,7 +95,7 @@ func _ready() -> void:
  content.add_child(HSeparator.new())
  inventory_heading=HBoxContainer.new();content.add_child(inventory_heading)
  inventory_name=Label.new();inventory_name.add_theme_font_override("font",ArenaUI.heading_font());inventory_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_heading.add_child(inventory_name)
- inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",10);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
+ inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",12);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
  details=Label.new();details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.add_theme_font_size_override("font_size",12);content.add_child(details)
  upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",ArenaUI.card_style());content.add_child(upgrade_frame)
  var upgrade_column:=VBoxContainer.new();upgrade_frame.add_child(upgrade_column)
@@ -109,6 +111,8 @@ func _ready() -> void:
  # Guild growth, right under the member card: promotion, then guild expansion (sortie size,
  # roster size, recruit odds), one row each (icon, name, what it does, action button on the right).
  growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",ArenaUI.card_style());content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
+ upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
+ for frame in [upgrade_frame,growth_frame]:frame.reparent(upgrade_pair);frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",3);growth_frame.add_child(growth_column)
  var promote: Array=_growth_row(growth_column,"star","승급",_open_promotion);promote_button=promote[0];promote_caption=promote[1];promote_button.text="승급하기"
  var expansion_title:=Label.new();expansion_title.text="길드 확장";expansion_title.add_theme_font_override("font",ArenaUI.heading_font());expansion_title.add_theme_font_size_override("font_size",14);expansion_title.add_theme_color_override("font_color",Color("e8d6a6"));growth_column.add_child(expansion_title)
@@ -147,9 +151,10 @@ func _fit_dialog() -> void:
   var target: Rect2i=ArenaUI.page_rect(self)
   if window.size!=target.size or window.position!=target.position:window.size=target.size;window.position=target.position
 func _process(_dt: float) -> void:
- var wide: bool=size.x>650
- roster.columns=(4 if wide else 2) if active_tab=="guild" else maxi(1,controller.guild.all_members().size())
- inventory_grid.columns=6 if wide else 4
+ # Columns from the card's minimum width (UI rules 0-2): unit cards 148, item cards 76.
+ roster.columns=clampi(int(size.x/156),2,8) if active_tab=="guild" else maxi(1,controller.guild.all_members().size())
+ inventory_grid.columns=clampi(int(size.x/86),4,12)
+ upgrade_pair.vertical=size.x<900
 func clear(node: Node) -> void:
  for child in node.get_children():node.remove_child(child);child.queue_free()
 func render() -> void:
@@ -235,7 +240,7 @@ func render() -> void:
    var key: String="item_%d"%instance.item_id;var button: ArenaCard=pool.get(key);pool.erase(key)
    if button==null:button=ArenaCard.new();button.name=key;ArenaUI.bind(button,_inspect.bind(instance.item_id))
    var data: ItemData=ItemCatalog.of(instance);button.kind=String(instance.kind);button.title=data.display_name;button.description=data.description;button.text="%s %s · 설명 / %s"%[data.emoji,data.display_name,"사용" if data.consumable else "장착"]
-   button.status_text="아이템";button.card_type="slot";button.slot_kind=group[1];button.rarity=ItemCatalog.instance_color(instance) if not data.consumable else Color(0,0,0,0);button.custom_minimum_size=Vector2(60,64);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description;button.item_grade=data.grade if not data.consumable else &""
+   button.status_text="아이템";button.card_type="slot";button.slot_kind=group[1];button.rarity=ItemCatalog.instance_color(instance) if not data.consumable else Color(0,0,0,0);button.custom_minimum_size=Vector2(60,72);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description;button.item_grade=data.grade if not data.consumable else &""
    if group[1]=="equipped":
     var owner: GuildMemberState=guild.get_member(instance.equipped_to_member_id)
     button.owner_type=owner.unit_type_id if owner!=null else -1;button.price=ArenaUI.member_label(instance.equipped_to_member_id)+" 장착" if owner!=null else "장착 중"
@@ -248,13 +253,13 @@ func render() -> void:
   if button==null:button=ArenaCard.new();button.name=key;ArenaUI.bind(button,_inspect_card.bind(data,on_hold,card.wins_left))
   button.kind=String(card.kind);button.title=data.display_name;button.description=data.description;button.text="🃏 %s · 전략카드"%data.display_name;button.status_text="전략"
   button.price="%d승 후"%card.wins_left if on_hold else data.kind_text();button.card_wins=card.wins_left
-  button.card_type="slot";button.slot_kind="cooldown" if on_hold else "strategy";button.custom_minimum_size=Vector2(60,64);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description
+  button.card_type="slot";button.slot_kind="cooldown" if on_hold else "strategy";button.custom_minimum_size=Vector2(60,72);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description
   button.queue_redraw();order.append(button)
  # Empty slots fill only the rows that fit, so the grid scrolls only when items need it.
  var rows: int=maxi(1,int((inventory_scroll.size.y+6)/70)) if inventory_scroll.size.y>40 else 4
  for i in range(maxi(0,maxi(rows*inventory_grid.columns,ceili(order.size()/float(inventory_grid.columns))*inventory_grid.columns)-order.size())):
   var key: String="empty_%d"%i;var empty: Control=pool.get(key);pool.erase(key)
-  if empty==null:empty=PanelContainer.new();empty.name=key;empty.custom_minimum_size=Vector2(60,64);empty.size_flags_horizontal=Control.SIZE_EXPAND_FILL;empty.mouse_filter=Control.MOUSE_FILTER_IGNORE;empty.add_theme_stylebox_override("panel",ArenaUI.box(Color("0b0f1a"),Color("1b2236")))
+  if empty==null:empty=PanelContainer.new();empty.name=key;empty.custom_minimum_size=Vector2(60,72);empty.size_flags_horizontal=Control.SIZE_EXPAND_FILL;empty.mouse_filter=Control.MOUSE_FILTER_IGNORE;empty.add_theme_stylebox_override("panel",ArenaUI.box(Color("0b0f1a"),Color("1b2236")))
   order.append(empty)
  for node in pool.values():inventory_grid.remove_child(node);node.queue_free()
  for i in range(order.size()):
@@ -280,7 +285,7 @@ func _growth_row(column: VBoxContainer,icon: String,label: String,callback: Call
  var badge:=TextureRect.new();badge.texture=ArenaIcon.texture(icon);badge.custom_minimum_size=Vector2(24,24);badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;badge.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(badge)
  var text:=VBoxContainer.new();text.add_theme_constant_override("separation",1);text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;text.alignment=BoxContainer.ALIGNMENT_CENTER;row.add_child(text)
  var title:=Label.new();title.text=label;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",14);text.add_child(title)
- var caption:=Label.new();caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",11);caption.add_theme_color_override("font_color",ArenaUI.MUTED);text.add_child(caption)
+ var caption:=Label.new();caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",12);caption.add_theme_color_override("font_color",ArenaUI.MUTED);text.add_child(caption)
  var button:=Button.new();button.custom_minimum_size=Vector2(96,36);button.size_flags_vertical=Control.SIZE_SHRINK_CENTER;ArenaUI.bind(button,callback);row.add_child(button)
  if icon!="star":ArenaUI.style_button(button,Color("7a5a22"),ArenaUI.GOLD);ArenaUI.with_icon(button,"gold",16)
  else:ArenaUI.secondary(button)
