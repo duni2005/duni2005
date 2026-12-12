@@ -90,6 +90,7 @@ func _ready() -> void:
 	hud = Control.new();hud.name = "Hud";hud.mouse_filter = Control.MOUSE_FILTER_IGNORE;hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);hud.draw.connect(_draw_hud);add_child(hud)
 	reward_button = ConquestRewardButton.new();reward_button.custom_minimum_size = Vector2(0, 38);reward_button.text = "층 정복 보상"
 	ArenaUI.bind(reward_button, func():reward_pressed.emit(floor_index));add_child(reward_button)
+	reward_button.custom_minimum_size.y = 38 # fits inside the floor's panel (bind asks for 48)
 	var rng := RandomNumberGenerator.new();rng.seed = 7
 	for i in range(10):clouds.append([Vector2(rng.randf(), rng.randf()), rng.randf_range(.6, 1.3), rng.randf_range(4, 11)])
 	resized.connect(_place)
@@ -294,7 +295,8 @@ func _place() -> void:
 		card.position = rect.position;card.size = rect.size;card.custom_minimum_size = Vector2.ZERO
 	stairs.visible = stairs_open and layout_rects.has("stairs")
 	var w: float = minf(150, size.x * .36)
-	reward_button.position = Vector2(size.x - 16 - w, 18);reward_button.size = Vector2(w, 38)
+	# Centred in the floor's panel, its lip and outline included.
+	reward_button.position = Vector2(size.x - 20 - w, 6 + roundf((HEADER - 10 - 38 - ArenaUI.LIP) * .5));reward_button.size = Vector2(w, 38)
 	reward_button.modulate.a = _hud_alpha()
 func _clamp_camera() -> void:
 	zoom = clampf(zoom, fit_zoom(), MAX_ZOOM)

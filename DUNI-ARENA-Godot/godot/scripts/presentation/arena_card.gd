@@ -114,9 +114,10 @@ func draw_member_summary(compact: bool=false) -> void:
 		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1)
 		write(Vector2(0,48),subtitle,10,Color(ArenaUI.MUTED,.8),size.x,true)
 		if not equipment_kinds.is_empty():
-			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,59),equipment_kinds[i],11,Color.WHITE)
-		write(Vector2(0,77),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
-		bar(Rect2(10,80,size.x-20,4),clampf(hp/maxf(1,hp_max),0,1),tint)
+			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,57),equipment_kinds[i],11,Color.WHITE)
+		# HP and its bar clear of the rounded bottom corners (the face ends ArenaUI.LIP above the card's end).
+		write(Vector2(0,69),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
+		bar(Rect2(12,74,size.x-24,4),clampf(hp/maxf(1,hp_max),0,1),tint)
 		return
 	if compact:
 		var tiny: bool=size.y<84;var p: float=24 if tiny else 28

@@ -47,14 +47,14 @@ func _ready() -> void:
 	var margin:=MarginContainer.new();menu_margin=margin;margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(margin)
 	for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,16)
 	ArenaUI.safe_margin(margin)
-	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",8)
+	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",14)
 	# The logo, then 플레이 (the one main button) with 도감 / 튜토리얼 / 설정 under it; 플레이 opens
 	# a sheet with the four ways to play.
 	var lift:=Control.new();lift.custom_minimum_size.y=72;menu.add_child(lift)
 	menu.add_child(_wordmark())
 	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;open.size_flags_stretch_ratio=1.4;menu.add_child(open)
 	play_button=_menu_button(menu,"플레이","battle",open_play,true);play_button.custom_minimum_size.y=64;play_button.add_theme_font_size_override("font_size",22);ArenaUI.with_icon(play_button,"battle",28)
-	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",8);menu.add_child(row)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",12);menu.add_child(row)
 	codex_button=_menu_button(row,"도감","book",open_codex,false)
 	tutorial_button=_menu_button(row,"튜토리얼","flag",_tutorial_pressed,false)
 	settings_button=_menu_button(row,"설정","settings",open_settings,false)
@@ -105,7 +105,7 @@ func _build_play_sheet() -> void:
 	play_panel=PanelContainer.new();play_sheet.add_child(play_panel)
 	var face:=ArenaUI.window_style();face.corner_radius_bottom_left=0;face.corner_radius_bottom_right=0;face.content_margin_bottom=24;face.content_margin_top=8
 	play_panel.add_theme_stylebox_override("panel",ArenaUI.frame(face))
-	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",8);play_panel.add_child(column)
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",12);play_panel.add_child(column)
 	var handle:=Control.new();handle.custom_minimum_size.y=16;handle.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_child(handle)
 	handle.draw.connect(func():handle.draw_line(Vector2(handle.size.x*.5-20,8),Vector2(handle.size.x*.5+20,8),Color(ArenaUI.MUTED,.6),4,true))
 	var title:=Label.new();title.text="플레이";title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",18);column.add_child(title)
@@ -128,7 +128,7 @@ func _build_play_sheet() -> void:
 	resized.connect(_place_sheet)
 ## One mode: icon, name and a one-line description in a tall button.
 func _mode_card(parent: Container,name_text: String,icon: String,note: String,callback: Callable) -> Button:
-	var card:=Button.new();card.custom_minimum_size.y=72;card.tooltip_text=name_text;parent.add_child(card);ArenaUI.style_button(card,Color("1b2644"));ArenaUI.bind(card,func():close_play();callback.call())
+	var card:=Button.new();card.custom_minimum_size.y=64;card.tooltip_text=name_text;parent.add_child(card);ArenaUI.style_button(card,Color("1b2644"));ArenaUI.bind(card,func():close_play();callback.call())
 	var row:=HBoxContainer.new();row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);row.offset_left=16;row.offset_right=-16;row.add_theme_constant_override("separation",12);row.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(row)
 	var picture:=TextureRect.new();picture.texture=ArenaIcon.texture(icon);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;picture.custom_minimum_size=Vector2(36,36);picture.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(picture)
 	var texts:=VBoxContainer.new();texts.alignment=BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation",2);texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(texts)
@@ -141,6 +141,8 @@ func _mode_card(parent: Container,name_text: String,icon: String,note: String,ca
 func _place_sheet(drop: float=0.0) -> void:
 	if play_panel==null:return
 	var view: Vector2=size;var width: float=minf(view.x,480)
+	# Clear of the phone's navigation bar.
+	var face: StyleBox=play_panel.get_theme_stylebox("panel");if face is ArenaFrame:face.set_content_margin(SIDE_BOTTOM,24+ArenaUI.safe_bottom(self))
 	play_panel.custom_minimum_size.x=width;play_panel.reset_size()
 	play_panel.position=Vector2((view.x-width)*.5,view.y-play_panel.size.y+drop)
 func open_play() -> void:
@@ -162,7 +164,7 @@ func ask_quit() -> void:
 ## Continue / start over, shown when 타워 입장 finds a save.
 func _build_tower_dialog() -> void:
 	tower_dialog=AcceptDialog.new();tower_dialog.title="두니 타워";tower_dialog.get_ok_button().text="닫기";add_child(tower_dialog);ArenaModalBackdrop.new().connect_window(tower_dialog,self)
-	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);column.custom_minimum_size.x=290;tower_dialog.add_child(column);ArenaUI.dialog_header(tower_dialog,column,"두니 타워")
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",14);column.custom_minimum_size.x=290;tower_dialog.add_child(column);ArenaUI.dialog_header(tower_dialog,column,"두니 타워")
 	var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));column.add_child(card)
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;status.add_theme_font_size_override("font_size",12);status.add_theme_color_override("font_color",Color("c9d0e6"));status.custom_minimum_size.x=264;card.add_child(status)
 	continue_button=Button.new();continue_button.text="이어하기";continue_button.custom_minimum_size.y=54;continue_button.add_theme_font_override("font",ArenaUI.heading_font());continue_button.add_theme_font_size_override("font_size",17);column.add_child(continue_button);ArenaUI.bind(continue_button,continue_run);ArenaUI.primary(continue_button)
@@ -325,8 +327,8 @@ var settings_tabs: Dictionary = {}
 const SETTINGS_TABS:=[["screen","화면"],["sound","소리"],["control","조작"],["access","접근성"],["etc","기타"]]
 func _build_settings() -> void:
 	settings_dialog=AcceptDialog.new();settings_dialog.title="설정";settings_dialog.get_ok_button().text="닫기";add_child(settings_dialog);ArenaModalBackdrop.new().connect_window(settings_dialog,self)
-	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);column.custom_minimum_size.x=290;settings_dialog.add_child(column);ArenaUI.dialog_header(settings_dialog,column,"설정")
-	var tabs:=HBoxContainer.new();tabs.add_theme_constant_override("separation",6);column.add_child(tabs)
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",14);column.custom_minimum_size.x=290;settings_dialog.add_child(column);ArenaUI.dialog_header(settings_dialog,column,"설정")
+	var tabs:=HBoxContainer.new();tabs.add_theme_constant_override("separation",8);column.add_child(tabs)
 	for pair in SETTINGS_TABS:
 		var b:=Button.new();b.name="Tab_"+pair[0];b.text=pair[1];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(b);b.add_theme_font_size_override("font_size",13);b.clip_text=true
 		b.pressed.connect(show_settings_tab.bind(pair[0]));tabs.add_child(b);settings_tabs[pair[0]]=b
@@ -360,7 +362,7 @@ func _toggle_row(key: String,title: String,hint: String) -> Control:
 ## A label and a row of segmented choices (화면 흔들림, 프레임 제한, 파티클 품질).
 func _choice_row(key: String,title: String,hint: String,labels: Array,values: Array) -> Control:
 	var box:=VBoxContainer.new();box.name=key;box.add_theme_constant_override("separation",6);box.add_child(_setting_texts(title,hint))
-	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",4);box.add_child(row)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",8);box.add_child(row)
 	var buttons: Array[Button]=[]
 	for i in range(labels.size()):
 		var b:=Button.new();b.text=labels[i];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",12);ArenaUI.tab(b)

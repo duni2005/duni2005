@@ -103,7 +103,10 @@ static func why(button: BaseButton,reason: String) -> void:button.set_meta("why"
 ## (gold to brown, purple to red, grey to a little blue).
 static func rim_shade(c: Color) -> Color:
 	if c.s<.2:return Color(c.lerp(Color("5f86c9"),.5).darkened(.15),c.a)
-	return Color(Color.from_hsv(fposmod(c.h+(.13 if c.h>.55 else -.04),1.0),minf(1,c.s*1.1),c.v*.68),c.a)
+	# Blue to purple lean further round (purple to red); reds, golds and greens only step back a
+	# little (gold to brown, red stays red).
+	var shift: float=.13 if c.h>.55 and c.h<.9 else -.04
+	return Color(Color.from_hsv(fposmod(c.h+shift,1.0),minf(1,c.s*1.1),c.v*.68),c.a)
 ## The rounded border of `rect` (`width` wide, inside the rect) as a closed polyline coloured from
 ## `top` down to `rim_shade(top)`.
 static func rim_line(rect: Rect2,radius: float,width: float,top: Color) -> Array:
@@ -125,7 +128,7 @@ static func bar(canvas: CanvasItem,rect: Rect2,ratio: float,color: Color,track: 
 static func bar_shade(c: Color) -> Color:
 	if c.s<.15:return c.lightened(.15)
 	var d: float=fposmod(.12-c.h+.5,1.0)-.5
-	return Color(Color.from_hsv(fposmod(c.h+clampf(d,-.08,.08),1.0),c.s,minf(1,c.v*1.08)),c.a)
+	return Color(Color.from_hsv(fposmod(c.h+clampf(d,-.11,.11),1.0),minf(1,c.s*1.15),minf(1,c.v*1.08)),c.a)
 ## A rounded (pill) shape filled with a left-to-right gradient, edges smoothed.
 static func gradient_pill(canvas: CanvasItem,rect: Rect2,left: Color,right: Color) -> void:
 	if rect.size.x<1 or rect.size.y<1:return
@@ -285,6 +288,12 @@ static func safe_margin(margin: MarginContainer) -> void:
 			var scale: Vector2=Vector2(window.content_scale_size)/Vector2(window.size)
 			margin.add_theme_constant_override("margin_top",maxi(16,int((safe.position.y-window.position.y)*scale.y)))
 			margin.add_theme_constant_override("margin_bottom",maxi(16,int((window.position.y+window.size.y-safe.end.y)*scale.y)))
+## The device's bottom inset (navigation bar) in the game's units; 0 off a phone.
+static func safe_bottom(node: Node) -> int:
+	if DisplayServer.get_name()=="headless" or not node.is_inside_tree():return 0
+	var safe: Rect2i=DisplayServer.get_display_safe_area();var window: Window=node.get_tree().root
+	if safe.size.x<=0 or window.mode!=Window.MODE_FULLSCREEN:return 0
+	return maxi(0,int((window.position.y+window.size.y-safe.end.y)*float(window.content_scale_size.y)/window.size.y))
 static func number(value: float) -> String:
 	return str(roundi(value)) if is_equal_approx(value,roundf(value)) else "%.1f"%value
 static func grouped(value: int) -> String:
