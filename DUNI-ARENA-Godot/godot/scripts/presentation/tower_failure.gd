@@ -42,7 +42,7 @@ func _ready() -> void:
 	_build_summary()
 
 func _build_summary() -> void:
-	summary = PanelContainer.new();summary.add_theme_stylebox_override("panel",ArenaUI.window_style());cover.add_child(summary)
+	summary = PanelContainer.new();summary.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style()));cover.add_child(summary)
 	summary.set_anchors_and_offsets_preset(Control.PRESET_CENTER);summary.grow_horizontal = Control.GROW_DIRECTION_BOTH;summary.grow_vertical = Control.GROW_DIRECTION_BOTH;summary.custom_minimum_size.x = 300
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation",12);summary.add_child(column)
 	var title := Label.new();title.text = "탐험 결과";title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",19);column.add_child(title)

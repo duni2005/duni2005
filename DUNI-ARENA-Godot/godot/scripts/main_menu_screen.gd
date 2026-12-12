@@ -1,8 +1,8 @@
 class_name MainMenuScreen
 extends Control
-## Title screen over a layered landscape with the distant tower: the DUNI ARENA wordmark and four
-## buttons (타워 입장 / 커스텀 전투 / 도감 / 설정). With a save, 타워 입장 opens a window to continue or
-## start over; without one it starts at once. Entering the tower dives the camera into it.
+## Title screen over a layered landscape with the distant tower: the DUNI ARENA wordmark, 플레이 and
+## 도감 / 튜토리얼 / 설정. 플레이 opens a sheet of modes (모험 떠나기 / 멀티 대전 / 전투 예측 / 커스텀 전투).
+## With a save, 모험 떠나기 opens a window to continue or start over; without one it starts at once. Entering the tower dives the camera into it.
 ## TowerScreen remains the actual game view.
 var save_manager:=SaveManager.new(SaveManager.DEFAULT_PATH,true)
 var tower_screen: TowerScreen
@@ -23,6 +23,11 @@ var tower_dialog: AcceptDialog
 var overwrite_dialog: ConfirmationDialog
 var tutorial_dialog: ConfirmationDialog
 var settings_button: Button
+var play_button: Button
+var play_sheet: Control
+var play_panel: PanelContainer
+var tower_note: Label
+var quit_dialog: ConfirmationDialog
 var tutorial_button: Button
 var codex_button: Button
 var codex_screen: CodexScreen
@@ -43,21 +48,20 @@ func _ready() -> void:
 	for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,16)
 	ArenaUI.safe_margin(margin)
 	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",8)
-	# 설정 (rarely used) top right, icon only; the logo; the other modes in two columns; 타워 입장,
-	# the one main button, at the bottom under the thumb.
-	var top:=HBoxContainer.new();top.alignment=BoxContainer.ALIGNMENT_END;menu.add_child(top)
-	settings_button=Button.new();settings_button.tooltip_text="설정";settings_button.custom_minimum_size=Vector2(48,48);ArenaUI.style_button(settings_button,Color("1b2644",.94));ArenaUI.with_icon(settings_button,"settings",24);top.add_child(settings_button);ArenaUI.bind(settings_button,open_settings)
-	var lift:=Control.new();lift.custom_minimum_size.y=24;menu.add_child(lift)
+	# The logo, then 플레이 (the one main button) with 도감 / 튜토리얼 / 설정 under it; 플레이 opens
+	# a sheet with the four ways to play.
+	var lift:=Control.new();lift.custom_minimum_size.y=72;menu.add_child(lift)
 	menu.add_child(_wordmark())
-	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(open)
-	var modes:=GridContainer.new();modes.columns=2;modes.add_theme_constant_override("h_separation",8);modes.add_theme_constant_override("v_separation",8);menu.add_child(modes)
-	multi_button=_menu_button(modes,"멀티 대전","guild",open_multi,false)
-	custom_button=_menu_button(modes,"커스텀 전투","battle",open_custom,false)
-	prediction_button=_menu_button(modes,"전투 예측","prediction",open_prediction,false)
-	codex_button=_menu_button(modes,"도감","book",open_codex,false)
-	tutorial_button=_menu_button(menu,"튜토리얼","flag",_tutorial_pressed,false)
-	var gap:=Control.new();gap.custom_minimum_size.y=8;menu.add_child(gap)
-	tower_button=_menu_button(menu,"타워 입장","crown",enter_tower,true);tower_button.custom_minimum_size.y=56;tower_button.add_theme_font_size_override("font_size",20)
+	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;open.size_flags_stretch_ratio=1.4;menu.add_child(open)
+	play_button=_menu_button(menu,"플레이","battle",open_play,true);play_button.custom_minimum_size.y=64;play_button.add_theme_font_size_override("font_size",22);ArenaUI.with_icon(play_button,"battle",28)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",8);menu.add_child(row)
+	codex_button=_menu_button(row,"도감","book",open_codex,false)
+	tutorial_button=_menu_button(row,"튜토리얼","flag",_tutorial_pressed,false)
+	settings_button=_menu_button(row,"설정","settings",open_settings,false)
+	for button in [codex_button,tutorial_button,settings_button]:button.add_theme_font_size_override("font_size",14);button.add_theme_constant_override("icon_max_width",18)
+	# The buttons sit a little below the middle, not at the very bottom.
+	var under:=Control.new();under.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(under)
+	_build_play_sheet()
 	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",12);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
 	_build_tower_dialog()
 	_build_settings()
@@ -92,11 +96,74 @@ func _menu_button(parent: Container,text: String,icon: String,callback: Callable
 		ArenaUI.primary(button)
 	else:ArenaUI.style_button(button,Color("1b2644",.94))
 	return button
+## The play sheet: a bottom sheet over a dimmed menu with one big card per mode. Tapping outside
+## or dragging the sheet down closes it.
+func _build_play_sheet() -> void:
+	play_sheet=Control.new();play_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);play_sheet.hide();add_child(play_sheet);ArenaUI.on_back(play_sheet,close_play)
+	var dim:=ColorRect.new();dim.color=Color(ArenaUI.BACKGROUND,.72);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);play_sheet.add_child(dim)
+	dim.gui_input.connect(func(e: InputEvent):if e is InputEventMouseButton and e.pressed:close_play())
+	play_panel=PanelContainer.new();play_sheet.add_child(play_panel)
+	var face:=ArenaUI.window_style();face.corner_radius_bottom_left=0;face.corner_radius_bottom_right=0;face.content_margin_bottom=24;face.content_margin_top=8
+	play_panel.add_theme_stylebox_override("panel",ArenaUI.frame(face))
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",8);play_panel.add_child(column)
+	var handle:=Control.new();handle.custom_minimum_size.y=16;handle.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_child(handle)
+	handle.draw.connect(func():handle.draw_line(Vector2(handle.size.x*.5-20,8),Vector2(handle.size.x*.5+20,8),Color(ArenaUI.MUTED,.6),4,true))
+	var title:=Label.new();title.text="플레이";title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",18);column.add_child(title)
+	tower_button=_mode_card(column,"모험 떠나기","crown","두니 타워를 오르며 길드를 키웁니다",enter_tower)
+	tower_note=tower_button.get_meta("note")
+	multi_button=_mode_card(column,"멀티 대전","guild","다른 길드와 실시간으로 겨룹니다",open_multi)
+	prediction_button=_mode_card(column,"전투 예측","prediction","어느 쪽이 이길지 예측합니다",open_prediction)
+	custom_button=_mode_card(column,"커스텀 전투","battle","원하는 유닛으로 자유롭게 싸웁니다",open_custom)
+	# Drag down to close.
+	var drag:={"from":-1.0}
+	play_panel.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed:drag.from=e.global_position.y
+			elif drag.from>=0:
+				var moved: float=e.global_position.y-drag.from;drag.from=-1.0
+				if moved>80:close_play()
+				else:_place_sheet()
+		elif e is InputEventMouseMotion and drag.from>=0:
+			_place_sheet(maxf(0,e.global_position.y-drag.from)))
+	resized.connect(_place_sheet)
+## One mode: icon, name and a one-line description in a tall button.
+func _mode_card(parent: Container,name_text: String,icon: String,note: String,callback: Callable) -> Button:
+	var card:=Button.new();card.custom_minimum_size.y=72;card.tooltip_text=name_text;parent.add_child(card);ArenaUI.style_button(card,Color("1b2644"));ArenaUI.bind(card,func():close_play();callback.call())
+	var row:=HBoxContainer.new();row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);row.offset_left=16;row.offset_right=-16;row.add_theme_constant_override("separation",12);row.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(row)
+	var picture:=TextureRect.new();picture.texture=ArenaIcon.texture(icon);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;picture.custom_minimum_size=Vector2(36,36);picture.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(picture)
+	var texts:=VBoxContainer.new();texts.alignment=BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation",2);texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(texts)
+	var label:=Label.new();label.text=name_text;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);texts.add_child(label)
+	var line:=Label.new();line.text=note;line.add_theme_font_size_override("font_size",12);line.add_theme_color_override("font_color",ArenaUI.MUTED);line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;texts.add_child(line)
+	for node in [picture,texts,label,line]:node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	card.set_meta("note",line)
+	return card
+## Sheet width: the whole phone, at most 480 on wide screens; `drop` pulls it down while dragged.
+func _place_sheet(drop: float=0.0) -> void:
+	if play_panel==null:return
+	var view: Vector2=size;var width: float=minf(view.x,480)
+	play_panel.custom_minimum_size.x=width;play_panel.reset_size()
+	play_panel.position=Vector2((view.x-width)*.5,view.y-play_panel.size.y+drop)
+func open_play() -> void:
+	tower_note.text="두니 타워를 오르며 길드를 키웁니다"
+	var saved: SaveLoadResult=SaveMenuPreview.read(save_manager.path)
+	if saved.ok() and String(saved.metadata.get("phase",""))!="gameover":tower_note.text="이어하기 · 챕터 %d · %d층"%[saved.metadata.chapter,saved.metadata.floor]
+	play_sheet.show();_place_sheet()
+	if not UiMotion.enabled:return
+	play_sheet.modulate.a=0;var rest: float=play_panel.position.y;play_panel.position.y+=80
+	var t:=create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(play_sheet,"modulate:a",1.0,.18);t.tween_property(play_panel,"position:y",rest,.24)
+func close_play() -> void:
+	play_sheet.hide()
+## Android back at the lobby.
+func ask_quit() -> void:
+	if quit_dialog==null:
+		quit_dialog=ConfirmationDialog.new();quit_dialog.title="종료";quit_dialog.dialog_text="게임을 종료할까요?";quit_dialog.ok_button_text="종료";quit_dialog.cancel_button_text="취소";add_child(quit_dialog);ArenaUI.confirm(quit_dialog,self);quit_dialog.confirmed.connect(_close)
+	quit_dialog.popup_centered()
 ## Continue / start over, shown when 타워 입장 finds a save.
 func _build_tower_dialog() -> void:
 	tower_dialog=AcceptDialog.new();tower_dialog.title="두니 타워";tower_dialog.get_ok_button().text="닫기";add_child(tower_dialog);ArenaModalBackdrop.new().connect_window(tower_dialog,self)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);column.custom_minimum_size.x=290;tower_dialog.add_child(column);ArenaUI.dialog_header(tower_dialog,column,"두니 타워")
-	var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",ArenaUI.card_style());column.add_child(card)
+	var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));column.add_child(card)
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;status.add_theme_font_size_override("font_size",12);status.add_theme_color_override("font_color",Color("c9d0e6"));status.custom_minimum_size.x=264;card.add_child(status)
 	continue_button=Button.new();continue_button.text="이어하기";continue_button.custom_minimum_size.y=54;continue_button.add_theme_font_override("font",ArenaUI.heading_font());continue_button.add_theme_font_size_override("font_size",17);column.add_child(continue_button);ArenaUI.bind(continue_button,continue_run);ArenaUI.primary(continue_button)
 	new_button=Button.new();new_button.text="새로하기";new_button.custom_minimum_size.y=48;new_button.add_theme_font_size_override("font_size",15);column.add_child(new_button);ArenaUI.bind(new_button,_request_new)
@@ -116,7 +183,6 @@ func _reveal() -> void:
 	if not UiMotion.enabled:menu.modulate.a=1;return
 	menu.modulate.a=0;var t:=create_tween();t.tween_interval(.9);t.tween_property(menu,"modulate:a",1.0,.6)
 func refresh() -> void:
-	tutorial_button.text="튜토리얼 다시 진행" if TutorialManager.is_completed() else "튜토리얼"
 	continue_button.disabled=true
 	_show_metadata(SaveMenuPreview.read(save_manager.path))
 	call_deferred("_validate_preview")
@@ -171,7 +237,7 @@ func _dive_into(controller: TowerController,notice: String="") -> void:
 	create_tween().tween_property(menu,"modulate:a",0.0,.3)
 	scenery.dive_finished.connect(open,CONNECT_ONE_SHOT);scenery.play_dive()
 func _set_menu_disabled(on: bool) -> void:
-	for button in [tower_button,custom_button,multi_button,prediction_button,codex_button,tutorial_button,settings_button]:button.disabled=on
+	for button in [play_button,tower_button,custom_button,multi_button,prediction_button,codex_button,tutorial_button,settings_button]:button.disabled=on
 func open_custom() -> void:
 	if is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	_set_menu_disabled(true)
@@ -226,7 +292,7 @@ func open_tower(controller: TowerController) -> void:
 	tower_screen=load("res://scenes/tower.tscn").instantiate();tower_screen.controller=controller;tower_screen.resume_saved=true;add_child(tower_screen)
 	tower_screen.main_menu_requested.connect(func():call_deferred("return_menu"))
 ## 튜토리얼: before it is finished the button goes on from the last checkpoint (or starts it);
-## once finished it is 튜토리얼 다시 진행, which asks first and starts over.
+## once finished it asks first and starts over.
 func _tutorial_pressed() -> void:
 	if TutorialManager.is_completed():tutorial_dialog.popup_centered()
 	else:open_tutorial(true)

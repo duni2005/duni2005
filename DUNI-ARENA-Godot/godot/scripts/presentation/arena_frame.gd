@@ -1,0 +1,39 @@
+class_name ArenaFrame
+extends StyleBox
+## The ArenaUI v2 surface: a flat `face` (its own shadow included) with a 2px dark outline round it,
+## a faint top-lit gradient in the face's own hue, a 1px inner line and a 1px top highlight. The face stays a plain
+## StyleBoxFlat; the content margins are copied from it when wrapped.
+
+var face: StyleBoxFlat
+var outline: StyleBoxFlat
+var sheen: StyleBoxFlat
+var inner: StyleBoxFlat
+var lit: float = 1.0
+
+static func wrap(flat: StyleBoxFlat, strength: float = 1.0) -> ArenaFrame:
+	var f := ArenaFrame.new();f.face = flat;f.lit = strength
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:f.set_content_margin(side, flat.get_margin(side))
+	f.outline = StyleBoxFlat.new();f.outline.draw_center = false;f.outline.border_color = Color("070b12", .9);f.outline.set_border_width_all(2)
+	f.sheen = StyleBoxFlat.new();f.sheen.draw_center = false;f.sheen.border_blend = true
+	f.inner = StyleBoxFlat.new();f.inner.draw_center = false;f.inner.set_border_width_all(1)
+	return f
+
+func _draw(item: RID, rect: Rect2) -> void:
+	face.draw(item, rect)
+	var r: Rect2 = rect.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom)
+	if r.size.x < 4 or r.size.y < 4:return
+	var radius: int = face.corner_radius_top_left
+	outline.set_corner_radius_all(radius + 2);outline.draw(item, r.grow(2))
+	if lit <= 0 or face.bg_color.a < .3:return
+	# Top half: a light band fading down into the face.
+	var band: Rect2 = r.grow(-1)
+	sheen.set_corner_radius_all(maxi(0, radius - 1));sheen.border_width_top = int(band.size.y * .5)
+	# Light in the face's own hue, not white.
+	var glow: Color = face.bg_color.lightened(.45)
+	sheen.border_color = Color(glow, .07 * lit);sheen.bg_color = Color(glow, 0);sheen.draw(item, band)
+	var line: Rect2 = r.grow(-float(face.border_width_top) - 1)
+	inner.set_corner_radius_all(maxi(0, radius - 2));inner.border_color = Color(glow, .06 * lit);inner.draw(item, line)
+	# The top highlight, kept off the rounded corners.
+	var y: float = r.position.y + face.border_width_top
+	var inset: float = maxf(radius, 4)
+	RenderingServer.canvas_item_add_line(item, Vector2(r.position.x + inset, y + .5), Vector2(r.end.x - inset, y + .5), Color(glow, .16 * lit), 1.0)

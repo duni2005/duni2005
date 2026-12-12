@@ -129,7 +129,7 @@ func _build_ui() -> void:
 	result_banner=BattleResultBanner.new();result_column.add_child(result_banner)
 	result_heading=Label.new();result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.add_theme_font_size_override("font_size",24);result_column.add_child(result_heading);result_heading.hide();result_banner.heading=result_heading
 	# The numbers sit in an inset card under the ribbon.
-	var result_card:=PanelContainer.new();result_card.add_theme_stylebox_override("panel",ArenaUI.card_style());result_column.add_child(result_card)
+	var result_card:=PanelContainer.new();result_card.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));result_column.add_child(result_card)
 	result_scroll=ScrollContainer.new();result_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;result_card.add_child(result_scroll)
 	result_label=Label.new();result_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_label.add_theme_font_size_override("font_size",14);result_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_scroll.add_child(result_label)
 	result_actions=HBoxContainer.new();result_actions.alignment=BoxContainer.ALIGNMENT_CENTER;result_actions.add_theme_constant_override("separation",10);result_column.add_child(result_actions)
@@ -265,7 +265,7 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 		var member: GuildMemberState=guild.get_member(id)
 		if member!=null:result_label.text+="\n%s 사망 · 플레이어 HP -%s"%[guild.definition(member.unit_type_id).display_name,ArenaUI.number(float(losses[id]))]
 	var tint: Color=Color("93bd8d") if result.end_reason==BattleEndReason.Value.VICTORY else Color("edc08b") if result.end_reason==BattleEndReason.Value.RETREAT else Color("dc8d7c")
-	result_panel.add_theme_stylebox_override("panel",ArenaUI.window_style(tint))
+	result_panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style(tint)))
 	result_icon="crown" if result.end_reason==BattleEndReason.Value.VICTORY else "rest" if result.end_reason==BattleEndReason.Value.RETREAT else "boss"
 	result_banner.reveal("victory" if result.end_reason==BattleEndReason.Value.VICTORY else "retreat" if result.end_reason==BattleEndReason.Value.RETREAT else "defeat")
 	result_heading.queue_redraw()
@@ -542,6 +542,10 @@ func _reset_ending() -> void:
 	watch_paused=false;end_sequence=null;end_presenting=false;end_board_height=0;last_end_id=""
 	if is_instance_valid(end_overlay):end_overlay.hide()
 
+## Leaving the app mid-battle: the battle waits, paused, for the player's return (not in multi,
+## where the other side keeps playing).
+func pause_for_background() -> void:
+	if not (self is MultiBattleScreen) and is_instance_valid(battle) and not battle.finished and not board.editing and not watch_paused:_toggle_watch_pause()
 func _toggle_watch_pause() -> void:
 	if not is_instance_valid(battle) or battle.finished or battle.clock.state!=BattleClock.State.NORMAL:return
 	# This is an unsaved spectator control at a frame boundary. No Clock, AI,

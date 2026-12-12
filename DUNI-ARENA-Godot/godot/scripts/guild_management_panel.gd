@@ -97,7 +97,7 @@ func _ready() -> void:
  inventory_name=Label.new();inventory_name.add_theme_font_override("font",ArenaUI.heading_font());inventory_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_heading.add_child(inventory_name)
  inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",12);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
  details=Label.new();details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.add_theme_font_size_override("font_size",12);content.add_child(details)
- upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",ArenaUI.card_style());content.add_child(upgrade_frame)
+ upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));content.add_child(upgrade_frame)
  var upgrade_column:=VBoxContainer.new();upgrade_frame.add_child(upgrade_column)
  upgrade_summary=UpgradeSummary.new();upgrade_summary.compact=embedded;upgrade_column.add_child(upgrade_summary)
  # Experience: one pack at a time, or exactly the packs the next level needs.
@@ -110,7 +110,7 @@ func _ready() -> void:
  inventory_scroll.resized.connect(func():if active_tab=="inventory" and is_inside_tree():render.call_deferred())
  # Guild growth, right under the member card: promotion, then guild expansion (sortie size,
  # roster size, recruit odds), one row each (icon, name, what it does, action button on the right).
- growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",ArenaUI.card_style());content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
+ growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
  upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
  for frame in [upgrade_frame,growth_frame]:frame.reparent(upgrade_pair);frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",3);growth_frame.add_child(growth_column)

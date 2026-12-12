@@ -84,7 +84,7 @@ func _ready() -> void:
 	menu_button=ArenaUI.nav_button("menu",_open_menu);top.add_child(menu_button)
 	wallet=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet)
 	room_frame=PanelContainer.new();room_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(room_frame)
-	room_frame.add_theme_stylebox_override("panel",ArenaUI.card_style(ArenaUI.CARD_LINE,ArenaUI.PANEL))
+	room_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style(ArenaUI.CARD_LINE,ArenaUI.PANEL)))
 	emblem=PanelEmblem.new();room_frame.add_child(emblem)
 	var room_column:=VBoxContainer.new();room_frame.add_child(room_column)
 	var actions:=HBoxContainer.new();room_column.add_child(actions)
@@ -251,7 +251,7 @@ func render_dismiss() -> void:
 		card.custom_minimum_size=Vector2(70,88);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.show_member(guild,member,stats.max_hp);card.toggle_mode=true;card.set_pressed_no_signal(member.member_id==dismiss_pick)
 		var id: String=member.member_id;ArenaUI.bind(card,func():dismiss_pick=id;call_deferred("render"));grid.add_child(card)
 	var picked: GuildMemberState=guild.get_member(dismiss_pick);var data: UnitData=guild.definition(picked.unit_type_id);var gear: Array=controller.content.inventory.equipped(dismiss_pick)
-	var panel:=PanelContainer.new();panel.name="DismissDetail";panel.add_theme_stylebox_override("panel",ArenaUI.card_style(Color("86504b"),Color("1c1416")));content_box.add_child(panel)
+	var panel:=PanelContainer.new();panel.name="DismissDetail";panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style(Color("86504b"),Color("1c1416"))));content_box.add_child(panel)
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
 	var title:=Label.new();title.text="%s%s · Lv.%d"%[data.display_name," "+"★".repeat(picked.stars) if picked.stars>0 else "",picked.level];title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",16);title.add_theme_color_override("font_color",UnitRarity.color(picked.unit_type_id).lightened(.2));box.add_child(title)
 	_forge_line(box,"상태","%s · HP %d/%d"%[ArenaUI.member_label(picked.member_id),ceili(picked.current_hp),int(guild.member_stats(picked).max_hp)] if picked.is_alive() else "%s · 사망"%ArenaUI.member_label(picked.member_id))
@@ -618,7 +618,7 @@ func _forge_page(heading: String) -> Array:
 	_section(heading)
 	var list:=ScrollContainer.new();list.name="ForgeList";list.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;list.size_flags_vertical=Control.SIZE_EXPAND_FILL;list.custom_minimum_size.y=140;content_box.add_child(list)
 	var grid:=GridContainer.new();grid.columns=_slot_columns();grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6);list.add_child(grid)
-	var panel:=PanelContainer.new();panel.name="ForgeDetail";panel.add_theme_stylebox_override("panel",ArenaUI.card_style(Color("4b5a86"),Color("121a2c")));content_box.add_child(panel)
+	var panel:=PanelContainer.new();panel.name="ForgeDetail";panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style(Color("4b5a86"),Color("121a2c"))));content_box.add_child(panel)
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
 	return [grid,box]
 ## The detail panel's title row: the item's name in its grade colour, its grade and who wears it.

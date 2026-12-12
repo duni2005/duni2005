@@ -45,7 +45,10 @@ static func heading_font() -> Font:
 		var f:=FontVariation.new();f.base_font=load(BODY_FONT);f.variation_embolden=.1;title_font=f
 	return title_font
 static func numbers_font() -> Font:
-	if condensed_font==null:condensed_font=load("res://assets/ui/fonts/BarlowCondensed-ExtraBold.ttf")
+	# Tabular figures: counters and prices keep their width as they change.
+	if condensed_font==null:
+		var f:=FontVariation.new();f.base_font=load("res://assets/ui/fonts/BarlowCondensed-ExtraBold.ttf")
+		f.opentype_features={TextServerManager.get_primary_interface().name_to_tag("tnum"):1};condensed_font=f
 	return condensed_font
 static func android_logical_size(physical: Vector2i,dpi: int) -> Vector2i:
 	# Android reports physical window pixels; controls are authored in dp.
@@ -133,7 +136,7 @@ static func raised(base: Color,state: String="normal") -> StyleBoxFlat:
 	return s
 ## Applies a raised style for every state, with matching text colours.
 static func style_button(button: Button,base: Color,text: Color=TEXT) -> void:
-	for state in ["normal","hover","pressed","hover_pressed","disabled"]:button.add_theme_stylebox_override(state,raised(base,state if state!="hover" or not touch_ui() else "normal"))
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:button.add_theme_stylebox_override(state,frame(raised(base,state if state!="hover" or not touch_ui() else "normal")))
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	for name in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:button.add_theme_color_override(name,text)
 	button.add_theme_color_override("font_disabled_color",Color(MUTED,.55))
@@ -150,7 +153,9 @@ static func secondary(button: Button) -> void:style_button(button,SECONDARY)
 static func danger(button: Button) -> void:
 	style_button(button,Color("3a1a24"),Color("ffb3b8"))
 	for state in ["normal","hover","pressed","hover_pressed"]:
-		var s: StyleBoxFlat=button.get_theme_stylebox(state).duplicate();s.border_color=DANGER;s.set_border_width_all(2);button.add_theme_stylebox_override(state,s)
+		var s: StyleBoxFlat=raised(Color("3a1a24"),state);s.border_color=DANGER;s.set_border_width_all(2);button.add_theme_stylebox_override(state,frame(s))
+## The v2 surface round a flat style: dark outline, faint top light, inner line, top highlight.
+static func frame(flat: StyleBoxFlat,strength: float=1.0) -> ArenaFrame:return ArenaFrame.wrap(flat,strength)
 static func button_box(color: Color,border: Color) -> StyleBoxFlat:
 	var s: StyleBoxFlat=box(color,border);return s
 ## Framed window surface (dialogs, sheets, overlays).
@@ -175,15 +180,15 @@ static func get_theme() -> Theme:
 	shared_theme=Theme.new();shared_theme.default_font_size=14
 	body_font=load(BODY_FONT);shared_theme.default_font=body_font
 	# Cards: flat. Windows (dialogs) and their embedded frames: framed with a deep shadow.
-	shared_theme.set_stylebox("panel","PanelContainer",card_style())
+	shared_theme.set_stylebox("panel","PanelContainer",frame(card_style(),.7))
 	# A dialog's panel fills its own window, so a shadow would only be clipped there.
 	var dialog:=window_style();dialog.shadow_size=0
-	for kind in ["AcceptDialog","ConfirmationDialog"]:shared_theme.set_stylebox("panel",kind,dialog)
+	for kind in ["AcceptDialog","ConfirmationDialog"]:shared_theme.set_stylebox("panel",kind,frame(dialog))
 	var frame: StyleBoxFlat=window_style();frame.expand_margin_top=30
 	for state in ["embedded_border","embedded_unfocused_border"]:shared_theme.set_stylebox(state,"Window",frame)
 	shared_theme.set_color("title_color","Window",TEXT);shared_theme.set_font("title_font","Window",heading_font());shared_theme.set_font_size("title_font_size","Window",16);shared_theme.set_constant("title_height","Window",30)
 	# Buttons: raised steel-blue faces by default.
-	for state in ["normal","hover","pressed","hover_pressed","disabled"]:shared_theme.set_stylebox(state,"Button",raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal"))
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:shared_theme.set_stylebox(state,"Button",frame(raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal")))
 	shared_theme.set_stylebox("focus","Button",StyleBoxEmpty.new() if touch_ui() else _focus_ring())
 	shared_theme.set_type_variation("ArenaCard","Button")
 	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:shared_theme.set_stylebox(state,"ArenaCard",StyleBoxEmpty.new())
@@ -195,7 +200,7 @@ static func get_theme() -> Theme:
 	shared_theme.set_color("font_disabled_color","Button",Color(MUTED,.55))
 	shared_theme.set_font_size("font_size","Button",14)
 	# Option menus and toggles follow the button language; scroll bars are thin pills.
-	for state in ["normal","hover","pressed","disabled"]:shared_theme.set_stylebox(state,"OptionButton",raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal"))
+	for state in ["normal","hover","pressed","disabled"]:shared_theme.set_stylebox(state,"OptionButton",frame(raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal")))
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:shared_theme.set_stylebox(state,"CheckButton",StyleBoxEmpty.new())
 	var grabber:=box(Color(1,1,1,.22),Color.TRANSPARENT);grabber.set_corner_radius_all(4);grabber.content_margin_left=3;grabber.content_margin_right=3
 	var track:=StyleBoxEmpty.new();track.content_margin_left=3;track.content_margin_right=3
@@ -207,6 +212,7 @@ static func get_theme() -> Theme:
 	var tip:=window_style();tip.shadow_size=8;for side in ["left","right","top","bottom"]:tip.set("content_margin_"+side,8)
 	shared_theme.set_stylebox("panel","TooltipPanel",tip)
 	var line:=StyleBoxLine.new();line.color=Color(1,1,1,.08);line.thickness=1;shared_theme.set_stylebox("separator","HSeparator",line)
+	ArenaControls.apply(shared_theme)
 	shared_theme.set_constant("separation","VBoxContainer",8);shared_theme.set_constant("separation","HBoxContainer",8)
 	shared_theme.set_constant("h_separation","HFlowContainer",8);shared_theme.set_constant("v_separation","HFlowContainer",6)
 	return shared_theme
@@ -244,7 +250,13 @@ static func nav_button(kind: String,callback: Callable) -> ArenaCard:
 	var button:=ArenaCard.new();button.card_type="nav";button.kind=kind
 	button.text={"guild":"유닛 / 인벤토리","menu":"메뉴","close":"닫기"}.get(kind,kind)
 	button.tooltip_text=button.text;button.custom_minimum_size=Vector2(TOUCH,TOUCH)
-	bind(button,callback);return button
+	bind(button,callback)
+	if kind in ["close","menu"]:on_back(button)
+	return button
+## Android back: a visible `target` answers it, the last one in the tree first. A button is
+## pressed; anything else runs `callback`.
+static func on_back(target: Control,callback: Callable=Callable()) -> void:
+	target.set_meta("on_back",callback);target.add_to_group(&"back_target")
 static func room_title(room: RoomState) -> String:
 	var label: String=EVENT_NAMES.get(room.event_type,RoomType.LABELS[room.room_type])
 	return "%d층 · %d번 방 · %s"%[room.floor_index+1,room.lane+1,label]

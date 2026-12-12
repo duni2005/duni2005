@@ -58,7 +58,7 @@ func _ready() -> void:
 	title_label=Label.new();title_label.text="커스텀 전투";title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_label.add_theme_font_override("font",ArenaUI.heading_font());title_label.add_theme_font_size_override("font_size",20);title_label.add_theme_color_override("font_color",ArenaUI.GOLD);setup_header.add_child(title_label);TitleFx.attach(title_label,TypeArt.word(&"custom")).play()
 	var info:=_button(setup_header,"ⓘ 맵 · 모드",_show_settings);ArenaUI.quiet(info)
 	trial_button=_button(setup_header,"시련",_show_trials);ArenaUI.quiet(trial_button)
-	var home:=_button(setup_header,"메인으로",func():closed.emit());ArenaUI.quiet(home)
+	var home:=_button(setup_header,"메인으로",func():closed.emit());ArenaUI.quiet(home);ArenaUI.on_back(home)
 	# Battle header: back to setup, mode label, records.
 	battle_header=HBoxContainer.new();battle_header.custom_minimum_size.y=44;column.add_child(battle_header);battle_header.hide()
 	var back:=_button(battle_header,"← 전투 설정",return_setup);ArenaUI.quiet(back)
@@ -347,6 +347,9 @@ func _set_phase(fighting: bool) -> void:
 func _set_speed(speed: int) -> void:
 	if is_instance_valid(battle):battle.clock.set_speed(float(speed))
 	for s in speed_buttons:speed_buttons[s].set_pressed_no_signal(s==speed)
+## Leaving the app mid-battle pauses it.
+func pause_for_background() -> void:
+	if is_instance_valid(battle) and not battle.finished and not watch_paused and is_visible_in_tree():_toggle_pause()
 func _toggle_pause() -> void:
 	if not is_instance_valid(battle) or battle.finished:return
 	watch_paused=not watch_paused

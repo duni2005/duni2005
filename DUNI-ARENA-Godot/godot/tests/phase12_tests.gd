@@ -145,7 +145,7 @@ func content_and_save() -> void:
 	var menu:=MainMenuScreen.new();menu.save_manager=save;tree.root.add_child(menu);await frames()
 	verify("마지막 저장" in menu.status.text and "챕터" in menu.status.text,"Continue metadata timestamp")
 	verify(c.content_rng.state==original_rng,"metadata no content RNG")
-	await click(menu.tower_button);await frames();verify(menu.tower_dialog.visible and menu.tower_screen==null,"a save makes 타워 입장 ask continue or start over")
+	menu.open_play();await click(menu.tower_button);await frames();verify(menu.tower_dialog.visible and menu.tower_screen==null,"a save makes 타워 입장 ask continue or start over")
 	await click(menu.continue_button);await tower_opened(menu);verify(menu.tower_screen!=null and menu.tower_screen.content_screen!=null,"Continue routes incomplete event")
 	verify("온천" in menu.tower_screen.content_screen.heading.text,"event content display")
 	await capture("mobile-event");menu.return_menu();await frames()
@@ -153,7 +153,7 @@ func content_and_save() -> void:
 	verify(save.manual_save(c).ok(),"normal backup generation")
 	var f:=FileAccess.open(save.path,FileAccess.WRITE);f.store_string("broken");f.close()
 	menu.refresh();await frames();verify(not menu.continue_button.disabled and "백업" in menu.status.text,"backup recovery preview")
-	await click(menu.tower_button);await frames();await click(menu.continue_button);await tower_opened(menu);verify("복구" in menu.tower_screen.notice.text,"backup recovery notice")
+	menu.open_play();await click(menu.tower_button);await frames();await click(menu.continue_button);await tower_opened(menu);verify("복구" in menu.tower_screen.notice.text,"backup recovery notice")
 	menu.free();c.release_runtime_connections();await frames()
 	var tower:=TowerScreen.new();tree.root.add_child(tower);tower.controller.new_run(19,73);tower.show_map();await frames()
 	var dead: GuildMemberState=tower.controller.guild.all_members().back();dead.current_hp=0

@@ -35,7 +35,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);margin.add_child(column)
 	var header := HBoxContainer.new();header.custom_minimum_size.y = 44;column.add_child(header)
 	var title := Label.new();title.text = "전투 예측";title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", ArenaUI.GOLD);header.add_child(title)
-	var home := _button(header, "메인으로", func():closed.emit());ArenaUI.quiet(home)
+	var home := _button(header, "메인으로", func():closed.emit());ArenaUI.quiet(home);ArenaUI.on_back(home)
 	score_label = Label.new();score_label.add_theme_font_size_override("font_size", 12);score_label.add_theme_color_override("font_color", ArenaUI.MUTED);column.add_child(score_label)
 	# Pick page: the situation, the team cards and reroll / start.
 	pick_page = VBoxContainer.new();pick_page.size_flags_vertical = Control.SIZE_EXPAND_FILL;pick_page.add_theme_constant_override("separation", 10);column.add_child(pick_page)

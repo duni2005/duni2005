@@ -2,6 +2,7 @@ extends Node
 ## Autoload: gives every button press feedback, every dialog a pop-in and every screen an entrance.
 func _ready() -> void:
 	GameSettings.load_settings()
+	get_tree().quit_on_go_back = false
 	if DisplayServer.get_name() == "headless":return
 	get_tree().node_added.connect(_added)
 	var layer := CanvasLayer.new();layer.layer = 1200;add_child(layer);UiTransition.layer = layer
@@ -28,3 +29,26 @@ func _added(n: Node) -> void:
 		UiMotion.enter.call_deferred(n)
 func _maybe_breathe(b: BaseButton) -> void:
 	if is_instance_valid(b) and b.get_meta("primary_cta", false):UiMotion.breathe(b)
+## Android back: the top open window closes; else the latest visible back target (a close /
+## menu / 메인으로 button, a sheet) answers; at the lobby it asks to quit.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:_pause_battles(get_tree().root)
+func go_back() -> void:
+	var windows: Array = get_tree().root.find_children("*", "Window", true, false).filter(func(w: Window):return w.visible)
+	if not windows.is_empty():
+		var w: Window = windows[-1];w.notification(NOTIFICATION_WM_CLOSE_REQUEST);w.close_requested.emit()
+		if w.visible:w.hide()
+		return
+	var targets: Array = get_tree().get_nodes_in_group(&"back_target").filter(func(n: Control):return n.is_visible_in_tree() and not (n is BaseButton and n.disabled))
+	if not targets.is_empty():
+		var target: Control = targets[-1];var callback: Callable = target.get_meta("on_back", Callable())
+		if callback.is_valid():callback.call()
+		elif target is BaseButton:target.pressed.emit()
+		return
+	for menu in get_tree().root.find_children("*", "", true, false):
+		if menu is MainMenuScreen and menu.is_visible_in_tree():menu.ask_quit();return
+## Leaving the app: running battles pause and wait for the player.
+func _pause_battles(node: Node) -> void:
+	if node.has_method("pause_for_background"):node.pause_for_background()
+	for child in node.get_children():_pause_battles(child)

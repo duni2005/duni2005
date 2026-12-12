@@ -28,7 +28,7 @@ func set_floor(floor: FloorState,map: TowerMapState=null) -> void:
 	var milestone: String=TowerController.milestone_name(map,floor) if map!=null else ""
 	unlock_label.text="다음 층 해금: %d방 클리어%s"%[floor.required_clear_count," · %s 격파 필요"%milestone if milestone!="" else ""]
 func _reward(icon: String,text: String,extra: bool=false) -> void:
-	var panel:=PanelContainer.new();panel.add_theme_stylebox_override("panel",ArenaUI.card_style());rewards.add_child(panel)
+	var panel:=PanelContainer.new();panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));rewards.add_child(panel)
 	var row:=HBoxContainer.new();row.custom_minimum_size.y=38;panel.add_child(row)
 	var image:=TextureRect.new();image.texture=ArenaIcon.texture(icon);image.custom_minimum_size=Vector2(25,25);image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(image)
 	var label:=Label.new();label.text=text;label.custom_minimum_size.x=158;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.add_theme_font_size_override("font_size",13);row.add_child(label)
