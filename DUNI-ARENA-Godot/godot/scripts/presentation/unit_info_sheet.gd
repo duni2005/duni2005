@@ -9,7 +9,7 @@ extends Control
 ## placed enemy, or a guild member waiting to be placed) also 상태 — HP, ultimate and
 ## transcendence gauges, the items it wears (tap one for its card) and every 상태이상
 ## (StatusCatalog) the unit carries; a live battle unit refreshes as it changes. Behind it all,
-## a faint wash and rising motes in the rarity's colour. Opened with the
+## a faint wash from the bottom and rising motes in the rarity's colour. Opened with the
 ## guild, a sideways swipe shows the next or previous member. An enemy's sheet is red and shows
 ## its level.
 var type_id: int
@@ -215,13 +215,15 @@ func _gear_rows() -> Array:
 		var tag := Label.new();tag.text = ItemCatalog.grade_name(item.kind);tag.add_theme_font_size_override("font_size", 11);tag.add_theme_color_override("font_color", ArenaUI.MUTED);texts.add_child(tag)
 	return out
 
-## Behind the content: a faint wash of the rarity's colour from the top and motes of it rising
+## Behind the content: a faint wash of the rarity's colour from the bottom and motes of it rising
 ## from the bottom, fading as they go.
 func _mote(progress: float) -> Array:
 	return [randf(), progress, randf_range(18, 38), randf_range(1.2, 2.6), randf_range(.45, .8)]
 func _draw_backdrop() -> void:
 	var rect := Rect2(Vector2.ZERO, panel.size);var col: Color = UnitRarity.color(type_id)
-	UnitRarity.draw_grade(panel, rect, col, 0, .12, false, Color(0, 0, 0, 0), ArenaUI.RADIUS_WINDOW)
+	# The wash rises from the bottom edge (the sheet's square side) over its lower half.
+	var top: float = rect.size.y * .5
+	panel.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(rect.size.x, top), rect.end, Vector2(0, rect.size.y)]), PackedColorArray([Color(col, 0), Color(col, 0), Color(col, .08), Color(col, .08)]))
 	for m in motes:
 		var risen: float = m[1];var fade: float = sin(clampf(risen / m[4], 0, 1) * PI)
 		if fade <= 0:continue
@@ -383,19 +385,17 @@ func _stat_chip(icon: String, caption: String, value: String) -> Control:
 ## A titled card: icon, coloured title, wrapped text (BBCode allowed); with damage instances, a
 ## "자세히 보기" toggle unfolds one row per instance.
 func _section(icon: String, title: String, text: String, tint: Color, instances: Array = [], effects: Array = []) -> PanelContainer:
-	# The card: a header band (icon, name, 자세히 보기) washed in the skill's colour from the left,
-	# then the text on a darker well.
-	var card := PanelContainer.new();var face: StyleBoxFlat = ArenaUI.card_style()
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:face.set_content_margin(side, 0)
-	card.add_theme_stylebox_override("panel", ArenaUI.frame(face, .7))
-	var stack := VBoxContainer.new();stack.add_theme_constant_override("separation", 0);card.add_child(stack)
+	# The card (the common card surface) holds, inside its margin, a header band (icon, name,
+	# 자세히 보기) washed in the skill's colour from the left and the text on a darker well.
+	var card := PanelContainer.new()
+	var stack := VBoxContainer.new();stack.add_theme_constant_override("separation", 4);card.add_child(stack)
 	var band := PanelContainer.new();var band_style := StyleBoxEmpty.new()
-	band_style.content_margin_left = 12;band_style.content_margin_right = 8;band_style.content_margin_top = 6;band_style.content_margin_bottom = 6
+	band_style.content_margin_left = 8;band_style.content_margin_right = 4;band_style.content_margin_top = 2;band_style.content_margin_bottom = 2
 	band.add_theme_stylebox_override("panel", band_style);stack.add_child(band)
-	band.draw.connect(func():_band(band, Rect2(Vector2.ZERO, band.size), ArenaUI.RADIUS_CARD, Color(tint, .3), Color(tint, 0)))
+	band.draw.connect(func():_band(band, Rect2(Vector2.ZERO, band.size), 8, Color(tint, .28), Color(tint, 0)))
 	var well := PanelContainer.new();var well_style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color.TRANSPARENT);well_style.set_border_width_all(0)
-	well_style.set_corner_radius_all(0);well_style.corner_radius_bottom_left = ArenaUI.RADIUS_CARD;well_style.corner_radius_bottom_right = ArenaUI.RADIUS_CARD
-	well_style.content_margin_left = 12;well_style.content_margin_right = 12;well_style.content_margin_top = 8;well_style.content_margin_bottom = 10
+	well_style.set_corner_radius_all(8)
+	well_style.content_margin_left = 10;well_style.content_margin_right = 10;well_style.content_margin_top = 8;well_style.content_margin_bottom = 8
 	well.add_theme_stylebox_override("panel", well_style);stack.add_child(well)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);well.add_child(column)
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);row.custom_minimum_size.y = 32;band.add_child(row)
@@ -429,12 +429,12 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	more.pressed.connect(func():list.visible = not list.visible;more.text = "접기" if list.visible else "자세히 보기")
 	row.add_child(more)
 	return card
-## A band with rounded top corners filled left to right from `left` to `right`.
+## A rounded band filled left to right from `left` to `right`.
 func _band(c: CanvasItem, rect: Rect2, radius: float, left: Color, right: Color) -> void:
 	var points := PackedVector2Array();var colors := PackedColorArray()
-	for i in range(7):points.append(rect.position + Vector2(radius, radius) + Vector2.from_angle(PI + PI * .5 * i / 6.0) * radius)
-	for i in range(7):points.append(Vector2(rect.end.x - radius, rect.position.y + radius) + Vector2.from_angle(PI * 1.5 + PI * .5 * i / 6.0) * radius)
-	points.append(rect.end);points.append(Vector2(rect.position.x, rect.end.y))
+	var centres: Array = [rect.position + Vector2(radius, radius), Vector2(rect.end.x - radius, rect.position.y + radius), rect.end - Vector2(radius, radius), Vector2(rect.position.x + radius, rect.end.y - radius)]
+	for k in range(4):
+		for i in range(7):points.append(centres[k] + Vector2.from_angle(PI + PI * .5 * (k + i / 6.0)) * radius)
 	for p in points:colors.append(left.lerp(right, clampf((p.x - rect.position.x) / maxf(1, rect.size.x), 0, 1)))
 	c.draw_polygon(points, colors)
 ## One damage instance: name, kind and tag chips, "base + N% of the damage stat" and the damage
