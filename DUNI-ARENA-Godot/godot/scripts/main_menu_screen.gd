@@ -28,6 +28,8 @@ var codex_button: Button
 var codex_screen: CodexScreen
 var settings_dialog: AcceptDialog
 var version_label: Label
+## The menu column's width.
+const COLUMN: int = 328
 ## The logo screen plays once, when the app starts on this scene.
 static var splash_shown: bool=false
 func _ready() -> void:
@@ -38,22 +40,25 @@ func _ready() -> void:
 	get_window().close_requested.connect(_close)
 	scenery=TitleScenery.new();add_child(scenery)
 	var margin:=MarginContainer.new();menu_margin=margin;margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(margin)
-	for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,24)
+	for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,16)
 	ArenaUI.safe_margin(margin)
-	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",12)
-	var top:=Control.new();top.custom_minimum_size.y=72;menu.add_child(top)
+	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",8)
+	# 설정 (rarely used) top right, icon only; the logo; the other modes in two columns; 타워 입장,
+	# the one main button, at the bottom under the thumb.
+	var top:=HBoxContainer.new();top.alignment=BoxContainer.ALIGNMENT_END;menu.add_child(top)
+	settings_button=Button.new();settings_button.tooltip_text="설정";settings_button.custom_minimum_size=Vector2(48,48);ArenaUI.style_button(settings_button,Color("1b2644",.94));ArenaUI.with_icon(settings_button,"settings",24);top.add_child(settings_button);ArenaUI.bind(settings_button,open_settings)
+	var lift:=Control.new();lift.custom_minimum_size.y=24;menu.add_child(lift)
 	menu.add_child(_wordmark())
-	# The buttons sit about two thirds of the way down, clear of the bottom edge.
-	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;open.size_flags_stretch_ratio=2.6;menu.add_child(open)
-	tower_button=_menu_button("타워 입장","crown",enter_tower,true)
-	custom_button=_menu_button("커스텀 전투","battle",open_custom,false)
-	multi_button=_menu_button("멀티 대전","battle",open_multi,false)
-	prediction_button=_menu_button("전투 예측","prediction",open_prediction,false)
-	codex_button=_menu_button("도감","book",open_codex,false)
-	tutorial_button=_menu_button("튜토리얼","book",_tutorial_pressed,false)
-	settings_button=_menu_button("설정","settings",open_settings,false)
-	var below:=Control.new();below.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(below)
-	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",10);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
+	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(open)
+	var modes:=GridContainer.new();modes.columns=2;modes.add_theme_constant_override("h_separation",8);modes.add_theme_constant_override("v_separation",8);menu.add_child(modes)
+	multi_button=_menu_button(modes,"멀티 대전","guild",open_multi,false)
+	custom_button=_menu_button(modes,"커스텀 전투","battle",open_custom,false)
+	prediction_button=_menu_button(modes,"전투 예측","prediction",open_prediction,false)
+	codex_button=_menu_button(modes,"도감","book",open_codex,false)
+	tutorial_button=_menu_button(menu,"튜토리얼","flag",_tutorial_pressed,false)
+	var gap:=Control.new();gap.custom_minimum_size.y=8;menu.add_child(gap)
+	tower_button=_menu_button(menu,"타워 입장","crown",enter_tower,true);tower_button.custom_minimum_size.y=56;tower_button.add_theme_font_size_override("font_size",20)
+	version_label=Label.new();version_label.text="v"+str(ProjectSettings.get_setting("application/config/version","dev"));version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;version_label.add_theme_font_size_override("font_size",12);version_label.add_theme_color_override("font_color",Color(1,1,1,.55));menu.add_child(version_label)
 	_build_tower_dialog()
 	_build_settings()
 	overwrite_dialog=ConfirmationDialog.new();overwrite_dialog.title="새로하기";overwrite_dialog.dialog_text="저장된 탐험을 새 게임으로 교체하겠습니까?";add_child(overwrite_dialog);overwrite_dialog.confirmed.connect(new_game)
@@ -80,9 +85,9 @@ func _wordmark() -> VBoxContainer:
 		for side in [-1,1]:rule.draw_line(c+Vector2(side*9,0),c+Vector2(side*reach,0),Color(ArenaUI.GOLD,.85),1.5,true)
 		rule.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-5),c+Vector2(5,0),c+Vector2(0,5),c+Vector2(-5,0)]),ArenaUI.GOLD))
 	return lockup
-func _menu_button(text: String,icon: String,callback: Callable,primary: bool) -> Button:
-	var button:=Button.new();button.text=text;button.custom_minimum_size.y=48;button.add_theme_font_override("font",ArenaUI.heading_font());button.add_theme_font_size_override("font_size",16)
-	ArenaUI.with_icon(button,icon,18);menu.add_child(button);ArenaUI.bind(button,callback)
+func _menu_button(parent: Container,text: String,icon: String,callback: Callable,primary: bool) -> Button:
+	var button:=Button.new();button.text=text;button.custom_minimum_size.y=48;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.add_theme_font_override("font",ArenaUI.heading_font());button.add_theme_font_size_override("font_size",16)
+	ArenaUI.with_icon(button,icon,24);parent.add_child(button);ArenaUI.bind(button,callback)
 	if primary:
 		ArenaUI.primary(button)
 	else:ArenaUI.style_button(button,Color("1b2644",.94))
@@ -100,10 +105,11 @@ func _fit_menu() -> void:
 	var logical: Vector2i=ArenaUI.fit_window(window)
 	if menu_margin!=null:
 		ArenaUI.safe_margin(menu_margin)
-		# Portrait: a centred column. Wide screens move it to the left so the tower stays clear.
-		var inset: int=maxi(36,(logical.x-300)/2)
+		# Portrait: a centred column (16 from the edges on a phone). Wide screens move it to the left
+		# so the tower stays clear.
+		var inset: int=maxi(16,(logical.x-COLUMN)/2)
 		var left: int=inset if logical.x<=logical.y else maxi(24,logical.x/16)
-		menu_margin.add_theme_constant_override("margin_left",left);menu_margin.add_theme_constant_override("margin_right",maxi(36,logical.x-left-300))
+		menu_margin.add_theme_constant_override("margin_left",left);menu_margin.add_theme_constant_override("margin_right",maxi(16,logical.x-left-COLUMN))
 ## Scenery rises in and the menu fades in after it.
 func _reveal() -> void:
 	scenery.play_entry()

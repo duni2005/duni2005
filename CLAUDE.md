@@ -70,4 +70,6 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 - **No screen scrolling.** Design every screen and dialog so it fits without scrolling on a phone (check 360×740 and 390×844) and on 1280×720. Only genuine lists may scroll: unit lists/strips, inventories, card hands, the character library. If content does not fit, change the layout (columns, compact cards, shorter text, one result at a time), never add a scroll.
 
+- **UI rules (ArenaUI v2).** Follow `docs/UI_RULES.md` for every new or changed screen. The no-scroll rule above wins over it.
+
 - **Design document.** `docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md` is the reference design doc. Do not update it while making game changes; update it only when the user asks for a design-doc update.
