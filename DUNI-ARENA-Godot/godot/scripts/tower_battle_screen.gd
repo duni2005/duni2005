@@ -187,6 +187,17 @@ func _build_tower_result() -> void:
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
 	next_button.custom_minimum_size.x=210;ArenaUI.with_icon(next_button,"play",14,true)
+## Gold and tokens count up from 0 on the first line of the reward text (once per result).
+var counted_result: String=""
+func _count_up(gold: int,tokens: int) -> void:
+	if not UiMotion.enabled or counted_result==battle.result.result_id:return
+	counted_result=battle.result.result_id
+	var label: Label=result_rewards
+	var write:=func(k: float):
+		if not is_instance_valid(label):return
+		var lines: PackedStringArray=label.text.split("\n");lines[0]="골드 +%s · 토큰 +%d"%[ArenaUI.grouped(roundi(gold*k)),roundi(tokens*k)];label.text="\n".join(lines)
+	write.call(0.0)
+	create_tween().tween_method(write,0.0,1.0,.8).set_delay(.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 var result_reward_head: Label
 static func _outline(label: Label) -> void:label.add_theme_color_override("font_outline_color",Color(0,0,0,.7));label.add_theme_constant_override("outline_size",3)
 func _format_result(result: BattleResult) -> void:
@@ -210,7 +221,8 @@ func _format_result(result: BattleResult) -> void:
 	if result_rewards.visible:
 		var equipment_gold: int=0
 		for id in result.surviving_member_ids:equipment_gold+=int(result.member_victory_gold.get(id,0))
-		result_rewards.text="골드 +%d · 토큰 +%d"%[room.gold_reward+equipment_gold,room.token_reward]
+		result_rewards.text="골드 +%s · 토큰 +%d"%[ArenaUI.grouped(room.gold_reward+equipment_gold),room.token_reward]
+		_count_up(room.gold_reward+equipment_gold,room.token_reward)
 	if result.bounty_gold>0:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"현상금 +%d G"%result.bounty_gold;result_rewards.visible=true
 	if room.cleared and room.item_choice!=&"" and room.item_choice!=&"skip" and ClearRewards.valid(room.item_choice):

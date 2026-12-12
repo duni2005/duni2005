@@ -558,6 +558,7 @@ func _return_map() -> void:
 
 func _present_action(action: StringName,outcome: Dictionary) -> void:
 	var event: Dictionary=outcome.duplicate(true);event["point"]=get_tree().root.get_meta("action_point",get_viewport_rect().size*.5)
+	if action in [&"buy",&"enhance",&"forge_buy",&"recruit",&"token_shop"]:SparkleBurst.at(get_tree(),event.point)
 	if action==&"recruit" and outcome.has("member_id"):
 		var member: GuildMemberState=controller.guild.get_member(outcome.member_id)
 		if member==null:return
@@ -702,7 +703,7 @@ func _render_sell() -> void:
 	_forge_title(box,picked)
 	_forge_line(box,"효과",ItemCatalog.of(picked).description)
 	if not picked.equipped_to_member_id.is_empty():_forge_line(box,"주의","장착 중인 아이템입니다. 판매하면 장착이 풀립니다.",ArenaUI.DANGER)
-	var go:=Button.new();go.name="Sell";go.custom_minimum_size.y=44;ArenaUI.price_button(go,"판매","gold",ItemCatalog.sell_price(picked.kind));ArenaUI.bind(go,_action.bind(&"sell",{"item_id":picked.item_id}));box.add_child(go)
+	var go:=Button.new();go.name="Sell";go.custom_minimum_size.y=44;ArenaUI.price_button(go,"판매","gold",ItemCatalog.sell_price(picked.kind));ArenaUI.bind(go,func():ArenaUI.ask(self,"판매","%s%s 판매합니다.\n아이템은 사라지고 %s G를 받습니다."%[ItemCatalog.of(picked).display_name,ArenaUI.object_particle(ItemCatalog.of(picked).display_name),ArenaUI.grouped(ItemCatalog.sell_price(picked.kind))],"판매",_action.bind(&"sell",{"item_id":picked.item_id})));box.add_child(go)
 func _token_detail(outcome: Dictionary) -> String:
 	match StringName(outcome.get("choice",&"")):
 		&"revive":return "유닛 부활"

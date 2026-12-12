@@ -26,7 +26,7 @@ func _ready() -> void:
 	note = Label.new();note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;note.add_theme_font_size_override("font_size", 11);column.add_child(note)
 	var footer := HBoxContainer.new();column.add_child(footer)
 	count = Label.new();count.size_flags_horizontal = Control.SIZE_EXPAND_FILL;count.add_theme_font_size_override("font_size", 12);footer.add_child(count)
-	confirm = Button.new();confirm.name = "Promote";confirm.text = "승급";confirm.custom_minimum_size = Vector2(112, 44);ArenaUI.primary(confirm);ArenaUI.bind(confirm, _promote);footer.add_child(confirm)
+	confirm = Button.new();confirm.name = "Promote";confirm.text = "승급";confirm.custom_minimum_size = Vector2(112, 44);ArenaUI.primary(confirm);ArenaUI.bind(confirm, func():ArenaUI.ask(self, "승급", "재료 유닛 %d명이 사라집니다.\n장비는 승급 유닛에게 옮겨집니다." % materials.size(), "승급", _promote));footer.add_child(confirm)
 	close.name = "Close";scroll.name = "Members"
 
 ## Opens with `member_id` as the lead when it can promote.

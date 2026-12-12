@@ -19,6 +19,7 @@ var looking: StringName = &""
 var looking_index: int = -1
 var bursts: Array[Dictionary] = []
 var age: float = 0
+var flips: Array[Tween] = []
 
 func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	add_theme_constant_override("separation", 8)
@@ -48,7 +49,7 @@ func _flip_in() -> void:
 	for i in range(cards.size()):
 		var card: ArenaCard = cards[i];card.modulate.a = 0
 		card.resized.connect(func():card.pivot_offset = card.size * .5)
-		var t := create_tween();t.tween_interval(i * GAP)
+		var t := create_tween();t.tween_interval(i * GAP);flips.append(t)
 		t.tween_callback(func():card.pivot_offset = card.size * .5;card.scale = Vector2(0, 1);card.modulate.a = 1)
 		Motion.enter_curve(t.tween_property(card, "scale", Vector2.ONE, FLIP))
 		var grade: StringName = card.item_grade
@@ -102,6 +103,11 @@ static func _reward_card(entry: StringName) -> ArenaCard:
 
 ## First tap: choose the card and arm 받기; a second tap on it: the card enlarged.
 func _look(index: int) -> void:
+	# A tap while the cards are still turning skips to the end.
+	if flips.any(func(t: Tween):return t.is_valid() and t.is_running()):
+		for t in flips:
+			if t.is_valid():t.custom_step(10.0)
+		cards[index].set_pressed_no_signal(false);return
 	var kind: StringName = cards[index].get_meta("reward")
 	if looking_index == index:
 		var r: Dictionary = ClearRewards.parse(kind)

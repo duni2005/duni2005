@@ -356,7 +356,17 @@ static func confirm(dialog: AcceptDialog,parent: Control,irreversible: bool=fals
 	for b in buttons:b.custom_minimum_size=Vector2(124,TOUCH);b.add_theme_font_override("font",heading_font());b.add_theme_font_size_override("font_size",16)
 	if irreversible:danger(ok)
 	else:primary(ok)
-	ArenaModalBackdrop.new().connect_window(dialog,parent)
+	if parent!=null:ArenaModalBackdrop.new().connect_window(dialog,parent)
+## "을" after a final consonant, else "를".
+static func object_particle(word: String) -> String:
+	var code: int=word.unicode_at(word.length()-1) if not word.is_empty() else 0
+	return "을" if code>=0xAC00 and code<=0xD7A3 and (code-0xAC00)%28!=0 else "를"
+## Asks before an irreversible action: `text` says what is lost; `ok` runs `callback`.
+static func ask(parent: Node,title: String,text: String,ok: String,callback: Callable) -> void:
+	var dialog:=ConfirmationDialog.new();dialog.title=title;dialog.dialog_text=text;dialog.ok_button_text=ok;dialog.cancel_button_text="취소"
+	parent.add_child(dialog);confirm(dialog,parent if parent is Control else null,true)
+	dialog.confirmed.connect(callback);dialog.visibility_changed.connect(func():if not dialog.visible:dialog.queue_free.call_deferred())
+	dialog.popup_centered()
 ## Round close button, the same raised circle as the page close buttons.
 static func close_button(callback: Callable) -> Button:
 	var close:=nav_button("close",callback);close.tooltip_text="닫기";close.custom_minimum_size=Vector2(TOUCH,TOUCH);close.size_flags_vertical=Control.SIZE_SHRINK_CENTER

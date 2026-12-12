@@ -327,7 +327,8 @@ func _draw() -> void:
 	if not field_objects.is_empty():TrialArt.objects(self, field_objects, time, trial_k)
 	# The deploy zone: a light rounded frame with a dark edge and a faint blue fill.
 	var zone:=StyleBoxFlat.new();zone.bg_color=Color(.35,.55,1,.12);zone.set_corner_radius_all(14);zone.set_border_width_all(4);zone.border_color=Color("9cc4ff",.95)
-	zone.shadow_color=Color("070b12",.55);zone.shadow_size=3;draw_style_box(zone,Rect2(40,40,340,720))
+	var edge:=StyleBoxFlat.new();edge.draw_center=false;edge.set_corner_radius_all(16);edge.set_border_width_all(2);edge.border_color=Color("070b12",.6)
+	draw_style_box(edge,Rect2(38,38,344,724));draw_style_box(zone,Rect2(40,40,340,720))
 	var font: Font = ArenaUI.heading_font()
 	draw_string(font, Vector2(48, 25), "아군 배치 영역", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("dce8ff"))
 	for enemy in enemies:
