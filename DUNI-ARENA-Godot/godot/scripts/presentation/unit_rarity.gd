@@ -40,7 +40,7 @@ static func draw_grade(c: CanvasItem, rect: Rect2, col: Color, border_alpha: flo
 	if border_alpha > 0:
 		# Every grade the same 2px rim, fading down into a darker partner of its colour.
 		var rim: Array = ArenaUI.rim_line(rect, radius, 2, Color(col, border_alpha * a))
-		c.draw_polyline_colors(rim[0], rim[1], 2.6, true)
+		c.draw_polyline_colors(rim[0], rim[1], 2.0, true)
 	if glint.a > 0 and not dim:
 		var head: float = Time.get_ticks_msec() / 1000.0 * .3;var points := PackedVector2Array();var colors := PackedColorArray()
 		for i in range(11):

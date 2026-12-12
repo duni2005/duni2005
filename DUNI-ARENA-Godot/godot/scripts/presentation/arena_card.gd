@@ -279,7 +279,7 @@ func _draw() -> void:
 	var bw: int=cached_style.border_width_top
 	if bw>0 and cached_style.border_color.a>.3 and cached_style.border_color.s>.08:
 		var rim: Array=ArenaUI.rim_line(Rect2(Vector2.ONE,size-Vector2.ONE*2),cached_style.corner_radius_top_left,bw,cached_style.border_color)
-		draw_polyline_colors(rim[0],rim[1],bw+.6,true)
+		draw_polyline_colors(rim[0],rim[1],bw,true)
 	# The selected card keeps its own gold rim, deploy cards their placed/waiting border.
 	if item_grade!=&"" and not active:
 		UnitRarity.draw_item_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),item_grade,cached_style.corner_radius_top_left,sold or disabled)

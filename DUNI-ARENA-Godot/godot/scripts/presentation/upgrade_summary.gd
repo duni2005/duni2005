@@ -34,14 +34,14 @@ func _draw() -> void:
 	var gap: float=6;var slot_cell: float=minf(76,(size.x-gap*4)/5);var cell: float=(size.x-gap*4-slot_cell)/4
 	var slot_rect:=Rect2(size.x-slot_cell,86,slot_cell,32);var gained: bool=slot_gain>0
 	draw_style_box(_chip(Color("1a2440") if gained else Color("161b28")),slot_rect)
-	draw_string(font,slot_rect.position+Vector2(7,14),"장비칸",HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,11,ArenaUI.MUTED)
-	draw_string(bold,slot_rect.position+Vector2(7,28),"+%d"%slot_gain,HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,12,Color("8fc4ff") if gained else ArenaUI.MUTED)
+	draw_string(font,slot_rect.position+Vector2(7,13),"장비칸",HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,10,ArenaUI.MUTED)
+	draw_string(bold,slot_rect.position+Vector2(7,28),"+%d"%slot_gain,HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,11,Color("8fc4ff") if gained else ArenaUI.MUTED)
 	for i in range(4):
 		# One slim chip per stat: name on the left, growth per level on the right.
 		var rect:=Rect2(i*(cell+gap),86,cell,32)
 		draw_style_box(_chip(Color("15251b")),rect)
-		draw_string(font,rect.position+Vector2(7,14),labels[i],HORIZONTAL_ALIGNMENT_LEFT,cell-12,11,ArenaUI.MUTED)
-		draw_string(bold,rect.position+Vector2(7,28),values[i],HORIZONTAL_ALIGNMENT_LEFT,cell-12,12,Color("9fdaa2"))
+		draw_string(font,rect.position+Vector2(7,13),labels[i],HORIZONTAL_ALIGNMENT_LEFT,cell-12,10,ArenaUI.MUTED)
+		draw_string(bold,rect.position+Vector2(7,28),values[i],HORIZONTAL_ALIGNMENT_LEFT,cell-12,11,Color("9fdaa2"))
 ## A growth chip: the common card surface (dark outline) in a tint, as the unit sheet's stat chips.
 var chips: Dictionary={}
 func _chip(fill: Color) -> StyleBox:

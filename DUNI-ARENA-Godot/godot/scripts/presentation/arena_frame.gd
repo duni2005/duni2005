@@ -38,9 +38,20 @@ func _draw(item: RID, rect: Rect2) -> void:
 	var inner: Rect2 = rect.grow(-2);inner.size.y -= lip
 	var r: Rect2 = inner.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom)
 	var radius: int = face.corner_radius_top_left
-	# The outline: a darker shade of the face's own colour (dark orange round an orange button).
-	var ink: Color = Color(face.bg_color.darkened(.72), .95) if face.bg_color.a > .5 else Color("070b12", .9)
-	ink.v = minf(ink.v, .22)
+	# The outline: the face's own hue, deeper and darker (dark orange round an orange button,
+	# deep navy round a navy card), never plain black.
+	var bg: Color = face.bg_color
+	var ink: Color = Color.from_hsv(bg.h, minf(1, bg.s * 1.25 + .12), clampf(bg.v * .55, .07, .45), .95) if bg.a > .5 else Color("0b1220", .9)
+	# A coloured border is itself the outline: the same 2px on the edge, no dark ring outside it.
+	var bw: int = face.border_width_top
+	var coloured: bool = bw > 0 and face.border_color.a > .3 and face.border_color.s > .08
+	if coloured:
+		var body: Rect2 = rect;body.size.y -= lip
+		face.draw(item, body)
+		var edge: Array = ArenaUI.rim_line(body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom), radius, bw, face.border_color)
+		RenderingServer.canvas_item_add_polyline(item, edge[0], edge[1], bw, true)
+		r = body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom).grow(-bw)
+		_sheen(item, r, maxi(0, radius - bw));return
 	# An opaque face sits on a filled shape of the outline colour, so the outline meets the face
 	# and its lip with no seam; a see-through face gets a ring.
 	var solid: bool = face.bg_color.a > .9
@@ -50,14 +61,12 @@ func _draw(item: RID, rect: Rect2) -> void:
 	outline.set_corner_radius_all(radius + 2)
 	if solid:outline.draw(item, outer)
 	face.draw(item, inner)
-	# A coloured rim fades down into a darker partner of its hue.
-	var bw: int = face.border_width_top
-	if bw > 0 and face.border_color.a > .3 and face.border_color.s > .08:
-		var rim: Array = ArenaUI.rim_line(r, radius, bw, face.border_color)
-		RenderingServer.canvas_item_add_polyline(item, rim[0], rim[1], bw + .6, true)
 	if not solid:outline.draw(item, outer)
+	_sheen(item, r, radius)
+
+## Top half: a light band fading down into the face.
+func _sheen(item: RID, r: Rect2, radius: int) -> void:
 	if lit <= 0 or face.bg_color.a < .3:return
-	# Top half: a light band fading down into the face.
 	var band: Rect2 = r.grow(-1)
 	sheen.set_corner_radius_all(maxi(0, radius - 1));sheen.border_width_top = int(band.size.y * .5)
 	# Light in the face's own hue, not white.
