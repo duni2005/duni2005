@@ -166,6 +166,23 @@ func _ready() -> void:
 	cached_style=ArenaUI.box(Color("1b2338"),Color("36446a"));cached_style.shadow_size=1
 	if card_type=="nav":cached_style.set_corner_radius_all(22)
 	mouse_entered.connect(queue_redraw);mouse_exited.connect(queue_redraw);toggled.connect(func(_v):queue_redraw())
+const WAVE_SHADER=preload("res://assets/vfx/card_wave.gdshader")
+var _wave: ColorRect
+## The face of a grade card, behind everything the card draws: one ColorRect with the wave shader.
+func _wave_face(face: Color,tone: Color,under: Color,lip: float,held: bool,rise: float) -> void:
+	if _wave==null:
+		_wave=ColorRect.new();_wave.show_behind_parent=true;_wave.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var m:=ShaderMaterial.new();m.shader=WAVE_SHADER;m.set_shader_parameter("seed",float(get_instance_id()%997)*.37);_wave.material=m
+		add_child.call_deferred(_wave,false,Node.INTERNAL_MODE_FRONT)
+	_wave.visible=true;_wave.size=size+Vector2(0,lip)
+	# Follow the card's entrance rise and held press-in (its own drawing moves the same way).
+	_wave.scale=Vector2.ONE*(.97 if held else 1.0);_wave.position=(size*.015 if held else Vector2.ZERO)+Vector2(0,(1-rise)*12)
+	_wave.self_modulate.a=self_modulate.a
+	var m: ShaderMaterial=_wave.material
+	m.set_shader_parameter("box_size",_wave.size);m.set_shader_parameter("face_size",size-Vector2(2,2))
+	m.set_shader_parameter("face",face);m.set_shader_parameter("tone",tone);m.set_shader_parameter("lip_color",under)
+	m.set_shader_parameter("radius",float(cached_style.corner_radius_top_left));m.set_shader_parameter("lip",lip)
+	m.set_shader_parameter("speed",1.0 if UiMotion.enabled else 0.0)
 func reveal(delay: float=0) -> void:
 	if not UiMotion.enabled:return
 	reveal_age=-delay;set_process(true);queue_redraw()
@@ -298,14 +315,16 @@ func _draw() -> void:
 		var cw: float=minf(size.x-8,(size.y-8)*.78)
 		StrategyCardArt.draw(self,Rect2(Vector2((size.x-cw)*.5,4),Vector2(cw,size.y-8)),kind,"waiting" if slot_kind=="cooldown" else "ready","",card_wins,0)
 		return
-	draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
-	# Grade cards: a dark companion tone of the grade rising from the bottom to the top of the face.
-	if grade_col.a>0 and not dead:
-		var top: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.tier(type_id),Color(0,0,0,0))
-		if top.a>0:
-			if active or hovered:top=top.lightened(.12)
-			var face:=Rect2(Vector2.ONE*3,size-Vector2(6,6));top.a*=cached_style.bg_color.a
-			CardFace.fill(self,face,cached_style.corner_radius_top_left-2,top,Color(top,0))
+	# Grade cards: the face is drawn behind the card by the wave shader (the grade's companion tone
+	# rising in soft waves); the style box then only adds its border.
+	var tone: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.tier(type_id),Color(0,0,0,0)) if grade_col.a>0 and not dead else Color(0,0,0,0)
+	if tone.a>0:
+		_wave_face(cached_style.bg_color,tone.lightened(.12) if active or hovered else tone,cached_style.shadow_color,lip,held,opened)
+		var border_only: StyleBoxFlat=cached_style.duplicate();border_only.bg_color.a=0;border_only.shadow_color.a=0
+		draw_style_box(border_only,Rect2(Vector2.ONE,size-Vector2.ONE*2))
+	else:
+		if _wave!=null:_wave.visible=false
+		draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
 	# A coloured rim fades down into a darker partner of its hue.
 	var bw: int=cached_style.border_width_top
 	if bw>0 and cached_style.border_color.a>.3 and cached_style.border_color.s>.08:
