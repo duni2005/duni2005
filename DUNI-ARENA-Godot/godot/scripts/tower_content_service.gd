@@ -272,6 +272,8 @@ func level_up(member_id: String) -> Dictionary:
 	var member: GuildMemberState=guild.get_member(member_id)
 	return buy_exp(member_id,GrowthRules.packs_to_level(member.total_exp)) if member!=null else failure(&"invalid_member")
 ## The guild holds as many members as its roster limit (dead ones count).
+## Player HP healed in place of `base`: 멀티 대전 heals MultiMatch.PLAYER_HEAL.
+func player_heal(base: int) -> int:return MultiMatch.PLAYER_HEAL if guild.state.run_id.begins_with("pvp_") else base
 func guild_full() -> bool:return guild.all_members().size()>=GrowthRules.roster_limit(guild.state)
 func upgrade_sortie() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")
@@ -310,7 +312,7 @@ func rest(choice: StringName,members: Array=[]) -> Dictionary:
 	var out: Dictionary={"choice":choice}
 	match choice:
 		&"player":
-			var before: float=guild.state.player_hp;guild.state.player_hp+=REST_PLAYER_HP;out["player_hp_gained"]=guild.state.player_hp-before
+			var before: float=guild.state.player_hp;guild.state.player_hp+=player_heal(REST_PLAYER_HP);out["player_hp_gained"]=guild.state.player_hp-before
 		&"resources":guild.state.gold+=REST_GOLD;guild.state.tokens+=REST_TOKENS;out["gold"]=REST_GOLD;out["tokens"]=REST_TOKENS
 		&"guild":
 			for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*REST_HEAL)
@@ -514,7 +516,7 @@ func event(choice: StringName) -> Dictionary:
 		outcome["purchases"]=e.purchases.duplicate()
 	elif e.event_type==&"supply":
 		match choice:
-			&"heal":guild.state.player_hp+=10
+			&"heal":guild.state.player_hp+=player_heal(10)
 			&"guild":
 				for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*SUPPLY_HEAL)
 			&"gold":guild.state.gold+=300;guild.state.tokens+=1;outcome["gold"]=300;outcome["tokens"]=1

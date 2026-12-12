@@ -3367,6 +3367,8 @@ func multi_match(tree: SceneTree) -> void:
 	var events: Array=m.players.map(func(c):return c.guild.state.tower.map.get_room("0:2").event_type)
 	verify(m.players[0].guild.state.tower.map.floors[0].room_ids.size()==5 and events[0]==events[1] and m.players[0].guild.state.tower.map.get_room("0:4").event_type==&"tokenShop","five rooms; both players get the same event")
 	verify(m.players[0].select_room("0:0")==TowerNavigationPolicy.Code.OK and m.players[0].return_map(),"the rooms can be used")
+	p0.player_hp=50;m.players[0].select_room("0:3");m.players[0].content_action(&"rest",{"choice":&"player"});m.players[0].return_map()
+	verify(p0.player_hp==55 and m.players[0].content.player_heal(10)==5,"멀티: player HP heals are 5");p0.player_hp=100
 	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
 	var shop_event: EventState=m.players[1].guild.state.tower.map.get_room("0:4").event
 	var random_event: EventState=m.players[1].guild.state.tower.map.get_room("0:2").event

@@ -342,7 +342,7 @@ func _choice(parent: Node,id: String,title: String,detail: String,icon: String,c
 	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,146 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
 	var grid: GridContainer=_event_choices(4)
-	_choice(grid,"player","플레이어 회복","HP +%d"%TowerContentService.REST_PLAYER_HP,"heart",_action.bind(&"rest",{"choice":&"player"}))
+	_choice(grid,"player","플레이어 회복","HP +%d"%controller.content.player_heal(TowerContentService.REST_PLAYER_HP),"heart",_action.bind(&"rest",{"choice":&"player"}))
 	_choice(grid,"resources","자원 획득","골드 +%d · 토큰 +%d"%[TowerContentService.REST_GOLD,TowerContentService.REST_TOKENS],"gold",_action.bind(&"rest",{"choice":&"resources"}))
 	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(TowerContentService.REST_HEAL*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
 	TutorialTargets.add("rest_heal_option",heal)
@@ -438,7 +438,7 @@ func render_event(node: RoomState) -> void:
 		else:_result("gold","복권 당첨","온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD,[_event_reward_text(node.event.outcome)])
 		return
 	var grid: GridContainer=_event_choices(node.event.choices.size())
-	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
+	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +%d"%controller.content.player_heal(10),"heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring":c.custom_minimum_size.y=146

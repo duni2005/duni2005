@@ -35,6 +35,8 @@ var ready: Array[bool] = [false, false]
 var formations: Array = [[], []]
 ## PREP drafts (what is on the board now), used when the time runs out before 확정.
 var drafts: Array = [[], []]
+## Every player-HP heal in 멀티 대전 (rest, 보물상자, rewards).
+const PLAYER_HEAL: int = 5
 var rewards: Array = [[], []]
 var reward_rerolls: Array[int] = [0, 0]
 ## Last battle: 0 / 1 won, -1 draw.
@@ -205,6 +207,8 @@ func _settle(won: int) -> void:
 
 func _roll_reward(i: int) -> void:
 	rewards[i] = ClearRewards.roll(rng, players[i].guild.state, ItemRewards.odds(round_no - 1), REWARD_CHOICES)
+	# 멀티: player HP rewards heal PLAYER_HEAL whatever their grade.
+	rewards[i] = rewards[i].map(func(r):return &"heal:common" if String(r).begins_with("heal:") else r)
 func reroll_cost(i: int) -> int:return REWARD_REROLL + REWARD_REROLL_STEP * reward_rerolls[i]
 func reroll_reward(i: int) -> bool:
 	var state: RunState = players[i].guild.state
