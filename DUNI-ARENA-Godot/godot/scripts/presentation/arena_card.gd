@@ -70,6 +70,10 @@ const UNIT_TYPES: Array=["member","deploy_member","mini_member","party","revival
 const ACTION_TYPES: Array=["event_option","product","choice","recruit","stake","prediction_team","item"]
 const SHOP_TYPES: Array=["product","recruit"]
 ## Cards that show one unit carry its rarity (UnitRarity): coloured band and border, ◆ per token.
+## Top tone of each grade's face gradient (unit tier 1-5, item grade): dark, and a step off the
+## grade's own hue (일반 blue-grey, 고급 green-tinged blue, 전설 yellow-brown).
+const GRADE_TONES: Dictionary={1:Color("3a4458"),2:Color("1f4a55"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
+	&"common":Color("3a4458"),&"rare":Color("24346e"),&"epic":Color("4a2a66"),&"legendary":Color("5c4318"),&"ancient":Color("5a1e2c"),&"special":Color("521e5e"),&"legacy":Color("383b4a")}
 const RARITY_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit"]
 ## `max_hp`: the unit's max HP when the caller already has its stats (assembling them again is
 ## the costly part of a long roster).
@@ -295,6 +299,13 @@ func _draw() -> void:
 		StrategyCardArt.draw(self,Rect2(Vector2((size.x-cw)*.5,4),Vector2(cw,size.y-8)),kind,"waiting" if slot_kind=="cooldown" else "ready","",card_wins,0)
 		return
 	draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
+	# Grade cards: a dark companion tone of the grade rising from the bottom to the top of the face.
+	if grade_col.a>0 and not dead:
+		var top: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.tier(type_id),Color(0,0,0,0))
+		if top.a>0:
+			if active or hovered:top=top.lightened(.12)
+			var face:=Rect2(Vector2.ONE*3,size-Vector2(6,6));top.a*=cached_style.bg_color.a
+			CardFace.fill(self,face,cached_style.corner_radius_top_left-2,top,Color(top,0))
 	# A coloured rim fades down into a darker partner of its hue.
 	var bw: int=cached_style.border_width_top
 	if bw>0 and cached_style.border_color.a>.3 and cached_style.border_color.s>.08:
