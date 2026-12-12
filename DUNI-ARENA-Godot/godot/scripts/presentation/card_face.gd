@@ -5,62 +5,42 @@ extends RefCounted
 ## and the body text that shrinks until it fits its box. Numbers in the body are drawn in the
 ## accent colour. Every size is a fraction of the card, so one layout serves small and large.
 
-## The card body and frame: a metal rim in the card colour (light at the top, deep at the
-## bottom) round a dark body with a soft top light. hot: a soft light round a held card.
+## The card body and frame: a solid rim in the card colour round a dark body, flat colours only.
+## hot (a held card): a thicker, brighter rim.
 static func frame(c: CanvasItem, r: Rect2, body: Color, rim: Color, dim: bool, hot: bool) -> void:
 	var w: float = r.size.x;var radius: float = maxf(5, w * .07)
-	for i in range(3):fill(c, Rect2(r.position + Vector2(0, maxf(2, w * .02) + i), r.size).grow(1 - i), radius + 1, Color(0, 0, 0, .18), Color(0, 0, 0, .32))
-	if hot:VfxArt.glow(c, r.get_center(), w * .9, rim.lightened(.3), .26)
-	var lit: Color = rim.lightened(.4) if hot else rim.lightened(.18)
-	var a: float = .5 if dim else 1.0
-	fill(c, r, radius, Color(lit.darkened(.35 if dim else 0), 1), Color(rim.darkened(.6 if dim else .45), 1))
-	var b: float = maxf(2, w * (.04 if hot else .03))
-	var inner: Rect2 = r.grow(-b)
-	fill(c, inner, radius - b * .7, body.lightened(.06).darkened(.3 if dim else 0), body.darkened(.55 if dim else .35))
-	outline(c, inner, radius - b * .7, Color(0, 0, 0, .55), 1)
-	outline(c, r, radius, Color(0, 0, 0, .7 * a), 1)
-	# The top light: a soft glaze on the upper third.
-	var top := Rect2(inner.position, Vector2(inner.size.x, inner.size.y * .35))
-	fill(c, top.grow(-1), radius - b, Color(1, 1, 1, .07 * a), Color(1, 1, 1, 0))
+	fill(c, Rect2(r.position + Vector2(0, maxf(2, w * .025)), r.size), radius, Color(0, 0, 0, .45), Color(0, 0, 0, .45))
+	var edge: Color = rim.lightened(.3) if hot else rim
+	if dim:edge = edge.darkened(.45)
+	fill(c, r, radius, edge, edge)
+	var b: float = maxf(2, w * (.045 if hot else .03))
+	var face: Color = body.darkened(.3) if dim else body
+	fill(c, r.grow(-b), radius - b * .7, face, face)
 
-## The name plate: a dark ribbon fading out at both ends, a thin line in the card colour under it
-## and the name centred (shrunk to fit, never under 12).
+## The name plate: a solid dark band, a thin line in the card colour under it and the name
+## centred (shrunk to fit, never under 12).
 static func plate(c: CanvasItem, r: Rect2, title: String, col: Color, dim: bool) -> void:
-	_ribbon(c, r, Color(0, 0, 0, .6 if not dim else .4))
-	_ribbon(c, Rect2(Vector2(r.position.x, r.end.y - 1), Vector2(r.size.x, maxf(1, r.size.y * .07))), Color(col.lightened(.2), .9 if not dim else .35))
+	var radius: float = minf(r.size.y * .3, 6)
+	fill(c, r, radius, Color(0, 0, 0, .45), Color(0, 0, 0, .45))
+	c.draw_rect(Rect2(Vector2(r.position.x + radius, r.end.y - 1), Vector2(r.size.x - radius * 2, 1)), Color(col, .8 if not dim else .3))
 	var font: Font = ArenaUI.heading_font()
 	# Never under 12 (UI rules 3): a name that still does not fit ends in "…".
 	var size: int = int(clampf(r.size.y * .6, 12, 22))
 	var tw: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if tw > r.size.x - 6:size = maxi(12, int(size * (r.size.x - 6) / tw))
 	while title.length() > 1 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 4:title = title.left(title.length() - 2) + "…"
-	var at := Vector2(r.position.x, r.get_center().y + size * .36)
-	c.draw_string(font, at + Vector2(0, 1), title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(0, 0, 0, .7))
-	c.draw_string(font, at, title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(1, .97, .9, .55 if dim else 1.0))
+	c.draw_string(font, Vector2(r.position.x, r.get_center().y + size * .36), title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(1, .97, .9, .55 if dim else 1.0))
 
-## The picture window: a texture when given, else the icon lit in `glow` on a radial ground
-## (`top` in the middle, `bottom` at the edge), darker towards the bottom, with a thin rim.
-static func picture(c: CanvasItem, r: Rect2, icon: String, top: Color, bottom: Color, glow: Color, dim: bool, tex: Texture2D = null) -> void:
+## The picture window: a texture when given, else the icon on a flat ground, with a thin rim.
+static func picture(c: CanvasItem, r: Rect2, icon: String, top: Color, _bottom: Color, glow: Color, dim: bool, tex: Texture2D = null) -> void:
 	var radius: float = maxf(3, r.size.x * .06)
-	if dim:top = top.darkened(.45);bottom = bottom.darkened(.45)
-	if tex != null:
-		fill(c, r, radius, bottom, bottom);c.draw_texture_rect(tex, r.grow(-1), false, Color(1, 1, 1, .5 if dim else 1))
-	else:
-		var pts: PackedVector2Array = round_points(r, radius)
-		var mid: Vector2 = r.get_center() - Vector2(0, r.size.y * .08)
-		var far: float = (r.size * .5).length()
-		for i in range(pts.size()):
-			var p: Vector2 = pts[i];var q: Vector2 = pts[(i + 1) % pts.size()]
-			c.draw_polygon(PackedVector2Array([mid, p, q]), PackedColorArray([top, top.lerp(bottom, clampf(p.distance_to(mid) / far, 0, 1)), top.lerp(bottom, clampf(q.distance_to(mid) / far, 0, 1))]))
-		VfxArt.glow(c, mid, r.size.x * .42, glow, .1 if dim else .3)
-		ArenaIcon.draw(c, r.get_center(), icon, minf(r.size.y * .7, r.size.x * .62), Color(1, 1, 1, .4 if dim else 1))
-	# A shade along the bottom and a thin rim lit at the top.
-	var low := Rect2(Vector2(r.position.x, r.position.y + r.size.y * .72), Vector2(r.size.x, r.size.y * .28))
-	fill(c, low, minf(radius, low.size.y * .5), Color(0, 0, 0, 0), Color(0, 0, 0, .4))
-	outline(c, r, radius, Color(glow, .3 if not dim else .12), 1)
-	c.draw_line(r.position + Vector2(radius, .5), Vector2(r.end.x - radius, r.position.y + .5), Color(1, 1, 1, .18 if not dim else .06), 1)
+	if dim:top = top.darkened(.45)
+	fill(c, r, radius, top, top)
+	if tex != null:c.draw_texture_rect(tex, r.grow(-1), false, Color(1, 1, 1, .5 if dim else 1))
+	else:ArenaIcon.draw(c, r.get_center(), icon, minf(r.size.y * .7, r.size.x * .62), Color(1, 1, 1, .4 if dim else 1))
+	outline(c, r, radius, Color(glow, .35 if not dim else .12), 1)
 
-## Shapes used by the cards: a rounded rect as a polygon, filled with a top-to-bottom gradient.
+## Shapes used by the cards: a rounded rect as a polygon (fill: top to bottom colour).
 static func round_points(r: Rect2, radius: float, steps: int = 5) -> PackedVector2Array:
 	radius = clampf(radius, 0, minf(r.size.x, r.size.y) * .5)
 	var pts := PackedVector2Array()
@@ -76,12 +56,6 @@ static func fill(c: CanvasItem, r: Rect2, radius: float, top: Color, bottom: Col
 static func outline(c: CanvasItem, r: Rect2, radius: float, col: Color, width: float) -> void:
 	var pts: PackedVector2Array = round_points(r.grow(-width * .5), radius);pts.append(pts[0])
 	c.draw_polyline(pts, col, width, true)
-## A strip strongest in the middle, fading out at both ends.
-static func _ribbon(c: CanvasItem, r: Rect2, col: Color) -> void:
-	var m: float = r.get_center().x;var clear := Color(col, 0)
-	c.draw_polygon(PackedVector2Array([r.position, Vector2(m, r.position.y), Vector2(m, r.end.y), Vector2(r.position.x, r.end.y)]), PackedColorArray([clear, col, col, clear]))
-	c.draw_polygon(PackedVector2Array([Vector2(m, r.position.y), Vector2(r.end.x, r.position.y), r.end, Vector2(m, r.end.y)]), PackedColorArray([col, clear, clear, col]))
-
 ## The band between picture and text: one centred line between two thin rules.
 static func band(c: CanvasItem, r: Rect2, text: String, col: Color, dim: bool) -> void:
 	var font: Font = ArenaUI.get_theme().default_font
@@ -91,9 +65,8 @@ static func band(c: CanvasItem, r: Rect2, text: String, col: Color, dim: bool) -
 	var a: float = .5 if dim else 1.0
 	var y: float = r.get_center().y;var gap: float = tw * .5 + 5
 	if gap < r.size.x * .5 - 6:
-		var line := Color(col, .55 * a)
-		c.draw_polygon(PackedVector2Array([Vector2(r.position.x + 3, y - .6), Vector2(r.get_center().x - gap, y - .6), Vector2(r.get_center().x - gap, y + .6), Vector2(r.position.x + 3, y + .6)]), PackedColorArray([Color(line, 0), line, line, Color(line, 0)]))
-		c.draw_polygon(PackedVector2Array([Vector2(r.get_center().x + gap, y - .6), Vector2(r.end.x - 3, y - .6), Vector2(r.end.x - 3, y + .6), Vector2(r.get_center().x + gap, y + .6)]), PackedColorArray([line, Color(line, 0), Color(line, 0), line]))
+		c.draw_line(Vector2(r.position.x + 3, y), Vector2(r.get_center().x - gap, y), Color(col, .35 * a), 1)
+		c.draw_line(Vector2(r.get_center().x + gap, y), Vector2(r.end.x - 3, y), Color(col, .35 * a), 1)
 	c.draw_string(font, Vector2(r.position.x, y + size * .36), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(col.lightened(.25), a))
 
 ## Wrapped, centred text in rect. lines: [text, color] (a line's colour; numbers in the plain

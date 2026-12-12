@@ -53,10 +53,9 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var dim: bool = state in ["waiting", "blocked", "passive_off"]
 	# Frame, body, picture ground and accent all come from the rarity colour.
 	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = rim.lightened(.35)
-	# A deep night body with a touch of the card colour; the picture glows in the card's own theme.
-	var ground: Color = Color("141a2b").lerp(rim, .1);var theme: Array = theme_for(kind)
-	var pic_top: Color = theme[0].lightened(.18).lerp(theme[1], .12);var pic_bottom: Color = theme[0].darkened(.75)
-	if state == "passive":VfxArt.glow(c, rect.get_center(), w * .9, rim, .12 + .07 * sin(Time.get_ticks_msec() * .004))
+	# A deep night body with a touch of the card colour; the picture on the card's own theme colour.
+	var ground: Color = Color("141a2b").lerp(rim, .08);var theme: Array = theme_for(kind)
+	var pic_top: Color = theme[0];var pic_bottom: Color = theme[0]
 	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
 	var inset: float = maxf(3, w * .06)
 	# A small card has no type band (the detail shows it): a taller name plate (12 or more) and a
@@ -71,8 +70,7 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	if big:
 		var body := Rect2(Vector2(rect.position.x + inset * 1.2, band.end.y + h * .02), Vector2(w - inset * 2.4, rect.end.y - band.end.y - h * .055))
 		var well: Rect2 = body.grow_individual(inset * .5, h * .01, inset * .5, h * .005)
-		CardFace.fill(c, well, w * .04, Color(0, 0, 0, .3), Color(0, 0, 0, .18))
-		CardFace.outline(c, well, w * .04, Color(rim, .18), 1)
+		CardFace.fill(c, well, w * .04, Color(0, 0, 0, .25), Color(0, 0, 0, .25))
 		var lines: Array = []
 		if not data.conditions.is_empty():lines.append(["[조건: %s]" % data.condition_text(), Color(acc, .5 if dim else 1.0)])
 		lines.append([data.description, Color(0, 0, 0, 0)])
@@ -100,13 +98,12 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 static func _gem(c: CanvasItem, at: Vector2, s: float, col: Color, dim: bool) -> void:
 	var a: float = .5 if dim else 1.0
 	c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s * 1.25), at + Vector2(s * 1.25, 0), at + Vector2(0, s * 1.25), at + Vector2(-s * 1.25, 0)]), Color(0, 0, 0, .8 * a))
-	c.draw_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(s, 0), at + Vector2(0, s), at + Vector2(-s, 0)]), PackedColorArray([Color(col.lightened(.6), a), Color(col, a), Color(col.darkened(.4), a), Color(col.lightened(.2), a)]))
+	c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(s, 0), at + Vector2(0, s), at + Vector2(-s, 0)]), Color(col, a))
 ## The cooldown-type badge: text over an icon. waiting > 0: the wins still to go on the hourglass.
 static func _badge(c: CanvasItem, at: Vector2, r: float, data: StrategyCardData, waiting: int, a: float) -> void:
 	var col: Color = BADGE.get(data.cooldown_type, Color.WHITE)
 	c.draw_circle(at, r + 1, Color(0, 0, 0, .55 * a))
 	c.draw_circle(at, r, Color(.05, .06, .1, .95))
-	c.draw_circle(at - Vector2(0, r * .25), r * .7, Color(col, .1 * a))
 	c.draw_arc(at, r - .5, 0, TAU, 32, Color(col, .9 * a), maxf(1.2, r * .09), true)
 	var s: float = r * .78
 	match data.cooldown_type:
