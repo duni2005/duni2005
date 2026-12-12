@@ -38,8 +38,8 @@ func _ready() -> void:
 		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.panel = self;s.pressed.connect(_slot_pressed.bind(i));s.swiped.connect(_slot_swiped.bind(i));slots.add_child(s)
 	var tab_row := HBoxContainer.new();tab_row.alignment = BoxContainer.ALIGNMENT_END;tab_row.add_theme_constant_override("separation", 4);add_child(tab_row)
 	for key in [&"all", &"active", &"passive"]:
-		var tab := Button.new();tab.text = {&"all":"전체", &"active":"액티브", &"passive":"패시브"}[key];tab.toggle_mode = true;tab.custom_minimum_size = Vector2(64, ArenaUI.TOUCH);tab.add_theme_font_size_override("font_size", 14)
-		ArenaUI.tab(tab);ArenaUI.bind(tab, set_filter.bind(key));tab_row.add_child(tab);tabs[key] = tab
+		var tab := Button.new();tab.text = {&"all":"전체", &"active":"액티브", &"passive":"패시브"}[key];tab.toggle_mode = true;tab.custom_minimum_size = Vector2(52, 32)
+		ArenaUI.filter(tab);ArenaUI.bind(tab, set_filter.bind(key));tab.custom_minimum_size.y = 32;tab_row.add_child(tab);tabs[key] = tab
 	owned_scroll = ScrollContainer.new();owned_scroll.custom_minimum_size.y = OWNED.y + 4;owned_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;owned_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;add_child(owned_scroll)
 	owned = HBoxContainer.new();owned.add_theme_constant_override("separation", 6);owned_scroll.add_child(owned)
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)

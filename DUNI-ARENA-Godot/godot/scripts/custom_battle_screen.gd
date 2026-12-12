@@ -273,7 +273,7 @@ func _render_unit() -> void:
 		# Items by grade, one tab per grade (고대 only here).
 		var grades:=HBoxContainer.new();grades.add_theme_constant_override("separation",3);unit_body.add_child(grades)
 		for grade in ItemTuning.GRADES:
-			var g:=_button(grades,ItemTuning.GRADE_NAMES[grade],func():item_grade_tab=grade;_render_unit());g.toggle_mode=true;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;g.clip_text=true;g.custom_minimum_size.x=40;g.add_theme_font_size_override("font_size",12);ArenaUI.tab(g)
+			var g:=_button(grades,ItemTuning.GRADE_NAMES[grade],func():item_grade_tab=grade;_render_unit());g.toggle_mode=true;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;g.clip_text=true;g.custom_minimum_size=Vector2(40,32);ArenaUI.filter(g)
 			g.add_theme_color_override("font_color",ItemTuning.GRADE_COLORS[grade]);g.add_theme_color_override("font_pressed_color",ItemTuning.GRADE_COLORS[grade].lightened(.4));g.set_pressed_no_signal(item_grade_tab==grade)
 		# The grade's items: five a row, at most three rows tall (a longer grade scrolls, like an inventory).
 		var kinds: Array=CustomBattleSetup.equippable_items().filter(func(k):return ItemCatalog.grade_of(k)==item_grade_tab)

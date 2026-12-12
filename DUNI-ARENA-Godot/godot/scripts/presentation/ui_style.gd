@@ -123,7 +123,9 @@ static func rim_line(rect: Rect2,radius: float,width: float,top: Color) -> Array
 static func bar(canvas: CanvasItem,rect: Rect2,ratio: float,color: Color,track: Color=Color("0e1424"),edge: float=0) -> void:
 	var box:=StyleBoxFlat.new();box.set_corner_radius_all(int(ceilf(rect.size.y*.5+edge)));box.anti_aliasing_size=.6
 	if edge>0:box.bg_color=Color(0,0,0,.85);canvas.draw_style_box(box,rect.grow(edge))
-	box=box.duplicate();box.set_corner_radius_all(int(ceilf(rect.size.y*.5)));box.bg_color=track;canvas.draw_style_box(box,rect)
+	# The track is drawn with the same pill as the fill, so the empty and the full part are
+	# exactly the same thickness.
+	gradient_pill(canvas,rect,track,track)
 	if ratio<=0:return
 	gradient_pill(canvas,Rect2(rect.position,Vector2(minf(rect.size.x,maxf(rect.size.y,rect.size.x*ratio)),rect.size.y)),color,bar_shade(color))
 ## A bar fill's partner colour at its right end: the hue leans a little toward gold (red to
@@ -157,6 +159,18 @@ static func tab(button: Button) -> void:
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	for name in ["font_pressed_color","font_hover_pressed_color"]:button.add_theme_color_override(name,Color("ffffff"))
 	for name in ["font_color","font_hover_color","font_focus_color"]:button.add_theme_color_override(name,Color("7f8aa8"))
+## Kind filter (전체 · 액티브 · 패시브, item grades …): a small, quiet pill. Unselected: no face,
+## muted text; selected: a soft steel face and bright text, no rim or glow (less than a tab).
+static func filter(button: Button) -> void:
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+		var on: bool=state in ["pressed","hover_pressed"]
+		var s: StyleBoxFlat=box(Color("26324f") if on else Color(0,0,0,0),Color.TRANSPARENT);s.set_border_width_all(0);s.set_corner_radius_all(16)
+		s.content_margin_left=10;s.content_margin_right=10;s.content_margin_top=4;s.content_margin_bottom=4
+		button.add_theme_stylebox_override(state,s)
+	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	for name in ["font_pressed_color","font_hover_pressed_color"]:button.add_theme_color_override(name,TEXT)
+	for name in ["font_color","font_hover_color","font_focus_color"]:button.add_theme_color_override(name,Color(MUTED,.8))
+	button.add_theme_font_size_override("font_size",12)
 static func quiet(button: Button,selected: bool=false) -> void:
 	# Low-priority controls: a small dark raised face; selection turns it steel blue.
 	style_button(button,Color("3a4d86") if selected else Color("1a2338"),TEXT if selected else Color("b4c2e0"))
@@ -265,7 +279,8 @@ static func get_theme() -> Theme:
 	for bar in ["VScrollBar","HScrollBar"]:
 		shared_theme.set_stylebox("scroll",bar,track);shared_theme.set_stylebox("grabber",bar,grabber)
 		var lit:=grabber.duplicate();lit.bg_color=Color(1,1,1,.35);shared_theme.set_stylebox("grabber_highlight",bar,lit);shared_theme.set_stylebox("grabber_pressed",bar,lit)
-	var bar_bg:=box(Color("0d1322"),Color("070b12",.8));bar_bg.set_corner_radius_all(6);var bar_fill:=box(ACCENT,Color.TRANSPARENT);bar_fill.set_corner_radius_all(6)
+	# Track and fill: same shape, no border on either, so the empty and the full part match in thickness.
+	var bar_bg:=box(Color("0d1322"),Color.TRANSPARENT);bar_bg.set_border_width_all(0);bar_bg.set_corner_radius_all(6);var bar_fill:=box(ACCENT,Color.TRANSPARENT);bar_fill.set_border_width_all(0);bar_fill.set_corner_radius_all(6)
 	shared_theme.set_stylebox("background","ProgressBar",bar_bg);shared_theme.set_stylebox("fill","ProgressBar",bar_fill)
 	var tip:=window_style();tip.shadow_size=8;for side in ["left","right","top","bottom"]:tip.set("content_margin_"+side,8)
 	shared_theme.set_stylebox("panel","TooltipPanel",tip)

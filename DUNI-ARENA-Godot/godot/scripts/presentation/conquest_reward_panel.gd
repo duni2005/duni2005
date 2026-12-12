@@ -13,7 +13,7 @@ func _ready() -> void:
 	var row:=HBoxContainer.new();add_child(row)
 	progress_label=Label.new();progress_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(progress_label)
 	percent_label=Label.new();percent_label.add_theme_color_override("font_color",ArenaUI.HP);row.add_child(percent_label)
-	progress=ProgressBar.new();progress.custom_minimum_size.y=8;progress.show_percentage=false;progress.add_theme_stylebox_override("background",ArenaUI.box(Color("26304a"),Color.TRANSPARENT));progress.add_theme_stylebox_override("fill",ArenaUI.box(Color("b6dc8e"),Color.TRANSPARENT));add_child(progress)
+	progress=ProgressBar.new();progress.custom_minimum_size.y=8;progress.show_percentage=false;var track: StyleBoxFlat=ArenaUI.box(Color("26304a"),Color.TRANSPARENT);track.set_border_width_all(0);track.set_corner_radius_all(4);var fill: StyleBoxFlat=ArenaUI.box(Color("b6dc8e"),Color.TRANSPARENT);fill.set_border_width_all(0);fill.set_corner_radius_all(4);progress.add_theme_stylebox_override("background",track);progress.add_theme_stylebox_override("fill",fill);add_child(progress)
 	rewards=VBoxContainer.new();rewards.add_theme_constant_override("separation",8);add_child(rewards)
 	status_label=Label.new();status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;status_label.add_theme_font_size_override("font_size",12);add_child(status_label)
 	unlock_label=Label.new();unlock_label.custom_minimum_size.x=260;unlock_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;unlock_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;unlock_label.add_theme_font_size_override("font_size",11);unlock_label.add_theme_color_override("font_color",Color("95a98d"));add_child(unlock_label)

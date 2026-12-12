@@ -155,11 +155,11 @@ func _build(column: VBoxContainer) -> void:
 	var traits: Array = TacticalMind.trait_names(data).filter(func(t):return UnitLore.TRAITS.has(t))
 	var trait_text: String = "\n".join(traits.map(func(t):return "[b]%s[/b]  %s" % [t, UnitLore.TRAITS[t]]))
 	if member != null:trait_text += "\n[color=#8fe3ff]현재 성향 · %s[/color]  %s" % [ArenaUI.stance(member.stance), ArenaUI.STANCE_HELP.get(member.stance, "")]
-	body.add_child(_section("guild", "행동성향", trait_text, Color("8fe3ff")))
-	body.add_child(_section("battle", "기본공격", UnitLore.attack(type_id), Color("f3d48e"), _instances(&"basic"), UnitLore.effects(type_id, &"basic")))
-	body.add_child(_section("evade", "패시브", UnitLore.passive(type_id), Color("9fe08a"), _instances(&"passive"), UnitLore.effects(type_id, &"passive")))
-	body.add_child(_section("charge", "궁극기", UnitLore.ultimate(type_id), Color("c49dff"), _instances(&"ultimate"), UnitLore.effects(type_id, &"ultimate")))
-	body.add_child(_section("star", "초월 스킬", UnitLore.TRANSCENDENCE, Color("ff9ec4"), _instances(&"transcend")))
+	body.add_child(_section("stance", "행동성향", trait_text, Color("8fe3ff")))
+	body.add_child(_section("basic", "기본공격", UnitLore.attack(type_id), Color("f3d48e"), _instances(&"basic"), UnitLore.effects(type_id, &"basic")))
+	body.add_child(_section("passive", "패시브", UnitLore.passive(type_id), Color("9fe08a"), _instances(&"passive"), UnitLore.effects(type_id, &"passive")))
+	body.add_child(_section("ult_dmg", "궁극기", UnitLore.ultimate(type_id), Color("c49dff"), _instances(&"ultimate"), UnitLore.effects(type_id, &"ultimate")))
+	body.add_child(_section("transcend", "초월 스킬", UnitLore.TRANSCENDENCE, Color("ff9ec4"), _instances(&"transcend")))
 	# Units on the field (and a swipe to the next member) reopen on the last tab; others start on 능력.
 	_show_tab(last_tab if live or has_meta("swapped") else "ability")
 
@@ -265,10 +265,10 @@ func _render_status() -> void:
 	status_body.add_child(_heading("현재 상태" + ("  ·  사망" if dead else ""), null))
 	var meters := PanelContainer.new();status_body.add_child(meters)
 	var meter_column := VBoxContainer.new();meter_column.add_theme_constant_override("separation", 8);meters.add_child(meter_column)
-	meter_column.add_child(_gauge("heart", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("ff5f6d") if hp < hp_max * .3 else Color("6fdc8c"), 6))
+	meter_column.add_child(_gauge("hp", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("ff5f6d") if hp < hp_max * .3 else Color("6fdc8c"), 6))
 	var pair := HBoxContainer.new();pair.add_theme_constant_override("separation", 12);meter_column.add_child(pair)
-	pair.add_child(_gauge("charge", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffd36b") if ult != null and float(ult) >= 100 else Color("a77bff"), 4))
-	pair.add_child(_gauge("star", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff7fb0"), 4))
+	pair.add_child(_gauge("ult_dmg", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffd36b") if ult != null and float(ult) >= 100 else Color("a77bff"), 4))
+	pair.add_child(_gauge("transcend", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff7fb0"), 4))
 	for node in _gear_rows():status_body.add_child(node)
 	var rows: Array[Dictionary] = StatusCatalog.collect(subject, stats, type_id)
 	status_body.add_child(_heading("상태이상  %d" % rows.size(), null))
@@ -296,7 +296,7 @@ func _item_slot(item: ItemData) -> Control:
 func _gauge(icon: String, caption: String, value: float, maximum: float, text: String, tint: Color, bar_h: float = 8) -> Control:
 	var bar := Control.new();bar.custom_minimum_size = Vector2(0, 24 + bar_h);bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.draw.connect(func():
-		ArenaIcon.draw(bar, Vector2(8, 9), icon, 15, tint)
+		StatGlyph.draw(bar, Vector2(8, 9), icon, 15, tint)
 		bar.draw_string(get_theme_default_font(), Vector2(21, 14), caption, HORIZONTAL_ALIGNMENT_LEFT, bar.size.x * .5, 12, ArenaUI.MUTED)
 		bar.draw_string(ArenaUI.numbers_font(), Vector2(0, 15), text, HORIZONTAL_ALIGNMENT_RIGHT, bar.size.x, 14, tint.lightened(.25))
 		ArenaUI.bar(bar, Rect2(Vector2(0, 21), Vector2(bar.size.x, bar_h)), clampf(value / maxf(.001, maximum), 0, 1), tint, Color(0, 0, 0, .35)))
@@ -329,9 +329,9 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	var none: bool = data.attack_interval <= 0 or data.attack_range <= 0
 	# Grouped: 생존, 공격, 기타.
 	var groups: Array = [
-		["생존", Color("7fe0a0"), [["heart", "최대 HP", ArenaUI.number(stats.max_hp)], ["shield", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["leatherArmor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["defense", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
-		["공격", Color("ff9f68"), [["woodSword", "공격력", _pct(stats.attack)], ["woodSword", "물리 피해", ArenaUI.number(stats.physical_damage)], ["staff", "마법 피해", ArenaUI.number(stats.magic_damage)], ["hawkFeather", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["redThorn", "치명타 확률", _pct(stats.crit)], ["fang", "치명타 피해량", _pct(stats.crit_damage)]]],
-		["기타", Color("8fd0ff"), [["boots", "이동속도", ArenaUI.number(stats.speed)], ["wheel_fortune", "행운", String.num(stats.luck, 1)]]],
+		["생존", Color("7fe0a0"), [["hp", "최대 HP", ArenaUI.number(stats.max_hp)], ["defense", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["armor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["magic_def", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
+		["공격", Color("ff9f68"), [["attack", "공격력", _pct(stats.attack)], ["physical", "물리 피해", ArenaUI.number(stats.physical_damage)], ["magic", "마법 피해", ArenaUI.number(stats.magic_damage)], ["atk_speed", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["range", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["crit", "치명타 확률", _pct(stats.crit)], ["crit_dmg", "치명타 피해량", _pct(stats.crit_damage)]]],
+		["기타", Color("8fd0ff"), [["move", "이동속도", ArenaUI.number(stats.speed)], ["luck", "행운", String.num(stats.luck, 1)]]],
 	]
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false
 	var more := Button.new();more.text = "전체 보기";more.flat = true;more.custom_minimum_size = Vector2(80, 32);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", Color("8fe3ff"))
@@ -340,12 +340,12 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 		body.add_child(_heading(groups[i][0], more if i == 0 else null, groups[i][1]))
 		body.add_child(_grid(groups[i][2]))
 	body.add_child(extra)
-	var special: Array = [["warmNecklace", "주는 치유량", _pct(stats.healing_power)], ["greenNecklace", "받는 치유량", _pct(stats.healing_received)], ["charge", "궁극기 피해량", _pct(stats.ult_damage)], ["currentOrb", "궁극기 충전률", _pct(stats.ultimate_power)], ["ether", "속성 피해", _pct(stats.element_power)], ["fang", "소환수 피해", _pct(stats.summon_damage)], ["heart", "소환수 HP", _pct(stats.summon_hp)]]
+	var special: Array = [["heal_out", "주는 치유량", _pct(stats.healing_power)], ["heal_in", "받는 치유량", _pct(stats.healing_received)], ["ult_dmg", "궁극기 피해량", _pct(stats.ult_damage)], ["ult_charge", "궁극기 충전률", _pct(stats.ultimate_power)], ["element", "속성 피해", _pct(stats.element_power)], ["summon", "소환수 피해", _pct(stats.summon_damage)], ["summon", "소환수 HP", _pct(stats.summon_hp)]]
 	var folded: Array = []
 	for tag in UnitStatTable.ELEMENTS + UnitStatTable.DAMAGE_TAGS:
 		if tag == &"summon":continue
 		var value: float = float(stats.element_bonus.get(tag, 0)) + float(stats.tag_bonus.get(tag, 0))
-		(special if not is_zero_approx(value) else folded).append(["ether" if tag in UnitStatTable.ELEMENTS else "dragonHeart", UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
+		(special if not is_zero_approx(value) else folded).append(["element" if tag in UnitStatTable.ELEMENTS else "tag", UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
 	# Special stats (all of them, bonuses at 0% included) only after 전체 보기.
 	extra.add_child(_heading("특수 스탯", null, Color("c59bff")))
 	extra.add_child(_grid(special + folded))
@@ -353,8 +353,8 @@ func _pct(value: float) -> String:return "%d%%" % roundi(value * 100)
 ## The four numbers at a glance: HP, 공격력, 마법 and 물리 피해, each with its icon, its own
 ## outline and its colour.
 func _key_numbers(_data: UnitData) -> Control:
-	var items: Array = [["heart", "HP", ArenaUI.number(stats.max_hp), Color("7fe0a0")], ["battle", "공격력", _pct(stats.attack), Color("ffd36b")],
-		["staff", "마법", ArenaUI.number(stats.magic_damage), Color("8fb8ff")], ["woodSword", "물리", ArenaUI.number(stats.physical_damage), Color("ff9f68")]]
+	var items: Array = [["hp", "HP", ArenaUI.number(stats.max_hp), Color("7fe0a0")], ["attack", "공격력", _pct(stats.attack), Color("ffd36b")],
+		["magic", "마법", ArenaUI.number(stats.magic_damage), Color("8fb8ff")], ["physical", "물리", ArenaUI.number(stats.physical_damage), Color("ff9f68")]]
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6)
 	for it in items:
 		var cell := Control.new();cell.custom_minimum_size = Vector2(0, 44);cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(cell)
@@ -362,7 +362,7 @@ func _key_numbers(_data: UnitData) -> Control:
 		cell.draw.connect(func():
 			var box: StyleBoxFlat = ArenaUI.box(Color(tint.darkened(.75), .55), Color(tint, .7));box.set_border_width_all(2);box.set_corner_radius_all(10);box.anti_aliasing = true
 			cell.draw_style_box(ArenaUI.frame(box, 0), Rect2(Vector2.ZERO, cell.size))
-			ArenaIcon.draw(cell, Vector2(13, cell.size.y * .5), it[0], 15, tint)
+			StatGlyph.draw(cell, Vector2(14, cell.size.y * .5), it[0], 18, tint)
 			cell.draw_string(get_theme_default_font(), Vector2(25, 17), it[1], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 11, Color(tint, .8))
 			cell.draw_string(ArenaUI.numbers_font(), Vector2(25, 35), it[2], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 16, tint.lightened(.3)))
 	return row
@@ -388,7 +388,7 @@ func _stat_chip(icon: String, caption: String, value: String) -> Control:
 	var chip := Control.new();chip.custom_minimum_size = Vector2(0, 36);chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chip.draw.connect(func():
 		chip.draw_style_box(chip_style, Rect2(Vector2.ZERO, chip.size))
-		ArenaIcon.draw(chip, Vector2(14, chip.size.y * .5), icon, 14, Color.WHITE)
+		StatGlyph.draw(chip, Vector2(15, chip.size.y * .5), icon, 18)
 		chip.draw_string(get_theme_default_font(), Vector2(28, 14), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 30, 11, ArenaUI.MUTED)
 		chip.draw_string(ArenaUI.numbers_font(), Vector2(28, 30), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 30, 14, ArenaUI.TEXT))
 	return chip
@@ -410,7 +410,7 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);well.add_child(column)
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);row.custom_minimum_size.y = 24;band.add_child(row)
 	var glyph := Control.new();glyph.custom_minimum_size = Vector2(20, 20);glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	glyph.draw.connect(func():ArenaIcon.draw(glyph, Vector2(10, 10), icon, 18, tint));row.add_child(glyph)
+	glyph.draw.connect(func():StatGlyph.draw(glyph, Vector2(10, 10), icon, 18, tint));row.add_child(glyph)
 	var heading := Label.new();heading.text = title;heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 14);heading.add_theme_color_override("font_color", tint);row.add_child(heading)
 	# Plain wrapped labels: a fitted RichTextLabel reported too little height for long texts, so
 	# the end of the sheet could not be scrolled to. "[b]x[/b]" marks a line's bold lead-in and
