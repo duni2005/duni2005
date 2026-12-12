@@ -25,7 +25,8 @@ const RADIUS_CARD=12
 const LIP=4
 const ACCENT=Color("ffb15c")
 const GOLD=Color("ffd98c")
-const MUTED=Color("9aa5c2")
+## Secondary text: dimmer than TEXT so the main line stands out (UI rules 3).
+const MUTED=Color("8792b0")
 const DANGER=Color("ff8088")
 const HP=Color("86e3a4")
 const EVENT_NAMES={&"hotSpring":"온천",&"supply":"보물상자",&"prediction":"전투 예측",&"tokenShop":"토큰 상점",&"blacksmith":"대장장이",&"mangoSapling":"망고나무 묘목",&"gambler":"도박꾼의 방"}
@@ -192,7 +193,7 @@ static func get_theme() -> Theme:
 	shared_theme.set_color("font_color","Label",TEXT)
 	for name in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:shared_theme.set_color(name,"Button",TEXT)
 	shared_theme.set_color("font_disabled_color","Button",Color(MUTED,.55))
-	shared_theme.set_font_size("font_size","Button",15)
+	shared_theme.set_font_size("font_size","Button",14)
 	# Option menus and toggles follow the button language; scroll bars are thin pills.
 	for state in ["normal","hover","pressed","disabled"]:shared_theme.set_stylebox(state,"OptionButton",raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal"))
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:shared_theme.set_stylebox(state,"CheckButton",StyleBoxEmpty.new())

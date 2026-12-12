@@ -141,15 +141,15 @@ func _draw() -> void:
 	ArenaIcon.draw(self,Vector2(18,16),"gold",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w+16,16),"gem",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w*2+14,16),"heart",16,Color.WHITE)
 	draw_string(font,Vector2(30,20),"골드",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
 	var amount: String=ArenaUI.grouped(int(round(shown_gold if shown_gold>=0 else guild.state.gold)))
-	_figure(numbers,Vector2(12,48),amount,30,"gold")
-	var gold_width: float=numbers.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
+	_figure(numbers,Vector2(12,48),amount,26,"gold")
+	var gold_width: float=numbers.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
 	draw_string(numbers,Vector2(14+gold_width,48),"G",HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	draw_string(font,Vector2(w+28,20),"토큰",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
-	_figure(numbers,Vector2(w+10,48),str(int(round(shown_tokens if shown_tokens>=0 else guild.state.tokens))),30,"gem")
+	_figure(numbers,Vector2(w+10,48),str(int(round(shown_tokens if shown_tokens>=0 else guild.state.tokens))),26,"gem")
 	draw_string(font,Vector2(w*2+26,20),"플레이어 HP",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
-	var health: String=str(ceili(guild.state.player_hp));var health_width: float=numbers.get_string_size(health,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
-	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,30,ArenaUI.HP)
-	draw_string(numbers,Vector2(w*2+13+health_width,48),"/ %d"%ceili(guild.state.player_max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,14,ArenaUI.MUTED)
+	var health: String=str(ceili(guild.state.player_hp));var health_width: float=numbers.get_string_size(health,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
+	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,26,ArenaUI.HP)
+	draw_string(numbers,Vector2(w*2+13+health_width,48),"/ %d"%ceili(guild.state.player_max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	var bar_w: float=maxf(12,size.x-w*2-20)
 	draw_rect(Rect2(w*2+8,61,bar_w,3),Color("26304a"));draw_rect(Rect2(w*2+8,61,bar_w*clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),3),ArenaUI.HP)
 	_draw_floats(numbers,{"gold":Vector2(16+gold_width+12,40),"gem":Vector2(w+52,40)})

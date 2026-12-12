@@ -12,5 +12,5 @@ static func make(odds: Dictionary) -> GradeOddsRow:
 		var share: float = maxf(0, float(odds[grade])) * 100 / total
 		if share <= 0:continue
 		var label := Label.new();label.text = "%s %s%%" % [ItemTuning.GRADE_NAMES[grade], str(roundi(share)) if absf(share - roundf(share)) < .05 else String.num(share, 1)]
-		label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", ItemTuning.GRADE_COLORS[grade]);row.add_child(label)
+		label.add_theme_font_size_override("font_size", 11);label.add_theme_color_override("font_color", ItemTuning.GRADE_COLORS[grade]);row.add_child(label)
 	return row

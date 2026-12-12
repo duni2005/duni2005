@@ -22,4 +22,4 @@ static func draw(c: CanvasItem, rect: Rect2, kind: StringName, data: ItemData, g
 	var lines: Array = Array(ItemCatalog.body_text(data).split(" · ", false)).map(func(t): return [t, Color(0, 0, 0, 0)])
 	if not cost.is_empty():lines.append([cost, ArenaUI.COST_RED])
 	var body := Rect2(Vector2(rect.position.x + inset * 1.2, band.end.y + h * .025), Vector2(w - inset * 2.4, rect.end.y - band.end.y - h * .06))
-	CardFace.text(c, body, lines, int(clampf(w * .068, 9, 17)), Color("e8ecf6"), col.lightened(.35))
+	CardFace.text(c, body, lines, int(clampf(w * .068, 9, 17)), Color("c6cddd"), col.lightened(.35))

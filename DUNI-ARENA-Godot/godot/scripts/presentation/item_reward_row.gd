@@ -23,7 +23,7 @@ var age: float = 0
 func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	add_theme_constant_override("separation", 8)
 	var title := Label.new();title.text = "보상 · 1개 선택" if chosen == &"" else "보상";title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 15);title.add_theme_color_override("font_color", ArenaUI.GOLD);add_child(title)
+	title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 14);title.add_theme_color_override("font_color", ArenaUI.GOLD);add_child(title)
 	if not odds.is_empty() and chosen == &"":add_child(GradeOddsRow.make(odds))
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);row.alignment = BoxContainer.ALIGNMENT_CENTER;add_child(row)
 	for i in range(kinds.size()):

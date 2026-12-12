@@ -55,7 +55,7 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 		var lines: Array = []
 		if not data.conditions.is_empty():lines.append(["[조건: %s]" % data.condition_text(), Color(acc, .5 if dim else 1.0)])
 		lines.append([data.description, Color(0, 0, 0, 0)])
-		CardFace.text(c, body, lines, int(clampf(w * .07, 9, 17)), Color("e8ecf6", .5 if dim else 1.0), Color(acc.lightened(.1), .5 if dim else 1.0))
+		CardFace.text(c, body, lines, int(clampf(w * .07, 9, 17)), Color("c6cddd", .5 if dim else 1.0), Color(acc.lightened(.1), .5 if dim else 1.0))
 	var br: float = w * (.12 if big else .155)
 	_badge(c, Vector2(pic.end.x - br * .55, pic.position.y + br * .55), br, data, wins if state == "waiting" else 0, .5 if dim else 1.0)
 	# State marks.

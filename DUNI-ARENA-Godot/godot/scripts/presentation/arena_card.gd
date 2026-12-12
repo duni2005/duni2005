@@ -569,7 +569,7 @@ func _draw_product() -> void:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,.35))
 		var band:=Rect2(Vector2(0,art_c.y-12),Vector2(w,24));draw_rect(band,Color(0,0,0,.6))
 		write(Vector2(0,band.get_center().y+5),"구매 완료",13,Color("c9d0e6"),w,true)
-func muted_text() -> Color:return Color("aab2c8")
+func muted_text() -> Color:return Color("8e98b2")
 func _shelf_tag(label: String,col: Color) -> void:
 	var w: float=get_theme_default_font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x+8
 	draw_style_box(ArenaUI.box(Color(col,.3),Color(col,.85)),Rect2(5,5,w,13));write(Vector2(9,15),label,8,col.lightened(.45))
