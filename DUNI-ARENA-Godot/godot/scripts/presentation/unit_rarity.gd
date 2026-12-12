@@ -10,7 +10,6 @@ const COLORS = [Color.WHITE, Color("aab4c8"), Color("6fd58a"), Color("5fb0ff"), 
 const BORDER_ALPHA = [0.0, 0.0, .45, .6, .8, .95]
 const WASH_ALPHA = [0.0, 0.0, .07, .1, .14, .16]
 static var _tiers: Dictionary = {}
-static var _frames: Dictionary = {}
 
 static func tier(type_id: int) -> int:
 	if not _tiers.has(type_id):
@@ -39,12 +38,8 @@ static func draw_grade(c: CanvasItem, rect: Rect2, col: Color, border_alpha: flo
 	var a: float = .45 if dim else 1.0
 	if wash_alpha > 0:_wash(c, rect, radius, Color(col, wash_alpha * a))
 	if border_alpha > 0:
-		var key: String = "%d:%d" % [int(thick), int(radius)]
-		if not _frames.has(key):
-			var box := StyleBoxFlat.new();box.draw_center = false;box.set_corner_radius_all(int(radius));box.set_border_width_all(2 if thick else 1);box.anti_aliasing = true
-			_frames[key] = box
-		var frame: StyleBoxFlat = _frames[key];frame.border_color = Color(col, border_alpha * a)
-		c.draw_style_box(frame, rect)
+		var rim: Array = ArenaUI.rim_line(rect, radius, 2 if thick else 1, Color(col, border_alpha * a))
+		c.draw_polyline_colors(rim[0], rim[1], (2 if thick else 1) + .6, true)
 	if glint.a > 0 and not dim:
 		var head: float = Time.get_ticks_msec() / 1000.0 * .3;var points := PackedVector2Array();var colors := PackedColorArray()
 		for i in range(11):

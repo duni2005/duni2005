@@ -1,7 +1,8 @@
 class_name ArenaFrame
 extends StyleBox
 ## The ArenaUI v2 surface: a flat `face` (its own shadow included) with a 2px dark outline round it,
-## and a faint top-lit gradient in the face's own hue (no light lines). The face stays a plain
+## a faint top-lit gradient in the face's own hue (no light lines), and a coloured rim that fades
+## down into a darker partner of its hue. The face stays a plain
 ## StyleBoxFlat; the content margins are copied from it when wrapped.
 
 var face: StyleBoxFlat
@@ -23,6 +24,11 @@ func _draw(item: RID, rect: Rect2) -> void:
 	var radius: int = face.corner_radius_top_left
 	# A button's lip (a short hard shadow straight down) sits inside the outline too.
 	var lip: float = face.shadow_offset.y + face.shadow_size if face.shadow_size <= 2 and face.shadow_color.a > 0 else 0.0
+	# A coloured rim fades down into a darker partner of its hue.
+	var bw: int = face.border_width_top
+	if bw > 0 and face.border_color.a > .3 and face.border_color.s > .08:
+		var rim: Array = ArenaUI.rim_line(r, radius, bw, face.border_color)
+		RenderingServer.canvas_item_add_polyline(item, rim[0], rim[1], bw + .6, true)
 	outline.set_corner_radius_all(radius + 2);outline.draw(item, r.grow(2).grow_side(SIDE_BOTTOM, lip))
 	if lit <= 0 or face.bg_color.a < .3:return
 	# Top half: a light band fading down into the face.

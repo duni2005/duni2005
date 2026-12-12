@@ -99,6 +99,19 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	why(button,{"gold":"골드가 부족합니다","gem":"토큰이 부족합니다","magic_token":"마법 토큰이 부족합니다"}.get(currency,""))
 ## The reason a disabled button shows (as a toast) when tapped.
 static func why(button: BaseButton,reason: String) -> void:button.set_meta("why",reason)
+## Accent rim gradient: the rim's colour at the bottom, shifted to a darker partner of its hue
+## (gold to brown, purple to red, grey to a little blue).
+static func rim_shade(c: Color) -> Color:
+	if c.s<.2:return Color(c.lerp(Color("5f86c9"),.5).darkened(.15),c.a)
+	return Color(Color.from_hsv(fposmod(c.h+(.13 if c.h>.55 else -.04),1.0),minf(1,c.s*1.1),c.v*.68),c.a)
+## The rounded border of `rect` (`width` wide, inside the rect) as a closed polyline coloured from
+## `top` down to `rim_shade(top)`.
+static func rim_line(rect: Rect2,radius: float,width: float,top: Color) -> Array:
+	var r: Rect2=rect.grow(-width*.5);var points:=PackedVector2Array();var colors:=PackedColorArray();var bottom: Color=rim_shade(top)
+	for i in range(73):
+		var p: Vector2=Motion.perimeter_point(r,maxf(0,radius-width*.5),i/72.0);points.append(p)
+		colors.append(top.lerp(bottom,clampf((p.y-r.position.y)/maxf(1,r.size.y),0,1)))
+	return [points,colors]
 ## Rounded gauge: a pill track with the fill inside it (never wider than the track). `edge` > 0
 ## draws a dark rim that much outside the track.
 static func bar(canvas: CanvasItem,rect: Rect2,ratio: float,color: Color,track: Color=Color("0e1424"),edge: float=0) -> void:
