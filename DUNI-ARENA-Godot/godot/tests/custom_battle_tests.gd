@@ -3367,8 +3367,9 @@ func multi_match(tree: SceneTree) -> void:
 	var events: Array=m.players.map(func(c):return c.guild.state.tower.map.get_room("0:2").event_type)
 	verify(m.players[0].guild.state.tower.map.floors[0].room_ids.size()==5 and events[0]==events[1] and m.players[0].guild.state.tower.map.get_room("0:4").event_type==&"tokenShop","five rooms; both players get the same event")
 	verify(m.players[0].select_room("0:0")==TowerNavigationPolicy.Code.OK and m.players[0].return_map(),"the rooms can be used")
-	p0.player_hp=50;m.players[0].select_room("0:3");m.players[0].content_action(&"rest",{"choice":&"player"});m.players[0].return_map()
-	verify(p0.player_hp==55 and m.players[0].content.player_heal(10)==5,"멀티: player HP heals are 5");p0.player_hp=100
+	var cs: TowerContentService=m.players[0].content;m.players[0].select_room("0:3")
+	verify(not m.players[0].content_action(&"rest",{"choice":&"player"}).ok and cs.rest_revive_limit()==5 and cs.rest_revive_hp()==.5 and cs.rest_heal()==.6 and cs.token_offer(&"heal").tokens==3 and cs.token_heal()==.4 and cs.token_offer(&"revive").tokens==3 and cs.token_revive_hp()==.6,"멀티: no player-HP rest; revive 5 at 50%, heal 60%; token shop heal 3 / 40%, revive 3 / 60%")
+	m.players[0].return_map()
 	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
 	var shop_event: EventState=m.players[1].guild.state.tower.map.get_room("0:4").event
 	var random_event: EventState=m.players[1].guild.state.tower.map.get_room("0:2").event
@@ -3384,16 +3385,21 @@ func multi_match(tree: SceneTree) -> void:
 	step(b,180)
 	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")
 	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
-	verify(m.players[loser].guild.state.player_hp==88 and m.players.all(func(c):return c.guild.all_members().all(func(x):return x.current_hp==c.guild.member_max_hp(x))),"the loser loses 12 HP; every unit is back at full HP")
+	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
+	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
+	verify(m.players[loser].guild.state.player_hp==100-15-left and m.hp_lost[loser]==15+left and kept,"the loser loses 15 HP and 1 per enemy unit alive; units keep their battle HP")
 	if loser==0:
-		verify(m.rewards[0].size()==4,"the loser picks from 4 rewards")
+		verify(m.rewards[0].size()==4 and not m.rewards[0].any(func(r):return String(r).begins_with("heal:")),"the loser picks from 4 rewards, none of player HP")
 		var gold: int=p0.gold
 		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
 		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
-	var purse: Array=[p0.gold,p0.tokens]
-	m.next_ready(0);verify(p0.gold==purse[0]+1200 and p0.tokens==purse[1]+5,"a new round pays 1200 G and 5 tokens again")
+	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level];var bonus: float=1.7 if m.hp_lost[0]>0 else 1.0
+	m.next_ready(0);verify(p0.gold==purse[0]+roundi(1600*bonus) and p0.tokens==purse[1]+roundi(5*bonus) and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays 1600 G and 5 tokens (x1.7 after a loss), roster and odds +1")
 	verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")
 	b.free()
+	for x in p0.guild_members.values():x.current_hp=0
+	m.players[0].select_room("1:3");m.players[0].content_action(&"rest",{"choice":&"revive","members":p0.guild_members.keys().slice(0,5)});m.players[0].return_map()
+	verify(not m.players[0].guild.living_members().is_empty() and m.players[0].guild.living_members().all(func(x):return is_equal_approx(x.current_hp,m.players[0].guild.member_max_hp(x)*.5)),"everyone dead: the rest still revives them at 50%")
 	m.advance(151);verify(m.phase==MultiMatch.Phase.PREP,"2:30 in the rooms: 전투 준비 by itself")
 	m.advance(121);verify(m.phase==MultiMatch.Phase.BATTLE and not m.formations[0].is_empty(),"2:00 in 전투 준비: the battle starts with units placed")
 	p0.player_hp=12;var r:=BattleResult.new();r.end_reason=BattleEndReason.Value.DEFEAT;r.winner_team=1;m.settle(r)
@@ -3414,7 +3420,9 @@ func multi_match(tree: SceneTree) -> void:
 	guest.follow({"t":"battle","seed":host.battle_seed,"formations":host.formations});verify(guest.phase==MultiMatch.Phase.BATTLE and guest.battle_seed==host.battle_seed,"the guest replays it from the host's seed")
 	var won:=BattleResult.new();won.end_reason=BattleEndReason.Value.VICTORY;won.winner_team=0;guest.settle(won)
 	verify(guest.phase==MultiMatch.Phase.BATTLE,"the guest's own replay does not settle the round")
-	guest.follow({"t":"result","winner":1});verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==88 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost")
+	var hurt: GuildMemberState=guest.players[1].guild.living_members()[0]
+	guest.follow({"t":"result","winner":1,"units":JSON.parse_string(JSON.stringify([{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]))})
+	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the units' HP comes along")
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]

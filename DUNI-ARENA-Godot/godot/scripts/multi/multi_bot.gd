@@ -1,7 +1,8 @@
 class_name MultiBot
 extends RefCounted
 ## The stage-1 opponent: plays player `index` at once whenever a phase starts. In the rooms it
-## recruits what its tokens buy, buys a couple of items, takes an event choice, rests, wears what it
+## recruits what its tokens buy, buys a couple of items, takes an event choice, rests (revives the
+## dead, else heals the hurt, else takes resources), wears what it
 ## has, raises its sortie when it has more units than it may deploy, spends the rest of its gold on
 ## its best units' levels and is ready; it deploys every unit it may; after a loss it takes the
 ## first reward.
@@ -36,7 +37,10 @@ func _rooms(c: TowerController) -> void:
 				for offer in room.shop.offers:
 					if bought < 2 and not offer.purchased and offer.category == &"equipment" and state.gold - offer.gold_price >= GOLD_RESERVE and c.content_action(&"buy", {"offer_id": offer.offer_id}).ok:bought += 1
 			RoomType.REST:
-				c.content_action(&"rest", {"choice": &"player" if state.player_hp < 70 else &"resources"})
+				var dead: Array = c.guild.all_members().filter(func(m):return not m.is_alive()).map(func(m):return m.member_id)
+				if not dead.is_empty():c.content_action(&"rest", {"choice": &"revive", "members": dead.slice(0, c.content.rest_revive_limit())})
+				elif c.guild.living_members().any(func(m):return m.current_hp < c.guild.member_max_hp(m) * .7):c.content_action(&"rest", {"choice": &"guild"})
+				else:c.content_action(&"rest", {"choice": &"resources"})
 			RoomType.EVENT:
 				_event(c, room.event)
 		c.return_map()
@@ -57,15 +61,17 @@ func _rooms(c: TowerController) -> void:
 		open.sort_custom(func(a, b):return a.level < b.level)
 		if not c.content_action(&"upgrade", {"member_id": open[0].member_id}).ok:break
 
-## One event choice: HP when low, else the prize; the token shop's spare tokens go on items.
+## One event choice: the prize; the token shop revives the dead, then its tokens go on items.
 func _event(c: TowerController, event: EventState) -> void:
 	var state: RunState = c.guild.state
 	match event.event_type:
 		&"supply":
-			c.content_action(&"event", {"choice": &"heal" if state.player_hp <= 60 else &"loot" if event.treasure_kind == &"item" else &"gold"})
+			c.content_action(&"event", {"choice": &"loot" if event.treasure_kind == &"item" else &"gold"})
 		&"hotSpring":
 			c.content_action(&"event", {"choice": &"lottery" if state.gold - TowerContentService.HOT_SPRING_COST >= GOLD_RESERVE else &"bathe"})
 		_:
 			if event.event_type == &"tokenShop":
+				for member in c.guild.all_members():
+					if not member.is_alive():c.content_action(&"token_shop", {"choice": &"revive", "member_id": member.member_id})
 				while c.content_action(&"token_shop", {"choice": &"item"}).ok:pass
 			c.content_action(&"event", {"choice": &"leave"})

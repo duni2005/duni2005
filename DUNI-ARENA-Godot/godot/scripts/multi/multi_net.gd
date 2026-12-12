@@ -132,7 +132,7 @@ func _host_changed() -> void:
 			MultiMatch.Phase.ROOMS:send({"t": "round", "round": game.round_no, "time": game.time_left})
 			MultiMatch.Phase.PREP:send({"t": "prep", "time": game.time_left})
 			MultiMatch.Phase.BATTLE:send({"t": "battle", "seed": game.battle_seed, "formations": [encode(game.formations[0]), encode(game.formations[1])], "state": game.snapshot(0)})
-			MultiMatch.Phase.RESULT:send({"t": "result", "winner": game.last_winner})
+			MultiMatch.Phase.RESULT:send({"t": "result", "winner": game.last_winner, "units": game.outcome()})
 			MultiMatch.Phase.OVER:send({"t": "over", "winner": game.winner})
 	if last_sent.get("ready", []) != game.ready:
 		# The host's run goes along, so the guest's view of it (HP, units) stays current.

@@ -341,14 +341,15 @@ func _event_choices(count: int=2) -> GridContainer:
 func _choice(parent: Node,id: String,title: String,detail: String,icon: String,callback: Callable,price: String="") -> ArenaCard:
 	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,146 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
-	var grid: GridContainer=_event_choices(4)
-	_choice(grid,"player","플레이어 회복","HP +%d"%controller.content.player_heal(TowerContentService.REST_PLAYER_HP),"heart",_action.bind(&"rest",{"choice":&"player"}))
+	var content: TowerContentService=controller.content
+	var grid: GridContainer=_event_choices(3 if content.pvp() else 4)
+	if not content.pvp():_choice(grid,"player","플레이어 회복","HP +%d"%TowerContentService.REST_PLAYER_HP,"heart",_action.bind(&"rest",{"choice":&"player"}))
 	_choice(grid,"resources","자원 획득","골드 +%d · 토큰 +%d"%[TowerContentService.REST_GOLD,TowerContentService.REST_TOKENS],"gold",_action.bind(&"rest",{"choice":&"resources"}))
-	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(TowerContentService.REST_HEAL*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
+	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(content.rest_heal()*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
 	TutorialTargets.add("rest_heal_option",heal)
-	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[TowerContentService.REST_REVIVE_LIMIT,roundi(TowerContentService.REST_REVIVE_HP*100)],"star",_show_revive.bind(&"rest"))
+	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"star",_show_revive.bind(&"rest"))
 	revive.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
-func _pick_limit() -> int:return TowerContentService.REST_REVIVE_LIMIT if pick_mode==&"rest" else 1
+func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_mode==&"rest" else 1
 func _show_revive(mode: StringName=&"rest") -> void:
 	pick_mode=mode;selecting_revive=true;revive_selection.clear()
 	var title: String="유닛 HP 전부 회복" if mode==&"restore" else "사망 유닛 부활"
@@ -383,9 +384,9 @@ func _toggle_revive(id: String) -> void:
 ## Token shop: five offers bought with tokens, each up to its limit; 상점 나가기 ends the event.
 func render_token_shop(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(5);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
-	var offers: Array=[[&"revive","유닛 부활","1명 · HP 20%","star"],[&"heal","전체 회복","전원 HP +5%","rest"],[&"item","무작위 아이템","1개 · 층별 등급 확률","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
+	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"star"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","1개 · 층별 등급 확률","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
 	for row in offers:
-		var choice: StringName=row[0];var offer: Dictionary=TowerContentService.TOKEN_SHOP[choice];var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
+		var choice: StringName=row[0];var offer: Dictionary=controller.content.token_offer(choice);var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
 		var left: String="남은 %d / %d"%[limit-bought,limit] if limit>0 else "제한 없음"
 		var callback: Callable=_show_revive.bind(choice) if choice in [&"revive",&"restore"] else _action.bind(&"token_shop",{"choice":choice})
 		var card: ArenaCard=_choice(grid,"Token_"+String(choice),row[1],"%s\n%s"%[row[2],left],row[3],callback,"토큰 %d"%int(offer.tokens))
@@ -438,7 +439,7 @@ func render_event(node: RoomState) -> void:
 		else:_result("gold","복권 당첨","온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD,[_event_reward_text(node.event.outcome)])
 		return
 	var grid: GridContainer=_event_choices(node.event.choices.size())
-	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +%d"%controller.content.player_heal(10),"heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
+	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring":c.custom_minimum_size.y=146

@@ -66,7 +66,7 @@ func _init(manager: GuildManager,random_source: RandomNumberGenerator) -> void:
 func failure(code: StringName) -> Dictionary:return {"ok":false,"code":code}
 func success(outcome: Dictionary={}) -> Dictionary:return {"ok":true,"code":&"ok","outcome":outcome}
 func room() -> RoomState:return guild.state.tower.map.get_room(guild.state.tower.selected_room_id)
-func live() -> bool:return not guild.state.game_over and guild.state.player_hp>0 and not guild.living_members().is_empty()
+func live() -> bool:return not guild.state.game_over and guild.state.player_hp>0 and (pvp() or not guild.living_members().is_empty())
 func valid_room(kind: StringName) -> bool:
 	return live() and room()!=null and room().room_type==kind and guild.state.tower.phase==kind
 func shuffle(values: Array) -> void:
@@ -128,6 +128,7 @@ func ensure_event(node: RoomState) -> void:
 		&"hotSpring":event.choices=[&"bathe",&"lottery"]
 		&"supply":
 			event.choices=[&"heal",&"guild",&"gold",&"loot"]
+			if pvp():event.choices.erase(&"heal")
 			event.treasure_kind=&"item" if rng.randf()<.5 else &"card"
 			if event.treasure_kind==&"item":event.treasure_reward=ItemRewards.one(rng,guild.state,node.floor_index)
 			else:
@@ -272,8 +273,20 @@ func level_up(member_id: String) -> Dictionary:
 	var member: GuildMemberState=guild.get_member(member_id)
 	return buy_exp(member_id,GrowthRules.packs_to_level(member.total_exp)) if member!=null else failure(&"invalid_member")
 ## The guild holds as many members as its roster limit (dead ones count).
-## Player HP healed in place of `base`: 멀티 대전 heals MultiMatch.PLAYER_HEAL.
-func player_heal(base: int) -> int:return MultiMatch.PLAYER_HEAL if guild.state.run_id.begins_with("pvp_") else base
+## 멀티 대전 (run id "pvp_…"): no player-HP heals; its own rest and token-shop amounts.
+const PVP_REST_REVIVE_LIMIT = 5
+const PVP_REST_REVIVE_HP = .5
+const PVP_REST_HEAL = .6
+const PVP_TOKEN_SHOP = {&"revive":{"tokens":3,"limit":3},&"heal":{"tokens":3,"limit":10}}
+const PVP_TOKEN_REVIVE_HP = .6
+const PVP_TOKEN_HEAL = .4
+func pvp() -> bool:return guild.state.run_id.begins_with("pvp_")
+func rest_revive_limit() -> int:return PVP_REST_REVIVE_LIMIT if pvp() else REST_REVIVE_LIMIT
+func rest_revive_hp() -> float:return PVP_REST_REVIVE_HP if pvp() else REST_REVIVE_HP
+func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
+func token_offer(choice: StringName) -> Dictionary:return PVP_TOKEN_SHOP[choice] if pvp() and PVP_TOKEN_SHOP.has(choice) else TOKEN_SHOP[choice]
+func token_revive_hp() -> float:return PVP_TOKEN_REVIVE_HP if pvp() else REST_REVIVE_HP
+func token_heal() -> float:return PVP_TOKEN_HEAL if pvp() else .05
 func guild_full() -> bool:return guild.all_members().size()>=GrowthRules.roster_limit(guild.state)
 func upgrade_sortie() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")
@@ -312,20 +325,21 @@ func rest(choice: StringName,members: Array=[]) -> Dictionary:
 	var out: Dictionary={"choice":choice}
 	match choice:
 		&"player":
-			var before: float=guild.state.player_hp;guild.state.player_hp+=player_heal(REST_PLAYER_HP);out["player_hp_gained"]=guild.state.player_hp-before
+			if pvp():return failure(&"invalid_choice")
+			var before: float=guild.state.player_hp;guild.state.player_hp+=REST_PLAYER_HP;out["player_hp_gained"]=guild.state.player_hp-before
 		&"resources":guild.state.gold+=REST_GOLD;guild.state.tokens+=REST_TOKENS;out["gold"]=REST_GOLD;out["tokens"]=REST_TOKENS
 		&"guild":
-			for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*REST_HEAL)
+			for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*rest_heal())
 			TutorialEvents.emit("rest_heal_used")
 		&"revive":
-			if members.size()<1 or members.size()>REST_REVIVE_LIMIT:return failure(&"invalid_selection")
+			if members.size()<1 or members.size()>rest_revive_limit():return failure(&"invalid_selection")
 			var seen: Dictionary={}
 			for id in members:
 				var member: GuildMemberState=guild.get_member(id)
 				if member==null or member.is_alive() or seen.has(id):return failure(&"invalid_selection")
 				seen[id]=true
 			for id in members:
-				var member: GuildMemberState=guild.get_member(id);GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*REST_REVIVE_HP,true);GuildMemberCombatStats.reset_bomber(member)
+				var member: GuildMemberState=guild.get_member(id);GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*rest_revive_hp(),true);GuildMemberCombatStats.reset_bomber(member)
 			out["revived"]=members.duplicate()
 		_:return failure(&"invalid_choice")
 	return completion(choice,out)
@@ -333,7 +347,7 @@ func rest(choice: StringName,members: Array=[]) -> Dictionary:
 func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().event==null or room().event.event_type!=&"tokenShop" or room().event.resolved:return failure(&"wrong_event")
 	if not TOKEN_SHOP.has(choice):return failure(&"invalid_choice")
-	var e: EventState=room().event;var offer: Dictionary=TOKEN_SHOP[choice];var bought: int=int(e.purchases.get(String(choice),0))
+	var e: EventState=room().event;var offer: Dictionary=token_offer(choice);var bought: int=int(e.purchases.get(String(choice),0))
 	if int(offer.limit)>0 and bought>=int(offer.limit):return failure(&"sold_out")
 	var member: GuildMemberState=guild.get_member(member_id) if not member_id.is_empty() else null
 	match choice:
@@ -351,11 +365,11 @@ func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 	var outcome: Dictionary={"choice":choice,"tokens_spent":int(offer.tokens)}
 	match choice:
 		&"revive":
-			GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*REST_REVIVE_HP,true);GuildMemberCombatStats.reset_bomber(member);outcome["revived"]=[member.member_id]
+			GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*token_revive_hp(),true);GuildMemberCombatStats.reset_bomber(member);outcome["revived"]=[member.member_id]
 		&"restore":
 			outcome["hp_gained"]=GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp);outcome["member_id"]=member.member_id
 		&"heal":
-			for living in guild.living_members():GuildMemberCombatStats.heal(guild,living,guild.member_stats(living).max_hp*.05)
+			for living in guild.living_members():GuildMemberCombatStats.heal(guild,living,guild.member_stats(living).max_hp*token_heal())
 		&"item":outcome["item_id"]=inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id
 		&"card":
 			outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
@@ -516,7 +530,7 @@ func event(choice: StringName) -> Dictionary:
 		outcome["purchases"]=e.purchases.duplicate()
 	elif e.event_type==&"supply":
 		match choice:
-			&"heal":guild.state.player_hp+=player_heal(10)
+			&"heal":guild.state.player_hp+=10
 			&"guild":
 				for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*SUPPLY_HEAL)
 			&"gold":guild.state.gold+=300;guild.state.tokens+=1;outcome["gold"]=300;outcome["tokens"]=1

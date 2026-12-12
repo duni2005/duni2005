@@ -4,9 +4,11 @@ extends RefCounted
 ## Each round: ROOMS (상점 · 길드원 모집 · 이벤트 (both players get the same kind) · 길드 휴식소 ·
 ## 토큰상점, up to ROOM_TIME s, or until both press 전투 준비) → PREP (cards and deployment, up to
 ## PREP_TIME s, or until both press 확정) → BATTLE (player 0's phone computes it) → RESULT (the
-## loser loses LOSS_HP player HP and picks a reward; a draw counts as a loss for both) → next round.
-## Every new round pays the start gold and tokens again. Unit deaths cost no player HP, and every unit is back at full HP after the battle. A player at
-## 0 HP, or with no unit to deploy when PREP starts, loses the match.
+## loser loses LOSS_HP player HP and 1 more for each enemy unit left alive, and picks a reward; a
+## draw counts as a loss for both) → next round. Every new round pays ROUND_GOLD and the start
+## tokens (LOSER_BONUS times as much after a loss) and raises the roster and recruit odds one level.
+## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
+## with no unit to deploy when PREP starts, loses the match.
 ## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready. Over the
 ## network (MultiNet) the host's match runs the phases and the battle; the guest's match is a
 ## `follower`: its actions go out through `sent` and the host's phases come back through `follow`.
@@ -15,7 +17,9 @@ signal sent(message: Dictionary)
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
-const LOSS_HP: float = 12
+const LOSS_HP: float = 15
+const ROUND_GOLD: int = 1600
+const LOSER_BONUS: float = 1.7
 const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100
 const REWARD_REROLL_STEP: int = 150
@@ -35,8 +39,6 @@ var ready: Array[bool] = [false, false]
 var formations: Array = [[], []]
 ## PREP drafts (what is on the board now), used when the time runs out before 확정.
 var drafts: Array = [[], []]
-## Every player-HP heal in 멀티 대전 (rest, 보물상자, rewards).
-const PLAYER_HEAL: int = 5
 var rewards: Array = [[], []]
 var reward_rerolls: Array[int] = [0, 0]
 ## Last battle: 0 / 1 won, -1 draw.
@@ -52,14 +54,16 @@ var remote: int = -1
 ## This phone's seat.
 var local: int = 0
 var battle_seed: int = 0
-## The tower's start gold and tokens: paid again at every new round.
-var start_gold: int = 0
+## The tower's start tokens: paid again at every new round.
 var start_tokens: int = 0
+## Player HP each side lost in the last battle (0: it won).
+var hp_lost: Array[int] = [0, 0]
+var battle: BattleManager
 
 func _init(seed_value: int = 1) -> void:
 	match_seed = seed_value;rng.seed = seed_value
 	for i in range(2):players.append(_make_player(seed_value + i * 7919, i))
-	start_gold = players[0].guild.state.gold;start_tokens = players[0].guild.state.tokens
+	start_tokens = players[0].guild.state.tokens
 	# One run id for the battle (placements from both guilds share it), the same on both phones;
 	# the member ids differ.
 	for c in players:c.guild.state.run_id = "pvp_%d" % seed_value
@@ -85,7 +89,11 @@ func _open_round() -> void:
 	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
-		if round_no > 1:state.gold += start_gold;state.tokens += start_tokens
+		if round_no > 1:
+			var bonus: float = LOSER_BONUS if hp_lost[players.find(c)] > 0 else 1.0
+			state.gold += roundi(ROUND_GOLD * bonus);state.tokens += roundi(start_tokens * bonus)
+			if GrowthRules.roster_cost(state) >= 0:state.roster_level += 1
+			if GrowthRules.odds_cost(state) >= 0:state.odds_level += 1
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
 		# No tower floor conquest (its heal and bonus) when every room is used.
 		floor.conquered = true
@@ -162,8 +170,9 @@ func auto_formation(i: int) -> Array:
 
 ## Starts this round's battle on `battle` (already in the tree): player 0 on the left as team 0,
 ## player 1 mirrored on the right as team 1.
-func launch(battle: BattleManager, seed_value: int) -> bool:
-	if phase != Phase.BATTLE or battle == null or battle.started:return false
+func launch(on: BattleManager, seed_value: int) -> bool:
+	if phase != Phase.BATTLE or on == null or on.started:return false
+	battle = on
 	var placements: Array[Dictionary] = []
 	for i in range(2):
 		var guild: GuildManager = players[i].guild
@@ -183,21 +192,38 @@ func launch(battle: BattleManager, seed_value: int) -> bool:
 	battle.battle_finished.connect(settle)
 	return true
 
-## The battle's end: HP for the loser (both on a draw), rewards to pick, every unit restored.
+## The battle's end: the units' HP and deaths carry on, HP for the loser (both on a draw), rewards
+## to pick.
 func settle(result: BattleResult) -> void:
 	# The guest's replay of the battle waits for the host's result.
 	if phase != Phase.BATTLE or follower:return
-	_settle(result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1)
+	_settle(result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1, outcome())
 
-func _settle(won: int) -> void:
+## Each side's deployed units as they ended the battle: [{member_id: unit snapshot}, ...] (sent to
+## the guest with the result).
+func outcome() -> Array:
+	var out: Array = [{}, {}]
+	if not is_instance_valid(battle):return out
+	for unit in battle.units:
+		if unit.team in [0, 1] and not unit.source_member_id.is_empty() and not unit.data.type_id in CharacterCatalog.SUMMON_TYPES:
+			var snap: Dictionary = UnitStateCodec.snapshot(unit)
+			if not snap.is_empty():out[unit.team][unit.source_member_id] = snap
+	return out
+
+func _settle(won: int, units: Array = [{}, {}]) -> void:
 	last_winner = won
+	var alive: Array = units.map(func(side):return side.values().filter(func(s):return float(s.current_hp) > 0).size())
 	for i in range(2):
 		var state: RunState = players[i].guild.state
-		for member in players[i].guild.all_members():member.current_hp = players[i].guild.member_max_hp(member)
+		for id in units[i]:
+			var member: GuildMemberState = players[i].guild.get_member(id)
+			if member != null:UnitStateCodec.restore(member, units[i][id])
+		players[i].guild.clamp_member_hp()
 		state.card_loadout.clear();state.tower.phase = &"route"
-		rewards[i] = [];reward_rerolls[i] = 0
+		rewards[i] = [];reward_rerolls[i] = 0;hp_lost[i] = 0
 		if last_winner == i:continue
-		state.player_hp = maxf(0, state.player_hp - LOSS_HP)
+		var before: float = state.player_hp
+		state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive[1 - i]);hp_lost[i] = roundi(before - state.player_hp)
 		_roll_reward(i)
 	var out: Array = range(2).filter(func(i):return players[i].guild.state.player_hp <= 0)
 	if not out.is_empty():_finish(-1 if out.size() == 2 else 1 - out[0]);return
@@ -206,9 +232,9 @@ func _settle(won: int) -> void:
 	if bot != null:bot.act(self)
 
 func _roll_reward(i: int) -> void:
-	rewards[i] = ClearRewards.roll(rng, players[i].guild.state, ItemRewards.odds(round_no - 1), REWARD_CHOICES)
-	# 멀티: player HP rewards heal PLAYER_HEAL whatever their grade.
-	rewards[i] = rewards[i].map(func(r):return &"heal:common" if String(r).begins_with("heal:") else r)
+	# No player-HP reward in 멀티 대전.
+	var rolled: Array = ClearRewards.roll(rng, players[i].guild.state, ItemRewards.odds(round_no - 1), REWARD_CHOICES + 4)
+	rewards[i] = rolled.filter(func(r):return not String(r).begins_with("heal:")).slice(0, REWARD_CHOICES)
 func reroll_cost(i: int) -> int:return REWARD_REROLL + REWARD_REROLL_STEP * reward_rerolls[i]
 func reroll_reward(i: int) -> bool:
 	var state: RunState = players[i].guild.state
@@ -248,7 +274,7 @@ func follow(message: Dictionary) -> void:
 			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE
 			changed.emit()
 		"result":
-			if phase == Phase.BATTLE:_settle(int(message.winner))
+			if phase == Phase.BATTLE:_settle(int(message.winner), message.get("units", [{}, {}]))
 		"over":
 			if phase != Phase.OVER:_finish(int(message.winner))
 

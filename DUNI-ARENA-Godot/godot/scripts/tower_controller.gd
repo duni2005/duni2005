@@ -347,7 +347,8 @@ func choose_prediction_stake(stake: int) -> bool:
 	state.stake=stake;_autosave();return true
 
 func update_gameover() -> void:
-	if not guild.state.game_over and guild.living_members().is_empty():
+	# 멀티 대전: a guild with no one alive may still revive or recruit before 전투 준비.
+	if not guild.state.game_over and guild.living_members().is_empty() and not guild.state.run_id.begins_with("pvp_"):
 		guild.state.game_over=true;guild.state.game_over_reason=RunState.GameOverReason.NO_LIVING_MEMBERS
 	if guild.state.game_over:
 		guild.state.tower.phase=&"gameover";guild.state.tower.result=&"gameover"
