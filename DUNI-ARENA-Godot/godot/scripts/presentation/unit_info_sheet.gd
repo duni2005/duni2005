@@ -219,11 +219,17 @@ func _gear_rows() -> Array:
 ## from the bottom, fading as they go.
 func _mote(progress: float) -> Array:
 	return [randf(), progress, randf_range(18, 38), randf_range(1.2, 2.6), randf_range(.45, .8)]
+var shade: StyleBoxFlat
 func _draw_backdrop() -> void:
 	var rect := Rect2(Vector2.ZERO, panel.size);var col: Color = UnitRarity.color(type_id)
 	# The wash rises from the bottom edge (the sheet's square side) over its lower half.
 	var top: float = rect.size.y * .5
 	panel.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(rect.size.x, top), rect.end, Vector2(0, rect.size.y)]), PackedColorArray([Color(col, 0), Color(col, 0), Color(col, .08), Color(col, .08)]))
+	# Darker toward the top: a shade fading down over the upper half, inside the rounded top corners.
+	if shade == null:
+		shade = StyleBoxFlat.new();shade.draw_center = false;shade.border_blend = true;shade.bg_color = Color(0, 0, 0, 0);shade.border_color = Color(0, 0, 0, .32)
+		shade.corner_radius_top_left = ArenaUI.RADIUS_WINDOW - 2;shade.corner_radius_top_right = ArenaUI.RADIUS_WINDOW - 2
+	var inner: Rect2 = rect.grow(-2);shade.border_width_top = int(inner.size.y * .5);panel.draw_style_box(shade, inner)
 	for m in motes:
 		var risen: float = m[1];var fade: float = sin(clampf(risen / m[4], 0, 1) * PI)
 		if fade <= 0:continue
@@ -371,7 +377,7 @@ func _heading(text: String, side: Control, tint: Color = Color("a9b6d6")) -> Pan
 	return band
 ## Stat chips, three to a row.
 func _grid(rows: Array) -> GridContainer:
-	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 4);grid.add_theme_constant_override("v_separation", 4)
+	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6)
 	for row in rows:grid.add_child(_stat_chip(row[0], row[1], row[2]))
 	return grid
 ## A stat on the card surface: icon, name (caption) and value.
