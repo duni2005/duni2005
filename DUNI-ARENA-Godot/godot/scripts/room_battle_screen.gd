@@ -14,6 +14,9 @@ var trans_cutin_label: Label
 var room: RoomState
 var session: RoomBattleSession
 var retreat_button: Button
+## Seconds held on 후퇴 (-1 when not held); reaching HOLD retreats.
+var retreat_hold: float=-1.0
+const HOLD: float=.6
 var room_hud: WalletBar
 var turning_panel: TurningPointPanel
 var ai_debug_panel: PanelContainer
@@ -96,8 +99,16 @@ func _build_ui() -> void:
 	var style:=StyleBoxFlat.new();style.bg_color=Color(.25,.1,.4,.8);style.content_margin_left=20;style.content_margin_top=10
 	trans_cutin.add_theme_stylebox_override("panel",style);trans_cutin.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	trans_cutin_label=Label.new();trans_cutin_label.add_theme_font_size_override("font_size",30);trans_cutin.add_child(trans_cutin_label);trans_cutin.visible=false
-	retreat_button = _button(start_button.get_parent(), "후퇴 · 20초 이후", _retreat)
+	# Retreat is held down (HOLD seconds) so a stray tap cannot end the fight; a tap says so.
+	retreat_button = _button(start_button.get_parent(), "후퇴 · 20초 이후", func():
+		if retreat_hold<0:ArenaToast.show_text(get_tree(),"길게 눌러 후퇴합니다")
+		retreat_hold=-1.0)
 	ArenaUI.danger(retreat_button)
+	ArenaUI.why(retreat_button,"전투 20초 이후 후퇴할 수 있습니다")
+	retreat_button.button_down.connect(func():retreat_hold=0.0)
+	retreat_button.button_up.connect(func():retreat_hold=-1.0 if retreat_hold<HOLD else retreat_hold;retreat_button.queue_redraw())
+	retreat_button.draw.connect(func():
+		if retreat_hold>0 and retreat_hold<HOLD:retreat_button.draw_rect(Rect2(Vector2(4,retreat_button.size.y-6),Vector2((retreat_button.size.x-8)*retreat_hold/HOLD,3)),ArenaUI.DANGER))
 	retreat_button.disabled = true
 	battle_toolbar=HBoxContainer.new();battle_toolbar.custom_minimum_size.y=44;actions_home.add_child(battle_toolbar)
 	pause_button=Button.new();pause_button.text="Ⅱ";pause_button.add_theme_font_size_override("font_size",18);pause_button.custom_minimum_size=Vector2(ArenaUI.TOUCH,ArenaUI.TOUCH);ArenaUI.bind(pause_button,_toggle_watch_pause);ArenaUI.quiet(pause_button);battle_toolbar.add_child(pause_button)
@@ -147,6 +158,8 @@ func _build_ui() -> void:
 	loadout_panel.confirmed.connect(func():card_stage=false;_refresh_roster())
 	recards_button=_button(actions_home,"카드 다시 고르기",func():card_stage=true;loadout_panel.chosen.assign(guild.state.card_loadout);loadout_panel.render())
 	ArenaUI.quiet(recards_button);recards_button.add_theme_font_size_override("font_size",12);ArenaUI.with_icon(recards_button,"card",14)
+	# The sortie count sits right before 전투 시작.
+	sortie_box.reparent(actions_home);sortie_box.custom_minimum_size.x=56;actions_home.move_child(sortie_box,start_button.get_index())
 
 func _ensure_room() -> void:
 	if room != null:
@@ -317,6 +330,12 @@ func _update_room_hud() -> void:
 	room_hud.text="플레이어 HP %s · 아군 %d · 적 %d"%[ArenaUI.hp(guild.state.player_hp,guild.state.player_max_hp),allies,opponents]
 
 func _process(delta: float) -> void:
+	if retreat_hold>=0 and retreat_hold<HOLD:
+		if not ArenaUI.is_held(retreat_button):retreat_hold=-1.0
+		else:
+			retreat_hold+=delta;retreat_button.queue_redraw()
+			# Done: stays past HOLD so the release that follows is not read as a tap.
+			if retreat_hold>=HOLD:_retreat();retreat_hold=HOLD
 	status.battle=battle;status.combat_active=not board.editing;status.spectator_paused=watch_paused
 	_refresh_ai_debug()
 	if battle_cue!=null:battle_cue.observe(battle,delta)

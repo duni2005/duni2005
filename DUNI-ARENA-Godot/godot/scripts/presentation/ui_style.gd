@@ -81,14 +81,21 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var s: StyleBoxFlat=raised(Color("3d1519") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
 		s.set_border_width_all(2);s.border_color=Color("a3434d") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
-		button.add_theme_stylebox_override(state,s)
+		button.add_theme_stylebox_override(state,frame(s))
 	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);button.add_child(row)
 	# An empty label (buying, recruiting) shows the price alone.
 	var text:=Label.new();text.text=label;text.visible=not label.is_empty();text.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(text)
 	var icon:=TextureRect.new();icon.texture=ArenaIcon.texture(currency);icon.custom_minimum_size=Vector2(16,16);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(icon)
-	var value:=Label.new();value.text=str(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",17);value.add_theme_color_override("font_color",Color("ffe58a"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
+	var value:=Label.new();value.text=grouped(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",17);value.add_theme_color_override("font_color",Color("ffe58a"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
 	text.add_theme_color_override("font_color",Color("ffe58a"))
-	if button.disabled:value.add_theme_color_override("font_color",Color("f0c4c4"));text.add_theme_color_override("font_color",Color("f0c4c4"))
+	# Short of the price: red text (also when disabled later), and a tap says why.
+	var paint:=func():
+		for l in [value,text]:
+			if is_instance_valid(l):l.add_theme_color_override("font_color",Color("ff9a9a") if button.disabled else Color("ffe58a"))
+	paint.call();button.draw.connect(paint)
+	why(button,{"gold":"골드가 부족합니다","gem":"토큰이 부족합니다","magic_token":"마법 토큰이 부족합니다"}.get(currency,""))
+## The reason a disabled button shows (as a toast) when tapped.
+static func why(button: BaseButton,reason: String) -> void:button.set_meta("why",reason)
 static func tab(button: Button) -> void:
 	# Segmented tabs: dark faces in a row; the selected one lights its rim (with a soft glow) and
 	# its text.

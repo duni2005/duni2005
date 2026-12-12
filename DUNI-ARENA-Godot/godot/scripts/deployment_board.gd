@@ -325,10 +325,11 @@ func _draw() -> void:
 	if trial_k > 0:TrialArt.field(self, trials, 800, time, trial_k)
 	# Objects rise / drop into place with the reveal (it is over before units can be placed).
 	if not field_objects.is_empty():TrialArt.objects(self, field_objects, time, trial_k)
-	draw_rect(Rect2(40,40,340,720),Color(.35,.5,.95,.09))
-	draw_rect(Rect2(40,40,340,720),Color("7f9cd6"),false,2)
+	# The deploy zone: a light rounded frame with a dark edge and a faint blue fill.
+	var zone:=StyleBoxFlat.new();zone.bg_color=Color(.35,.55,1,.12);zone.set_corner_radius_all(14);zone.set_border_width_all(4);zone.border_color=Color("9cc4ff",.95)
+	zone.shadow_color=Color("070b12",.55);zone.shadow_size=3;draw_style_box(zone,Rect2(40,40,340,720))
 	var font: Font = ArenaUI.heading_font()
-	draw_string(font, Vector2(48, 25), "아군 배치 영역", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("bcc6e0"))
+	draw_string(font, Vector2(48, 25), "아군 배치 영역", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("dce8ff"))
 	for enemy in enemies:
 		var room_enemy = enemy.get("enemy");var spawn: EnemySpawnEntry=room_enemy.spawn if room_enemy != null else null
 		var kinds: Array=spawn.items if spawn != null else []

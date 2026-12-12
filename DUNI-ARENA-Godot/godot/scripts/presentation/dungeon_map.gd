@@ -122,7 +122,7 @@ func show_floor_ids(ids: Array) -> void:
 		for key in keys:
 			var big: bool = _big(key)
 			# Round daises: square cards, boss rooms larger.
-			var size := Vector2.ONE * rx * scale * (.40 if big else .33 if key == "stairs" else rng.randf_range(.31, .34))
+			var size := Vector2.ONE * rx * scale * (.42 if big or key == "stairs" else rng.randf_range(.31, .34))
 			size = size.max(Vector2(46, 46))
 			var best := Rect2();var best_gap: float = -1
 			for k in range(40):

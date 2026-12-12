@@ -29,6 +29,8 @@ var sold: bool=false
 var spent: bool=false
 ## A room that cannot be entered (tutorial): its button is dimmed under a padlock.
 var locked: bool=false
+## A map room not entered yet: a dashed gold ring.
+var fresh: bool=false
 var selected: bool=false
 var source_id: String=""
 var equipment_kinds: Array[String]=[]
@@ -616,6 +618,8 @@ func _draw_dungeon_room() -> void:
 	var ring: Color=ArenaUI.GOLD if active else TowerArt.STONE_LIT if not boss else base.lightened(.25)
 	# Unexplored rooms keep the button's own "?" face.
 	_dais(at,r,base,ring,boss,active,hidden)
+	if fresh and not active:
+		for i in range(12):draw_arc(at,r*1.07,i*TAU/12,i*TAU/12+TAU/24,6,Color(ArenaUI.GOLD,.9),2,true)
 	# The room's icon in white on the button's navy face (like the unexplored "?"), with a dark
 	# drop shadow; the face takes a light wash of the room's colour.
 	if locked:
@@ -630,8 +634,10 @@ func _draw_dungeon_room() -> void:
 	draw_circle(badge,badge_r,Color("1d2333"));draw_arc(badge,badge_r,0,TAU,20,ring if active else Color("e9dfc6"),1.5,true);write(badge+Vector2(-9,3.5),subtitle,10 if badge_r>7.5 else 9,Color.WHITE,18,true)
 	_ribbon(Vector2(at.x,at.y+r*.86),title,base,spent)
 	if sold:
-		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("12301f"));draw_arc(stamp,9,0,TAU,20,ArenaUI.HP,2,true)
-		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),ArenaUI.HP,2.2,true)
+		# Cleared: a green check while the room can still be entered, a grey one once it is spent.
+		var tick: Color=Color("9aa3b5") if spent else ArenaUI.HP
+		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("1d2333") if spent else Color("12301f"));draw_arc(stamp,9,0,TAU,20,tick,2,true)
+		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),tick,2.2,true)
 const ROOM_BUTTON := preload("res://assets/ui/map/room.png")
 const ROOM_BLANK := preload("res://assets/ui/map/room_blank.png")
 ## Round stone button: shadow, the painted stone ring (spiked for boss rooms), its navy face washed

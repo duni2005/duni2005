@@ -202,7 +202,7 @@ func _refresh_map_cards() -> void:
 			button.text="%d번 방\n%s\n%s"%[room.lane+1,kind,marker];button.title=kind;button.subtitle="%d"%(room.lane+1);button.status_text=marker
 			button.kind=String(room.event_type) if room.discovered and room.room_type==RoomType.EVENT else String(room.visible_kind()) if room.visible_kind()!=&"" else "hidden"
 			button.sold=room.cleared;button.spent=room.consumed or room.cleared and RoomType.is_combat(room.room_type)
-			button.locked=id in controller.locked_rooms
+			button.locked=id in controller.locked_rooms;button.fresh=not room.visited and not room.cleared and not button.locked
 			button.set_pressed_no_signal(id==state.selected_room_id);button.disabled=floor.floor_index!=depth or run.game_over or button.locked
 			button.queue_redraw()
 	var floor: FloorState=state.map.floors[depth]

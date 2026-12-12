@@ -21,6 +21,8 @@ var erase_button: Button
 var tools_row: HBoxContainer
 var tool_mode_label: Label
 var sortie_label: Label
+var sortie_box: VBoxContainer
+var sortie_caption: Label
 var undo_history: Array[Array]=[]
 var redo_history: Array[Array]=[]
 var edit_before: Array=[]
@@ -84,7 +86,10 @@ func _build_ui() -> void:
 	deploy_tools_button=erase_button # Retained inspection handle; no popup action.
 	var clear_tool: Button=_tool(tools_row,"clear_all","모두 지우기",clear_draft);clear_tool.name="ClearAll"
 	tool_mode_label=Label.new();tool_mode_label.add_theme_font_size_override("font_size",11);tools_row.add_child(tool_mode_label)
-	sortie_label=Label.new();sortie_label.name="Sortie";sortie_label.add_theme_font_size_override("font_size",13);tools_row.add_child(sortie_label)
+	# Sortie count: a big "3/4" under a small 출정 caption.
+	sortie_box=VBoxContainer.new();sortie_box.add_theme_constant_override("separation",-4);sortie_box.alignment=BoxContainer.ALIGNMENT_CENTER;tools_row.add_child(sortie_box)
+	sortie_caption=Label.new();sortie_caption.text="출정";sortie_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;sortie_caption.add_theme_font_size_override("font_size",11);sortie_caption.add_theme_color_override("font_color",ArenaUI.MUTED);sortie_box.add_child(sortie_caption)
+	sortie_label=Label.new();sortie_label.name="Sortie";sortie_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;sortie_label.add_theme_font_override("font",ArenaUI.numbers_font());sortie_label.add_theme_font_size_override("font_size",26);sortie_box.add_child(sortie_label)
 	deploy_tools=PopupMenu.new();add_child(deploy_tools)
 	for label in ["선택 길드원 배치 해제","전체 배치 초기화","마지막 진형 복원"]:deploy_tools.add_item(label)
 	deploy_tools.id_pressed.connect(func(id):
@@ -353,10 +358,11 @@ func _update_tools() -> void:
 	var view_state: Array=[board.editing,undo_history.size(),redo_history.size(),plan.entries().size() if plan!=null else 0,board.erase_mode,_sortie_limit()]
 	if view_state==tool_view_state:return
 	tool_view_state=view_state
-	tools_row.visible=board.editing;undo_button.disabled=not board.editing or undo_history.is_empty();redo_button.disabled=not board.editing or redo_history.is_empty()
+	sortie_box.visible=board.editing;tools_row.visible=board.editing;undo_button.disabled=not board.editing or undo_history.is_empty();redo_button.disabled=not board.editing or redo_history.is_empty()
 	tools_row.get_node("ClearAll").disabled=not board.editing or plan==null or plan.entries().is_empty()
 	for tool in [undo_button,redo_button,erase_button,tools_row.get_node("ClearAll")]:tool.queue_redraw()
 	if tool_mode_label!=null:tool_mode_label.text="지우개 켜짐" if board.erase_mode else "";tool_mode_label.add_theme_color_override("font_color",ArenaUI.GOLD)
 	# Units sent out of the guild's sortie limit; full turns gold.
 	var placed: int=DeploymentRules.counted(guild,plan.entries()) if plan!=null else 0;var limit: int=_sortie_limit()
-	sortie_label.text="출정 %d/%d"%[placed,limit]+(" (좁은 방 -%d)"%(GrowthRules.sortie_limit(guild.state)-limit) if limit<GrowthRules.sortie_limit(guild.state) else "");sortie_label.add_theme_color_override("font_color",ArenaUI.GOLD if placed>=limit else ArenaUI.MUTED)
+	sortie_label.text="%d/%d"%[placed,limit];sortie_caption.text="출정"+(" · 좁은 방 -%d"%(GrowthRules.sortie_limit(guild.state)-limit) if limit<GrowthRules.sortie_limit(guild.state) else "")
+	sortie_label.add_theme_color_override("font_color",ArenaUI.GOLD if placed>=limit else ArenaUI.TEXT)

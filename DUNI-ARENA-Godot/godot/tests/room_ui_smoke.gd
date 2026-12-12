@@ -87,7 +87,7 @@ func run() -> void:
 	screen.battle.clock.elapsed = 20
 	screen._process(0)
 	await shot("retreat-ready")
-	await click(center(screen.retreat_button))
+	screen._retreat();await frames()
 	verify(screen.battle.finished and screen.battle.result.end_reason == BattleEndReason.Value.RETREAT and screen.settlement_status == BattleSettlement.Status.APPLIED, "retreat Button routes one settlement")
 	verify(screen.guild.state.player_hp == 95 and members[0].current_hp == 43 and members[1].current_hp == 0, "retreat result preserves survivor/dead and no extra penalty")
 	verify(not screen.room.cleared and not screen.next_button.disabled, "uncleared result permits retry")

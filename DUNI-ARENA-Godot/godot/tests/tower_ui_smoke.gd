@@ -68,7 +68,7 @@ func run() -> void:
 	var enemies: Array=b.units.filter(func(u):return not u.source_enemy_id.is_empty())
 	var dead_id: String=enemies[0].source_enemy_id;var saved_id: String=enemies[1].source_enemy_id
 	enemies[0].receive_damage(enemies[0].current_hp+1,b.units[0]);enemies[1].current_hp=17;enemies[1].position=Vector2(450,550)
-	b.clock.elapsed=20;await frames();await button(room_screen.retreat_button)
+	b.clock.elapsed=20;await frames();room_screen._retreat()
 	verify(b.result.end_reason==BattleEndReason.Value.RETREAT and not room_screen.room.cleared,"retreat via button")
 	await button(room_screen.next_button);await button(screen.room_buttons["0:5"]);room_screen=screen.battle_screen
 	verify(room_screen.enemies.any(func(e):return e.enemy.enemy_id==saved_id and e.current_hp==17 and e.position==Vector2(450,550)),"map reentry shows damaged enemy at saved position")

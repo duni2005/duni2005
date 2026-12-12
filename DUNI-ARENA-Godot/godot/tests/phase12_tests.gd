@@ -53,14 +53,14 @@ func run(owner: SceneTree) -> void:
 		verify(menu.theme==ArenaUI.get_theme(),"shared theme")
 		# 설정: 게임플레이 / 그래픽 / 소리 tabs, each fitting the screen without scrolling.
 		menu.open_settings();await frames()
-		verify(menu.settings_tabs.size()==3 and menu.settings_pages.gameplay.visible,"settings open on 게임플레이 with three tabs")
+		verify(menu.settings_tabs.size()==5 and menu.settings_pages.screen.visible,"settings open on 화면 with five tabs")
 		for k in ["graphics","sound","gameplay"]:
 			menu.show_settings_tab(k);await frames()
 			var box: Vector2=Vector2(menu.settings_dialog.size)
 			verify(menu.settings_pages[k].visible and box.x<=window_size.x and box.y<=window_size.y,"settings %s tab fits %s"%[k,window_size])
 		if mobile:
 			menu.show_settings_tab("sound");await frames();await capture("mobile-settings-sound")
-			menu.show_settings_tab("gameplay");await frames();await capture("mobile-settings-gameplay")
+			menu.show_settings_tab("screen");await frames();await capture("mobile-settings-screen")
 			var saved: Array=[GameSettings.shake_level,GameSettings.music_volume,GameSettings.damage_numbers,GameSettings.particles]
 			GameSettings.set_value("shake_level",1);GameSettings.set_value("music",.5);GameSettings.set_value("damage_numbers",false);GameSettings.set_value("particles",0)
 			verify(is_equal_approx(GameSettings.shake_scale(),.5) and is_equal_approx(GameSettings.particle_scale(),.35),"shake strength and particle quality scale effects")

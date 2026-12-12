@@ -322,28 +322,28 @@ func return_menu() -> void:
 ## 설정 window: 게임플레이 / 그래픽 / 소리 tabs. Every change is saved at once (GameSettings).
 var settings_pages: Dictionary = {}
 var settings_tabs: Dictionary = {}
-const SETTINGS_TABS = [["gameplay","게임플레이"],["graphics","그래픽"],["sound","소리"]]
+const SETTINGS_TABS:=[["screen","화면"],["sound","소리"],["control","조작"],["access","접근성"],["etc","기타"]]
 func _build_settings() -> void:
 	settings_dialog=AcceptDialog.new();settings_dialog.title="설정";settings_dialog.get_ok_button().text="닫기";add_child(settings_dialog);ArenaModalBackdrop.new().connect_window(settings_dialog,self)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);column.custom_minimum_size.x=290;settings_dialog.add_child(column);ArenaUI.dialog_header(settings_dialog,column,"설정")
 	var tabs:=HBoxContainer.new();tabs.add_theme_constant_override("separation",6);column.add_child(tabs)
 	for pair in SETTINGS_TABS:
-		var b:=Button.new();b.name="Tab_"+pair[0];b.text=pair[1];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(b)
+		var b:=Button.new();b.name="Tab_"+pair[0];b.text=pair[1];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(b);b.add_theme_font_size_override("font_size",13);b.clip_text=true
 		b.pressed.connect(show_settings_tab.bind(pair[0]));tabs.add_child(b);settings_tabs[pair[0]]=b
 		var page:=VBoxContainer.new();page.name="Page_"+pair[0];page.add_theme_constant_override("separation",12);page.custom_minimum_size.y=200;column.add_child(page);settings_pages[pair[0]]=page
-	var play: VBoxContainer=settings_pages.gameplay
-	play.add_child(_toggle_row("vibration","진동","버튼을 누를 때 짧게 진동합니다."))
-	play.add_child(_choice_row("shake_level","화면 흔들림","타격과 연출 때 화면이 흔들리는 세기.",GameSettings.SHAKE_LEVELS,[0,1,2,3]))
-	play.add_child(_toggle_row("damage_numbers","피해량 표시","전투 중 피해 숫자를 띄웁니다. 회복 숫자는 항상 보입니다."))
-	play.add_child(_toggle_row("motion","UI 애니메이션","화면 전환과 등장 연출을 켭니다."))
-	var gfx: VBoxContainer=settings_pages.graphics
-	gfx.add_child(_choice_row("fps_limit","프레임 제한","낮추면 배터리와 발열이 줄어듭니다.",["30","60","무제한"],GameSettings.FPS_CHOICES))
-	gfx.add_child(_choice_row("particles","파티클 품질","낮추면 이펙트 입자가 줄어 가벼워집니다.",GameSettings.PARTICLE_LEVELS,[0,1,2]))
-	gfx.add_child(_toggle_row("shader_effects","셰이더 이펙트","끄면 충격파 · 불길 · 번개를 단순한 도형으로 그립니다."))
+	var screen: VBoxContainer=settings_pages.screen
+	screen.add_child(_choice_row("fps_limit","프레임 제한","낮추면 배터리와 발열이 줄어듭니다.",["30","60","무제한"],GameSettings.FPS_CHOICES))
+	screen.add_child(_choice_row("particles","파티클 품질","낮추면 이펙트 입자가 줄어 가벼워집니다.",GameSettings.PARTICLE_LEVELS,[0,1,2]))
+	screen.add_child(_toggle_row("shader_effects","셰이더 이펙트","끄면 충격파 · 불길 · 번개를 단순한 도형으로 그립니다."))
 	var snd: VBoxContainer=settings_pages.sound
 	for row in [["master","마스터 볼륨"],["music","배경음악"],["sfx","효과음"]]:snd.add_child(_volume_row(row[0],row[1]))
-	var about:=Label.new();about.text="DUNI ARENA · v"+str(ProjectSettings.get_setting("application/config/version","dev"));about.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;about.add_theme_font_size_override("font_size",11);about.add_theme_color_override("font_color",ArenaUI.MUTED);column.add_child(about)
-	show_settings_tab("gameplay")
+	settings_pages.control.add_child(_toggle_row("vibration","진동","버튼을 누를 때 짧게 진동합니다."))
+	var access: VBoxContainer=settings_pages.access
+	access.add_child(_choice_row("shake_level","화면 흔들림","타격과 연출 때 화면이 흔들리는 세기.",GameSettings.SHAKE_LEVELS,[0,1,2,3]))
+	access.add_child(_toggle_row("damage_numbers","피해량 표시","전투 중 피해 숫자를 띄웁니다. 회복 숫자는 항상 보입니다."))
+	access.add_child(_toggle_row("motion","UI 애니메이션","화면 전환과 등장 연출을 켭니다."))
+	var about:=Label.new();about.text="DUNI ARENA · v"+str(ProjectSettings.get_setting("application/config/version","dev"));about.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;about.add_theme_font_size_override("font_size",11);about.add_theme_color_override("font_color",ArenaUI.MUTED);settings_pages.etc.add_child(about)
+	show_settings_tab("screen")
 func show_settings_tab(key: String) -> void:
 	for k in settings_pages:settings_pages[k].visible=k==key;settings_tabs[k].set_pressed_no_signal(k==key)
 func _setting_texts(title: String,hint: String) -> VBoxContainer:

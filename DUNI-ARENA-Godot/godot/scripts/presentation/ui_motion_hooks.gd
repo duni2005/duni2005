@@ -12,6 +12,10 @@ func _added(n: Node) -> void:
 		n.set_meta("motion_hooked", true)
 		n.button_down.connect(UiMotion.press.bind(n));n.button_up.connect(UiMotion.release.bind(n))
 		n.button_down.connect(func():n.set_meta("motion_down_ms", Time.get_ticks_msec()))
+		n.gui_input.connect(func(e: InputEvent):
+			if n.disabled and e is InputEventMouseButton and e.pressed and not String(n.get_meta("why", "")).is_empty():
+				ArenaToast.show_text(n.get_tree(), n.get_meta("why"))
+				if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(40))
 		n.mouse_entered.connect(UiMotion.hover.bind(n, true));n.mouse_exited.connect(UiMotion.hover.bind(n, false))
 		_maybe_breathe.call_deferred(n)
 		# Bounce only for toggles the player just pressed, not ones set by a re-render.
