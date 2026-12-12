@@ -516,7 +516,11 @@ func _layout_arena() -> void:
 		strip.size_flags_horizontal=Control.SIZE_FILL if board.editing else Control.SIZE_SHRINK_CENTER
 		strip.custom_minimum_size.x=0 if board.editing else (viewport.x-16 if strip==actions_home else minf(board.custom_minimum_size.y,square))
 	actions_home.alignment=FlowContainer.ALIGNMENT_END if board.editing else FlowContainer.ALIGNMENT_CENTER
-	battle_toolbar.custom_minimum_size.x=viewport.x-16 if viewport.x<720 else minf(800,viewport.x-24)
+	# Wide screens (UI rules 0: 900 and up): the deployment controls in one centred 800 column.
+	var wide: bool=board.editing and viewport.x>=900
+	for strip in [tools_row,roster.get_parent(),actions_home] if board.editing else [tools_row,roster.get_parent()]:
+		strip.size_flags_horizontal=Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL;strip.custom_minimum_size.x=800 if wide else 0
+	battle_toolbar.custom_minimum_size.x=viewport.x-16 if viewport.x<720 else minf(560,viewport.x-24)
 	start_button.custom_minimum_size.x=(128 if viewport.x<720 else 180) if board.editing else 0
 	if board.editing and start_button.get_index()!=actions_home.get_child_count()-1:actions_home.move_child(start_button,-1)
 	result_panel.custom_minimum_size.x=minf(520,viewport.x-48)
