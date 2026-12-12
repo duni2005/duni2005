@@ -36,8 +36,10 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	# Frame, body, picture ground and accent all come from the rarity colour.
 	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = rim.lightened(.35)
 	# One dark colour with a touch of the rarity colour: the body, and a deeper shade under the picture.
-	var ground: Color = Color("12161f").lerp(rim, .09);var pic_ground: Color = Color("0a0d14").lerp(rim, .12)
+	var tint: Color = Color.from_hsv(rim.h, rim.s * .45, rim.v)
+	var ground: Color = Color("12161f").lerp(tint, .07);var pic_ground: Color = Color("0a0d14").lerp(tint, .09)
 	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
+	if not dim:_rim_light(c, rect, rim)
 	var inset: float = maxf(3, w * .06)
 	# A small card has no type band (the detail shows it): a taller name plate (12 or more) and a
 	# bigger picture instead.
@@ -72,6 +74,22 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 		var ss: int = int(clampf(sh * .55, 8, 16))
 		c.draw_string(heading, Vector2(sb.position.x, sb.get_center().y + ss * .36), stamp, HORIZONTAL_ALIGNMENT_CENTER, sb.size.x, ss, Color("e6ecff"))
 
+## A short light running once round the coloured rim every few seconds (CardShine).
+static func _rim_light(c: CanvasItem, rect: Rect2, rim: Color) -> void:
+	if not c.has_meta("card_shine"):
+		c.set_meta("card_shine", true);c.add_child.call_deferred(CardShine.new())
+	var u: float = CardShine.phase(c)
+	if u < 0:return
+	var radius: float = maxf(4, rect.size.x * .05);var r: Rect2 = rect.grow(-maxf(.75, rect.size.x * .007))
+	var head: float = u * u * (3 - 2 * u)
+	var points := PackedVector2Array();var colors := PackedColorArray()
+	var fade: float = sin(u * PI)
+	var light: Color = Color.WHITE.lerp(rim, .3)
+	for i in range(17):
+		var k: float = i / 16.0
+		points.append(Motion.perimeter_point(r, radius, .1 + head - .24 * (1 - k)));colors.append(Color(light, k * fade))
+	c.draw_polyline_colors(points, colors, maxf(2.5, rect.size.x * .03), true)
+	c.draw_circle(points[points.size() - 1], maxf(1.6, rect.size.x * .022), Color(1, 1, 1, .9 * fade))
 ## The cooldown-type badge: text over an icon. waiting > 0: the wins still to go on the hourglass.
 static func _badge(c: CanvasItem, at: Vector2, r: float, data: StrategyCardData, waiting: int, a: float) -> void:
 	var col := Color("d6dbe6")

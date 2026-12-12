@@ -27,8 +27,8 @@ const INPUT_LOCK: float = .5
 ## Strength of the soft overshoot used only on emphasised elements (Godot's TRANS_BACK uses 1.70158).
 const OVERSHOOT: float = .6
 ## Primary buttons: a light streak crosses the face every SHINE_EVERY seconds, taking SHINE seconds.
-const SHINE_EVERY: float = 3.2
-const SHINE: float = .5
+const SHINE_EVERY: float = 2.8
+const SHINE: float = .7
 
 ## Direction language: going forward travels right and up, going back travels left and down.
 static func sign_of(back: bool) -> float:return -1.0 if back else 1.0

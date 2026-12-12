@@ -70,29 +70,32 @@ static func fit_window(window: Window) -> Vector2i:
 	if window.content_scale_size!=logical:window.content_scale_size=logical
 	return logical
 static func price_button(button: Button,label: String,currency: String,amount: int) -> void:
-	# "label (icon) amount" on a raised chip in the currency's colour: gold = bronze, gem = deep blue,
-	# 마법 토큰 = violet.
+	# "label (icon) amount" on a dark brown raised chip with a bright gold rim and yellow text;
+	# unaffordable (disabled): a dark red chip with a deep red rim and soft light text.
 	button.text="";button.icon=null;button.custom_minimum_size.x=maxf(button.custom_minimum_size.x,124)
-	var gold: bool=currency=="gold";var magic: bool=currency=="magic_token"
-	style_button(button,Color("7a5a22") if gold else Color("4a3a8e") if magic else Color("27477a"))
+	style_button(button,Color("3a2712"),Color("ffe58a"))
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+		var s: StyleBoxFlat=raised(Color("3d1519") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
+		s.set_border_width_all(2);s.border_color=Color("a3434d") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
+		button.add_theme_stylebox_override(state,s)
 	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);button.add_child(row)
 	var text:=Label.new();text.text=label;text.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(text)
 	var icon:=TextureRect.new();icon.texture=ArenaIcon.texture(currency);icon.custom_minimum_size=Vector2(16,16);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(icon)
-	var value:=Label.new();value.text=str(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",17);value.add_theme_color_override("font_color",GOLD if gold else Color("ddd6ff") if magic else Color("bfe0ff"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
-	# Unaffordable: faded chip with the amount in red.
-	row.modulate.a=.55 if button.disabled else 1.0
-	if button.disabled:value.add_theme_color_override("font_color",DANGER);text.add_theme_color_override("font_color",DANGER)
+	var value:=Label.new();value.text=str(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",17);value.add_theme_color_override("font_color",Color("ffe58a"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
+	text.add_theme_color_override("font_color",Color("ffe58a"))
+	if button.disabled:value.add_theme_color_override("font_color",Color("f0c4c4"));text.add_theme_color_override("font_color",Color("f0c4c4"))
 static func tab(button: Button) -> void:
-	# Segmented tabs: unselected sit flat in a recessed track; the selected one is a raised face.
+	# Segmented tabs: dark faces in a row; the selected one lights its rim (with a soft glow) and
+	# its text.
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var on: bool=state in ["pressed","hover_pressed"]
-		var style: StyleBoxFlat=raised(Color("3a4d86"),"normal") if on else box(Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color(1,1,1,.06))
+		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color(1,1,1,.07))
 		style.set_corner_radius_all(10);style.content_margin_top=7;style.content_margin_bottom=7
-		if on:style.shadow_offset=Vector2(0,2)
+		if on:style.set_border_width_all(2);style.shadow_color=Color("6fa8ff",.35);style.shadow_size=6;style.shadow_offset=Vector2.ZERO
 		button.add_theme_stylebox_override(state,style)
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	for name in ["font_pressed_color","font_hover_pressed_color"]:button.add_theme_color_override(name,Color("ffffff"))
-	for name in ["font_color","font_hover_color","font_focus_color"]:button.add_theme_color_override(name,Color("8f9bbb"))
+	for name in ["font_color","font_hover_color","font_focus_color"]:button.add_theme_color_override(name,Color("7f8aa8"))
 static func quiet(button: Button,selected: bool=false) -> void:
 	# Low-priority controls: a small dark raised face; selection turns it steel blue.
 	style_button(button,Color("3a4d86") if selected else Color("1a2338"),TEXT if selected else Color("b4c2e0"))
@@ -136,6 +139,8 @@ static func style_button(button: Button,base: Color,text: Color=TEXT) -> void:
 ## Main action: a solid warm orange, dark text.
 static func primary(button: Button) -> void:
 	button.set_meta("primary_cta",true);style_button(button,Color("ffa24a"),Color("2a1405"))
+	# A light streak crosses it every few seconds (UiMotion.breathe; also for buttons styled late).
+	if button.is_inside_tree():UiMotion.breathe.call_deferred(button)
 ## Everyday action: steel blue (also the theme default).
 static func secondary(button: Button) -> void:style_button(button,SECONDARY)
 ## Irreversible action: a dark face with a red rim and red text (it always asks first).
