@@ -452,7 +452,7 @@ func unit_sheet(tree: SceneTree) -> void:
 	verify(buttons.any(func(x):return x.text=="전체 보기") and more.size()==4,"stats fold behind 전체 보기; each warrior skill unfolds its damage")
 	var special: Label=sheet.find_children("*","Label",true,false).filter(func(l):return l.text=="특수 스탯")[0]
 	sheet._show_tab("stats")
-	verify(not special.is_visible_in_tree() and sheet.tab_buttons.size()==4,"special stats wait behind 전체 보기; an owned unit's sheet has the 장비 / 상태 tabs")
+	verify(not special.is_visible_in_tree() and sheet.tab_buttons.size()==3,"special stats wait behind 전체 보기; an owned unit's sheet has the 상태 tab")
 	buttons.filter(func(x):return x.text=="전체 보기")[0].pressed.emit()
 	verify(special.is_visible_in_tree(),"전체 보기 shows the special stats")
 	var researcher:=UnitInfoSheet.open(host,45);await tree.process_frame
@@ -815,7 +815,7 @@ func status_sheet(tree: SceneTree) -> void:
 	if host.get_window()==null:return
 	var sheet:=UnitInfoSheet.open(host,predator.data.type_id,predator.combat_stats,null,predator);await tree.process_frame
 	sheet._show_tab("status");await tree.process_frame
-	verify(sheet.tab_buttons.size()==4 and sheet.status_body.visible and not sheet.info_body.visible,"a field unit's sheet has 능력 / 스탯 / 장비 / 상태 tabs")
+	verify(sheet.tab_buttons.size()==3 and sheet.status_body.visible and not sheet.info_body.visible,"a field unit's sheet has 능력 / 스탯 / 상태 tabs")
 	verify(sheet.status_body.get_child_count()>=5+keys.size()-1,"상태 tab shows the gauges and one row per status")
 	sheet._show_tab("ability");sheet.queue_free()
 	var plain:=UnitInfoSheet.open(host,3);await tree.process_frame
