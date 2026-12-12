@@ -441,23 +441,23 @@ func _draw() -> void:
 		# Tapping shows the unit's info (the 영입 button sits under the card). Narrow cards (four in a
 		# phone row) stack the rarity and stats instead of using the pill and one stat line.
 		var narrow: bool=size.x<120
-		write(Vector2(2,20),title,11 if narrow else 13,Color("eef1fa"),size.x-4,true)
+		write(Vector2(2,20),title,fit_size(title,13,size.x-28),Color("eef1fa"),size.x-4,true)
 		var icon: float=clampf(minf(size.x-14,size.y-(104 if narrow else 96)),30,64);var mid: Vector2=Vector2(size.x*.5,27+icon*.5)
 		if UnitRarity.tier(type_id)>=4 and not sold:VfxArt.glow(self,mid,icon*.7,UnitRarity.color(type_id),.22)
 		UnitIcon.draw(self,Rect2(mid-Vector2.ONE*icon*.5,Vector2.ONE*icon),type_id,.4 if sold else 1)
 		var col: Color=Color(UnitRarity.color(type_id).lightened(.25),.5 if sold else 1.0)
 		if narrow:
 			UnitRarity.draw_pips(self,Vector2((size.x-UnitRarity.pips_width(type_id,2.8))*.5+2.24,38+icon),type_id,2.8,sold)
-			if synergies.is_empty():write(Vector2(0,55+icon),UnitRarity.label(type_id),10,col,size.x,true)
-			else:_synergy_line(51+icon,9)
+			if synergies.is_empty():write(Vector2(0,55+icon),UnitRarity.label(type_id),9,col,size.x,true)
+			else:_synergy_line(51+icon,8)
 			var lines: PackedStringArray=stats_summary.split(" · ")
-			for i in range(lines.size()):write(Vector2(0,72+icon+i*13),lines[i],9,muted,size.x,true)
+			for i in range(lines.size()):write(Vector2(0,70+icon+i*11),lines[i],8,Color(muted,.7),size.x,true)
 		else:
 			_rarity_line(38+icon,sold)
-			write(Vector2(0,62+icon),stats_summary,10,muted,size.x,true)
+			write(Vector2(0,62+icon),stats_summary,9,Color(muted,.75),size.x,true)
 			if synergies.is_empty():draw_string(get_theme_default_font(),Vector2(6,77+icon),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-12,10,muted)
 			else:_synergy_line(73+icon,10)
-		var info:=Vector2(size.x-10,10);draw_arc(info,5.5,0,TAU,20,Color(muted,.8),1.2,true);write(info+Vector2(-1.5,3.5),"i",9,Color(muted,.9))
+		var info:=Vector2(size.x-9,9);draw_arc(info,4.5,0,TAU,20,Color(muted,.6),1,true);write(info+Vector2(-1.2,3),"i",7,Color(muted,.7))
 		return
 	if card_type=="strategy" and size.y<=64:
 		ArenaIcon.draw(self,Vector2(17,size.y*.5),kind,22,gold)
@@ -543,9 +543,9 @@ func _draw_product() -> void:
 	var w: float=size.x;var font: Font=get_theme_default_font()
 	# Tag row.
 	var tag: String=tag_text if not tag_text.is_empty() else "아이템"
-	var tw: float=font.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x+12
+	var tw: float=font.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,9).x+12
 	var pill: StyleBoxFlat=ArenaUI.box(Color(accent,.22),Color(accent,.8));pill.set_corner_radius_all(6)
-	draw_style_box(pill,Rect2(7,7,tw,17));write(Vector2(13,20),tag,10,accent.lightened(.45))
+	draw_style_box(pill,Rect2(7,7,tw,15));write(Vector2(13,18.5),tag,9,accent.lightened(.45))
 	if copies>1:
 		var cw: float=font.get_string_size("×%d"%copies,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+12
 		var chip: StyleBoxFlat=ArenaUI.box(Color("3a2f18"),Color("c9a24a"));chip.set_corner_radius_all(6)
@@ -563,11 +563,11 @@ func _draw_product() -> void:
 	draw_multiline_string(heading,Vector2(7,y),title,HORIZONTAL_ALIGNMENT_CENTER,w-14,name_size,2,Color(name_color,.55 if dim else 1))
 	y+=lines*(name_size+4)+2
 	if not rule_text.is_empty():
-		write(Vector2(6,y+2),rule_text,10,Color(accent.lightened(.35),.9),w-12,true);y+=16
+		write(Vector2(6,y+2),rule_text,9,Color(accent.lightened(.35),.85),w-12,true);y+=14
 	# Effect text in the space left above the chip.
 	var bottom: float=size.y-(44 if not price.is_empty() else 10)
-	var max_lines: int=int((bottom-y)/15)
-	if max_lines>0:draw_multiline_string(font,Vector2(8,y+10),description,HORIZONTAL_ALIGNMENT_CENTER,w-16,11,max_lines,Color(muted_text(),.6 if dim else 1))
+	var max_lines: int=mini(3,int((bottom-y)/13))
+	if max_lines>0:draw_multiline_string(font,Vector2(10,y+8),description,HORIZONTAL_ALIGNMENT_CENTER,w-20,9,max_lines,Color(muted_text(),.45 if dim else .8))
 	if not price.is_empty():draw_price_chip(Rect2(7,size.y-38,w-14,30),"구매 완료")
 	if dim:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,.35))

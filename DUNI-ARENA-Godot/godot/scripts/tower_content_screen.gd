@@ -213,23 +213,23 @@ func render() -> void:
 func render_recruit(node: RoomState) -> void:
 	var view: Vector2=get_viewport_rect().size
 	var grid:=GridContainer.new();grid.name="Candidates";grid.columns=4;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6)
+	grid.add_theme_constant_override("h_separation",10);grid.add_theme_constant_override("v_separation",10)
 	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
 	# Reroll sits centred under the recruit cards.
 	var reroll_row:=HBoxContainer.new();reroll_row.alignment=BoxContainer.ALIGNMENT_CENTER;reroll_row.add_theme_constant_override("separation",12);content_box.add_child(reroll_row)
-	var width: float=minf(190,(minf(860,view.x)-58)/4);var height: float=clampf(view.y-560,190,250)
+	var width: float=minf(184,(minf(860,view.x)-70)/4);var height: float=clampf(view.y-560,190,250)
 	for offer in node.recruit.offers:
 		var data: UnitData=controller.guild.definition(offer.unit_type_id)
-		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",5);grid.add_child(cell)
+		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);grid.add_child(cell)
 		var b:=ArenaCard.new();b.text=data.display_name+" · 정보";b.card_type="recruit";b.type_id=offer.unit_type_id;b.title=data.display_name;b.description=" / ".join(data.tags);b.stats_summary="HP %d · ATK %s"%[int(UnitBalance.max_hp(data)),ArenaUI.number(data.attack)];b.sold=offer.purchased;b.name=offer.offer_id;b.synergies=SynergyCatalog.of(offer.unit_type_id)
-		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-49);cell.add_child(b)
+		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-42);cell.add_child(b)
 		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type));TutorialTargets.add("recruit_card:%d"%unit_type,b)
-		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,44);cell.add_child(buy)
+		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,36);cell.add_child(buy)
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:
 			# A full guild still taps through, to show what to do about it.
-			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price);buy.custom_minimum_size.x=width
-			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}))
+			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price,15);buy.custom_minimum_size.x=width
+			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=36
 		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
 	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
@@ -279,8 +279,8 @@ func render_shop(node: RoomState) -> void:
 	var view: Vector2=get_viewport_rect().size
 	# Wide screens (UI rules 0: 900 and up) show the whole shelf in one row of six.
 	var cols: int=6 if view.x>=900 else 3
-	var width: float=floorf(minf(210,(minf(view.x,1120 if cols==6 else 760)-60-8*(cols-3))/cols));var height: float=clampf(width*1.55,190,250)
-	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=cols;offers_grid.add_theme_constant_override("h_separation",8);offers_grid.add_theme_constant_override("v_separation",12)
+	var width: float=floorf(minf(210,(minf(view.x,1120 if cols==6 else 760)-68-12*(cols-3))/cols));var height: float=clampf(width*1.55,190,250)
+	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=cols;offers_grid.add_theme_constant_override("h_separation",12);offers_grid.add_theme_constant_override("v_separation",16)
 	var center:=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.add_child(center);center.add_child(offers_grid)
 	# The grade odds share a line with 리롤 (200 G, +150 G each time in this shop).
 	# A phone has no room for both on one line: the odds, then 리롤 under them on the right.
@@ -295,12 +295,12 @@ func render_shop(node: RoomState) -> void:
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);offers_grid.add_child(cell);TutorialTargets.add("shop_item:%s"%offer.kind,cell)
 		var b:=_offer_card(offer,left.size());b.custom_minimum_size=Vector2(width,height);cell.add_child(b)
 		ArenaUI.bind(b,_show_offer.bind(offer.offer_id))
-		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,44);cell.add_child(buy)
+		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,36);cell.add_child(buy)
 		if offer.purchased:buy.text="구매 완료";buy.disabled=true
 		else:
-			ArenaUI.price_button(buy,"","gold",offer.gold_price);buy.custom_minimum_size.x=width
+			ArenaUI.price_button(buy,"","gold",offer.gold_price,15);buy.custom_minimum_size.x=width
 			buy.disabled=controller.guild.state.gold<offer.gold_price
-			ArenaUI.bind(buy,_action.bind(&"buy",{"offer_id":offer.offer_id}))
+			ArenaUI.bind(buy,_action.bind(&"buy",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=36
 ## One product as a card (no price on it: the 구매 button under it carries the price).
 func _offer_card(offer: ShopOffer,left: int) -> ArenaCard:
 	var item: ItemData=ItemCatalog.get_item(offer.kind) if offer.category==&"equipment" else null

@@ -73,25 +73,27 @@ static func fit_window(window: Window) -> Vector2i:
 		window.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_IGNORE
 	if window.content_scale_size!=logical:window.content_scale_size=logical
 	return logical
-static func price_button(button: Button,label: String,currency: String,amount: int) -> void:
+static func price_button(button: Button,label: String,currency: String,amount: int,font_size: int=17) -> void:
 	# "(label) (icon) amount" on a dark brown raised chip with a bright gold rim and yellow text;
-	# unaffordable (disabled): a dark red chip with a deep red rim and soft light text.
+	# unaffordable (disabled): a muted, greyish red chip and rim with soft text.
 	button.text="";button.icon=null;button.custom_minimum_size.x=maxf(button.custom_minimum_size.x,96 if label.is_empty() else 124)
+	# The button's own (empty) text line must not set its height; the row below draws the price.
+	button.add_theme_font_size_override("font_size",8)
 	style_button(button,Color("3a2712"),Color("ffe58a"))
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
-		var s: StyleBoxFlat=raised(Color("3d1519") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
-		s.set_border_width_all(2);s.border_color=Color("a3434d") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
+		var s: StyleBoxFlat=raised(Color("2a2023") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
+		s.set_border_width_all(2);s.border_color=Color("6b4d52") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
 		button.add_theme_stylebox_override(state,frame(s))
 	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);button.add_child(row)
 	# An empty label (buying, recruiting) shows the price alone.
 	var text:=Label.new();text.text=label;text.visible=not label.is_empty();text.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(text)
 	var icon:=TextureRect.new();icon.texture=ArenaIcon.texture(currency);icon.custom_minimum_size=Vector2(16,16);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(icon)
-	var value:=Label.new();value.text=grouped(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",17);value.add_theme_color_override("font_color",Color("ffe58a"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
+	var value:=Label.new();value.text=grouped(amount);value.add_theme_font_override("font",numbers_font());value.add_theme_font_size_override("font_size",font_size);value.add_theme_color_override("font_color",Color("ffe58a"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(value)
 	text.add_theme_color_override("font_color",Color("ffe58a"))
 	# Short of the price: red text (also when disabled later), and a tap says why.
 	var paint:=func():
 		for l in [value,text]:
-			if is_instance_valid(l):l.add_theme_color_override("font_color",Color("ff9a9a") if button.disabled else Color("ffe58a"))
+			if is_instance_valid(l):l.add_theme_color_override("font_color",Color("bf9a9c") if button.disabled else Color("ffe58a"))
 	if button.has_meta("price_paint") and button.draw.is_connected(button.get_meta("price_paint")):button.draw.disconnect(button.get_meta("price_paint"))
 	button.set_meta("price_paint",paint);paint.call();button.draw.connect(paint)
 	why(button,{"gold":"골드가 부족합니다","gem":"토큰이 부족합니다","magic_token":"마법 토큰이 부족합니다"}.get(currency,""))
