@@ -13,7 +13,7 @@ signal status(text: String)
 signal started
 ## The connection is over before or during the match (reason for the player).
 signal ended(reason: String)
-const DEFAULT_SERVER: String = ""
+const DEFAULT_SERVER: String = "duni-arena-multi.ted894ted.workers.dev"
 const SETTINGS: String = "user://multi.cfg"
 const PING_EVERY: float = 20
 const BUFFER: int = 1 << 23
