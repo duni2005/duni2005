@@ -1,10 +1,10 @@
 class_name KillFeed
 extends Control
-## The latest kill as one fixed-size capsule in the status line above the field, between the
-## "전투 중" label and the clock. A new kill slides in from above and pushes the previous one out.
+## The latest kill as one fixed-size capsule in the status line above the field, left of the
+## clock. A new kill slides in from above and pushes the previous one out.
 const ROW_H: float = 24
 const MAX_W: float = 250
-const LEFT_TEXT: float = 54 # "전투 중" / "일시정지"
+const LEFT_TEXT: float = 0
 const CLOCK_W: float = 92
 const SLIDE: float = .22
 var board: DeploymentBoard

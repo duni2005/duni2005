@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	if menu_button!=null:menu_button.visible=board.editing
 	if header_editing!=board.editing:
 		header_editing=board.editing
-		navigation_title.add_theme_font_size_override("font_size",19 if board.editing else 14);navigation_title.text=("" if board.editing else "두니 타워 · ")+ArenaUI.room_title(room)
+		navigation_title.add_theme_font_size_override("font_size",19 if board.editing else 14);navigation_title.text=ArenaUI.room_title(room)
 	# A height-bound (landscape) arena grows when the fight slims the wallet;
 	# tall phones are width-bound and keep the full wallet.
 	var viewport: Vector2=get_viewport_rect().size;var slim: bool=not board.editing and viewport.x>viewport.y*.8

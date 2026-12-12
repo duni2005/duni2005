@@ -100,11 +100,11 @@ func _ready() -> void:
 	trans_row=HBoxContainer.new();trans_row.add_theme_constant_override("separation",6);trans_scroll.add_child(trans_row)
 	battle_toolbar=HBoxContainer.new();column.add_child(battle_toolbar);battle_toolbar.hide()
 	var kill_feed:=KillFeed.new();kill_feed.board=board;kill_feed.status=status_line;add_child(kill_feed)
-	pause_button=_button(battle_toolbar,"Ⅱ 일시정지",_toggle_pause);pause_button.custom_minimum_size.x=104;pause_button.add_theme_font_size_override("font_size",11);ArenaUI.quiet(pause_button)
+	pause_button=_button(battle_toolbar,"Ⅱ",_toggle_pause);pause_button.custom_minimum_size=Vector2(ArenaUI.TOUCH,ArenaUI.TOUCH);pause_button.add_theme_font_size_override("font_size",18);ArenaUI.quiet(pause_button)
 	var lead:=Control.new();lead.size_flags_horizontal=Control.SIZE_EXPAND_FILL;battle_toolbar.add_child(lead)
 	var speeds:=HBoxContainer.new();speeds.add_theme_constant_override("separation",4);battle_toolbar.add_child(speeds)
 	for speed in [1,2,4]:
-		var s:=_button(speeds,"%d×"%speed,_set_speed.bind(speed));s.toggle_mode=true;s.custom_minimum_size.x=30;s.add_theme_font_size_override("font_size",12);ArenaUI.quiet(s);speed_buttons[speed]=s
+		var s:=_button(speeds,"%d×"%speed,_set_speed.bind(speed));s.toggle_mode=true;s.custom_minimum_size=Vector2(40,ArenaUI.TOUCH);s.add_theme_font_size_override("font_size",14);ArenaUI.tab(s);speed_buttons[speed]=s
 	var trail:=Control.new();trail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;battle_toolbar.add_child(trail)
 	var rematch:=_button(battle_toolbar,"다시 전투",start_battle);ArenaUI.with_icon(rematch,"redo",14);rematch.custom_minimum_size.x=104;rematch.add_theme_font_size_override("font_size",11);ArenaUI.quiet(rematch)
 	_build_winner();_build_dialogs()
@@ -331,7 +331,7 @@ func _dispose_battle() -> void:
 	winner_for=null;winner_wait=0
 	# A paused spectator view must not survive the battle: resume drawing and drop every effect,
 	# or the old battle's units and effects stay frozen on screen.
-	watch_paused=false;pause_button.text="Ⅱ 일시정지";status_line.spectator_paused=false
+	watch_paused=false;pause_button.text="Ⅱ";status_line.spectator_paused=false
 	if board.presentation!=null:board.presentation.set_process(true);board.presentation.cleanup()
 	if is_instance_valid(battle):
 		if battle.get_parent()!=null:battle.get_parent().remove_child(battle)
@@ -351,7 +351,7 @@ func _toggle_pause() -> void:
 	if not is_instance_valid(battle) or battle.finished:return
 	watch_paused=not watch_paused
 	battle.set_physics_process(not watch_paused);board.presentation.set_process(not watch_paused)
-	pause_button.text="▶ 계속" if watch_paused else "Ⅱ 일시정지";status_line.spectator_paused=watch_paused
+	pause_button.text="▶" if watch_paused else "Ⅱ";status_line.spectator_paused=watch_paused
 func _refill() -> void:
 	if not is_instance_valid(battle):return
 	for u in battle.units:

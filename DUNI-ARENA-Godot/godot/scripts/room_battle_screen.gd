@@ -100,13 +100,13 @@ func _build_ui() -> void:
 	ArenaUI.danger(retreat_button)
 	retreat_button.disabled = true
 	battle_toolbar=HBoxContainer.new();battle_toolbar.custom_minimum_size.y=44;actions_home.add_child(battle_toolbar)
-	pause_button=Button.new();pause_button.text="Ⅱ 일시정지";pause_button.add_theme_font_size_override("font_size",11);pause_button.custom_minimum_size.x=104;ArenaUI.bind(pause_button,_toggle_watch_pause);ArenaUI.quiet(pause_button);battle_toolbar.add_child(pause_button)
+	pause_button=Button.new();pause_button.text="Ⅱ";pause_button.add_theme_font_size_override("font_size",18);pause_button.custom_minimum_size=Vector2(ArenaUI.TOUCH,ArenaUI.TOUCH);ArenaUI.bind(pause_button,_toggle_watch_pause);ArenaUI.quiet(pause_button);battle_toolbar.add_child(pause_button)
 	var leading_space:=Control.new();leading_space.size_flags_horizontal=Control.SIZE_EXPAND_FILL;battle_toolbar.add_child(leading_space)
 	speed_row=HBoxContainer.new();speed_row.add_theme_constant_override("separation",4);battle_toolbar.add_child(speed_row)
 	for speed in [1,2,4]:
-		var choice:=Button.new();choice.text="%d×"%speed;choice.toggle_mode=true;choice.custom_minimum_size=Vector2(30,44);choice.add_theme_font_size_override("font_size",12);ArenaUI.bind(choice,func():if is_instance_valid(battle):battle.clock.set_speed(float(speed)));speed_row.add_child(choice);speed_buttons[speed]=choice
-		ArenaUI.quiet(choice)
-	var space:=Control.new();space.size_flags_horizontal=Control.SIZE_EXPAND_FILL;battle_toolbar.add_child(space);retreat_button.reparent(battle_toolbar);retreat_button.custom_minimum_size.x=104
+		var choice:=Button.new();choice.text="%d×"%speed;choice.toggle_mode=true;choice.custom_minimum_size=Vector2(40,ArenaUI.TOUCH);choice.add_theme_font_size_override("font_size",14);ArenaUI.bind(choice,func():if is_instance_valid(battle):battle.clock.set_speed(float(speed)));speed_row.add_child(choice);speed_buttons[speed]=choice
+		ArenaUI.tab(choice)
+	var space:=Control.new();space.size_flags_horizontal=Control.SIZE_EXPAND_FILL;battle_toolbar.add_child(space);retreat_button.reparent(battle_toolbar);retreat_button.custom_minimum_size.x=104;retreat_button.add_theme_font_size_override("font_size",13)
 	next_button.text = "같은 방 재도전"
 	deployment_legend = column.get_child(board.get_index()+1)
 	var aim_overlay:=TranscendenceOverlay.new();aim_overlay.screen=self;add_child(aim_overlay)
@@ -367,7 +367,7 @@ func _process(delta: float) -> void:
 	for speed in speed_buttons:
 		speed_buttons[speed].disabled=watch_paused or not is_instance_valid(battle) or battle.clock.state!=BattleClock.State.NORMAL;speed_buttons[speed].set_pressed_no_signal(is_instance_valid(battle) and int(battle.clock.speed)==speed)
 	pause_button.disabled=not is_instance_valid(battle) or battle.finished or battle.clock.state!=BattleClock.State.NORMAL
-	pause_button.text="▶ 계속" if watch_paused else "Ⅱ 일시정지"
+	pause_button.text="▶" if watch_paused else "Ⅱ"
 	if is_instance_valid(battle) and not battle.finished and not paused:status.text="전투 중   %02d:%02d   ·   아군 %d / 적 %d"%[int(battle.clock.elapsed)/60,int(battle.clock.elapsed)%60,battle.units.filter(func(u):return u.alive and u.original_team==0).size(),battle.units.filter(func(u):return u.alive and u.original_team==1).size()]
 	status.get_parent().get_child(0).visible = not paused
 	if end_sequence!=null:end_presenting=end_sequence.active
