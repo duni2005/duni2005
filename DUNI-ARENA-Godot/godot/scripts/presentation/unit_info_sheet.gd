@@ -116,23 +116,21 @@ func _build(column: VBoxContainer) -> void:
 	var close_button := ArenaUI.nav_button("close", close);close_button.custom_minimum_size = Vector2(40, 40);top.add_child(close_button)
 	TutorialTargets.add("unit_info_close", close_button);TutorialTargets.add("unit_info_sheet", self)
 	# Header: portrait, name, level line, damage type.
-	# Hero card: the rarity's wash and rim behind the portrait, names and the key numbers.
+	# Hero card: a faint wash of the rarity's colour behind the portrait, names and the key numbers.
 	var hero := PanelContainer.new();column.add_child(hero)
 	var hero_style: StyleBoxFlat = ArenaUI.box(Color("2a1219") if is_enemy() else Color("111a2c"), Color.TRANSPARENT);hero_style.set_corner_radius_all(ArenaUI.RADIUS_BUTTON)
 	for side in [SIDE_LEFT, SIDE_RIGHT]:hero_style.set_content_margin(side, 12)
 	hero_style.set_content_margin(SIDE_TOP, 10);hero_style.set_content_margin(SIDE_BOTTOM, 10);hero.add_theme_stylebox_override("panel", hero_style)
-	hero.draw.connect(func():UnitRarity.draw_frame(hero, Rect2(Vector2.ZERO, hero.size), type_id, ArenaUI.RADIUS_BUTTON))
+	hero.draw.connect(func():UnitRarity.draw_grade(hero, Rect2(Vector2.ZERO, hero.size), UnitRarity.color(type_id), 0, .06, false, Color(0, 0, 0, 0), ArenaUI.RADIUS_BUTTON))
 	var hero_column := VBoxContainer.new();hero_column.add_theme_constant_override("separation", 8);hero.add_child(hero_column)
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 12);hero_column.add_child(head)
 	var portrait := Control.new();portrait.custom_minimum_size = Vector2(80, 80);portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait.draw.connect(func():
 		var c := Vector2(40, 40)
-		# The ring takes the unit's rarity colour, fading down into its partner.
+		# The ring takes the unit's rarity colour.
 		var ring: Color = UnitRarity.color(type_id)
-		VfxArt.glow(portrait, c, 50, ring, .2 + .04 * UnitRarity.tier(type_id))
 		portrait.draw_circle(c, 37, Color("0b1120"));UnitIcon.draw(portrait, Rect2(c - Vector2(33, 33), Vector2(66, 66)), type_id)
-		var rim: Array = ArenaUI.rim_line(Rect2(c - Vector2(38, 38), Vector2(76, 76)), 38, 3, ring)
-		portrait.draw_polyline_colors(rim[0], rim[1], 3.6, true))
+		portrait.draw_arc(c, 37, 0, TAU, 48, ring, 2.5, true))
 	head.add_child(portrait)
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.add_theme_constant_override("separation", 2);names.alignment = BoxContainer.ALIGNMENT_CENTER;head.add_child(names)
 	var name_label := Label.new();name_label.text = data.display_name + ("  " + "★".repeat(member.stars) if member != null and member.stars > 0 else "")
@@ -156,7 +154,7 @@ func _build(column: VBoxContainer) -> void:
 	var scroll := ScrollContainer.new();scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;column.add_child(scroll)
 	var pages := VBoxContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;scroll.add_child(pages)
 	var body := VBoxContainer.new();body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation", 10);pages.add_child(body);info_body = body
-	stats_body = VBoxContainer.new();stats_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;stats_body.add_theme_constant_override("separation", 8);pages.add_child(stats_body)
+	stats_body = VBoxContainer.new();stats_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;stats_body.add_theme_constant_override("separation", 5);pages.add_child(stats_body)
 	gear_body = VBoxContainer.new();gear_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;gear_body.add_theme_constant_override("separation", 8);pages.add_child(gear_body)
 	status_body = VBoxContainer.new();status_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;status_body.add_theme_constant_override("separation", 8);pages.add_child(status_body)
 	_stat_sections(stats_body, data)
@@ -219,8 +217,6 @@ func _render_gear() -> void:
 			var text := Label.new();text.text = "빈 슬롯";text.size_flags_vertical = Control.SIZE_SHRINK_CENTER;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .7));line.add_child(text)
 			continue
 		var grade: Color = ItemCatalog.grade_color(item.kind)
-		row.draw.connect(func():
-			var rim: Array = ArenaUI.rim_line(Rect2(Vector2.ZERO, row.size), ArenaUI.RADIUS_CARD, 1, Color(grade, .5));row.draw_polyline_colors(rim[0], rim[1], 1.6, true))
 		line.add_child(_item_slot(item))
 		var texts := VBoxContainer.new();texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL;texts.alignment = BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation", 2);line.add_child(texts)
 		var name_label := Label.new();name_label.text = item.display_name;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 14);name_label.add_theme_color_override("font_color", grade.lightened(.3));texts.add_child(name_label)
@@ -352,25 +348,25 @@ func _key_numbers(data: UnitData) -> Control:
 func _heading(text: String, side: Control, tint: Color = Color(0, 0, 0, 0)) -> HBoxContainer:
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6)
 	if tint.a > 0:
-		var mark := Control.new();mark.custom_minimum_size = Vector2(4, 14);mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mark.draw.connect(func():ArenaUI.gradient_pill(mark, Rect2(Vector2.ZERO, mark.size), tint, ArenaUI.rim_shade(tint)));row.add_child(mark)
+		var mark := Control.new();mark.custom_minimum_size = Vector2(6, 14);mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.draw.connect(func():mark.draw_circle(Vector2(3, 7), 3, tint));row.add_child(mark)
 	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", Color("c3cbe0"));row.add_child(label)
 	if side != null:row.add_child(side)
 	return row
 ## Stat chips, three to a row.
 func _grid(rows: Array, tint: Color = Color("8fa3c8")) -> GridContainer:
-	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6)
+	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 4)
 	for row in rows:grid.add_child(_stat_chip(row[0], row[1], row[2], tint))
 	return grid
 ## A stat: its icon in a small tinted badge, the name above the value.
 func _stat_chip(icon: String, caption: String, value: String, tint: Color = Color("8fa3c8")) -> Control:
-	var chip := Control.new();chip.custom_minimum_size = Vector2(0, 42);chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var chip := Control.new();chip.custom_minimum_size = Vector2(0, 38);chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chip.draw.connect(func():
 		var box: StyleBoxFlat = ArenaUI.box(Color("101827"), Color.TRANSPARENT);box.set_corner_radius_all(10);chip.draw_style_box(box, Rect2(Vector2.ZERO, chip.size))
 		var at := Vector2(17, chip.size.y * .5)
 		chip.draw_circle(at, 11, Color(tint, .14));ArenaIcon.draw(chip, at, icon, 13, tint)
-		chip.draw_string(get_theme_default_font(), Vector2(33, 16), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 9, Color(ArenaUI.MUTED, .9))
-		chip.draw_string(ArenaUI.numbers_font(), Vector2(33, 34), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 15, Color("eef1fa")))
+		chip.draw_string(get_theme_default_font(), Vector2(33, 15), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 9, Color(ArenaUI.MUTED, .9))
+		chip.draw_string(ArenaUI.numbers_font(), Vector2(33, 31), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 15, Color("eef1fa")))
 	return chip
 ## A titled card: icon, coloured title, wrapped text (BBCode allowed); with damage instances, a
 ## "자세히 보기" toggle unfolds one row per instance.
@@ -378,15 +374,10 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	var card := PanelContainer.new()
 	var style: StyleBoxFlat = ArenaUI.box(Color("101827"), Color.TRANSPARENT);style.set_corner_radius_all(ArenaUI.RADIUS_CARD);style.content_margin_left = 12;style.content_margin_right = 10;style.content_margin_top = 8;style.content_margin_bottom = 10
 	card.add_theme_stylebox_override("panel", style)
-	# A faint wash of the skill's colour from the top and a rim fading into its partner.
-	card.draw.connect(func():
-		var rect := Rect2(Vector2.ZERO, card.size)
-		UnitRarity.draw_grade(card, rect, tint, 0, .09, false, Color(0, 0, 0, 0), ArenaUI.RADIUS_CARD)
-		var rim: Array = ArenaUI.rim_line(rect, ArenaUI.RADIUS_CARD, 1, Color(tint, .45));card.draw_polyline_colors(rim[0], rim[1], 1.6, true))
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);card.add_child(column)
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);column.add_child(row)
 	var glyph := Control.new();glyph.custom_minimum_size = Vector2(28, 28);glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	glyph.draw.connect(func():glyph.draw_circle(Vector2(14, 14), 14, Color(tint, .16));glyph.draw_arc(Vector2(14, 14), 13.5, 0, TAU, 32, Color(tint, .55), 1.2, true);ArenaIcon.draw(glyph, Vector2(14, 14), icon, 17, tint));row.add_child(glyph)
+	glyph.draw.connect(func():glyph.draw_circle(Vector2(14, 14), 14, Color(tint, .14));ArenaIcon.draw(glyph, Vector2(14, 14), icon, 17, tint));row.add_child(glyph)
 	var heading := Label.new();heading.text = title;heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 15);heading.add_theme_color_override("font_color", tint.lightened(.1));row.add_child(heading)
 	# Plain wrapped labels: a fitted RichTextLabel reported too little height for long texts, so
 	# the end of the sheet could not be scrolled to. "[b]x[/b]" marks a line's bold lead-in and
