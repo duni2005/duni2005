@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><path fill="#fff" d="M44 4l3.5 9.5L57 17l-9.5 3.5L44 30l-3.5-9.5L31 17l9.5-3.5z"/><path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" d="M34 28L10 52"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><path fill="#fff" fill-rule="evenodd" d="M44 4l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM30 30l5 5L12 58l-5-5z"/></svg>
