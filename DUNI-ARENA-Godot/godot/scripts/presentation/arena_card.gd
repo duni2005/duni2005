@@ -104,11 +104,11 @@ func draw_price_chip(rect: Rect2,sold_label: String) -> void:
 	if sold or currency.is_empty():
 		draw_style_box(ArenaUI.price_chip("disabled"),rect)
 		write(Vector2(rect.position.x,face.get_center().y+5),sold_label if sold else price,12,Color("bf9a9c"),rect.size.x,true);return
-	draw_style_box(ArenaUI.price_chip("disabled" if disabled else "normal"),rect)
+	draw_style_box(ArenaUI.price_chip("disabled" if disabled else "normal",currency),rect)
 	var font: Font=ArenaUI.numbers_font();var amount: String=m.get_string(1);var fs: int=14
 	var width: float=16+6+font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x;var x: float=rect.get_center().x-width*.5
 	ArenaIcon.draw(self,Vector2(x+8,face.get_center().y),currency,16,Color(1,1,1,.55 if disabled else 1.0))
-	draw_string(font,Vector2(x+22,face.get_center().y+5),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("bf9a9c") if disabled else Color("ffe58a"))
+	draw_string(font,Vector2(x+22,face.get_center().y+5),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("bf9a9c") if disabled else ArenaUI.price_ink(currency))
 func draw_badge(at: Vector2,radius: float,ring: Color) -> void:
 	draw_circle(at,radius,Color("141a29"));draw_arc(at,radius,0,TAU,40,Color(ring,.45),2,true)
 func draw_member_summary(compact: bool=false) -> void:

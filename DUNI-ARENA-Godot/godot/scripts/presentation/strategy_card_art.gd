@@ -37,8 +37,10 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = rim.lightened(.35)
 	# One dark colour with a touch of the rarity colour: the body, and a deeper shade under the picture.
 	var tint: Color = Color.from_hsv(rim.h, rim.s * .45, rim.v)
-	var ground: Color = Color("12161f").lerp(tint, .07);var pic_ground: Color = Color("0a0d14").lerp(tint, .09)
-	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
+	var ground: Color = Color("12161f").lerp(tint, .07);var pic_ground: Color = Color(Color("0a0d14").lerp(tint, .09), .35)
+	# The body: the rarity's tone rising in waves from below (each kind its own stretch of them).
+	var wave: Color = Color(Color.from_hsv(fposmod(rim.h - .04, 1.0), minf(1, rim.s * .75), .55), .9)
+	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"], wave, float(absi(hash(kind)) % 100) / 100.0)
 	if not dim:_rim_light(c, rect, rim)
 	var inset: float = maxf(3, w * .06)
 	# A small card has no type band (the detail shows it): a taller name plate (12 or more) and a

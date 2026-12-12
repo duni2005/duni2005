@@ -7,13 +7,25 @@ extends RefCounted
 
 ## The card body and frame: a dark body with a touch of the card colour, a thin rim in the card
 ## colour and a faint second line inside it. hot (a held card): a brighter, thicker rim.
-static func frame(c: CanvasItem, r: Rect2, body: Color, rim: Color, dim: bool, hot: bool) -> void:
+## wave (alpha > 0): that tone rises over the body in moving waves (CardWave; `offset` 0-1 picks
+## the card's own stretch of it) and the rim fades down into a darker partner of its colour.
+static func frame(c: CanvasItem, r: Rect2, body: Color, rim: Color, dim: bool, hot: bool, wave: Color = Color(0, 0, 0, 0), offset: float = 0) -> void:
 	var w: float = r.size.x;var radius: float = maxf(4, w * .05)
 	fill(c, Rect2(r.position + Vector2(0, maxf(2, w * .02)), r.size), radius, Color(0, 0, 0, .4), Color(0, 0, 0, .4))
 	var face: Color = body.darkened(.3) if dim else body
 	fill(c, r, radius, face, face)
+	var tex: Texture2D = CardWave.texture() if wave.a > 0 else null
+	if tex != null:
+		var pts: PackedVector2Array = round_points(r.grow(-1), radius - 1);var uvs := PackedVector2Array();var cols := PackedColorArray()
+		var tint: Color = Color(wave.r * 1.33, wave.g * 1.33, wave.b * 1.33, wave.a * (.45 if dim else 1.0))
+		for p in pts:uvs.append(Vector2(offset * .5 + (p.x - r.position.x) / r.size.x * .5, (p.y - r.position.y) / r.size.y));cols.append(tint)
+		c.draw_polygon(pts, cols, uvs, tex)
 	var line: Color = rim.lightened(.15) if hot else rim.darkened(.2)
-	outline(c, r, radius, Color(line, .4 if dim else 1.0), maxf(1.5, w * (.028 if hot else .014)))
+	var line_w: float = maxf(1.5, w * (.028 if hot else .014))
+	if wave.a > 0:
+		var edge: Array = ArenaUI.rim_line(r, radius, line_w, Color(rim.lightened(.1) if hot else rim, .4 if dim else 1.0))
+		c.draw_polyline_colors(edge[0], edge[1], line_w, true)
+	else:outline(c, r, radius, Color(line, .4 if dim else 1.0), line_w)
 	var gap: float = maxf(3, w * .035)
 	outline(c, r.grow(-gap), radius - gap * .6, Color(rim, .1 if dim else .2), 1)
 
