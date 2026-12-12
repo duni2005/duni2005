@@ -110,16 +110,20 @@ static func is_held(button: BaseButton) -> bool:
 static func pip_style(on: bool) -> StyleBoxFlat:
 	if pip_on==null:pip_on=box(GOLD,GOLD);pip_off=box(Color("26304a"),Color("26304a"));pip_on.set_corner_radius_all(1);pip_off.set_corner_radius_all(1)
 	return pip_on if on else pip_off
-## A raised button face: `base` fill, a lighter rim and a darker lip underneath. Pressed, the
-## face sinks onto its lip; disabled, it goes flat and dim.
+## A raised button face: `base` fill lit from the top (a soft light blended down from the top
+## edge), a lighter rim and a darker lip underneath. Pressed, the face sinks onto its lip;
+## disabled, it goes flat and dim.
 static func raised(base: Color,state: String="normal") -> StyleBoxFlat:
-	var s:=StyleBoxFlat.new();s.set_corner_radius_all(RADIUS_BUTTON);s.set_border_width_all(1)
+	var s:=StyleBoxFlat.new();s.set_corner_radius_all(RADIUS_BUTTON)
 	s.content_margin_left=10;s.content_margin_right=10;s.content_margin_top=8;s.content_margin_bottom=8
 	var face: Color=base.lightened(.08) if state=="hover" else base.darkened(.1) if state in ["pressed","hover_pressed"] else base
 	if state=="disabled":face=Color(base.lerp(Color("1a2030"),.75),.85)
-	s.bg_color=face;s.border_color=face.lightened(.22) if state!="disabled" else Color(1,1,1,.06)
+	s.bg_color=face
+	# The top light: a thick blended top border (lighter than the face) fades into the face.
+	s.border_blend=state!="disabled";s.set_border_width_all(1);s.border_width_top=1 if state in ["pressed","hover_pressed","disabled"] else 16
+	s.border_color=face.lightened(.3) if state!="disabled" else Color(1,1,1,.06)
 	# The lip is a hard 1px-soft shadow straight below (Godot skips a shadow of size 0).
-	s.shadow_color=Color(base.darkened(.55),1 if state!="disabled" else .5);s.shadow_size=1
+	s.shadow_color=Color(base.darkened(.6),1 if state!="disabled" else .5);s.shadow_size=1
 	var lip: int=1 if state in ["pressed","hover_pressed"] else 2 if state=="disabled" else LIP
 	s.shadow_offset=Vector2(0,lip);s.expand_margin_bottom=0
 	# Sinking: the face moves down by the lip it loses, the text with it.
@@ -133,9 +137,11 @@ static func style_button(button: Button,base: Color,text: Color=TEXT) -> void:
 	button.add_theme_color_override("font_disabled_color",Color(MUTED,.55))
 	for name in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_hover_pressed_color"]:button.add_theme_color_override(name,Color.WHITE)
 	button.add_theme_color_override("icon_disabled_color",Color(1,1,1,.4))
-## Main action: warm orange, dark text.
+## Main action: warm orange glowing from a pale gold top, dark text.
 static func primary(button: Button) -> void:
-	button.set_meta("primary_cta",true);style_button(button,ACCENT,Color("2a1c10"))
+	button.set_meta("primary_cta",true);style_button(button,Color("ff9b3f"),Color("2a1405"))
+	for state in ["normal","hover"]:
+		var s: StyleBoxFlat=button.get_theme_stylebox(state).duplicate();s.border_color=Color("ffe2a8") if state=="hover" else Color("ffd88f");s.border_width_top=22;button.add_theme_stylebox_override(state,s)
 ## Everyday action: steel blue (also the theme default).
 static func secondary(button: Button) -> void:style_button(button,SECONDARY)
 ## Irreversible action: a dark face with a red rim and red text (it always asks first).
