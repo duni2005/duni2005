@@ -66,5 +66,4 @@ func _paint() -> void:
 	cover.draw_colored_polygon(PackedVector2Array([gem + Vector2(0, -7), gem + Vector2(5, 0), gem + Vector2(0, 7), gem + Vector2(-5, 0)]), Color("e6d6ff"))
 	# Loading bar.
 	var bar := Rect2(center.x - 90, center.y + 64, 180, 6)
-	cover.draw_rect(bar.grow(1), Color(1, 1, 1, .12));cover.draw_rect(bar, Color("151b30"))
-	cover.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(progress, 0, 1), bar.size.y)), ArenaUI.GOLD)
+	ArenaUI.bar(cover, bar, clampf(progress, 0, 1), ArenaUI.GOLD, Color("151b30"), 1)

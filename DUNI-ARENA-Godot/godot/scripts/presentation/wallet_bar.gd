@@ -151,7 +151,7 @@ func _draw() -> void:
 	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,26,ArenaUI.HP)
 	draw_string(numbers,Vector2(w*2+13+health_width,48),"/ %d"%ceili(guild.state.player_max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	var bar_w: float=maxf(12,size.x-w*2-20)
-	draw_rect(Rect2(w*2+8,61,bar_w,3),Color("26304a"));draw_rect(Rect2(w*2+8,61,bar_w*clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),3),ArenaUI.HP)
+	ArenaUI.bar(self,Rect2(w*2+8,60,bar_w,4),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
 	_draw_floats(numbers,{"gold":Vector2(16+gold_width+12,40),"gem":Vector2(w+52,40)})
 	_draw_trials()
 func _draw_compact() -> void:
@@ -168,7 +168,7 @@ func _draw_compact() -> void:
 	draw_string(numbers,Vector2(w*2+28,29),health,HORIZONTAL_ALIGNMENT_LEFT,-1,22,ArenaUI.HP)
 	var bar_x: float=w*2+36+hw;var bar_w: float=size.x-bar_x-14
 	if bar_w>24:
-		draw_rect(Rect2(bar_x,18,bar_w,5),Color("26304a"));draw_rect(Rect2(bar_x,18,bar_w*clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),5),ArenaUI.HP)
+		ArenaUI.bar(self,Rect2(bar_x,18,bar_w,5),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
 ## A wallet figure; right after a roll lands it pops up a little and flashes from white back to gold.
 func _figure(font: Font,at: Vector2,text: String,font_size: int,kind: String) -> void:
 	var color: Color=ArenaUI.GOLD

@@ -119,8 +119,25 @@ static func bar(canvas: CanvasItem,rect: Rect2,ratio: float,color: Color,track: 
 	if edge>0:box.bg_color=Color(0,0,0,.85);canvas.draw_style_box(box,rect.grow(edge))
 	box=box.duplicate();box.set_corner_radius_all(int(ceilf(rect.size.y*.5)));box.bg_color=track;canvas.draw_style_box(box,rect)
 	if ratio<=0:return
-	box=box.duplicate();box.bg_color=color
-	canvas.draw_style_box(box,Rect2(rect.position,Vector2(minf(rect.size.x,maxf(rect.size.y,rect.size.x*ratio)),rect.size.y)))
+	gradient_pill(canvas,Rect2(rect.position,Vector2(minf(rect.size.x,maxf(rect.size.y,rect.size.x*ratio)),rect.size.y)),color,bar_shade(color))
+## A bar fill's partner colour at its right end: the hue leans a little toward gold (red to
+## orange, green to yellow, blue to cyan, purple to pink) and lightens.
+static func bar_shade(c: Color) -> Color:
+	if c.s<.15:return c.lightened(.15)
+	var d: float=fposmod(.12-c.h+.5,1.0)-.5
+	return Color(Color.from_hsv(fposmod(c.h+clampf(d,-.08,.08),1.0),c.s,minf(1,c.v*1.08)),c.a)
+## A rounded (pill) shape filled with a left-to-right gradient, edges smoothed.
+static func gradient_pill(canvas: CanvasItem,rect: Rect2,left: Color,right: Color) -> void:
+	if rect.size.x<1 or rect.size.y<1:return
+	var points:=PackedVector2Array();var colors:=PackedColorArray()
+	var r: float=minf(rect.size.y,rect.size.x)*.5;var mid_y: float=rect.position.y+rect.size.y*.5
+	# Right end (top to bottom), then the left end (bottom to top): half circles of radius r.
+	for side in [[rect.end.x-r,-PI*.5],[rect.position.x+r,PI*.5]]:
+		for i in range(9):
+			var p: Vector2=Vector2(side[0],mid_y)+Vector2.from_angle(side[1]+PI*i/8.0)*Vector2(r,rect.size.y*.5);points.append(p)
+			colors.append(left.lerp(right,clampf((p.x-rect.position.x)/rect.size.x,0,1)))
+	canvas.draw_polygon(points,colors)
+	points.append(points[0]);colors.append(colors[0]);canvas.draw_polyline_colors(points,colors,1.0,true)
 static func tab(button: Button) -> void:
 	# Segmented tabs: dark faces in a row; the selected one lights its rim (with a soft glow) and
 	# its text.

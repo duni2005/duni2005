@@ -383,9 +383,7 @@ func _draw_token(at: Vector2, data: UnitData, title: String, hp: float, ally: bo
 	elif rank == &"elite":ArenaIcon.draw(self, at + Vector2(r * .85, -r * .85), "miniboss", 20, Color.WHITE)
 	# HP bar above the icon, the item slots above the bar.
 	var bar_w: float = maxf(56, r * 2.1);var bar_h: float = maxf(6, 4 * px);var bar_y: float = at.y - r - (22 if rank == &"boss" else 8) - bar_h
-	draw_rect(Rect2(at.x - bar_w * .5, bar_y, bar_w, bar_h), Color("202a44"))
-	draw_rect(Rect2(at.x - bar_w * .5, bar_y, bar_w * clampf(hp / hp_limit, 0, 1), bar_h), Color("7fe0a0") if ally else Color("ff6b6b"))
-	draw_rect(Rect2(at.x - bar_w * .5, bar_y, bar_w, bar_h), Color(0, 0, 0, .6), false, 1)
+	ArenaUI.bar(self, Rect2(at.x - bar_w * .5, bar_y, bar_w, bar_h), clampf(hp / hp_limit, 0, 1), Color("7fe0a0") if ally else Color("ff6b6b"), Color("202a44"), 1)
 	if not items.is_empty():
 		var slot: float = maxf(15, 13 * px);var gap: float = maxf(2, 1.5 * px);var total: float = items.size() * slot + (items.size() - 1) * gap
 		for n in range(items.size()):

@@ -116,15 +116,23 @@ func _build(column: VBoxContainer) -> void:
 	var close_button := ArenaUI.nav_button("close", close);close_button.custom_minimum_size = Vector2(40, 40);top.add_child(close_button)
 	TutorialTargets.add("unit_info_close", close_button);TutorialTargets.add("unit_info_sheet", self)
 	# Header: portrait, name, level line, damage type.
-	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 12);column.add_child(head)
-	var portrait := Control.new();portrait.custom_minimum_size = Vector2(72, 72)
+	# Hero card: the rarity's wash and rim behind the portrait, names and the key numbers.
+	var hero := PanelContainer.new();column.add_child(hero)
+	var hero_style: StyleBoxFlat = ArenaUI.box(Color("2a1219") if is_enemy() else Color("111a2c"), Color.TRANSPARENT);hero_style.set_corner_radius_all(ArenaUI.RADIUS_BUTTON)
+	for side in [SIDE_LEFT, SIDE_RIGHT]:hero_style.set_content_margin(side, 12)
+	hero_style.set_content_margin(SIDE_TOP, 10);hero_style.set_content_margin(SIDE_BOTTOM, 10);hero.add_theme_stylebox_override("panel", hero_style)
+	hero.draw.connect(func():UnitRarity.draw_frame(hero, Rect2(Vector2.ZERO, hero.size), type_id, ArenaUI.RADIUS_BUTTON))
+	var hero_column := VBoxContainer.new();hero_column.add_theme_constant_override("separation", 8);hero.add_child(hero_column)
+	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 12);hero_column.add_child(head)
+	var portrait := Control.new();portrait.custom_minimum_size = Vector2(80, 80);portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait.draw.connect(func():
-		var c := Vector2(36, 36)
-		# The ring takes the unit's rarity colour.
+		var c := Vector2(40, 40)
+		# The ring takes the unit's rarity colour, fading down into its partner.
 		var ring: Color = UnitRarity.color(type_id)
-		VfxArt.glow(portrait, c, 46, ring, .18 + .04 * UnitRarity.tier(type_id))
-		portrait.draw_circle(c, 34, Color("0b1120"));UnitIcon.draw(portrait, Rect2(c - Vector2(30, 30), Vector2(60, 60)), type_id)
-		portrait.draw_arc(c, 34, 0, TAU, 48, ring, 2.5, true))
+		VfxArt.glow(portrait, c, 50, ring, .2 + .04 * UnitRarity.tier(type_id))
+		portrait.draw_circle(c, 37, Color("0b1120"));UnitIcon.draw(portrait, Rect2(c - Vector2(33, 33), Vector2(66, 66)), type_id)
+		var rim: Array = ArenaUI.rim_line(Rect2(c - Vector2(38, 38), Vector2(76, 76)), 38, 3, ring)
+		portrait.draw_polyline_colors(rim[0], rim[1], 3.6, true))
 	head.add_child(portrait)
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.add_theme_constant_override("separation", 2);names.alignment = BoxContainer.ALIGNMENT_CENTER;head.add_child(names)
 	var name_label := Label.new();name_label.text = data.display_name + ("  " + "★".repeat(member.stars) if member != null and member.stars > 0 else "")
@@ -135,9 +143,10 @@ func _build(column: VBoxContainer) -> void:
 	line.text = ("%s · Lv.%d" % [ArenaUI.member_label(member.member_id), member.level] if member != null else "적 · Lv.%d" % enemy_level if enemy_level >= 0 else "적" if is_enemy() else "기본 능력치") + "  ·  " + CharacterCatalog.damage_label(type_id) + " 피해" + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type_id)[0]] if not CharacterCatalog.weakness(type_id).is_empty() else "")
 	if is_enemy():line.add_theme_color_override("font_color", Color("ffb3b3"))
 	names.add_child(line)
-	var story := Label.new();story.text = "“%s”" % UnitLore.story(type_id);story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;story.add_theme_font_size_override("font_size", 13);story.add_theme_color_override("font_color", Color("c9d2ea"));names.add_child(story)
+	var story := Label.new();story.text = "“%s”" % UnitLore.story(type_id);story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;story.add_theme_font_size_override("font_size", 12);story.add_theme_color_override("font_color", Color("aab4cc"));names.add_child(story)
 	# 시너지: emblem + name; tapping one opens its description.
 	if not SynergyCatalog.of(type_id).is_empty():names.add_child(SynergyView.chips(type_id, 12))
+	hero_column.add_child(_key_numbers(data))
 	var tabs := HBoxContainer.new();tabs.add_theme_constant_override("separation", 6);column.add_child(tabs)
 	var pairs: Array = [["ability", "능력"], ["stats", "스탯"]] + ([["gear", "장비"], ["status", "상태"]] if subject != null else [])
 	for pair in pairs:
@@ -189,15 +198,33 @@ func _step(direction: int) -> void:
 ## Worn items: icons in a row, tap one for its card.
 func _render_gear() -> void:
 	var worn: Array = stats.items if stats != null else []
-	gear_body.add_child(_heading("장착 아이템  %d" % worn.size(), null))
-	if worn.is_empty():
+	var limit: int = maxi(worn.size(), GuildMemberCombatStats.equipment_limit(member) if member != null else worn.size())
+	gear_body.add_child(_heading("장착 아이템  %d / %d" % [worn.size(), limit], null, Color("ffd36b")))
+	if limit == 0:
 		var bare := Label.new();bare.text = "장착한 아이템이 없습니다.";bare.add_theme_font_size_override("font_size", 11);bare.add_theme_color_override("font_color", ArenaUI.MUTED);gear_body.add_child(bare)
 		return
-	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);gear_body.add_child(row)
-	for item in worn:row.add_child(_item_slot(item))
-	for item in worn:
-		var line := Label.new();line.text = "%s · %s" % [item.display_name, ItemCatalog.body_text(item)];line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_size_override("font_size", 11);line.add_theme_color_override("font_color", Color("b9c3dc"));gear_body.add_child(line)
+	# One row per slot: the item (tap its icon for the card) or an empty slot.
+	for i in range(limit):
+		var item: ItemData = worn[i] if i < worn.size() else null
+		var row := PanelContainer.new();var style: StyleBoxFlat = ArenaUI.box(Color("101827"), Color.TRANSPARENT);style.set_corner_radius_all(ArenaUI.RADIUS_CARD)
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:style.set_content_margin(side, 8)
+		row.add_theme_stylebox_override("panel", style);gear_body.add_child(row)
+		var line := HBoxContainer.new();line.add_theme_constant_override("separation", 10);row.add_child(line)
+		if item == null:
+			var empty := Control.new();empty.custom_minimum_size = Vector2(52, 52)
+			empty.draw.connect(func():
+				var rim: Array = ArenaUI.rim_line(Rect2(Vector2.ZERO, empty.size), 8, 1, Color("3a4a6e"))
+				for k in range(0, rim[0].size() - 1, 2):empty.draw_line(rim[0][k], rim[0][k + 1], Color("3a4a6e"), 1.2, true))
+			line.add_child(empty)
+			var text := Label.new();text.text = "빈 슬롯";text.size_flags_vertical = Control.SIZE_SHRINK_CENTER;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .7));line.add_child(text)
+			continue
+		var grade: Color = ItemCatalog.grade_color(item.kind)
+		row.draw.connect(func():
+			var rim: Array = ArenaUI.rim_line(Rect2(Vector2.ZERO, row.size), ArenaUI.RADIUS_CARD, 1, Color(grade, .5));row.draw_polyline_colors(rim[0], rim[1], 1.6, true))
+		line.add_child(_item_slot(item))
+		var texts := VBoxContainer.new();texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL;texts.alignment = BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation", 2);line.add_child(texts)
+		var name_label := Label.new();name_label.text = item.display_name;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 14);name_label.add_theme_color_override("font_color", grade.lightened(.3));texts.add_child(name_label)
+		var effect := Label.new();effect.text = ItemCatalog.body_text(item);effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;effect.add_theme_font_size_override("font_size", 11);effect.add_theme_color_override("font_color", Color("a9b3cc"));texts.add_child(effect)
 
 ## A live battle unit's status follows the fight while the 상태 tab is open.
 func _process(dt: float) -> void:
@@ -220,12 +247,12 @@ func _render_status() -> void:
 		hp = subject.current_hp;hp_max = subject.max_hp(data);ult = subject.ultimate_gauge
 	if data.ultimate_windup < 0:ult = null
 	var dead: bool = subject is BattleUnit and not subject.alive
-	status_body.add_child(_heading("현재 상태" + ("  ·  사망" if dead else ""), null))
+	status_body.add_child(_heading("현재 상태" + ("  ·  사망" if dead else ""), null, Color("7fe0a0")))
 	status_body.add_child(_gauge("heart", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("7fe0a0")))
 	status_body.add_child(_gauge("charge", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffe28a") if ult != null and float(ult) >= 100 else Color("c49dff")))
 	status_body.add_child(_gauge("star", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff9ec4")))
 	var rows: Array[Dictionary] = StatusCatalog.collect(subject, stats, type_id)
-	status_body.add_child(_heading("상태이상  %d" % rows.size(), null))
+	status_body.add_child(_heading("상태이상  %d" % rows.size(), null, Color("ff7f8a")))
 	if rows.is_empty():
 		var none := Label.new();none.text = "걸려 있는 상태이상이 없습니다.";none.add_theme_font_size_override("font_size", 11);none.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(none)
 	for row in rows:status_body.add_child(_status_row(row.key, row.value))
@@ -292,9 +319,10 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false
 	var more := Button.new();more.text = "전체 보기";more.flat = true;more.custom_minimum_size = Vector2(80, 32);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", Color("8fe3ff"))
 	more.pressed.connect(func():extra.visible = not extra.visible;more.text = "접기" if extra.visible else "전체 보기")
+	var group_tints: Array = [Color("7fe0a0"), Color("ff9f68"), Color("8fd0ff")]
 	for i in range(groups.size()):
-		body.add_child(_heading(groups[i][0], more if i == 0 else null))
-		body.add_child(_grid(groups[i][1]))
+		body.add_child(_heading(groups[i][0], more if i == 0 else null, group_tints[i]))
+		body.add_child(_grid(groups[i][1], group_tints[i]))
 	body.add_child(extra)
 	var special: Array = [["warmNecklace", "주는 치유량", _pct(stats.healing_power)], ["greenNecklace", "받는 치유량", _pct(stats.healing_received)], ["charge", "궁극기 피해량", _pct(stats.ult_damage)], ["currentOrb", "궁극기 충전률", _pct(stats.ultimate_power)], ["ether", "속성 피해", _pct(stats.element_power)], ["fang", "소환수 피해", _pct(stats.summon_damage)], ["heart", "소환수 HP", _pct(stats.summon_hp)]]
 	var folded: Array = []
@@ -303,37 +331,63 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 		var value: float = float(stats.element_bonus.get(tag, 0)) + float(stats.tag_bonus.get(tag, 0))
 		(special if not is_zero_approx(value) else folded).append(["ether" if tag in UnitStatTable.ELEMENTS else "dragonHeart", UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
 	# Special stats (all of them, bonuses at 0% included) only after 전체 보기.
-	extra.add_child(_heading("특수 스탯", null))
-	extra.add_child(_grid(special + folded))
+	extra.add_child(_heading("특수 스탯", null, Color("c49dff")))
+	extra.add_child(_grid(special + folded, Color("c49dff")))
 func _pct(value: float) -> String:return "%d%%" % roundi(value * 100)
-func _heading(text: String, side: Control) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 11);label.add_theme_color_override("font_color", ArenaUI.MUTED);row.add_child(label)
+## The four numbers that matter most at a glance: HP, main damage, defense, range.
+func _key_numbers(data: UnitData) -> Control:
+	var magic: bool = stats.magic_damage > stats.physical_damage
+	var none: bool = data.attack_interval <= 0 or data.attack_range <= 0
+	var items: Array = [["heart", "HP", ArenaUI.number(stats.max_hp), Color("7fe0a0")], ["staff" if magic else "woodSword", "마법 피해" if magic else "물리 피해", ArenaUI.number(stats.magic_damage if magic else stats.physical_damage), Color("7fb2ff") if magic else Color("ff9f68")],
+		["shield", "방어력", ArenaUI.number(stats.defense + stats.armor), Color("8fd0ff")], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range), Color("ffd36b")]]
+	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6)
+	for it in items:
+		var cell := Control.new();cell.custom_minimum_size = Vector2(0, 40);cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(cell)
+		cell.draw.connect(func():
+			var box: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color.TRANSPARENT);box.set_corner_radius_all(8);cell.draw_style_box(box, Rect2(Vector2.ZERO, cell.size))
+			ArenaIcon.draw(cell, Vector2(cell.size.x * .5 - 20, 26), it[0], 14, it[3])
+			cell.draw_string(get_theme_default_font(), Vector2(0, 13), it[1], HORIZONTAL_ALIGNMENT_CENTER, cell.size.x, 9, Color(ArenaUI.MUTED, .85))
+			cell.draw_string(ArenaUI.numbers_font(), Vector2(cell.size.x * .5 - 10, 32), it[2], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x * .5 + 8, 15, Color("eef1fa")))
+	return row
+func _heading(text: String, side: Control, tint: Color = Color(0, 0, 0, 0)) -> HBoxContainer:
+	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6)
+	if tint.a > 0:
+		var mark := Control.new();mark.custom_minimum_size = Vector2(4, 14);mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.draw.connect(func():ArenaUI.gradient_pill(mark, Rect2(Vector2.ZERO, mark.size), tint, ArenaUI.rim_shade(tint)));row.add_child(mark)
+	var label := Label.new();label.text = text;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", Color("c3cbe0"));row.add_child(label)
 	if side != null:row.add_child(side)
 	return row
-## Small icon + value chips, four to a row.
-func _grid(rows: Array) -> GridContainer:
-	var grid := GridContainer.new();grid.columns = 4;grid.add_theme_constant_override("h_separation", 4);grid.add_theme_constant_override("v_separation", 4)
-	for row in rows:grid.add_child(_stat_chip(row[0], row[1], row[2]))
+## Stat chips, three to a row.
+func _grid(rows: Array, tint: Color = Color("8fa3c8")) -> GridContainer:
+	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6)
+	for row in rows:grid.add_child(_stat_chip(row[0], row[1], row[2], tint))
 	return grid
-func _stat_chip(icon: String, caption: String, value: String) -> Control:
-	var chip := Control.new();chip.custom_minimum_size = Vector2(0, 36);chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+## A stat: its icon in a small tinted badge, the name above the value.
+func _stat_chip(icon: String, caption: String, value: String, tint: Color = Color("8fa3c8")) -> Control:
+	var chip := Control.new();chip.custom_minimum_size = Vector2(0, 42);chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chip.draw.connect(func():
-		chip.draw_style_box(ArenaUI.box(Color("0c1322"), Color("26324f")), Rect2(Vector2.ZERO, chip.size))
-		ArenaIcon.draw(chip, Vector2(11, chip.size.y * .5), icon, 13, Color.WHITE)
-		chip.draw_string(get_theme_default_font(), Vector2(21, 14), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 22, 9, ArenaUI.MUTED)
-		chip.draw_string(ArenaUI.numbers_font(), Vector2(21, 30), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 22, 13, Color("eef1fa")))
+		var box: StyleBoxFlat = ArenaUI.box(Color("101827"), Color.TRANSPARENT);box.set_corner_radius_all(10);chip.draw_style_box(box, Rect2(Vector2.ZERO, chip.size))
+		var at := Vector2(17, chip.size.y * .5)
+		chip.draw_circle(at, 11, Color(tint, .14));ArenaIcon.draw(chip, at, icon, 13, tint)
+		chip.draw_string(get_theme_default_font(), Vector2(33, 16), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 9, Color(ArenaUI.MUTED, .9))
+		chip.draw_string(ArenaUI.numbers_font(), Vector2(33, 34), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 35, 15, Color("eef1fa")))
 	return chip
 ## A titled card: icon, coloured title, wrapped text (BBCode allowed); with damage instances, a
 ## "자세히 보기" toggle unfolds one row per instance.
 func _section(icon: String, title: String, text: String, tint: Color, instances: Array = [], effects: Array = []) -> PanelContainer:
 	var card := PanelContainer.new()
-	var style: StyleBoxFlat = ArenaUI.box(Color("0c1322"), Color(tint, .35));style.border_width_left = 3;style.content_margin_left = 12;style.content_margin_right = 10;style.content_margin_top = 8;style.content_margin_bottom = 10
+	var style: StyleBoxFlat = ArenaUI.box(Color("101827"), Color.TRANSPARENT);style.set_corner_radius_all(ArenaUI.RADIUS_CARD);style.content_margin_left = 12;style.content_margin_right = 10;style.content_margin_top = 8;style.content_margin_bottom = 10
 	card.add_theme_stylebox_override("panel", style)
+	# A faint wash of the skill's colour from the top and a rim fading into its partner.
+	card.draw.connect(func():
+		var rect := Rect2(Vector2.ZERO, card.size)
+		UnitRarity.draw_grade(card, rect, tint, 0, .09, false, Color(0, 0, 0, 0), ArenaUI.RADIUS_CARD)
+		var rim: Array = ArenaUI.rim_line(rect, ArenaUI.RADIUS_CARD, 1, Color(tint, .45));card.draw_polyline_colors(rim[0], rim[1], 1.6, true))
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);card.add_child(column)
-	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);column.add_child(row)
-	var glyph := Control.new();glyph.custom_minimum_size = Vector2(18, 18);glyph.draw.connect(func():ArenaIcon.draw(glyph, Vector2(9, 9), icon, 16, tint));row.add_child(glyph)
-	var heading := Label.new();heading.text = title;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 15);heading.add_theme_color_override("font_color", tint);row.add_child(heading)
+	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);column.add_child(row)
+	var glyph := Control.new();glyph.custom_minimum_size = Vector2(28, 28);glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	glyph.draw.connect(func():glyph.draw_circle(Vector2(14, 14), 14, Color(tint, .16));glyph.draw_arc(Vector2(14, 14), 13.5, 0, TAU, 32, Color(tint, .55), 1.2, true);ArenaIcon.draw(glyph, Vector2(14, 14), icon, 17, tint));row.add_child(glyph)
+	var heading := Label.new();heading.text = title;heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 15);heading.add_theme_color_override("font_color", tint.lightened(.1));row.add_child(heading)
 	# Plain wrapped labels: a fitted RichTextLabel reported too little height for long texts, so
 	# the end of the sheet could not be scrolled to. "[b]x[/b]" marks a line's bold lead-in and
 	# "[color=#rrggbb]...[/color]" a coloured line.
@@ -347,7 +401,7 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 		var bullet: bool = plain.begins_with("· ")
 		if plain == "없음":tint_line = ArenaUI.MUTED
 		var label := Label.new();label.text = plain;label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_font_size_override("font_size", 12 if bullet else 13);label.add_theme_color_override("font_color", Color("c9d2ea") if bullet else tint_line)
+		label.add_theme_font_size_override("font_size", 11 if bullet else 13);label.add_theme_color_override("font_color", Color("a9b3cc") if bullet else tint_line)
 		if bullet:
 			var indent := MarginContainer.new();indent.add_theme_constant_override("margin_left", 6);indent.add_child(label);column.add_child(indent)
 		else:column.add_child(label)
