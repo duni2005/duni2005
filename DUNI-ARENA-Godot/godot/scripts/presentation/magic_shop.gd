@@ -82,7 +82,7 @@ func render() -> void:
 	var buy := Button.new();buy.name = "Buy";buy.custom_minimum_size.y = 44;detail.add_child(buy)
 	if chosen.bought:buy.text = "구매 완료";buy.disabled = true
 	else:
-		buy.disabled = SynergyCatalog.magic_tokens(run) < int(chosen.price);ArenaUI.price_button(buy, "구매", "magic_token", int(chosen.price))
+		buy.disabled = SynergyCatalog.magic_tokens(run) < int(chosen.price);ArenaUI.price_button(buy, "", "magic_token", int(chosen.price))
 		ArenaUI.bind(buy, _buy.bind(String(chosen.id)))
 
 func _buy(id: String) -> void:

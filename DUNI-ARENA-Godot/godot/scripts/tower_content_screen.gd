@@ -228,7 +228,7 @@ func render_recruit(node: RoomState) -> void:
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:
 			# A full guild still taps through, to show what to do about it.
-			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"영입","gem",offer.token_price);buy.custom_minimum_size.x=width
+			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price);buy.custom_minimum_size.x=width
 			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}))
 		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
 	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
@@ -277,14 +277,18 @@ func render_shop(node: RoomState) -> void:
 		if not copies.has(key):copies[key]=[];stock.append(key)
 		copies[key].append(offer)
 	var view: Vector2=get_viewport_rect().size
-	var width: float=floorf(minf(210,(minf(view.x,760)-60)/3.0));var height: float=clampf(width*1.55,190,250)
-	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=3;offers_grid.add_theme_constant_override("h_separation",8);offers_grid.add_theme_constant_override("v_separation",12)
+	# Wide screens (UI rules 0: 900 and up) show the whole shelf in one row of six.
+	var cols: int=6 if view.x>=900 else 3
+	var width: float=floorf(minf(210,(minf(view.x,1120 if cols==6 else 760)-60-8*(cols-3))/cols));var height: float=clampf(width*1.55,190,250)
+	offers_grid=GridContainer.new();offers_grid.name="Shelf";offers_grid.columns=cols;offers_grid.add_theme_constant_override("h_separation",8);offers_grid.add_theme_constant_override("v_separation",12)
 	var center:=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.add_child(center);center.add_child(offers_grid)
 	# The grade odds share a line with 리롤 (200 G, +150 G each time in this shop).
-	var top:=HBoxContainer.new();top.add_theme_constant_override("separation",8);content_box.add_child(top);content_box.move_child(top,center.get_index())
+	# A phone has no room for both on one line: the odds, then 리롤 under them on the right.
+	var top:=BoxContainer.new();top.vertical=view.x<520;top.add_theme_constant_override("separation",8);content_box.add_child(top);content_box.move_child(top,center.get_index())
 	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.odds(node.floor_index));odds.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(odds)
 	var cost: int=TowerContentService.shop_reroll_cost(node)
 	var reroll: Button=button(top,"리롤 · %d G"%cost,_action.bind(&"shop_reroll"),"ShopReroll");reroll.custom_minimum_size.y=36;reroll.disabled=controller.guild.state.gold<cost;ArenaUI.price_button(reroll,"리롤","gold",cost)
+	if top.vertical:reroll.size_flags_horizontal=Control.SIZE_SHRINK_END
 	for key in stock:
 		var left: Array=copies[key].filter(func(o):return not o.purchased)
 		var offer: ShopOffer=left[0] if not left.is_empty() else copies[key].back()
@@ -294,7 +298,7 @@ func render_shop(node: RoomState) -> void:
 		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,44);cell.add_child(buy)
 		if offer.purchased:buy.text="구매 완료";buy.disabled=true
 		else:
-			ArenaUI.price_button(buy,"구매","gold",offer.gold_price);buy.custom_minimum_size.x=width
+			ArenaUI.price_button(buy,"","gold",offer.gold_price);buy.custom_minimum_size.x=width
 			buy.disabled=controller.guild.state.gold<offer.gold_price
 			ArenaUI.bind(buy,_action.bind(&"buy",{"offer_id":offer.offer_id}))
 ## One product as a card (no price on it: the 구매 button under it carries the price).
@@ -680,7 +684,7 @@ func _render_forge_shop() -> void:
 	var go:=Button.new();go.name="ForgeBuy";go.custom_minimum_size.y=44;box.add_child(go)
 	if chosen.sold:go.text="구매 완료";go.disabled=true
 	else:
-		var price: int=ItemCatalog.price(chosen.kind);go.disabled=controller.guild.state.gold<price;ArenaUI.price_button(go,"구매","gold",price);ArenaUI.bind(go,_action.bind(&"forge_buy",{"index":chosen.index}))
+		var price: int=ItemCatalog.price(chosen.kind);go.disabled=controller.guild.state.gold<price;ArenaUI.price_button(go,"","gold",price);ArenaUI.bind(go,_action.bind(&"forge_buy",{"index":chosen.index}))
 	content_box.add_child(GradeOddsRow.make(ItemRewards.odds(controller.current_room().floor_index)))
 ## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
 var sell_pick: int=0

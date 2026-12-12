@@ -39,13 +39,19 @@ func _ready() -> void:
 	var tab_row := HBoxContainer.new();tab_row.alignment = BoxContainer.ALIGNMENT_END;tab_row.add_theme_constant_override("separation", 4);add_child(tab_row)
 	for key in [&"all", &"active", &"passive"]:
 		var tab := Button.new();tab.text = {&"all":"전체", &"active":"액티브", &"passive":"패시브"}[key];tab.toggle_mode = true;tab.custom_minimum_size = Vector2(64, ArenaUI.TOUCH);tab.add_theme_font_size_override("font_size", 14)
-		ArenaUI.quiet(tab);ArenaUI.bind(tab, set_filter.bind(key));tab_row.add_child(tab);tabs[key] = tab
+		ArenaUI.tab(tab);ArenaUI.bind(tab, set_filter.bind(key));tab_row.add_child(tab);tabs[key] = tab
 	owned_scroll = ScrollContainer.new();owned_scroll.custom_minimum_size.y = OWNED.y + 4;owned_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;owned_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;add_child(owned_scroll)
 	owned = HBoxContainer.new();owned.add_theme_constant_override("separation", 6);owned_scroll.add_child(owned)
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)
 	detail = CardDetail.new();detail_layer.add_child(detail);detail.action_pressed.connect(_detail_action)
 	TutorialTargets.add("card_insert_button", detail.action);TutorialTargets.add("card_confirm_button", confirm_button)
 	flights = Flights.new();detail_layer.add_child(flights)
+	get_viewport().size_changed.connect(_fit);_fit()
+
+## Wide screens (UI rules 0: 900 and up): one centred column instead of spreading to the edges.
+func _fit() -> void:
+	var wide: bool = get_viewport_rect().size.x >= 900
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL;custom_minimum_size.x = 640 if wide else 0
 
 ## Fresh choice for this entry (empty; 이전 구성 refills it).
 func open(manager: GuildManager) -> void:

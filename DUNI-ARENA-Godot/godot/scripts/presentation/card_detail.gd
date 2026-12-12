@@ -42,7 +42,7 @@ func _show(action_text: String, enabled: bool, price: int) -> void:
 	var old: Node = action.get_node_or_null("PriceRow")
 	if old != null:action.remove_child(old);old.queue_free()
 	action.text = action_text;action.icon = null
-	if price > 0:ArenaUI.price_button(action, action_text, "gold", price)
+	if price > 0:ArenaUI.price_button(action, "", "gold", price)
 	else:ArenaUI.primary(action)
 	action.visible = not action_text.is_empty();action.disabled = not enabled
 	show();_layout();queue_redraw()
