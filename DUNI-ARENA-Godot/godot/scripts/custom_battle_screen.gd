@@ -93,7 +93,7 @@ func _ready() -> void:
 	var texts:=VBoxContainer.new();texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;texts.add_theme_constant_override("separation",0);footer.add_child(texts)
 	summary=Label.new();summary.add_theme_font_size_override("font_size",13);texts.add_child(summary)
 	validation=Label.new();validation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;validation.add_theme_font_size_override("font_size",11);validation.add_theme_color_override("font_color",ArenaUI.MUTED);texts.add_child(validation)
-	map_button=_button(footer,"",_cycle_map);map_button.custom_minimum_size=Vector2(58,52);map_button.add_theme_font_size_override("font_size",11);ArenaUI.quiet(map_button)
+	map_button=_button(footer,"",_cycle_map);map_button.custom_minimum_size=Vector2(64,52);map_button.add_theme_font_size_override("font_size",13);ArenaUI.quiet(map_button)
 	start_button=_button(footer,"전투 시작",start_battle);start_button.custom_minimum_size=Vector2(124,52);ArenaUI.primary(start_button);ArenaUI.with_icon(start_button,"play",12,true)
 	# Battle controls: transcendence for every unit, pause / speed / rematch.
 	trans_scroll=ScrollContainer.new();trans_scroll.set_meta("hold_drag",true);trans_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;trans_scroll.custom_minimum_size.y=60;column.add_child(trans_scroll);trans_scroll.hide()
@@ -192,7 +192,7 @@ func refresh() -> void:
 	eraser_button.set_pressed_no_signal(erasing);clear_button.disabled=setup.entries.is_empty()
 	for card in library_row.get_children():card.set_pressed_no_signal(card.type_id==selected_type and not erasing);card.queue_redraw()
 	summary.text="%d / %d명 · %d개 진영"%[setup.entries.size(),CustomBattleSetup.MAX_PARTICIPANTS,setup.faction_count()]
-	map_button.text="맵\n%s"%["소","중","대"][setup.map];map_button.tooltip_text=ArenaMap.label(setup.map)
+	map_button.text="맵 %s"%["소","중","대"][setup.map];map_button.tooltip_text=ArenaMap.label(setup.map)
 	if validation.get_meta("sticky",false):validation.set_meta("sticky",false)
 	elif erasing:validation.text="지울 유닛을 누르세요."
 	elif selected_type<0:validation.text="카드를 선택하고 맵에 배치하세요."

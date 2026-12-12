@@ -119,7 +119,7 @@ func _ready() -> void:
 		if pair[0]=="inventory":TutorialTargets.add("inventory_button",tab)
 	scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;room_column.add_child(scroll)
 	content_box=VBoxContainer.new();content_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_box.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.add_child(content_box)
-	party_strip=ScrollContainer.new();party_strip.custom_minimum_size.y=82;party_strip.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;room_column.add_child(party_strip);room_column.move_child(party_strip,1)
+	party_strip=ScrollContainer.new();party_strip.custom_minimum_size.y=92;party_strip.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;room_column.add_child(party_strip);room_column.move_child(party_strip,1)
 	party_members=HBoxContainer.new();party_strip.add_child(party_members)
 	revive_dialog=AcceptDialog.new();revive_dialog.title="사망 유닛 부활";revive_dialog.get_ok_button().text="부활";add_child(revive_dialog);ArenaModalBackdrop.new().connect_window(revive_dialog,self)
 	var revival_column:=VBoxContainer.new();revive_dialog.add_child(revival_column);ArenaUI.dialog_header(revive_dialog,revival_column,"사망 유닛 부활")
@@ -336,14 +336,14 @@ func _show_offer(offer_id: String) -> void:
 func _refresh_party() -> void:
 	clear(party_members)
 	for member in controller.guild.all_members():
-		var c:=ArenaCard.new();c.card_type="mini_member";c.type_id=member.unit_type_id;c.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];c.hp=member.current_hp;c.hp_max=controller.guild.member_max_hp(member);c.dead=not member.is_alive();c.custom_minimum_size=Vector2(76,90);c.show_member(controller.guild,member);party_members.add_child(c)
+		var c:=ArenaCard.new();c.card_type="mini_member";c.type_id=member.unit_type_id;c.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];c.hp=member.current_hp;c.hp_max=controller.guild.member_max_hp(member);c.dead=not member.is_alive();c.custom_minimum_size=Vector2(70,88);c.show_member(controller.guild,member);c.strip_style=true;party_members.add_child(c)
 ## Option grid sized so the room never needs scrolling: two columns on a phone (three for three
 ## or five options), one row of up to five on a wide screen.
 func _event_choices(count: int=2) -> GridContainer:
 	var center:=CenterContainer.new();content_box.add_child(center);var width: float=get_viewport_rect().size.x;var wide: bool=width>=700
-	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",7);event_grid.add_theme_constant_override("v_separation",7);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
+	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
 func _choice(parent: Node,id: String,title: String,detail: String,icon: String,callback: Callable,price: String="") -> ArenaCard:
-	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,146 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
+	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,154 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
 	var content: TowerContentService=controller.content
 	var grid: GridContainer=_event_choices(3 if content.pvp() else 4)

@@ -55,7 +55,7 @@ func _ready() -> void:
 	menu_button=make_nav_button(top,"menu",func():menu_dialog.popup_centered(Vector2i(280,0)));menu_button.custom_minimum_size=Vector2(44,44);menu_button.tooltip_text="메뉴"
 	wallet=WalletBar.new();wallet.guild=controller.guild;body.add_child(wallet)
 	menu_dialog=AcceptDialog.new();menu_dialog.title="메뉴";menu_dialog.get_ok_button().text="닫기";add_child(menu_dialog);ArenaModalBackdrop.new().connect_window(menu_dialog,self)
-	var actions:=VBoxContainer.new();menu_dialog.add_child(actions);ArenaUI.dialog_header(menu_dialog,actions,"메뉴")
+	var actions:=VBoxContainer.new();actions.custom_minimum_size.x=248;actions.add_theme_constant_override("separation",8);menu_dialog.add_child(actions);ArenaUI.dialog_header(menu_dialog,actions,"메뉴")
 	new_button=make_button(actions,"새 런",_request_new_run)
 	abandon_button=make_button(actions,"탐험 포기",func():menu_dialog.hide();confirm_abandon.popup_centered())
 	ArenaUI.danger(abandon_button)

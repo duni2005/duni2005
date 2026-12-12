@@ -360,8 +360,8 @@ func _key_numbers(_data: UnitData) -> Control:
 		var cell := Control.new();cell.custom_minimum_size = Vector2(0, 44);cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(cell)
 		var tint: Color = it[3]
 		cell.draw.connect(func():
-			var box: StyleBoxFlat = ArenaUI.box(Color(tint.darkened(.75), .55), Color(tint, .7));box.set_border_width_all(1);box.set_corner_radius_all(10);box.anti_aliasing = true
-			cell.draw_style_box(box, Rect2(Vector2.ZERO, cell.size))
+			var box: StyleBoxFlat = ArenaUI.box(Color(tint.darkened(.75), .55), Color(tint, .7));box.set_border_width_all(2);box.set_corner_radius_all(10);box.anti_aliasing = true
+			cell.draw_style_box(ArenaUI.frame(box, 0), Rect2(Vector2.ZERO, cell.size))
 			ArenaIcon.draw(cell, Vector2(13, cell.size.y * .5), it[0], 15, tint)
 			cell.draw_string(get_theme_default_font(), Vector2(25, 17), it[1], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 11, Color(tint, .8))
 			cell.draw_string(ArenaUI.numbers_font(), Vector2(25, 35), it[2], HORIZONTAL_ALIGNMENT_LEFT, cell.size.x - 27, 16, tint.lightened(.3)))

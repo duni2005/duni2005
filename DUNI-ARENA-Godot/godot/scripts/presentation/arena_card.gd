@@ -95,19 +95,18 @@ func draw_price_chip(rect: Rect2,sold_label: String) -> void:
 	var currency: String="gold" if m!=null else ""
 	if m==null:
 		m=RegEx.create_from_string("토큰\\s*(\\d+)").search(price);currency="gem" if m!=null else ""
+	# The same chip as every buy button (ArenaUI.price_chip), currency icon + amount on the face.
+	rect.size.y=minf(rect.size.y,32);var face: Rect2=rect;face.size.y-=ArenaUI.LIP
 	if sold or currency.is_empty():
-		draw_style_box(ArenaUI.box(Color("201f1d"),Color("3a3733")),rect)
-		write(Vector2(rect.position.x,rect.get_center().y+5),sold_label if sold else price,12,Color("8d8a85"),rect.size.x,true);return
-	var gold_chip: bool=currency=="gold";var dim: float=.35 if disabled else 1.0
-	var chip: StyleBoxFlat=ArenaUI.box(Color("3a2f18") if gold_chip else Color("1a2a45"),Color(Color("c9a24a") if gold_chip else Color("5f9bd8"),dim));chip.set_corner_radius_all(7)
-	draw_style_box(chip,rect)
-	var font: Font=ArenaUI.numbers_font();var amount: String=m.get_string(1);var fs: int=17
-	var width: float=18+5+font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x;var x: float=rect.get_center().x-width*.5
-	ArenaIcon.draw(self,Vector2(x+9,rect.get_center().y),currency,17,Color(1,1,1,dim))
-	# Unavailable price: faded chip, amount in red.
-	draw_string(font,Vector2(x+23,rect.get_center().y+6),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,ArenaUI.DANGER if disabled else ArenaUI.GOLD if gold_chip else Color("bfe0ff"))
+		draw_style_box(ArenaUI.price_chip("disabled"),rect)
+		write(Vector2(rect.position.x,face.get_center().y+5),sold_label if sold else price,12,Color("bf9a9c"),rect.size.x,true);return
+	draw_style_box(ArenaUI.price_chip("disabled" if disabled else "normal"),rect)
+	var font: Font=ArenaUI.numbers_font();var amount: String=m.get_string(1);var fs: int=14
+	var width: float=16+6+font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x;var x: float=rect.get_center().x-width*.5
+	ArenaIcon.draw(self,Vector2(x+8,face.get_center().y),currency,16,Color(1,1,1,.55 if disabled else 1.0))
+	draw_string(font,Vector2(x+22,face.get_center().y+5),amount,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("bf9a9c") if disabled else Color("ffe58a"))
 func draw_badge(at: Vector2,radius: float,ring: Color) -> void:
-	draw_circle(at,radius,Color("1d1a17"));draw_arc(at,radius,0,TAU,40,Color(ring,.45),1.5,true)
+	draw_circle(at,radius,Color("141a29"));draw_arc(at,radius,0,TAU,40,Color(ring,.45),2,true)
 func draw_member_summary(compact: bool=false) -> void:
 	var tint: Color=ArenaUI.DANGER if dead else ArenaUI.HP
 	if compact and strip_style:
@@ -212,7 +211,12 @@ func fit_size(value: String,font_size: int,width: float) -> int:
 	while font_size>10 and font.get_string_size(ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width:font_size-=1
 	return font_size
 func write(at: Vector2,value: String,font_size: int=14,color: Color=Color("eef1fa"),width: float=-1,center: bool=false) -> void:
-	draw_string(get_theme_default_font(),at,ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,font_size,color)
+	var font: Font=get_theme_default_font();var text: String=ArenaUI.plain(value)
+	# Too long for its width: cut with "…" (UI rule 0-5) instead of clipping mid-letter.
+	if width>0 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:
+		while text.length()>1 and font.get_string_size(text+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:text=text.left(-1)
+		text=text.strip_edges()+"…"
+	draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,font_size,color)
 func _draw() -> void:
 	if cached_style==null:return
 	if not _on_screen():_skipped=true;set_process(true);return
@@ -238,12 +242,12 @@ func _draw() -> void:
 	var hovered: bool=is_hovered() and not ArenaUI.touch_ui();var focused: bool=has_focus() and not ArenaUI.touch_ui()
 	var held: bool=ArenaUI.is_held(self)
 	if held:draw_set_transform(size*.015+Vector2(0,(1-opened)*12),0,Vector2.ONE*.97)
-	cached_style.bg_color=Color("51432d") if active else Color("26314e") if hovered and not disabled else Color("171b28") if disabled else ArenaUI.SURFACE
+	cached_style.bg_color=Color("2b3452") if active else Color("26314e") if hovered and not disabled else Color("171b28") if disabled else ArenaUI.SURFACE
 	cached_style.border_color=ArenaUI.GOLD if active or focused else Color("d7bd7a") if hovered else Color("36446a")
 	if active or focused:cached_style.border_color=ArenaUI.ACCENT
 	if dead or (disabled and card_type not in ["room","nav","promotion_slot"]):cached_style.border_color=ArenaUI.DANGER if active else Color("6e5a7e");cached_style.bg_color=Color("3a2f4f") if active else Color("221e33")
-	cached_style.set_border_width_all(2 if active else 1)
-	cached_style.border_width_bottom=1
+	# One outline width for every card (2px), as every other surface.
+	cached_style.set_border_width_all(2)
 	if card_type=="room" and kind in ["boss","miniboss"]:cached_style.border_color=Color("d4ad6e") if kind=="boss" else Color("a2a275")
 	if card_type=="room":
 		cached_style.bg_color=Color("51432d") if active else Color("1a2440");cached_style.border_color=ArenaUI.GOLD if active else Color("4b5a86")
@@ -256,8 +260,9 @@ func _draw() -> void:
 		if plain:cached_style.bg_color=Color("26314f") if hovered else Color("1e2846");cached_style.border_color=Color("4a5b90")
 	elif card_type in ACTION_TYPES:
 		cached_style.set_corner_radius_all(12)
-		if plain:cached_style.bg_color=Color("34302b") if hovered else Color("2a2724");cached_style.border_color=Color("7a6a58") if hovered else Color("5b5045")
-		elif disabled and not active:cached_style.bg_color=Color("1a1917");cached_style.border_color=Color("34302c")
+		# The same cool blue-grey as the shop's cards: no brown family of its own.
+		if plain:cached_style.bg_color=Color("2f3542") if hovered else Color("262b36");cached_style.border_color=Color("6a7790") if hovered else Color("4f5a6e")
+		elif disabled and not active:cached_style.bg_color=Color("1a1d25");cached_style.border_color=Color("2f3644")
 		if card_type in SHOP_TYPES:
 			# Item and recruit cards: cool blue-grey; an unaffordable one fades instead of going dark.
 			if plain:cached_style.bg_color=Color("2f3542") if hovered else Color("262b36");cached_style.border_color=Color("6a7790") if hovered else Color("4f5a6e")
@@ -321,7 +326,10 @@ func _draw() -> void:
 		return
 	if card_type=="prediction_team":
 		# Icons shrink to fit up to five units; the names sit beside them when there is room.
-		if team_tint.a>0:draw_rect(Rect2(4,8,4,size.y-16),team_tint)
+		# The team's colour washes in from the left (as the unit sheet's bands), no side bar.
+		if team_tint.a>0:
+			var wash:=StyleBoxFlat.new();wash.draw_center=false;wash.border_blend=true;wash.bg_color=Color(team_tint,0);wash.border_color=Color(team_tint,.2)
+			wash.set_corner_radius_all(ArenaUI.RADIUS_CARD-2);wash.border_width_left=int(size.x*.5);draw_style_box(wash,Rect2(Vector2(3,3),size-Vector2(6,6)))
 		write(Vector2(15,21),title,14,gold if active else (team_tint.lightened(.35) if team_tint.a>0 else Color("eef1fa")))
 		if active:write(Vector2(size.x-58,21),"선택됨",11,gold)
 		elif team_power>=0:draw_string(get_theme_default_font(),Vector2(0,21),"전투력 %s"%String.num(team_power,1).trim_suffix(".0"),HORIZONTAL_ALIGNMENT_RIGHT,size.x-10,11,Color("ffd27a"))
@@ -337,7 +345,6 @@ func _draw() -> void:
 	if card_type=="stake":
 		ArenaIcon.draw(self,Vector2(18,size.y*.5),"gold",18,Color.WHITE)
 		write(Vector2(30,size.y*.5+5),title,13,gold if active else Color("eef1fa"),size.x-35,true)
-		if active:draw_line(Vector2(10,size.y-5),Vector2(size.x-10,size.y-5),gold,2)
 		return
 	if card_type=="event_option":
 		# Badge, title and description each keep their own band so nothing overlaps.
@@ -348,7 +355,7 @@ func _draw() -> void:
 		while fs>11 and ArenaUI.heading_font().get_string_size(heading,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>size.x-10:fs-=1
 		draw_string(ArenaUI.heading_font(),Vector2(5,73),heading,HORIZONTAL_ALIGNMENT_CENTER,size.x-10,fs,muted if disabled else Color("fff3dc"))
 		draw_multiline_string(get_theme_default_font(),Vector2(8,93),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-16,12,2,muted)
-		if not price.is_empty():draw_price_chip(Rect2(size.x*.5-46,size.y-36,92,28),"완료")
+		if not price.is_empty():draw_price_chip(Rect2(size.x*.5-40,size.y-40,80,32),"완료")
 		return
 	if card_type=="revival_member":
 		UnitIcon.draw(self,Rect2(size.x*.5-20,12,40,40),type_id,1)
@@ -538,7 +545,7 @@ func _draw_product() -> void:
 			var cfont: Font=get_theme_default_font();var cw: float=cfont.get_string_size("×%d"%copies,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+12
 			var chip: StyleBoxFlat=ArenaUI.box(Color("3a2f18"),Color("c9a24a"));chip.set_corner_radius_all(6)
 			draw_style_box(chip,Rect2(5,size.y-bottom-22,cw,17));write(Vector2(11,size.y-bottom-9),"×%d"%copies,11,ArenaUI.GOLD)
-		if not price.is_empty():draw_price_chip(Rect2(7,size.y-38,size.x-14,30),"구매 완료")
+		if not price.is_empty():draw_price_chip(Rect2(size.x*.11,size.y-38,size.x*.78,32),"구매 완료")
 		if sold:
 			draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,.45))
 			var band:=Rect2(Vector2(0,size.y*.4-12),Vector2(size.x,24));draw_rect(band,Color(0,0,0,.6))
@@ -574,7 +581,7 @@ func _draw_product() -> void:
 	var bottom: float=size.y-(44 if not price.is_empty() else 10)
 	var max_lines: int=mini(3,int((bottom-y)/13))
 	if max_lines>0:draw_multiline_string(font,Vector2(10,y+8),description,HORIZONTAL_ALIGNMENT_CENTER,w-20,9,max_lines,Color(muted_text(),.45 if dim else .8))
-	if not price.is_empty():draw_price_chip(Rect2(7,size.y-38,w-14,30),"구매 완료")
+	if not price.is_empty():draw_price_chip(Rect2(w*.11,size.y-38,w*.78,32),"구매 완료")
 	if dim:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,.35))
 		var band:=Rect2(Vector2(0,art_c.y-12),Vector2(w,24));draw_rect(band,Color(0,0,0,.6))

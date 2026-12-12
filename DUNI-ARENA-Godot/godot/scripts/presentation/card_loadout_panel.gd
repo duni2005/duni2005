@@ -255,9 +255,10 @@ class CardThumb extends Control:
 		# Not dragged (or the card just left this slot): drop any lifted copy on the overlay.
 		if (card_kind == &"" or hidden_until_land or drag == Vector2.ZERO) and panel != null and is_instance_valid(panel.flights):panel.flights.release(self)
 		if card_kind == &"":
-			var box: StyleBoxFlat = ArenaUI.box(Color(1, 1, 1, .03), Color(1, 1, 1, .12 if locked else .3));box.set_corner_radius_all(6);box.set_border_width_all(1)
+			# An empty slot is a dark well, as every other empty slot (inventory, gear).
+			var box: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .18 if locked else .3), Color.TRANSPARENT);box.set_corner_radius_all(8);box.set_border_width_all(0)
 			draw_style_box(box, r)
-			draw_string(get_theme_default_font(), Vector2(0, size.y * .5 + 6), "" if locked else "+", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(1, 1, 1, .35))
+			draw_string(get_theme_default_font(), Vector2(0, size.y * .5 + 6), "" if locked else "+", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(ArenaUI.MUTED, .5))
 			return
 		if hidden_until_land:return
 		var lift: float = clampf(absf(drag.y) / (SWIPE * 2), 0, 1)

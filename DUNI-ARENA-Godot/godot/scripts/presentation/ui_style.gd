@@ -73,6 +73,12 @@ static func fit_window(window: Window) -> Vector2i:
 		window.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_IGNORE
 	if window.content_scale_size!=logical:window.content_scale_size=logical
 	return logical
+## The price chip's face (buy buttons, and the price drawn on a card): dark brown, gold rim;
+## unaffordable: a muted, greyish red.
+static func price_chip(state: String="normal") -> ArenaFrame:
+	var s: StyleBoxFlat=raised(Color("2a2023") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
+	s.set_border_width_all(2);s.border_color=Color("6b4d52") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
+	return frame(s)
 static func price_button(button: Button,label: String,currency: String,amount: int,font_size: int=17) -> void:
 	# "(label) (icon) amount" on a dark brown raised chip with a bright gold rim and yellow text;
 	# unaffordable (disabled): a muted, greyish red chip and rim with soft text.
@@ -80,10 +86,7 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	# The button's own (empty) text line must not set its height; the row below draws the price.
 	button.add_theme_font_size_override("font_size",8)
 	style_button(button,Color("3a2712"),Color("ffe58a"))
-	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
-		var s: StyleBoxFlat=raised(Color("2a2023") if state=="disabled" else Color("3a2712"),"normal" if state=="disabled" else state)
-		s.set_border_width_all(2);s.border_color=Color("6b4d52") if state=="disabled" else Color("ffd56a") if state!="hover" else Color("ffe49a")
-		button.add_theme_stylebox_override(state,frame(s))
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:button.add_theme_stylebox_override(state,price_chip(state))
 	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);button.add_child(row)
 	# An empty label (buying, recruiting) shows the price alone.
 	var text:=Label.new();text.text=label;text.visible=not label.is_empty();text.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(text)
@@ -146,10 +149,11 @@ static func tab(button: Button) -> void:
 	# its text.
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var on: bool=state in ["pressed","hover_pressed"]
-		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color("070b12",.8))
-		style.set_corner_radius_all(RADIUS_BUTTON);style.content_margin_top=7;style.content_margin_bottom=7
-		if on:style.set_border_width_all(2);style.shadow_color=Color("6fa8ff",.35);style.shadow_size=6;style.shadow_offset=Vector2.ZERO
-		button.add_theme_stylebox_override(state,style)
+		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color("0f1524"))
+		style.set_corner_radius_all(RADIUS_BUTTON);style.content_margin_top=7;style.content_margin_bottom=7;style.set_border_width_all(2 if on else 0)
+		if on:style.shadow_color=Color("6fa8ff",.35);style.shadow_size=6;style.shadow_offset=Vector2.ZERO
+		# The common frame: the same 2px outline as every other surface (the selected rim is it).
+		button.add_theme_stylebox_override(state,frame(style,0))
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	for name in ["font_pressed_color","font_hover_pressed_color"]:button.add_theme_color_override(name,Color("ffffff"))
 	for name in ["font_color","font_hover_color","font_focus_color"]:button.add_theme_color_override(name,Color("7f8aa8"))
