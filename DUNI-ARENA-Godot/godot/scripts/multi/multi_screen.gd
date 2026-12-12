@@ -14,6 +14,8 @@ var pvp_screen: MultiBattleScreen
 var over_page: CenterContainer
 var leave_dialog: ConfirmationDialog
 var shown_round: int = 0
+## A line under the match result (상대가 나갔습니다).
+var over_note: String = ""
 
 func _ready() -> void:
 	if game == null:
@@ -120,5 +122,5 @@ func _show_over() -> void:
 	title.text = "승리" if game.winner == me else "무승부" if game.winner == -1 else "패배"
 	title.add_theme_color_override("font_color", ArenaUI.GOLD if game.winner == me else Color("dc8d7c"));column.add_child(title)
 	var line := Label.new();line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.text = "라운드 %d · 남은 HP %s" % [game.round_no, ArenaUI.number(controller.guild.state.player_hp)];column.add_child(line)
-	var home := Button.new();home.text = "메인으로";home.custom_minimum_size = Vector2(220, 52);ArenaUI.primary(home);ArenaUI.with_icon(home, "home");ArenaUI.bind(home, func():closed.emit());column.add_child(home)
+	line.text = "라운드 %d · 남은 HP %s" % [game.round_no, ArenaUI.number(controller.guild.state.player_hp)] + ("\n" + over_note if not over_note.is_empty() else "");column.add_child(line)
+	var home := Button.new();home.text = "확인";home.custom_minimum_size = Vector2(220, 52);ArenaUI.primary(home);ArenaUI.bind(home, func():closed.emit());column.add_child(home)

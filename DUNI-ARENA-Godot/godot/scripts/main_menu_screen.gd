@@ -13,7 +13,7 @@ var continue_button: Button
 var custom_button: Button
 var custom_screen: CustomBattleScreen
 var multi_button: Button
-var multi_screen: MultiScreen
+var multi_screen: MultiLobbyScreen
 var prediction_button: Button
 var prediction_screen: PredictionModeScreen
 var status: Label
@@ -196,13 +196,13 @@ func close_codex() -> void:
 	UiTransition.play("back",TypeArt.word(&"menu"))
 	if is_instance_valid(codex_screen):remove_child(codex_screen);codex_screen.queue_free();codex_screen=null
 	menu.get_parent().show();scenery.show();_reveal()
-## 멀티 대전 (단계 1: against the bot).
+## 멀티 대전: matching over the server, or practice against the bot.
 func open_multi() -> void:
 	if is_instance_valid(multi_screen) or is_instance_valid(custom_screen) or is_instance_valid(prediction_screen) or is_instance_valid(tower_screen):return
 	_set_menu_disabled(true)
 	LoadingScreen.run(self,func():
 		menu.get_parent().hide();scenery.hide();_set_menu_disabled(false)
-		multi_screen=MultiScreen.new();add_child(multi_screen)
+		multi_screen=MultiLobbyScreen.new();add_child(multi_screen)
 		multi_screen.closed.connect(func():call_deferred("close_multi"))
 		BackgroundMusic.play(&"tower"))
 func close_multi() -> void:

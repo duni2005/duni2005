@@ -14,7 +14,8 @@ var management_panel: GuildManagementPanel
 
 func _ready() -> void:
 	guild = game.players[me].guild
-	full_character_debug = true
+	# Over the network both phones must play the same battle: no hand-cast 초월, no speed change.
+	full_character_debug = not _networked()
 	room = RoomState.new("pvp:%d" % game.round_no);room.floor_index = game.round_no - 1;room.source_run_id = guild.state.run_id
 	_build_ui();begin_deployment()
 	title_label = status.get_parent().get_child(0)
@@ -27,8 +28,11 @@ func _ready() -> void:
 	character_debug_row.hide();retreat_button.hide()
 	reward_box = VBoxContainer.new();reward_box.add_theme_constant_override("separation", 6)
 	result_actions.get_parent().add_child(reward_box);result_actions.get_parent().move_child(reward_box, result_actions.get_index())
+	if _networked():speed_row.hide()
 	game.changed.connect(_sync)
 	_sync()
+
+func _networked() -> bool:return game.follower or game.remote >= 0
 
 ## 길드: items and units before the battle (as the tower's deployment screen).
 func _open_management() -> void:
@@ -62,7 +66,7 @@ func _launch() -> void:
 	trans_press.clear()
 	UiTransition.play("battle");BackgroundMusic.play(&"battle")
 	battle = BattleManager.new();battle.auto_start = false;board.add_child(battle)
-	if not game.launch(battle, game.rng.randi()):
+	if not game.launch(battle, game.battle_seed):
 		board.remove_child(battle);battle.queue_free();battle = null
 		status.text = "전투를 시작할 수 없습니다";return
 	battle.battle_finished.connect(func(result):_room_finished(result, BattleSettlement.Status.APPLIED))
@@ -71,10 +75,17 @@ func _launch() -> void:
 	_refresh_roster();_update_room_hud()
 
 func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> void:
+	# The guest is team 1: its banner and music are the other way round.
+	var reason: BattleEndReason.Value = result.end_reason
+	if me == 1:result.end_reason = {BattleEndReason.Value.VICTORY: BattleEndReason.Value.DEFEAT, BattleEndReason.Value.DEFEAT: BattleEndReason.Value.VICTORY}.get(reason, reason)
 	super._room_finished(result, applied)
+	result.end_reason = reason
 	_show_result()
 
 func _show_result() -> void:
+	if game.phase == MultiMatch.Phase.BATTLE:
+		# The guest waits for the host's result.
+		result_heading.text = "결과 확인 중";result_label.text = "";next_button.disabled = true;_render_reward();return
 	var won: bool = game.last_winner == me;var draw: bool = game.last_winner == -1
 	var mine: RunState = guild.state;var theirs: RunState = game.players[1 - me].guild.state
 	result_heading.text = "승리!" if won else "무승부" if draw else "패배"

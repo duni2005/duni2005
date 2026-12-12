@@ -3392,6 +3392,21 @@ func multi_match(tree: SceneTree) -> void:
 	verify(m.phase==MultiMatch.Phase.OVER and m.winner==1,"0 HP: the match is lost")
 	var n:=MultiMatch.new(12);n.players[1].guild.state.guild_members.clear();n.rooms_ready(0);n.rooms_ready(1)
 	verify(n.phase==MultiMatch.Phase.OVER and n.winner==0,"no unit to deploy: the match is lost")
+	# Over the network: the host runs the phases, the guest follows them.
+	var host:=MultiMatch.new(21);host.remote=1;var guest:=MultiMatch.new(21);guest.follower=true;guest.local=1
+	var out: Array=[];guest.sent.connect(func(msg):out.append(msg))
+	verify(host.snapshot(1).hash()==guest.snapshot(1).hash() and host.players[0].guild.state.tower.map.get_room("0:2").event_type==guest.players[0].guild.state.tower.map.get_room("0:2").event_type,"멀티 네트워크: one seed, the same start and event on both phones")
+	guest.rooms_ready(1);verify(guest.phase==MultiMatch.Phase.ROOMS and out[-1].t=="rooms_ready","the guest's 전투 준비 goes to the host")
+	verify(host.load_state(1,JSON.parse_string(JSON.stringify(guest.snapshot(1),"",false,true))),"the guest's run loads on the host")
+	host.rooms_ready(1);host.rooms_ready(0);guest.follow({"t":"prep","time":120.0})
+	verify(host.phase==MultiMatch.Phase.PREP and guest.phase==MultiMatch.Phase.PREP,"both phones in 전투 준비")
+	host.submit(0,[]);host.advance(121);verify(host.phase==MultiMatch.Phase.PREP,"the host waits past 2:00 for the other phone")
+	guest.advance(121);verify(out[-1].t=="submit" and not out[-1].formation.is_empty(),"the guest's deployment goes in at its own 2:00")
+	host.submit(1,MultiNet.decode(MultiNet.encode(out[-1].formation)));verify(host.phase==MultiMatch.Phase.BATTLE,"both deployed: the host's battle")
+	guest.follow({"t":"battle","seed":host.battle_seed,"formations":host.formations});verify(guest.phase==MultiMatch.Phase.BATTLE and guest.battle_seed==host.battle_seed,"the guest replays it from the host's seed")
+	var won:=BattleResult.new();won.end_reason=BattleEndReason.Value.VICTORY;won.winner_team=0;guest.settle(won)
+	verify(guest.phase==MultiMatch.Phase.BATTLE,"the guest's own replay does not settle the round")
+	guest.follow({"t":"result","winner":1});verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==88 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost")
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]

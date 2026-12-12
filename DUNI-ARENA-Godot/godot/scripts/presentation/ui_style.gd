@@ -220,7 +220,8 @@ static func grouped(value: int) -> String:
 		out+=text[i]
 	return out
 static func hp(value: float,maximum: float) -> String:return "%d / %d"%[ceili(value),ceili(maximum)]
-static func member_label(id: String) -> String:return "#%d"%int(id.trim_prefix("member_"))
+## 멀티 대전 numbers the second player's units from 500001; they show from #1 too.
+static func member_label(id: String) -> String:return "#%d"%(int(id.trim_prefix("member_"))%500000)
 static func stance(value: StringName) -> String:return STANCE_NAMES.get(value,String(value))
 static func nav_button(kind: String,callback: Callable) -> ArenaCard:
 	var button:=ArenaCard.new();button.card_type="nav";button.kind=kind

@@ -7,9 +7,11 @@ extends RefCounted
 ## loser loses LOSS_HP player HP and picks a reward; a draw counts as a loss for both) → next round.
 ## Every new round pays the start gold and tokens again. Unit deaths cost no player HP, and every unit is back at full HP after the battle. A player at
 ## 0 HP, or with no unit to deploy when PREP starts, loses the match.
-## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready: the seam the
-## network will drive for the remote player.
+## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready. Over the
+## network (MultiNet) the host's match runs the phases and the battle; the guest's match is a
+## `follower`: its actions go out through `sent` and the host's phases come back through `follow`.
 signal changed
+signal sent(message: Dictionary)
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
@@ -18,6 +20,8 @@ const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100
 const REWARD_REROLL_STEP: int = 150
 const START_UNITS: int = 2
+## The host waits this long past 2:00 for the other phone's deployment.
+const REMOTE_GRACE: float = 8
 ## The random event room (토큰상점 has its own room).
 const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler"]
 const ROOMS: Array = [[RoomType.SHOP, &""], [RoomType.RECRUIT, &""], [RoomType.EVENT, &"random"], [RoomType.REST, &""], [RoomType.EVENT, &"tokenShop"]]
@@ -38,16 +42,25 @@ var last_winner: int = -1
 ## The match: 0 / 1 won, -1 draw (while OVER).
 var winner: int = -1
 var bot: MultiBot
+var match_seed: int = 0
+## Guest: the host runs the phases; this match follows them.
+var follower: bool = false
+## Host: the seat played on the other phone (-1: none).
+var remote: int = -1
+## This phone's seat.
+var local: int = 0
+var battle_seed: int = 0
 ## The tower's start gold and tokens: paid again at every new round.
 var start_gold: int = 0
 var start_tokens: int = 0
 
 func _init(seed_value: int = 1) -> void:
-	rng.seed = seed_value
+	match_seed = seed_value;rng.seed = seed_value
 	for i in range(2):players.append(_make_player(seed_value + i * 7919, i))
 	start_gold = players[0].guild.state.gold;start_tokens = players[0].guild.state.tokens
-	# One run id for the battle (placements from both guilds share it); the member ids differ.
-	players[1].guild.state.run_id = players[0].guild.state.run_id
+	# One run id for the battle (placements from both guilds share it), the same on both phones;
+	# the member ids differ.
+	for c in players:c.guild.state.run_id = "pvp_%d" % seed_value
 	_open_round()
 
 ## A tower run (gold, tokens, cards and HP as the tower starts) with START_UNITS random 1-token units.
@@ -65,7 +78,9 @@ func _make_player(seed_value: int, index: int) -> TowerController:
 ## A new floor of rooms for each player (the same event for both).
 func _open_round() -> void:
 	round_no += 1
-	var event: StringName = EVENTS[rng.randi_range(0, EVENTS.size() - 1)]
+	# The same event on both phones.
+	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
+	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
 		if round_no > 1:state.gold += start_gold;state.tokens += start_tokens
@@ -89,15 +104,21 @@ func advance(dt: float) -> void:
 	if phase not in [Phase.ROOMS, Phase.PREP]:return
 	time_left -= dt
 	if time_left > 0:return
+	if follower:
+		# The host moves the rooms on; this phone's deployment goes in when its 2:00 is up.
+		if phase == Phase.PREP and not ready[local]:submit(local, drafts[local] if not drafts[local].is_empty() else auto_formation(local))
+		return
 	if phase == Phase.ROOMS:_enter_prep()
 	else:
 		for i in range(2):
-			if not ready[i]:submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
+			if ready[i] or i == remote and time_left > -REMOTE_GRACE:continue
+			submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
 
 ## 전투 준비 pressed in the rooms.
 func rooms_ready(i: int) -> void:
-	if phase != Phase.ROOMS:return
+	if phase != Phase.ROOMS or ready[i]:return
 	ready[i] = true
+	if follower:sent.emit({"t": "rooms_ready"});changed.emit();return
 	if ready[0] and ready[1]:_enter_prep()
 	else:changed.emit()
 
@@ -106,7 +127,7 @@ func _enter_prep() -> void:
 	for c in players:
 		c.guild.state.tower.phase = &"deploy";c.guild.state.card_loadout.clear()
 	var empty: Array = range(2).filter(func(i):return players[i].guild.living_members().is_empty())
-	if not empty.is_empty():
+	if not empty.is_empty() and not follower:
 		_finish(-1 if empty.size() == 2 else 1 - empty[0]);return
 	phase = Phase.PREP;time_left = PREP_TIME;ready = [false, false];formations = [[], []];drafts = [[], []]
 	changed.emit()
@@ -117,7 +138,12 @@ func submit(i: int, formation: Array) -> void:
 	if phase != Phase.PREP or ready[i]:return
 	formations[i] = formation if not formation.is_empty() else auto_formation(i)
 	ready[i] = true
-	if ready[0] and ready[1]:phase = Phase.BATTLE
+	if follower:sent.emit({"t": "submit", "formation": formations[i]});changed.emit();return
+	if ready[0] and ready[1]:
+		# A side with nothing to deploy loses the match.
+		var empty: Array = range(2).filter(func(p):return formations[p].is_empty())
+		if not empty.is_empty():_finish(-1 if empty.size() == 2 else 1 - empty[0]);return
+		battle_seed = rng.randi();phase = Phase.BATTLE
 	changed.emit()
 
 ## Living units in columns from the front of the player's side (as many as it may send out).
@@ -157,8 +183,12 @@ func launch(battle: BattleManager, seed_value: int) -> bool:
 
 ## The battle's end: HP for the loser (both on a draw), rewards to pick, every unit restored.
 func settle(result: BattleResult) -> void:
-	if phase != Phase.BATTLE:return
-	last_winner = result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1
+	# The guest's replay of the battle waits for the host's result.
+	if phase != Phase.BATTLE or follower:return
+	_settle(result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1)
+
+func _settle(won: int) -> void:
+	last_winner = won
 	for i in range(2):
 		var state: RunState = players[i].guild.state
 		for member in players[i].guild.all_members():member.current_hp = players[i].guild.member_max_hp(member)
@@ -189,10 +219,40 @@ func pick_reward(i: int, kind: StringName) -> Dictionary:
 
 ## 다음 라운드 (after the loser's reward).
 func next_ready(i: int) -> void:
-	if phase != Phase.RESULT or not rewards[i].is_empty():return
+	if phase != Phase.RESULT or not rewards[i].is_empty() or ready[i]:return
 	ready[i] = true
+	if follower:sent.emit({"t": "next"});changed.emit();return
 	if ready[0] and ready[1]:_open_round()
 	else:changed.emit()
 
 func _finish(won: int) -> void:
 	winner = won;phase = Phase.OVER;changed.emit()
+
+## Guest: the host's phase messages (see MultiNet).
+func follow(message: Dictionary) -> void:
+	match String(message.get("t", "")):
+		"round":
+			while round_no < int(message.round):_open_round()
+			time_left = float(message.time);changed.emit()
+		"prep":
+			if phase == Phase.ROOMS:_enter_prep()
+			time_left = float(message.time);changed.emit()
+		"ready":
+			for i in range(2):ready[i] = bool(message.ready[i])
+			changed.emit()
+		"battle":
+			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE
+			changed.emit()
+		"result":
+			if phase == Phase.BATTLE:_settle(int(message.winner))
+		"over":
+			if phase != Phase.OVER:_finish(int(message.winner))
+
+## A player's run as plain data (the save codec), sent to the other phone.
+func snapshot(i: int) -> Dictionary:return SaveDomainCodec.new().encode(players[i].guild.state, "run")
+## The other phone's run (from `snapshot`) in place of this match's copy of it.
+func load_state(i: int, data: Variant) -> bool:
+	var codec := SaveDomainCodec.new();var run = codec.decode(data, "run")
+	if run == null or not codec.error.is_empty():return false
+	var c: TowerController = players[i];c.guild = GuildManager.new(run);c.content = TowerContentService.new(c.guild, c.content_rng)
+	return true
