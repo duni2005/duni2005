@@ -17,6 +17,6 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	if clock >= Motion.SHINE:return
-	# Inset by the corner radius so the streak never spills past the rounded corners.
-	var inset: float = ArenaUI.RADIUS_BUTTON * .3
-	TypeArt.sweep(self, Rect2(Vector2(inset, 1), size - Vector2(inset * 2, ArenaUI.LIP + 2)), clock / Motion.SHINE, .55, 28)
+	# Only on the button's face: inside its 2px outline, above its lip, cut to its rounded corners.
+	var face := Rect2(Vector2(2, 2), size - Vector2(4, 4 + ArenaUI.LIP + 1))
+	TypeArt.sweep(self, face, clock / Motion.SHINE, .45, 24, ArenaUI.RADIUS_BUTTON)

@@ -24,9 +24,10 @@ static func color(key: StringName) -> Color:return COLORS.get(key, Color("c9d0e6
 ## The icon centred on `at`, `size` px square, in `tint` (the stat's own colour by default):
 ## lighter at the top, deeper at the bottom.
 static func draw(canvas: CanvasItem, at: Vector2, key: StringName, size: float, tint: Color = Color(0, 0, 0, 0)) -> void:
-	var tex: Texture2D = texture(key)
+	paint(canvas, at, texture(key), size, tint if tint.a > 0 else color(key))
+## Any one-colour icon texture drawn the same way (strategy cards use it too).
+static func paint(canvas: CanvasItem, at: Vector2, tex: Texture2D, size: float, c: Color) -> void:
 	if tex == null:return
-	var c: Color = tint if tint.a > 0 else color(key)
 	var top: Color = c.lightened(.3);var bottom: Color = Color.from_hsv(c.h, minf(1, c.s * 1.2), c.v * .78, c.a)
 	var r := Rect2(at - Vector2.ONE * size * .5, Vector2.ONE * size)
 	canvas.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),

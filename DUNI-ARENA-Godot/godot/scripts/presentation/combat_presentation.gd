@@ -1772,13 +1772,18 @@ func _draw_kill_notices(rect: Rect2) -> void:
 func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D) -> Rect2:
 	var at: Vector2=u.position;var radius: float=25*u.combat_scale();var color: Color=u.team_color()
 	var px: float=1/maxf(.05,parent.get_scale().x)
-	var bar_w: float=maxf(48,28*px);var hp_h: float=maxf(6,4*px);var ult_h: float=maxf(3,2.5*px)
+	var bar_w: float=maxf(48,28*px);var hp_h: float=maxf(6,4.5*px);var ult_h: float=maxf(3,2.5*px);var has_ult: bool=u.data.ultimate_windup>=0
 	var hp_rect:=Rect2(at+Vector2(-bar_w*.5,-radius-6-hp_h-ult_h),Vector2(bar_w,hp_h));var hp_frac: float=clampf(u.current_hp/u.max_hp,0,1)
-	ArenaUI.bar(canvas,hp_rect,hp_frac,color.lightened(.15),Color("1a2232"),px)
-	if u.data.ultimate_windup>=0:
-		var gauge: float=clampf(u.ultimate_gauge/100,0,1);var ult_rect:=Rect2(Vector2(hp_rect.position.x,hp_rect.end.y+px),Vector2(bar_w,ult_h))
-		ArenaUI.bar(canvas,ult_rect,gauge,Color("ffe28a") if gauge>=1 else Color("c49dff"),Color("1c2433"),px*.8)
-	if u.shield_hp>0:ArenaUI.bar(canvas,Rect2(hp_rect.position-Vector2(0,ult_h+px),Vector2(bar_w,ult_h)),minf(1,u.shield_hp/100),Color("7ddfff"),Color(0,0,0,0))
+	var ult_rect:=Rect2(Vector2(hp_rect.position.x,hp_rect.end.y+px),Vector2(bar_w,ult_h))
+	# One plate in a dark tint of the team colour holds both bars, so they read as one tidy unit.
+	var plate:=Rect2(hp_rect.position,Vector2(bar_w,(ult_rect.end.y if has_ult else hp_rect.end.y)-hp_rect.position.y)).grow(px)
+	var box:=StyleBoxFlat.new();box.set_corner_radius_all(int(ceilf(minf(plate.size.y,hp_h+2*px)*.5)));box.anti_aliasing_size=.6
+	box.bg_color=Color.from_hsv(color.h,minf(1,color.s*.6+.15),.1,.92);canvas.draw_style_box(box,plate)
+	ArenaUI.bar(canvas,hp_rect,hp_frac,color.lightened(.15),Color("1a2232"))
+	if has_ult:
+		var gauge: float=clampf(u.ultimate_gauge/100,0,1)
+		ArenaUI.bar(canvas,ult_rect,gauge,Color("ffe28a") if gauge>=1 else Color("c49dff"),Color("1c2433"))
+	if u.shield_hp>0:ArenaUI.bar(canvas,Rect2(hp_rect.position-Vector2(0,ult_h+2*px),Vector2(bar_w,ult_h)),minf(1,u.shield_hp/100),Color("7ddfff"),Color(0,0,0,0))
 	return hp_rect
 ## Above the HP bar: 출혈 stacks (left) and 치유불가 (right). On a 홀리우드 host the bar wears a
 ## Christmas garland with baubles and a small tree mark.

@@ -96,7 +96,7 @@ func draw_price_chip(rect: Rect2,sold_label: String) -> void:
 	if m==null:
 		m=RegEx.create_from_string("토큰\\s*(\\d+)").search(price);currency="gem" if m!=null else ""
 	# The same chip as every buy button (ArenaUI.price_chip), currency icon + amount on the face.
-	rect.size.y=minf(rect.size.y,32);var face: Rect2=rect;face.size.y-=ArenaUI.LIP
+	rect.size.y=minf(rect.size.y,32);var face: Rect2=rect;face.size.y-=ArenaUI.LIP+1
 	if sold or currency.is_empty():
 		draw_style_box(ArenaUI.price_chip("disabled"),rect)
 		write(Vector2(rect.position.x,face.get_center().y+5),sold_label if sold else price,12,Color("bf9a9c"),rect.size.x,true);return
@@ -275,10 +275,21 @@ func _draw() -> void:
 		# Placed members read teal with a green rim; the rest stay dark and quiet.
 		cached_style.bg_color=Color("1c3a3a") if deployed else Color("161d30");cached_style.border_color=Color("5fc9a0") if deployed else Color("37425f")
 		if deployed:cached_style.set_border_width_all(2)
+	# Unit and item cards: a dark shade of their grade colour as the face.
+	var grade_col: Color=ItemTuning.GRADE_COLORS.get(item_grade,Color.WHITE) if item_grade!=&"" else UnitRarity.color(type_id) if card_type in RARITY_TYPES and type_id>0 else Color(0,0,0,0)
+	if grade_col.a>0 and not dead and not deployed and (plain or (card_type in SHOP_TYPES and disabled and not active)):
+		cached_style.bg_color=Color(Color.from_hsv(grade_col.h,minf(.55,grade_col.s*.6),.22 if hovered else .18),cached_style.bg_color.a)
 	if held:cached_style.bg_color=cached_style.bg_color.lightened(.12);cached_style.border_color=ArenaUI.ACCENT
 	# Every card is a button: a darker lip underneath that it sinks onto when held; disabled ones lie flat.
 	var lip: float=0 if disabled and not active else 1 if held else 3
 	cached_style.shadow_offset=Vector2(0,lip);cached_style.shadow_color=Color(cached_style.bg_color.darkened(.6),cached_style.bg_color.a if lip>0 else 0)
+	# An inventory strategy card sits on a plain dark cell (as an empty one), no coloured frame.
+	if card_type=="slot" and slot_kind in ["strategy","cooldown"]:
+		var well: StyleBoxFlat=ArenaUI.box(Color(0,0,0,.3),Color.TRANSPARENT);well.set_border_width_all(0);well.set_corner_radius_all(8)
+		draw_style_box(well,Rect2(Vector2.ZERO,size))
+		var cw: float=minf(size.x-8,(size.y-8)*.78)
+		StrategyCardArt.draw(self,Rect2(Vector2((size.x-cw)*.5,4),Vector2(cw,size.y-8)),kind,"waiting" if slot_kind=="cooldown" else "ready","",card_wins,0)
+		return
 	draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
 	# A coloured rim fades down into a darker partner of its hue.
 	var bw: int=cached_style.border_width_top

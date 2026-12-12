@@ -87,7 +87,7 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	button.add_theme_font_size_override("font_size",8)
 	style_button(button,Color("3a2712"),Color("ffe58a"))
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:button.add_theme_stylebox_override(state,price_chip(state))
-	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);button.add_child(row)
+	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);row.offset_bottom=-(LIP+1);button.add_child(row)
 	# An empty label (buying, recruiting) shows the price alone.
 	var text:=Label.new();text.text=label;text.visible=not label.is_empty();text.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(text)
 	var icon:=TextureRect.new();icon.texture=ArenaIcon.texture(currency);icon.custom_minimum_size=Vector2(16,16);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(icon)
@@ -147,14 +147,12 @@ static func gradient_pill(canvas: CanvasItem,rect: Rect2,left: Color,right: Colo
 	canvas.draw_polygon(points,colors)
 	points.append(points[0]);colors.append(colors[0]);canvas.draw_polyline_colors(points,colors,1.0,true)
 static func tab(button: Button) -> void:
-	# Segmented tabs: dark faces in a row; the selected one lights its rim (with a soft glow) and
-	# its text.
+	# Segmented tabs: dark faces in a row; the selected one is only a step lighter with bright
+	# text (no coloured rim, no glow), so the tabs never outshine the screen's buttons.
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var on: bool=state in ["pressed","hover_pressed"]
-		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color("0f1524"))
-		style.set_corner_radius_all(RADIUS_BUTTON);style.content_margin_top=7;style.content_margin_bottom=7;style.set_border_width_all(2 if on else 0)
-		if on:style.shadow_color=Color("6fa8ff",.35);style.shadow_size=6;style.shadow_offset=Vector2.ZERO
-		# The common frame: the same 2px outline as every other surface (the selected rim is it).
+		var style: StyleBoxFlat=box(Color("2a3656") if on else Color("111829") if state!="hover" or touch_ui() else Color("161e33"),Color.TRANSPARENT)
+		style.set_corner_radius_all(RADIUS_BUTTON);style.content_margin_top=7;style.content_margin_bottom=7;style.set_border_width_all(0)
 		button.add_theme_stylebox_override(state,frame(style,0))
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	for name in ["font_pressed_color","font_hover_pressed_color"]:button.add_theme_color_override(name,Color("ffffff"))

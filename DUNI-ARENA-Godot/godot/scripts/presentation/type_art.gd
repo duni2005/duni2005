@@ -76,11 +76,15 @@ static func letters(canvas: CanvasItem, font: Font, text: String, at: Vector2, s
 static func letters_time(text: String) -> float:return maxi(0, text.length() - 1) * Motion.LETTER + Motion.ENTER
 
 ## A slanted light streak crossing `rect` once as `k` runs 0..1, clipped to the rectangle.
-static func sweep(canvas: CanvasItem, rect: Rect2, k: float, strength: float = .22, width: float = 26) -> void:
+static func sweep(canvas: CanvasItem, rect: Rect2, k: float, strength: float = .22, width: float = 26, radius: float = 0) -> void:
 	if k <= 0 or k >= 1 or rect.size.x < 2 or rect.size.y < 2:return
 	var slant: float = rect.size.y * .6;var x: float = lerpf(rect.position.x - width - slant, rect.end.x, k)
 	var streak := PackedVector2Array([Vector2(x + slant, rect.position.y), Vector2(x + slant + width, rect.position.y), Vector2(x + width, rect.end.y), Vector2(x, rect.end.y)])
 	var box := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	# With a radius the streak is cut to the rounded face, so it never shows past its corners.
+	if radius > 0:
+		box = PackedVector2Array()
+		for i in range(48):box.append(Motion.perimeter_point(rect, minf(radius, minf(rect.size.x, rect.size.y) * .5), i / 48.0))
 	var a: float = strength * sin(k * PI)
 	for piece in Geometry2D.intersect_polygons(streak, box):
 		# Slivers at the rectangle's edge cannot be triangulated; they would be invisible anyway.

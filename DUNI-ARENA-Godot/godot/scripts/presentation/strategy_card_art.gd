@@ -4,7 +4,7 @@ extends RefCounted
 ## hand, inventory, shop, rewards, codex, details). Drawn with CardFace:
 ## - frame: the card's rarity colour (StrategyCardCatalog.RARITY_COLORS: 일반 ~ 전설, 특성);
 ## - the name plate at the top centre; the card picture under it (data.image when it exists, else
-##   the card icon on a dark shade of the rarity colour);
+##   the one-colour card icon (assets/ui/strategy) on a dark shade of the rarity colour);
 ## - the band between picture and text: "액티브 · 유닛 지정(아군)", "액티브 · 위치 지정",
 ##   "액티브 · 즉시 시전", "패시브";
 ## - the description in the lower half (large cards only), shrunk to fit: a condition first as
@@ -47,7 +47,13 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .03), Vector2(w - inset * 2, h * (.37 if big else .68)))
 	var band := Rect2(Vector2(rect.position.x + inset * .6, pic.end.y + h * .012), Vector2(w - inset * 1.2, h * (.065 if big else .14)))
 	var tex: Texture2D = load(data.image) if not data.image.is_empty() and ResourceLoader.exists(data.image) else null
-	CardFace.picture(c, pic, kind, pic_ground, rim, dim, tex)
+	if tex != null:CardFace.picture(c, pic, kind, pic_ground, rim, dim, tex)
+	else:
+		# The card icon: one colour (the rarity's), a soft top-to-bottom gradient, as the stat icons.
+		var pr: float = maxf(3, pic.size.x * .04);var pg: Color = pic_ground.darkened(.4) if dim else pic_ground
+		CardFace.fill(c, pic, pr, pg, pg)
+		StatGlyph.paint(c, pic.get_center(), _icon(kind), minf(pic.size.y * .66, pic.size.x * .6), Color(acc, .45 if dim else 1.0))
+		CardFace.outline(c, pic, pr, Color(rim, .1 if dim else .22), 1)
 	CardFace.plate(c, plate, data.display_name, rim, dim)
 	if big:CardFace.band(c, band, data.type_text(false), acc, dim)
 	if big:
@@ -74,6 +80,12 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 		var ss: int = int(clampf(sh * .55, 8, 16))
 		c.draw_string(heading, Vector2(sb.position.x, sb.get_center().y + ss * .36), stamp, HORIZONTAL_ALIGNMENT_CENTER, sb.size.x, ss, Color("e6ecff"))
 
+static var _icons: Dictionary = {}
+static func _icon(kind: String) -> Texture2D:
+	if not _icons.has(kind):
+		var path: String = "res://assets/ui/strategy/%s.svg" % kind
+		_icons[kind] = load(path) if ResourceLoader.exists(path) else ArenaIcon.texture(kind)
+	return _icons[kind]
 ## A short light running once round the coloured rim every few seconds (CardShine).
 static func _rim_light(c: CanvasItem, rect: Rect2, rim: Color) -> void:
 	if not c.has_meta("card_shine"):
