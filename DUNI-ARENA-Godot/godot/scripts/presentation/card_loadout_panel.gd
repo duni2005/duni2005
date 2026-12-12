@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 4)
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);add_child(row)
 	title = Label.new();title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 15);title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;row.add_child(title)
-	previous_button = Button.new();previous_button.text = "이전 구성";previous_button.custom_minimum_size = Vector2(0, ArenaUI.TOUCH);previous_button.add_theme_font_size_override("font_size", 14);ArenaUI.quiet(previous_button);ArenaUI.bind(previous_button, fill_previous);row.add_child(previous_button)
+	previous_button = Button.new();previous_button.text = "이전 구성";previous_button.custom_minimum_size = Vector2(0, ArenaUI.TOUCH);previous_button.add_theme_font_size_override("font_size", 13);ArenaUI.quiet(previous_button);ArenaUI.bind(previous_button, fill_previous);row.add_child(previous_button)
 	confirm_button = Button.new();confirm_button.text = "확정";confirm_button.custom_minimum_size = Vector2(96, ArenaUI.TOUCH);ArenaUI.primary(confirm_button);ArenaUI.with_icon(confirm_button, "play", 12, true);ArenaUI.bind(confirm_button, confirm);row.add_child(confirm_button)
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;slots.add_theme_constant_override("separation", 6);add_child(slots)
 	for i in range(StrategyCardTuning.LOADOUT_SIZE):
@@ -252,6 +252,8 @@ class CardThumb extends Control:
 		if pop <= 0 and (held or drag == Vector2.ZERO) and not held:set_process(false)
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		# Not dragged (or the card just left this slot): drop any lifted copy on the overlay.
+		if (card_kind == &"" or hidden_until_land or drag == Vector2.ZERO) and panel != null and is_instance_valid(panel.flights):panel.flights.release(self)
 		if card_kind == &"":
 			var box: StyleBoxFlat = ArenaUI.box(Color(1, 1, 1, .03), Color(1, 1, 1, .12 if locked else .3));box.set_corner_radius_all(6);box.set_border_width_all(1)
 			draw_style_box(box, r)

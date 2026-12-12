@@ -44,7 +44,6 @@ signal promoted(event: Dictionary)
 var level_up_button: Button
 var growth_frame: PanelContainer
 var promote_button: Button
-var promote_caption: Label
 var sortie_button: Button
 var sortie_caption: Label
 var roster_button: Button
@@ -101,9 +100,9 @@ func _ready() -> void:
  var upgrade_column:=VBoxContainer.new();upgrade_frame.add_child(upgrade_column)
  upgrade_summary=UpgradeSummary.new();upgrade_summary.compact=embedded;upgrade_column.add_child(upgrade_summary)
  # Experience: one pack at a time, or exactly the packs the next level needs.
- var exp_row:=HBoxContainer.new();exp_row.add_theme_constant_override("separation",8);upgrade_column.add_child(exp_row)
- upgrade_button=Button.new();upgrade_button.custom_minimum_size.y=44;upgrade_button.clip_text=true;upgrade_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(upgrade_button,_upgrade);exp_row.add_child(upgrade_button)
- level_up_button=Button.new();level_up_button.custom_minimum_size.y=44;level_up_button.clip_text=true;level_up_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.primary(level_up_button);ArenaUI.bind(level_up_button,_level_up);exp_row.add_child(level_up_button)
+ var exp_row:=HBoxContainer.new();exp_row.add_theme_constant_override("separation",6);upgrade_column.add_child(exp_row)
+ upgrade_button=Button.new();upgrade_button.custom_minimum_size.y=44;upgrade_button.add_theme_font_size_override("font_size",12);upgrade_button.clip_text=true;upgrade_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;upgrade_button.size_flags_stretch_ratio=1.2;ArenaUI.bind(upgrade_button,_upgrade);exp_row.add_child(upgrade_button)
+ level_up_button=Button.new();level_up_button.custom_minimum_size.y=44;level_up_button.add_theme_font_size_override("font_size",13);level_up_button.clip_text=true;level_up_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.primary(level_up_button);ArenaUI.bind(level_up_button,_level_up);exp_row.add_child(level_up_button)
  status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_font_size_override("font_size",12);content.add_child(status)
  inventory_scroll=ScrollContainer.new();inventory_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;inventory_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;content.add_child(inventory_scroll)
  # The empty-slot padding depends on the visible height.
@@ -114,7 +113,9 @@ func _ready() -> void:
  upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
  for frame in [upgrade_frame,growth_frame]:frame.reparent(upgrade_pair);frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",3);growth_frame.add_child(growth_column)
- var promote: Array=_growth_row(growth_column,"star","승급",_open_promotion);promote_button=promote[0];promote_caption=promote[1];promote_button.text="승급하기"
+ # 승급 sits with the level buttons (its reason shows when tapped while unavailable).
+ promote_button=Button.new();promote_button.text="승급";promote_button.custom_minimum_size=Vector2(56,44);ArenaUI.secondary(promote_button);promote_button.add_theme_font_size_override("font_size",13);ArenaUI.bind(promote_button,_open_promotion);exp_row.add_child(promote_button)
+ ArenaUI.why(promote_button,"같은 유닛·같은 성급 3명이 모이면 승급할 수 있습니다")
  var expansion_title:=Label.new();expansion_title.text="길드 확장";expansion_title.add_theme_font_override("font",ArenaUI.heading_font());expansion_title.add_theme_font_size_override("font_size",14);expansion_title.add_theme_color_override("font_color",Color("e8d6a6"));growth_column.add_child(expansion_title)
  var sortie: Array=_growth_row(growth_column,"flag","출정 가능 수",_expand.bind(&"sortie_upgrade"));sortie_button=sortie[0];sortie_caption=sortie[1]
  var roster_row: Array=_growth_row(growth_column,"guild","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
@@ -207,23 +208,19 @@ func render() -> void:
  var pack: int=GrowthRules.pack_cost();var level_cost: int=GrowthRules.packs_to_level(selected.total_exp)*pack
  var capped: bool=GrowthRules.at_cap(selected)
  upgrade_button.text="최대 레벨" if capped else "EXP +%d · %dG"%[GrowthRules.EXP_PACK,pack];upgrade_button.disabled=capped or guild.state.gold<pack or not controller.content.can_manage()
- level_up_button.text="★1 승급 시 해제" if capped else "즉시 레벨업 · %dG"%level_cost;level_up_button.disabled=capped or guild.state.gold<level_cost or not controller.content.can_manage()
+ level_up_button.text="★1 승급 시 해제" if capped else "레벨업 · %dG"%level_cost;level_up_button.disabled=capped or guild.state.gold<level_cost or not controller.content.can_manage()
  var can_promote: bool=guild.living_members().any(controller.content.promotion_eligible)
  promote_button.disabled=not controller.content.can_manage() or not can_promote
- promote_caption.text="같은 유닛 3명을 합쳐 ★ +1" if can_promote else "같은 유닛 3명이 모이면 가능"
  var sortie_cost: int=GrowthRules.sortie_cost(guild.state);var limit: int=GrowthRules.sortie_limit(guild.state)
  sortie_caption.text="최대 출정 %d명 (최대치)"%limit if sortie_cost<0 else "출정 %d명 → %d명"%[limit,limit+1]
- sortie_button.text="최대" if sortie_cost<0 else "%s G"%ArenaUI.grouped(sortie_cost)
- sortie_button.disabled=sortie_cost<0 or guild.state.gold<sortie_cost or not controller.content.can_manage()
+ sortie_button.disabled=sortie_cost<0 or guild.state.gold<sortie_cost or not controller.content.can_manage();_price(sortie_button,sortie_cost)
  var roster_cost: int=GrowthRules.roster_cost(guild.state);var roster_limit: int=GrowthRules.roster_limit(guild.state)
  roster_caption.text="인원 %d/%d (최대치)"%[members.size(),roster_limit] if roster_cost<0 else "인원 %d/%d · 한도 %d → %d명"%[members.size(),roster_limit,roster_limit,roster_limit+GrowthRules.ROSTER_STEP]
- roster_button.text="최대" if roster_cost<0 else "%s G"%ArenaUI.grouped(roster_cost)
- roster_button.disabled=roster_cost<0 or guild.state.gold<roster_cost or not controller.content.can_manage()
+ roster_button.disabled=roster_cost<0 or guild.state.gold<roster_cost or not controller.content.can_manage();_price(roster_button,roster_cost)
  # Odds: the two rarest grades, now and after the next level.
  var odds_cost: int=GrowthRules.odds_cost(guild.state);var now: Dictionary=GrowthRules.recruit_odds(guild.state);var level: int=guild.state.odds_level+1
- odds_caption.text="Lv.%d (최대치) · 영웅 %d%% · 전설 %d%%"%[level,now[4],now[5]] if odds_cost<0 else "Lv.%d → %d · 영웅 %d→%d%% · 전설 %d→%d%%"%[level,level+1,now[4],GrowthRules.RECRUIT_ODDS[level][4],now[5],GrowthRules.RECRUIT_ODDS[level][5]]
- odds_button.text="최대" if odds_cost<0 else "%s G"%ArenaUI.grouped(odds_cost)
- odds_button.disabled=odds_cost<0 or guild.state.gold<odds_cost or not controller.content.can_manage()
+ odds_caption.text="최대치 · 영웅 %d%% · 전설 %d%%"%[now[4],now[5]] if odds_cost<0 else "영웅 %d→%d%% · 전설 %d→%d%%"%[now[4],GrowthRules.RECRUIT_ODDS[level][4],now[5],GrowthRules.RECRUIT_ODDS[level][5]]
+ odds_button.disabled=odds_cost<0 or guild.state.gold<odds_cost or not controller.content.can_manage();_price(odds_button,odds_cost)
  # Slots in reading order: spare equipment, consumables, equipped gear, ready cards, waiting cards.
  var spare: Array=controller.content.inventory.available().filter(func(i):return not ItemCatalog.get_item(i.kind).consumable)
  var consumables: Array=controller.content.inventory.available().filter(func(i):return ItemCatalog.get_item(i.kind).consumable)
@@ -280,15 +277,19 @@ func _level_up() -> void:
  modified.emit();call_deferred("render")
 ## One growth row: icon, name and caption on the left, the action button on the right; returns
 ## [button, caption].
+## A growth button: its price as a chip, or 최대 once maxed.
+func _price(button: Button,cost: int) -> void:
+ var old: Node=button.get_node_or_null("PriceRow")
+ if old!=null:button.remove_child(old);old.queue_free()
+ if cost<0:button.text="최대";ArenaUI.secondary(button);return
+ ArenaUI.price_button(button,"","gold",cost);button.custom_minimum_size.x=96
 func _growth_row(column: VBoxContainer,icon: String,label: String,callback: Callable) -> Array:
  var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);column.add_child(row)
  var badge:=TextureRect.new();badge.texture=ArenaIcon.texture(icon);badge.custom_minimum_size=Vector2(24,24);badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;badge.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(badge)
  var text:=VBoxContainer.new();text.add_theme_constant_override("separation",1);text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;text.alignment=BoxContainer.ALIGNMENT_CENTER;row.add_child(text)
- var title:=Label.new();title.text=label;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",14);text.add_child(title)
- var caption:=Label.new();caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",12);caption.add_theme_color_override("font_color",ArenaUI.MUTED);text.add_child(caption)
+ var title:=Label.new();title.text=label;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",13);text.add_child(title)
+ var caption:=Label.new();caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",11);caption.add_theme_color_override("font_color",ArenaUI.MUTED);text.add_child(caption)
  var button:=Button.new();button.custom_minimum_size=Vector2(96,36);button.size_flags_vertical=Control.SIZE_SHRINK_CENTER;ArenaUI.bind(button,callback);row.add_child(button)
- if icon!="star":ArenaUI.style_button(button,Color("7a5a22"),ArenaUI.GOLD);ArenaUI.with_icon(button,"gold",16)
- else:ArenaUI.secondary(button)
  return [button,caption]
 func _expand(action: StringName) -> void:
  var button: Button={&"sortie_upgrade":sortie_button,&"roster_upgrade":roster_button,&"odds_upgrade":odds_button}[action]

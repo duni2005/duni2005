@@ -92,7 +92,8 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	var paint:=func():
 		for l in [value,text]:
 			if is_instance_valid(l):l.add_theme_color_override("font_color",Color("ff9a9a") if button.disabled else Color("ffe58a"))
-	paint.call();button.draw.connect(paint)
+	if button.has_meta("price_paint") and button.draw.is_connected(button.get_meta("price_paint")):button.draw.disconnect(button.get_meta("price_paint"))
+	button.set_meta("price_paint",paint);paint.call();button.draw.connect(paint)
 	why(button,{"gold":"골드가 부족합니다","gem":"토큰이 부족합니다","magic_token":"마법 토큰이 부족합니다"}.get(currency,""))
 ## The reason a disabled button shows (as a toast) when tapped.
 static func why(button: BaseButton,reason: String) -> void:button.set_meta("why",reason)

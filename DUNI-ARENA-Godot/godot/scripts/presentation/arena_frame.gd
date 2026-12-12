@@ -23,7 +23,9 @@ func _draw(item: RID, rect: Rect2) -> void:
 	var r: Rect2 = rect.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom)
 	if r.size.x < 4 or r.size.y < 4:return
 	var radius: int = face.corner_radius_top_left
-	outline.set_corner_radius_all(radius + 2);outline.draw(item, r.grow(2))
+	# A button's lip (a short hard shadow straight down) sits inside the outline too.
+	var lip: float = face.shadow_offset.y + face.shadow_size if face.shadow_size <= 2 and face.shadow_color.a > 0 else 0.0
+	outline.set_corner_radius_all(radius + 2);outline.draw(item, r.grow(2).grow_side(SIDE_BOTTOM, lip))
 	if lit <= 0 or face.bg_color.a < .3:return
 	# Top half: a light band fading down into the face.
 	var band: Rect2 = r.grow(-1)

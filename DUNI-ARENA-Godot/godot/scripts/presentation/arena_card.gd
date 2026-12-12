@@ -129,7 +129,7 @@ func draw_member_summary(compact: bool=false) -> void:
 		draw_equipment(hp_y+12,12)
 		return
 	var small: bool=card_type=="deploy_member"
-	write(Vector2(0,17),title,12 if small else 14,Color("eef1fa"),size.x,true)
+	write(Vector2(0,17),title,fit_size(title,13 if small else 14,size.x-8),Color("eef1fa"),size.x,true)
 	var portrait: float=32 if small else 42
 	# Deploy cards: the portrait steps right, clear of the 배치 / 대기 chip on the left.
 	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5+(7 if small else 0),21,portrait,portrait),type_id,.4 if dead else 1)
@@ -137,23 +137,24 @@ func draw_member_summary(compact: bool=false) -> void:
 		var mark: Rect2=warning_rect()
 		draw_style_box(ArenaUI.box(Color("5a1418",.95),Color("ff5a5a")),mark)
 		draw_string(ArenaUI.heading_font(),Vector2(mark.position.x,mark.position.y+11.5),"불리",HORIZONTAL_ALIGNMENT_CENTER,mark.size.x,10,Color("ffd0d0"))
-	write(Vector2(0,66 if small else 78),subtitle,12,ArenaUI.MUTED,size.x,true)
+	write(Vector2(0,66 if small else 78),subtitle,11,Color(ArenaUI.MUTED,.8),size.x,true)
 	var hp_y: float=82 if small else 94
-	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),12,tint,size.x,true)
+	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),11,Color(tint,.9),size.x,true)
 	draw_rect(Rect2(10,hp_y+4,size.x-20,3),Color("0e1424"));draw_rect(Rect2(10,hp_y+4,(size.x-20)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
 	draw_equipment(hp_y+16,13 if small else 15)
-	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,12,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
+	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,11,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
 	for i in range(stars):ArenaIcon.draw(self,Vector2(size.x-11-i*12,33),"star",11,ArenaUI.GOLD)
 	# The unit's 시너지: small emblems down the right edge (under the stars).
 	if small:_synergy_marks(size.x-10,47,dead)
+	else:_synergy_marks(size.x-14,50,dead)
 	# Deploy cards are narrow: the diamonds run down the left edge under the state chip.
 	if small:UnitRarity.draw_pips(self,Vector2(9,42),type_id,2.6,dead,Vector2.DOWN)
 	else:UnitRarity.draw_pips(self,Vector2(9,33),type_id,3,dead)
 	if small and not dead:
 		# Deploy state chip in the corner: green "배치" once placed, muted "대기" otherwise.
 		var label: String="배치" if deployed else "대기";var c: Color=Color("5fc9a0") if deployed else Color("6d7aa0")
-		var w: float=get_theme_default_font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+8
-		draw_style_box(ArenaUI.box(Color(c,.3),Color(c,.85)),Rect2(4,22,w,17));write(Vector2(8,35),label,12,c.lightened(.35))
+		var w: float=get_theme_default_font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+8
+		draw_style_box(ArenaUI.box(Color(c,.3),Color(c,.85)),Rect2(4,23,w,15));write(Vector2(8,35),label,11,c.lightened(.35))
 func _init() -> void:
 	# Set variation before text/parenting: six late font overrides reshaped every card.
 	clip_text=true;theme=ArenaUI.get_theme();theme_type_variation=&"ArenaCard"
@@ -203,6 +204,11 @@ func portrait_at(point: Vector2) -> int:
 	for i in range(portrait_types.size()):
 		if Rect2(14+i*(icon+4),28,icon,icon).grow(3).has_point(point):return i
 	return -1
+## A long name steps its font down (to 10 at most) instead of being cut.
+func fit_size(value: String,font_size: int,width: float) -> int:
+	var font: Font=get_theme_default_font()
+	while font_size>10 and font.get_string_size(ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width:font_size-=1
+	return font_size
 func write(at: Vector2,value: String,font_size: int=14,color: Color=Color("eef1fa"),width: float=-1,center: bool=false) -> void:
 	draw_string(get_theme_default_font(),at,ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,font_size,color)
 func _draw() -> void:
