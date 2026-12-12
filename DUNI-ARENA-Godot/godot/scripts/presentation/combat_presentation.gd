@@ -1774,14 +1774,11 @@ func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D) -> Rect2:
 	var px: float=1/maxf(.05,parent.get_scale().x)
 	var bar_w: float=maxf(48,28*px);var hp_h: float=maxf(6,4*px);var ult_h: float=maxf(3,2.5*px)
 	var hp_rect:=Rect2(at+Vector2(-bar_w*.5,-radius-6-hp_h-ult_h),Vector2(bar_w,hp_h));var hp_frac: float=clampf(u.current_hp/u.max_hp,0,1)
-	canvas.draw_rect(hp_rect.grow(px),Color(0,0,0,.85));canvas.draw_rect(hp_rect,Color("1a2232"))
-	canvas.draw_rect(Rect2(hp_rect.position,Vector2(hp_rect.size.x*hp_frac,hp_rect.size.y)),color.lightened(.15))
-	canvas.draw_rect(Rect2(hp_rect.position,Vector2(hp_rect.size.x*hp_frac,hp_h*.3)),Color(1,1,1,.3))
+	ArenaUI.bar(canvas,hp_rect,hp_frac,color.lightened(.15),Color("1a2232"),px)
 	if u.data.ultimate_windup>=0:
 		var gauge: float=clampf(u.ultimate_gauge/100,0,1);var ult_rect:=Rect2(Vector2(hp_rect.position.x,hp_rect.end.y+px),Vector2(bar_w,ult_h))
-		canvas.draw_rect(ult_rect.grow(px*.8),Color(0,0,0,.8));canvas.draw_rect(ult_rect,Color("1c2433"))
-		canvas.draw_rect(Rect2(ult_rect.position,Vector2(ult_rect.size.x*gauge,ult_rect.size.y)),Color("ffe28a") if gauge>=1 else Color("c49dff"))
-	if u.shield_hp>0:canvas.draw_rect(Rect2(hp_rect.position-Vector2(0,ult_h+px),Vector2(bar_w*minf(1,u.shield_hp/100),ult_h)),Color("7ddfff"))
+		ArenaUI.bar(canvas,ult_rect,gauge,Color("ffe28a") if gauge>=1 else Color("c49dff"),Color("1c2433"),px*.8)
+	if u.shield_hp>0:ArenaUI.bar(canvas,Rect2(hp_rect.position-Vector2(0,ult_h+px),Vector2(bar_w,ult_h)),minf(1,u.shield_hp/100),Color("7ddfff"),Color(0,0,0,0))
 	return hp_rect
 ## Above the HP bar: 출혈 stacks (left) and 치유불가 (right). On a 홀리우드 host the bar wears a
 ## Christmas garland with baubles and a small tree mark.

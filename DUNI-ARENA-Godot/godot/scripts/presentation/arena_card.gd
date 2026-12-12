@@ -116,7 +116,7 @@ func draw_member_summary(compact: bool=false) -> void:
 		if not equipment_kinds.is_empty():
 			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,59),equipment_kinds[i],11,Color.WHITE)
 		write(Vector2(0,77),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
-		draw_rect(Rect2(5,81,size.x-10,3),Color("0e1424"));draw_rect(Rect2(5,81,(size.x-10)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
+		bar(Rect2(10,80,size.x-20,4),clampf(hp/maxf(1,hp_max),0,1),tint)
 		return
 	if compact:
 		var tiny: bool=size.y<84;var p: float=24 if tiny else 28
@@ -124,7 +124,7 @@ func draw_member_summary(compact: bool=false) -> void:
 		if not tiny:write(Vector2(0,42),subtitle if not subtitle.is_empty() else title,9,ArenaUI.MUTED,size.x,true)
 		var hp_y: float=37 if tiny else 54
 		write(Vector2(0,hp_y),"사망" if dead else "HP %d/%d"%[ceili(hp),ceili(hp_max)],9,tint,size.x,true)
-		draw_rect(Rect2(6,hp_y+3,size.x-12,2),Color("0e1424"));draw_rect(Rect2(6,hp_y+3,(size.x-12)*clampf(hp/maxf(1,hp_max),0,1),2),tint)
+		bar(Rect2(6,hp_y+3,size.x-12,2),clampf(hp/maxf(1,hp_max),0,1),tint)
 		draw_equipment(hp_y+12,12)
 		return
 	var small: bool=card_type=="deploy_member"
@@ -139,7 +139,7 @@ func draw_member_summary(compact: bool=false) -> void:
 	write(Vector2(0,66 if small else 78),subtitle,11,Color(ArenaUI.MUTED,.8),size.x,true)
 	var hp_y: float=82 if small else 94
 	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),11,Color(tint,.9),size.x,true)
-	draw_rect(Rect2(10,hp_y+4,size.x-20,3),Color("0e1424"));draw_rect(Rect2(10,hp_y+4,(size.x-20)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
+	bar(Rect2(10,hp_y+4,size.x-20,3),clampf(hp/maxf(1,hp_max),0,1),tint)
 	draw_equipment(hp_y+16,13 if small else 15)
 	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,11,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
 	for i in range(stars):ArenaIcon.draw(self,Vector2(size.x-11-i*12,33),"star",11,ArenaUI.GOLD)
@@ -203,6 +203,8 @@ func portrait_at(point: Vector2) -> int:
 	for i in range(portrait_types.size()):
 		if Rect2(14+i*(icon+4),28,icon,icon).grow(3).has_point(point):return i
 	return -1
+## A gauge: a dark rounded track and a rounded fill (`ratio` 0..1), kept inside `rect`.
+func bar(rect: Rect2,ratio: float,color: Color) -> void:ArenaUI.bar(self,rect,ratio,color)
 ## A long name steps its font down (to 10 at most) instead of being cut.
 func fit_size(value: String,font_size: int,width: float) -> int:
 	var font: Font=get_theme_default_font()
@@ -272,10 +274,6 @@ func _draw() -> void:
 	var lip: float=0 if disabled and not active else 1 if held else 3
 	cached_style.shadow_offset=Vector2(0,lip);cached_style.shadow_color=Color(cached_style.bg_color.darkened(.6),cached_style.bg_color.a if lip>0 else 0)
 	draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
-	if card_type!="nav" and lip>0:
-		# Thin top sheen catches the light on the raised face.
-		var r: float=cached_style.corner_radius_top_left
-		draw_line(Vector2(r,2.5),Vector2(size.x-r,2.5),Color(1,1,1,.1),1)
 	# The selected card keeps its own gold rim, deploy cards their placed/waiting border.
 	if item_grade!=&"" and not active:
 		UnitRarity.draw_item_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),item_grade,cached_style.corner_radius_top_left,sold or disabled)
@@ -294,12 +292,11 @@ func _draw() -> void:
 		# Source compact party: portrait, purple readiness meter, percentage.
 		# HP/equipment remain in tooltip + selected details, not a text stack.
 		UnitIcon.draw(self,Rect2(size.x*.5-16,3,32,32),type_id,.28 if dead else 1)
-		draw_rect(Rect2(6,34,size.x-12,2),Color("0c1220"));draw_rect(Rect2(6,34,(size.x-12)*clampf(hp/maxf(1,hp_max),0,1),2),ArenaUI.HP)
+		bar(Rect2(6,34,size.x-12,3),clampf(hp/maxf(1,hp_max),0,1),ArenaUI.HP)
 		for i in range(mini(2,equipment_kinds.size())):ArenaIcon.draw(self,Vector2(size.x-8-i*9,30),equipment_kinds[i],8,Color.WHITE)
-		draw_rect(Rect2(5,38,size.x-10,3),Color("0c1220"));draw_rect(Rect2(5,38,(size.x-10)*clampf(gauge/100,0,1),3),Color("b28bdf"))
+		bar(Rect2(6,39,size.x-12,3),clampf(gauge/100,0,1),Color("b28bdf"))
 		write(Vector2(0,51),"사망" if dead else "%d%%"%int(gauge),9,ArenaUI.DANGER if dead else Color("bdcad2"),size.x,true)
-		draw_line(Vector2(2,7),Vector2(2,size.y-5),Color("8ebff3"),2,true)
-		draw_circle(Vector2(size.x-6,6),2,Color("b9d8f9") if status_text.is_empty() else Color("d7a8ff"))
+		if not status_text.is_empty():draw_circle(Vector2(size.x-6,6),2,Color("d7a8ff"))
 		return
 	if card_type in ["member","deploy_member","mini_member","party"]:
 		draw_member_summary(card_type in ["mini_member","party"])
@@ -359,7 +356,7 @@ func _draw() -> void:
 		UnitIcon.draw(self,Rect2(size.x*.5-18,9,36,36),type_id,.4 if dead else 1)
 		write(Vector2(0,64),title,12,Color("eef1fa"),size.x,true)
 		write(Vector2(0,81),subtitle,10,muted,size.x,true)
-		draw_rect(Rect2(10,88,size.x-20,3),Color("0e1424"));draw_rect(Rect2(10,88,(size.x-20)*clampf(hp/maxf(1,hp_max),0,1),3),ArenaUI.HP)
+		bar(Rect2(10,88,size.x-20,3),clampf(hp/maxf(1,hp_max),0,1),ArenaUI.HP)
 		write(Vector2(0,107),"HP %d/%d"%[ceili(hp),ceili(hp_max)],9,ArenaUI.DANGER if dead else ArenaUI.HP,size.x,true)
 		draw_equipment(116,12)
 		write(Vector2(0,153),status_text,9,gold if active else muted,size.x,true)
@@ -372,7 +369,7 @@ func _draw() -> void:
 	if card_type=="party":
 		UnitIcon.draw(self,Rect2(size.x*.5-18,5,36,36),type_id,.35 if dead else 1)
 		write(Vector2(0,46),"사망" if dead else "%d%%"%int(gauge),12,muted if dead else gold,size.x,true)
-		draw_rect(Rect2(6,50,size.x-12,3),Color("0e1424"));draw_rect(Rect2(6,50,(size.x-12)*clampf(gauge/100,0,1),3),gold)
+		bar(Rect2(6,50,size.x-12,3),clampf(gauge/100,0,1),gold)
 		if not status_text.is_empty():draw_circle(Vector2(size.x-8,9),4,Color("d7a8ff"))
 		return
 	if card_type=="room":
@@ -438,7 +435,7 @@ func _draw() -> void:
 	if card_type=="mini_member":
 		UnitIcon.draw(self,Rect2(size.x*.5-16,4,32,32),type_id,.4 if dead else 1)
 		write(Vector2(0,49),subtitle,10,muted,size.x,true)
-		draw_rect(Rect2(6,56,size.x-12,3),Color("0e1424"));draw_rect(Rect2(6,56,(size.x-12)*clampf(hp/maxf(1,hp_max),0,1),3),Color("86e3a4"))
+		bar(Rect2(6,56,size.x-12,3),clampf(hp/maxf(1,hp_max),0,1),Color("86e3a4"))
 		return
 	if card_type=="recruit":
 		# Tapping shows the unit's info (the 영입 button sits under the card). Narrow cards (four in a
@@ -492,7 +489,7 @@ func _draw() -> void:
 		return
 	write(Vector2(0,104 if compact else 131),"HP "+ArenaUI.hp(hp,hp_max),10 if compact else 11,muted,size.x,true)
 	var bar_y: float=109 if compact else 137
-	draw_rect(Rect2(12,bar_y,size.x-24,4),Color("0e1424"));draw_rect(Rect2(12,bar_y,(size.x-24)*clampf(hp/maxf(1,hp_max),0,1),4),Color("86e3a4"))
+	bar(Rect2(12,bar_y,size.x-24,4),clampf(hp/maxf(1,hp_max),0,1),Color("86e3a4"))
 	write(Vector2(0,138 if compact else 174),"사망 · 배치 불가" if dead else status_text,10 if compact else 11,Color("e3a0a5") if dead else gold,size.x,true)
 	if stars>0:
 		for i in range(stars):
@@ -605,7 +602,7 @@ func _draw_tp_member() -> void:
 	UnitIcon.draw(self,Rect2(c-Vector2(17,17),Vector2(34,34)),type_id)
 	draw_arc(c,19,0,TAU,40,ArenaUI.GOLD if on else Color("4a5680"),2.5 if on else 1.2,true)
 	var w: float=size.x-12
-	draw_rect(Rect2(6,46,w,4),Color("0e1424"));draw_rect(Rect2(6,46,w*clampf(hp/maxf(1,hp_max),0,1),4),ArenaUI.HP)
+	bar(Rect2(6,46,w,4),clampf(hp/maxf(1,hp_max),0,1),ArenaUI.HP)
 	var badge:=c+Vector2(14,12)
 	draw_circle(badge,7,Color("10182b"));draw_arc(badge,7,0,TAU,20,ArenaUI.GOLD if on else Color("5a6890"),1,true)
 	ArenaIcon.draw(self,badge,kind,9,ArenaUI.GOLD if on else Color("c9d0e6"))

@@ -20,7 +20,7 @@ static func apply(theme: Theme) -> void:
 	theme.set_icon("radio_checked", "CheckBox", _dot(true));theme.set_icon("radio_unchecked", "CheckBox", _dot(false))
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
 	# Slider: a dark rounded track, an orange fill, a light knob.
-	var track := ArenaUI.box(TRACK, Color(1, 1, 1, .08));track.set_corner_radius_all(4);track.content_margin_top = 3;track.content_margin_bottom = 3
+	var track := ArenaUI.box(TRACK, Color("070b12", .8));track.set_corner_radius_all(4);track.content_margin_top = 3;track.content_margin_bottom = 3
 	var fill := ArenaUI.box(ON, Color.TRANSPARENT);fill.set_corner_radius_all(4);fill.content_margin_top = 3;fill.content_margin_bottom = 3
 	theme.set_stylebox("slider", "HSlider", track);theme.set_stylebox("grabber_area", "HSlider", fill);theme.set_stylebox("grabber_area_highlight", "HSlider", fill)
 	theme.set_icon("grabber", "HSlider", _knob(Color("f2f4fa")));theme.set_icon("grabber_highlight", "HSlider", _knob(Color.WHITE.lerp(ON, .25)));theme.set_icon("grabber_disabled", "HSlider", _knob(ArenaUI.DISABLED))
@@ -38,7 +38,7 @@ static func apply(theme: Theme) -> void:
 	for side in ["left", "right", "top", "bottom"]:menu.set("content_margin_" + side, 6)
 	var row := ArenaUI.box(Color(1, 1, 1, .07), Color.TRANSPARENT);row.set_corner_radius_all(8)
 	theme.set_stylebox("panel", "PopupMenu", menu);theme.set_stylebox("hover", "PopupMenu", row)
-	var rule := StyleBoxLine.new();rule.color = Color(1, 1, 1, .08);theme.set_stylebox("separator", "PopupMenu", rule)
+	var rule := StyleBoxLine.new();rule.color = Color("070b12", .55);theme.set_stylebox("separator", "PopupMenu", rule)
 	theme.set_color("font_color", "PopupMenu", ArenaUI.TEXT);theme.set_color("font_hover_color", "PopupMenu", Color.WHITE.lerp(ArenaUI.TEXT, .5));theme.set_color("font_disabled_color", "PopupMenu", Color(ArenaUI.MUTED, .55))
 	theme.set_constant("v_separation", "PopupMenu", 12);theme.set_constant("item_start_padding", "PopupMenu", 8);theme.set_constant("item_end_padding", "PopupMenu", 8)
 	theme.set_icon("radio_checked", "PopupMenu", _dot(true));theme.set_icon("radio_unchecked", "PopupMenu", _dot(false))

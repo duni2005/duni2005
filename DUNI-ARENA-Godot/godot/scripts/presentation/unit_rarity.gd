@@ -33,12 +33,11 @@ static func draw_frame(c: CanvasItem, rect: Rect2, type_id: int, radius: float, 
 static func draw_item_frame(c: CanvasItem, rect: Rect2, grade: StringName, radius: float, dim: bool = false) -> void:
 	var f: Dictionary = ItemTuning.FRAME.get(grade, ItemTuning.FRAME[&"common"])
 	draw_grade(c, rect, ItemTuning.GRADE_COLORS.get(grade, Color.WHITE), f.border, f.wash, f.thick, f.glint, radius, dim)
-## Wash from the top, a coloured band, the border (thick from 영웅 up) and, for the top grades, a
+## Wash from the top, the border (thick from 영웅 up) and, for the top grades, a
 ## short light travelling round the border.
 static func draw_grade(c: CanvasItem, rect: Rect2, col: Color, border_alpha: float, wash_alpha: float, thick: bool, glint: Color, radius: float, dim: bool = false) -> void:
 	var a: float = .45 if dim else 1.0
 	if wash_alpha > 0:_wash(c, rect, radius, Color(col, wash_alpha * a))
-	c.draw_rect(Rect2(rect.position + Vector2(radius * .7, 1.5), Vector2(rect.size.x - radius * 1.4, 2.5)), Color(col, .9 * a))
 	if border_alpha > 0:
 		var key: String = "%d:%d" % [int(thick), int(radius)]
 		if not _frames.has(key):

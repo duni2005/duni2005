@@ -97,13 +97,22 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	why(button,{"gold":"골드가 부족합니다","gem":"토큰이 부족합니다","magic_token":"마법 토큰이 부족합니다"}.get(currency,""))
 ## The reason a disabled button shows (as a toast) when tapped.
 static func why(button: BaseButton,reason: String) -> void:button.set_meta("why",reason)
+## Rounded gauge: a pill track with the fill inside it (never wider than the track). `edge` > 0
+## draws a dark rim that much outside the track.
+static func bar(canvas: CanvasItem,rect: Rect2,ratio: float,color: Color,track: Color=Color("0e1424"),edge: float=0) -> void:
+	var box:=StyleBoxFlat.new();box.set_corner_radius_all(int(ceilf(rect.size.y*.5+edge)));box.anti_aliasing_size=.6
+	if edge>0:box.bg_color=Color(0,0,0,.85);canvas.draw_style_box(box,rect.grow(edge))
+	box=box.duplicate();box.set_corner_radius_all(int(ceilf(rect.size.y*.5)));box.bg_color=track;canvas.draw_style_box(box,rect)
+	if ratio<=0:return
+	box=box.duplicate();box.bg_color=color
+	canvas.draw_style_box(box,Rect2(rect.position,Vector2(minf(rect.size.x,maxf(rect.size.y,rect.size.x*ratio)),rect.size.y)))
 static func tab(button: Button) -> void:
 	# Segmented tabs: dark faces in a row; the selected one lights its rim (with a soft glow) and
 	# its text.
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var on: bool=state in ["pressed","hover_pressed"]
-		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color(1,1,1,.07))
-		style.set_corner_radius_all(10);style.content_margin_top=7;style.content_margin_bottom=7
+		var style: StyleBoxFlat=box(Color("141c30") if on else Color("0f1524") if state!="hover" or touch_ui() else Color("151d32"),Color("9cc4ff") if on else Color("070b12",.8))
+		style.set_corner_radius_all(RADIUS_BUTTON);style.content_margin_top=7;style.content_margin_bottom=7
 		if on:style.set_border_width_all(2);style.shadow_color=Color("6fa8ff",.35);style.shadow_size=6;style.shadow_offset=Vector2.ZERO
 		button.add_theme_stylebox_override(state,style)
 	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
@@ -134,7 +143,8 @@ static func raised(base: Color,state: String="normal") -> StyleBoxFlat:
 	var face: Color=base.lightened(.08) if state=="hover" else base.darkened(.1) if state in ["pressed","hover_pressed"] else base
 	# Disabled: one neutral dark slate for every kind of button.
 	if state=="disabled":face=Color("1f2638")
-	s.bg_color=face;s.set_border_width_all(1);s.border_color=face.lightened(.22) if state!="disabled" else Color(1,1,1,.06)
+	# No light rim: the dark outline (ArenaFrame) frames the face.
+	s.bg_color=face;s.set_border_width_all(0);s.border_color=face
 	# The lip is a hard 1px-soft shadow straight below (Godot skips a shadow of size 0).
 	s.shadow_color=base.darkened(.6) if state!="disabled" else Color("0e1320");s.shadow_size=1
 	var lip: int=1 if state in ["pressed","hover_pressed"] else 2 if state=="disabled" else LIP
@@ -168,13 +178,14 @@ static func button_box(color: Color,border: Color) -> StyleBoxFlat:
 	var s: StyleBoxFlat=box(color,border);return s
 ## Framed window surface (dialogs, sheets, overlays).
 static func window_style(rim: Color=WINDOW_RIM,fill: Color=PANEL) -> StyleBoxFlat:
-	var s:=box(fill,rim);s.set_border_width_all(2);s.set_corner_radius_all(RADIUS_WINDOW)
+	# The plain window has no light rim (the dark outline frames it); a tinted rim (victory gold…) stays.
+	var s:=box(fill,rim);s.set_border_width_all(0 if rim==WINDOW_RIM else 2);s.set_corner_radius_all(RADIUS_WINDOW)
 	s.shadow_color=Color(0,0,0,.55);s.shadow_size=22;s.shadow_offset=Vector2(0,8)
 	for side in ["left","right","top","bottom"]:s.set("content_margin_"+side,16)
 	return s
 ## Flat card surface (sections inside a page or window).
 static func card_style(line: Color=CARD_LINE,fill: Color=SURFACE) -> StyleBoxFlat:
-	var s:=box(fill,line);s.set_corner_radius_all(RADIUS_CARD)
+	var s:=box(fill,line);s.set_corner_radius_all(RADIUS_CARD);s.set_border_width_all(0 if line==CARD_LINE else 1)
 	for side in ["left","right"]:s.set("content_margin_"+side,12)
 	for side in ["top","bottom"]:s.set("content_margin_"+side,10)
 	return s
@@ -215,11 +226,11 @@ static func get_theme() -> Theme:
 	for bar in ["VScrollBar","HScrollBar"]:
 		shared_theme.set_stylebox("scroll",bar,track);shared_theme.set_stylebox("grabber",bar,grabber)
 		var lit:=grabber.duplicate();lit.bg_color=Color(1,1,1,.35);shared_theme.set_stylebox("grabber_highlight",bar,lit);shared_theme.set_stylebox("grabber_pressed",bar,lit)
-	var bar_bg:=box(Color("0d1322"),Color(1,1,1,.06));bar_bg.set_corner_radius_all(6);var bar_fill:=box(ACCENT,Color.TRANSPARENT);bar_fill.set_corner_radius_all(6)
+	var bar_bg:=box(Color("0d1322"),Color("070b12",.8));bar_bg.set_corner_radius_all(6);var bar_fill:=box(ACCENT,Color.TRANSPARENT);bar_fill.set_corner_radius_all(6)
 	shared_theme.set_stylebox("background","ProgressBar",bar_bg);shared_theme.set_stylebox("fill","ProgressBar",bar_fill)
 	var tip:=window_style();tip.shadow_size=8;for side in ["left","right","top","bottom"]:tip.set("content_margin_"+side,8)
 	shared_theme.set_stylebox("panel","TooltipPanel",tip)
-	var line:=StyleBoxLine.new();line.color=Color(1,1,1,.08);line.thickness=1;shared_theme.set_stylebox("separator","HSeparator",line)
+	var line:=StyleBoxLine.new();line.color=Color("070b12",.55);line.thickness=1;shared_theme.set_stylebox("separator","HSeparator",line)
 	ArenaControls.apply(shared_theme)
 	shared_theme.set_constant("separation","VBoxContainer",8);shared_theme.set_constant("separation","HBoxContainer",8)
 	shared_theme.set_constant("h_separation","HFlowContainer",8);shared_theme.set_constant("v_separation","HFlowContainer",6)

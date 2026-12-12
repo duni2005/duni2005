@@ -104,10 +104,8 @@ static func draw_snapshot(canvas: CanvasItem,row: Dictionary,at: Vector2,parent:
 	var px: float=1/maxf(.05,parent.get_scale().x)
 	var bar_w: float=maxf(48,28*px);var hp_h: float=maxf(6,4*px);var ult_h: float=maxf(3,2.5*px)
 	var hp_rect:=Rect2(at+Vector2(-bar_w*.5,-25*scale-6-hp_h-ult_h),Vector2(bar_w,hp_h))
-	canvas.draw_rect(hp_rect.grow(px),Color(0,0,0,.85));canvas.draw_rect(hp_rect,Color("1a2232"))
-	canvas.draw_rect(Rect2(hp_rect.position,Vector2(hp_rect.size.x*clampf(row.hp/maxf(1,row.max_hp),0,1),hp_h)),color.lightened(.15))
+	ArenaUI.bar(canvas,hp_rect,clampf(row.hp/maxf(1,row.max_hp),0,1),color.lightened(.15),Color("1a2232"),px)
 	var ult: float=float(row.get("ult",-1.0))
 	if ult>=0:
 		var ult_rect:=Rect2(Vector2(hp_rect.position.x,hp_rect.end.y+px),Vector2(bar_w,ult_h))
-		canvas.draw_rect(ult_rect.grow(px*.8),Color(0,0,0,.8));canvas.draw_rect(ult_rect,Color("1c2433"))
-		canvas.draw_rect(Rect2(ult_rect.position,Vector2(bar_w*clampf(ult/100,0,1),ult_h)),Color("ffe28a") if ult>=100 else Color("c49dff"))
+		ArenaUI.bar(canvas,ult_rect,clampf(ult/100,0,1),Color("ffe28a") if ult>=100 else Color("c49dff"),Color("1c2433"),px*.8)
