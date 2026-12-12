@@ -205,7 +205,7 @@ func _roster_pressed(member_id: String) -> void:
 		TrialPopup.show(self,card.trial_warning,card.get_global_transform()*card.warning_rect().get_center(),"불리 · 기본공격이 이 시련에 막혀 피해가 60% 줄어듭니다");return
 	if board.erase_mode:
 		board.erase_mode=false;erase_button.set_pressed_no_signal(false);status.text="선택한 유닛을 배치하세요.";board.select(member_id);_update_tools();return
-	if member_id==board.selected_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,guild.member_stats(member),member,member);_refresh_roster();return
+	if member_id==board.selected_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,guild.member_stats(member),member,member,guild);_refresh_roster();return
 	board.select(member_id)
 
 func begin_deployment() -> void:

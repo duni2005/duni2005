@@ -224,12 +224,12 @@ func render_recruit(node: RoomState) -> void:
 		var b:=ArenaCard.new();b.text=data.display_name+" · 정보";b.card_type="recruit";b.type_id=offer.unit_type_id;b.title=data.display_name;b.description=" / ".join(data.tags);b.stats_summary="HP %d · ATK %s"%[int(UnitBalance.max_hp(data)),ArenaUI.number(data.attack)];b.sold=offer.purchased;b.name=offer.offer_id;b.synergies=SynergyCatalog.of(offer.unit_type_id)
 		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-42);cell.add_child(b)
 		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type));TutorialTargets.add("recruit_card:%d"%unit_type,b)
-		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,36);cell.add_child(buy)
+		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width*.78,32);buy.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;cell.add_child(buy)
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:
 			# A full guild still taps through, to show what to do about it.
-			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price,15);buy.custom_minimum_size.x=width
-			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=36
+			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price,14);buy.custom_minimum_size.x=width*.78
+			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=32
 		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
 	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
@@ -295,12 +295,12 @@ func render_shop(node: RoomState) -> void:
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);offers_grid.add_child(cell);TutorialTargets.add("shop_item:%s"%offer.kind,cell)
 		var b:=_offer_card(offer,left.size());b.custom_minimum_size=Vector2(width,height);cell.add_child(b)
 		ArenaUI.bind(b,_show_offer.bind(offer.offer_id))
-		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width,36);cell.add_child(buy)
+		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width*.78,32);buy.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;cell.add_child(buy)
 		if offer.purchased:buy.text="구매 완료";buy.disabled=true
 		else:
-			ArenaUI.price_button(buy,"","gold",offer.gold_price,15);buy.custom_minimum_size.x=width
+			ArenaUI.price_button(buy,"","gold",offer.gold_price,14);buy.custom_minimum_size.x=width*.78
 			buy.disabled=controller.guild.state.gold<offer.gold_price
-			ArenaUI.bind(buy,_action.bind(&"buy",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=36
+			ArenaUI.bind(buy,_action.bind(&"buy",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=32
 ## One product as a card (no price on it: the 구매 button under it carries the price).
 func _offer_card(offer: ShopOffer,left: int) -> ArenaCard:
 	var item: ItemData=ItemCatalog.get_item(offer.kind) if offer.category==&"equipment" else null

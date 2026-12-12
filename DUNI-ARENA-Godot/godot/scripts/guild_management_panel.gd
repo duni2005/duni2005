@@ -265,7 +265,7 @@ func render() -> void:
 func _select(id: String) -> void:
  # Tapping the unit that is already selected opens its description sheet.
  var member: GuildMemberState=controller.guild.get_member(id)
- if id==selected_member_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,controller.guild.member_stats(member),member);call_deferred("render");return
+ if id==selected_member_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,controller.guild.member_stats(member),member,null,controller.guild);call_deferred("render");return
  selected_member_id=id;call_deferred("render")
 func _upgrade() -> void:
  get_tree().root.set_meta("action_point",ArenaUI.control_center(upgrade_button))

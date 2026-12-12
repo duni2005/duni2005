@@ -5,21 +5,27 @@ extends Control
 ## ultimate and transcendence. Each skill can unfold its damage instances (kind, tags, base +
 ## ratio and the damage expected from the current stats). Opened by tapping an already selected
 ## unit; closes on the backdrop or ✕.
-## With a `subject` (a unit on the field, a placed enemy, or a guild member waiting to be placed)
-## the sheet has two tabs: 유닛 정보 and 상태 — current HP, ultimate and transcendence gauges and
-## every 상태이상 (StatusCatalog) the unit carries; a live battle unit refreshes as it changes. The
-## 상태 tab also shows the items it wears (tap one for its card). An enemy's sheet is red and shows
+## Tabs: 능력 (traits and skills) and 스탯 (grouped); with a `subject` (a unit on the field, a
+## placed enemy, or a guild member waiting to be placed) also 장비 (the items it wears, tap one
+## for its card) and 상태 — current HP, ultimate and transcendence gauges and every 상태이상
+## (StatusCatalog) the unit carries; a live battle unit refreshes as it changes. Opened with the
+## guild, a sideways swipe shows the next or previous member. An enemy's sheet is red and shows
 ## its level.
 var type_id: int
 var subject = null
 var info_body: VBoxContainer
+var stats_body: VBoxContainer
+var gear_body: VBoxContainer
 var status_body: VBoxContainer
+## The guild whose members a sideways swipe steps through (null: no swipe).
+var guild: GuildManager
+var swipe_from: Vector2 = Vector2.INF
 var tab_buttons: Array[Button] = []
 var refresh_wait: float = 0
 ## True when the subject is a unit on the field (it may be freed when the battle ends).
 var live: bool = false
 ## The tab last chosen, kept for the next sheet.
-static var last_tab: String = "info"
+static var last_tab: String = "ability"
 var stats: UnitCombatStats
 var member: GuildMemberState
 var panel: PanelContainer
@@ -33,10 +39,11 @@ func is_enemy() -> bool:
 
 ## Shows the sheet over `host`'s window. `stats`/`member` add the member's own numbers and
 ## level; without them the unit's base numbers are shown.
-static func open(host: Node, unit_type: int, unit_stats: UnitCombatStats = null, unit_member: GuildMemberState = null, unit_subject = null) -> UnitInfoSheet:
+static func open(host: Node, unit_type: int, unit_stats: UnitCombatStats = null, unit_member: GuildMemberState = null, unit_subject = null, unit_guild: GuildManager = null) -> UnitInfoSheet:
 	# An owned unit (guild member) always gets the 상태 tab, wherever the sheet is opened from.
 	if unit_subject == null and unit_member != null:unit_subject = unit_member
 	var sheet := UnitInfoSheet.new();sheet.type_id = unit_type;sheet.stats = unit_stats;sheet.member = unit_member;sheet.subject = unit_subject;sheet.live = unit_subject is BattleUnit
+	if unit_member != null:sheet.guild = unit_guild
 	host.get_window().add_child(sheet)
 	return sheet
 
@@ -61,8 +68,8 @@ func _ready() -> void:
 	# Wrapped labels report a tall minimum before their width is known, which stretched the sheet
 	# past the screen (the end of the page could not be scrolled into view): fit it again.
 	panel.minimum_size_changed.connect(func():call_deferred("_layout"));call_deferred("_layout")
-	# Slide up from below.
-	if UiMotion.enabled:
+	# Slide up from below (not when a swipe swapped the unit).
+	if UiMotion.enabled and not has_meta("swapped"):
 		var rest: float = panel.position.y;panel.position.y = size.y;backdrop.modulate.a = 0
 		var t := create_tween().set_parallel(true)
 		t.tween_property(panel, "position:y", rest, .32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -131,17 +138,20 @@ func _build(column: VBoxContainer) -> void:
 	var story := Label.new();story.text = "“%s”" % UnitLore.story(type_id);story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;story.add_theme_font_size_override("font_size", 13);story.add_theme_color_override("font_color", Color("c9d2ea"));names.add_child(story)
 	# 시너지: emblem + name; tapping one opens its description.
 	if not SynergyCatalog.of(type_id).is_empty():names.add_child(SynergyView.chips(type_id, 12))
-	if subject != null:
-		var tabs := HBoxContainer.new();tabs.add_theme_constant_override("separation", 6);column.add_child(tabs)
-		for pair in [["info", "유닛 정보"], ["status", "상태"]]:
-			var b := Button.new();b.text = pair[1];b.toggle_mode = true;b.custom_minimum_size.y = 36;b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.set_meta("tab", pair[0]);ArenaUI.tab(b)
-			b.pressed.connect(_show_tab.bind(pair[0]));tabs.add_child(b);tab_buttons.append(b)
+	var tabs := HBoxContainer.new();tabs.add_theme_constant_override("separation", 6);column.add_child(tabs)
+	var pairs: Array = [["ability", "능력"], ["stats", "스탯"]] + ([["gear", "장비"], ["status", "상태"]] if subject != null else [])
+	for pair in pairs:
+		var b := Button.new();b.text = pair[1];b.toggle_mode = true;b.custom_minimum_size.y = 36;b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.set_meta("tab", pair[0]);ArenaUI.tab(b)
+		b.add_theme_font_size_override("font_size", 13);b.pressed.connect(_show_tab.bind(pair[0]));tabs.add_child(b);tab_buttons.append(b)
 	# Everything below the header scrolls.
 	var scroll := ScrollContainer.new();scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;column.add_child(scroll)
 	var pages := VBoxContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;scroll.add_child(pages)
 	var body := VBoxContainer.new();body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation", 10);pages.add_child(body);info_body = body
+	stats_body = VBoxContainer.new();stats_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;stats_body.add_theme_constant_override("separation", 8);pages.add_child(stats_body)
+	gear_body = VBoxContainer.new();gear_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;gear_body.add_theme_constant_override("separation", 8);pages.add_child(gear_body)
 	status_body = VBoxContainer.new();status_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;status_body.add_theme_constant_override("separation", 8);pages.add_child(status_body)
-	_stat_sections(body, data)
+	_stat_sections(stats_body, data)
+	if subject != null:_render_gear()
 	var traits: Array = TacticalMind.trait_names(data).filter(func(t):return UnitLore.TRAITS.has(t))
 	var trait_text: String = "\n".join(traits.map(func(t):return "[b]%s[/b]  %s" % [t, UnitLore.TRAITS[t]]))
 	if member != null:trait_text += "\n[color=#8fe3ff]현재 성향 · %s[/color]  %s" % [ArenaUI.stance(member.stance), ArenaUI.STANCE_HELP.get(member.stance, "")]
@@ -150,15 +160,44 @@ func _build(column: VBoxContainer) -> void:
 	body.add_child(_section("evade", "패시브", UnitLore.passive(type_id), Color("9fe08a"), _instances(&"passive"), UnitLore.effects(type_id, &"passive")))
 	body.add_child(_section("charge", "궁극기", UnitLore.ultimate(type_id), Color("c49dff"), _instances(&"ultimate"), UnitLore.effects(type_id, &"ultimate")))
 	body.add_child(_section("star", "초월 스킬", UnitLore.TRANSCENDENCE, Color("ff9ec4"), _instances(&"transcend")))
-	# Units on the field reopen on the last tab; owned or placed units start on 유닛 정보.
-	_show_tab(last_tab if live else "info")
+	# Units on the field (and a swipe to the next member) reopen on the last tab; others start on 능력.
+	_show_tab(last_tab if live or has_meta("swapped") else "ability")
 
 func _show_tab(key: String) -> void:
-	if subject == null:key = "info"
-	else:last_tab = key
+	if subject == null and key in ["gear", "status"]:key = "ability"
+	last_tab = key
 	for b in tab_buttons:b.set_pressed_no_signal(b.get_meta("tab") == key)
-	info_body.visible = key == "info";status_body.visible = key == "status"
+	info_body.visible = key == "ability";stats_body.visible = key == "stats";gear_body.visible = key == "gear";status_body.visible = key == "status"
 	if key == "status":_render_status()
+
+## Sideways swipe over the sheet (guild members only): the next or previous member, same tab.
+func _input(event: InputEvent) -> void:
+	if guild == null or member == null or (item_detail != null and item_detail.visible):return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:swipe_from = event.position if panel.get_global_rect().has_point(event.position) else Vector2.INF;return
+		if swipe_from == Vector2.INF:return
+		var d: Vector2 = event.position - swipe_from;swipe_from = Vector2.INF
+		if absf(d.x) > 70 and absf(d.x) > absf(d.y) * 2:_step(-1 if d.x > 0 else 1)
+func _step(direction: int) -> void:
+	var members: Array = guild.all_members()
+	var at: int = members.find(member)
+	if members.size() < 2 or at < 0:return
+	var next: GuildMemberState = members[posmod(at + direction, members.size())]
+	var sheet := UnitInfoSheet.new();sheet.type_id = next.unit_type_id;sheet.stats = guild.member_stats(next);sheet.member = next;sheet.subject = next;sheet.guild = guild;sheet.set_meta("swapped", true)
+	closed_reported = true;get_parent().add_child(sheet);queue_free()
+
+## Worn items: icons in a row, tap one for its card.
+func _render_gear() -> void:
+	var worn: Array = stats.items if stats != null else []
+	gear_body.add_child(_heading("장착 아이템  %d" % worn.size(), null))
+	if worn.is_empty():
+		var bare := Label.new();bare.text = "장착한 아이템이 없습니다.";bare.add_theme_font_size_override("font_size", 11);bare.add_theme_color_override("font_color", ArenaUI.MUTED);gear_body.add_child(bare)
+		return
+	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);gear_body.add_child(row)
+	for item in worn:row.add_child(_item_slot(item))
+	for item in worn:
+		var line := Label.new();line.text = "%s · %s" % [item.display_name, ItemCatalog.body_text(item)];line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", 11);line.add_theme_color_override("font_color", Color("b9c3dc"));gear_body.add_child(line)
 
 ## A live battle unit's status follows the fight while the 상태 tab is open.
 func _process(dt: float) -> void:
@@ -185,14 +224,6 @@ func _render_status() -> void:
 	status_body.add_child(_gauge("heart", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("7fe0a0")))
 	status_body.add_child(_gauge("charge", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffe28a") if ult != null and float(ult) >= 100 else Color("c49dff")))
 	status_body.add_child(_gauge("star", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff9ec4")))
-	# Worn items: icons in a row, tap one for its card.
-	var worn: Array = stats.items if stats != null else []
-	status_body.add_child(_heading("장착 아이템  %d" % worn.size(), null))
-	if worn.is_empty():
-		var bare := Label.new();bare.text = "장착한 아이템이 없습니다.";bare.add_theme_font_size_override("font_size", 11);bare.add_theme_color_override("font_color", ArenaUI.MUTED);status_body.add_child(bare)
-	else:
-		var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);status_body.add_child(row)
-		for item in worn:row.add_child(_item_slot(item))
 	var rows: Array[Dictionary] = StatusCatalog.collect(subject, stats, type_id)
 	status_body.add_child(_heading("상태이상  %d" % rows.size(), null))
 	if rows.is_empty():
@@ -221,9 +252,7 @@ func _gauge(icon: String, caption: String, value: float, maximum: float, text: S
 		ArenaIcon.draw(bar, Vector2(11, 15), icon, 18, Color.WHITE)
 		bar.draw_string(font, Vector2(26, 20), caption, HORIZONTAL_ALIGNMENT_LEFT, 60, 12, ArenaUI.MUTED)
 		var track := Rect2(Vector2(78, 9), Vector2(maxf(10, bar.size.x - 78 - 92), 12))
-		bar.draw_style_box(ArenaUI.box(Color("0b111d"), Color("26324f")), track)
-		var fill: float = clampf(value / maxf(.001, maximum), 0, 1)
-		if fill > 0:bar.draw_rect(Rect2(track.position + Vector2(1, 1), Vector2((track.size.x - 2) * fill, track.size.y - 2)), tint)
+		ArenaUI.bar(bar, Rect2(track.position + Vector2(0, 2), Vector2(track.size.x, 8)), clampf(value / maxf(.001, maximum), 0, 1), tint)
 		bar.draw_string(ArenaUI.numbers_font(), Vector2(bar.size.x - 86, 21), text, HORIZONTAL_ALIGNMENT_RIGHT, 86, 14, Color("eef1fa")))
 	return bar
 
@@ -249,21 +278,23 @@ func _status_row(key: StringName, value: String) -> PanelContainer:
 func _instances(skill: StringName) -> Array:
 	return UnitStatTable.instances(type_id).filter(func(d):return d.skill == skill)
 
-## Base stats, four to a row; the special stats unfold under them with "전체 보기".
+## Base stats in groups (생존, 공격, 기타), four to a row; the special stats unfold under them
+## with "전체 보기".
 func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	var interval: float = data.attack_interval / stats.attack_speed
 	var none: bool = data.attack_interval <= 0 or data.attack_range <= 0
-	var base: Array = [
-		["heart", "최대 HP", ArenaUI.number(stats.max_hp)], ["woodSword", "공격력", _pct(stats.attack)], ["woodSword", "물리 피해", ArenaUI.number(stats.physical_damage)], ["staff", "마법 피해", ArenaUI.number(stats.magic_damage)],
-		["shield", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["leatherArmor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["defense", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["boots", "이동속도", ArenaUI.number(stats.speed)],
-		["hawkFeather", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["redThorn", "치명타 확률", _pct(stats.crit)], ["fang", "치명타 피해량", _pct(stats.crit_damage)],
-		["wheel_fortune", "행운", String.num(stats.luck, 1)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)],
+	# Grouped: 생존, 공격, 기타.
+	var groups: Array = [
+		["생존", [["heart", "최대 HP", ArenaUI.number(stats.max_hp)], ["shield", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["leatherArmor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["defense", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
+		["공격", [["woodSword", "공격력", _pct(stats.attack)], ["woodSword", "물리 피해", ArenaUI.number(stats.physical_damage)], ["staff", "마법 피해", ArenaUI.number(stats.magic_damage)], ["hawkFeather", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["flag", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["redThorn", "치명타 확률", _pct(stats.crit)], ["fang", "치명타 피해량", _pct(stats.crit_damage)]]],
+		["기타", [["boots", "이동속도", ArenaUI.number(stats.speed)], ["wheel_fortune", "행운", String.num(stats.luck, 1)]]],
 	]
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false
 	var more := Button.new();more.text = "전체 보기";more.flat = true;more.custom_minimum_size = Vector2(80, 32);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", Color("8fe3ff"))
 	more.pressed.connect(func():extra.visible = not extra.visible;more.text = "접기" if extra.visible else "전체 보기")
-	body.add_child(_heading("기본 스탯", more))
-	body.add_child(_grid(base))
+	for i in range(groups.size()):
+		body.add_child(_heading(groups[i][0], more if i == 0 else null))
+		body.add_child(_grid(groups[i][1]))
 	body.add_child(extra)
 	var special: Array = [["warmNecklace", "주는 치유량", _pct(stats.healing_power)], ["greenNecklace", "받는 치유량", _pct(stats.healing_received)], ["charge", "궁극기 피해량", _pct(stats.ult_damage)], ["currentOrb", "궁극기 충전률", _pct(stats.ultimate_power)], ["ether", "속성 피해", _pct(stats.element_power)], ["fang", "소환수 피해", _pct(stats.summon_damage)], ["heart", "소환수 HP", _pct(stats.summon_hp)]]
 	var folded: Array = []

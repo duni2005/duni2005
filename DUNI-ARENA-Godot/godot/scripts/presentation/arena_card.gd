@@ -274,6 +274,11 @@ func _draw() -> void:
 	var lip: float=0 if disabled and not active else 1 if held else 3
 	cached_style.shadow_offset=Vector2(0,lip);cached_style.shadow_color=Color(cached_style.bg_color.darkened(.6),cached_style.bg_color.a if lip>0 else 0)
 	draw_style_box(cached_style,Rect2(Vector2.ONE,size-Vector2.ONE*2))
+	# A coloured rim fades down into a darker partner of its hue.
+	var bw: int=cached_style.border_width_top
+	if bw>0 and cached_style.border_color.a>.3 and cached_style.border_color.s>.08:
+		var rim: Array=ArenaUI.rim_line(Rect2(Vector2.ONE,size-Vector2.ONE*2),cached_style.corner_radius_top_left,bw,cached_style.border_color)
+		draw_polyline_colors(rim[0],rim[1],bw+.6,true)
 	# The selected card keeps its own gold rim, deploy cards their placed/waiting border.
 	if item_grade!=&"" and not active:
 		UnitRarity.draw_item_frame(self,Rect2(Vector2.ONE,size-Vector2.ONE*2),item_grade,cached_style.corner_radius_top_left,sold or disabled)

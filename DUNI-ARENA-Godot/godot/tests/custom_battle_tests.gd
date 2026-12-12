@@ -446,19 +446,20 @@ func unit_sheet(tree: SceneTree) -> void:
 	var host:=Control.new();tree.root.add_child(host)
 	var sheet:=UnitInfoSheet.open(host,m.unit_type_id,t.guild.member_stats(m),m);await tree.process_frame
 	var titles: Array=sheet.find_children("*","Label",true,false).map(func(l):return l.text)
-	verify(["행동성향","기본공격","패시브","궁극기","초월 스킬","기본 스탯","특수 스탯"].all(func(x):return x in titles),"unit sheet shows every section")
+	verify(["행동성향","기본공격","패시브","궁극기","초월 스킬","생존","공격","특수 스탯"].all(func(x):return x in titles),"unit sheet shows every section")
 	var buttons: Array=sheet.find_children("*","Button",true,false)
 	var more: Array=buttons.filter(func(x):return x.text=="자세히 보기")
 	verify(buttons.any(func(x):return x.text=="전체 보기") and more.size()==4,"stats fold behind 전체 보기; each warrior skill unfolds its damage")
 	var special: Label=sheet.find_children("*","Label",true,false).filter(func(l):return l.text=="특수 스탯")[0]
-	verify(not special.is_visible_in_tree() and sheet.tab_buttons.size()==2,"special stats wait behind 전체 보기; an owned unit's sheet has the 상태 tab")
+	sheet._show_tab("stats")
+	verify(not special.is_visible_in_tree() and sheet.tab_buttons.size()==4,"special stats wait behind 전체 보기; an owned unit's sheet has the 장비 / 상태 tabs")
 	buttons.filter(func(x):return x.text=="전체 보기")[0].pressed.emit()
 	verify(special.is_visible_in_tree(),"전체 보기 shows the special stats")
 	var researcher:=UnitInfoSheet.open(host,45);await tree.process_frame
 	var heal_row: bool=researcher.find_children("*","Label",true,false).any(func(l):return l.text=="증폭 약물: 회복")
 	verify(heal_row,"자세히 보기 lists heals and buffs with their numbers")
 	researcher.queue_free()
-	more[0].pressed.emit()
+	sheet._show_tab("ability");more[0].pressed.emit()
 	verify(more[0].text=="접기" and sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
 	sheet.queue_free()
 	# Without a member the sheet shows the table's base numbers.
@@ -814,11 +815,11 @@ func status_sheet(tree: SceneTree) -> void:
 	if host.get_window()==null:return
 	var sheet:=UnitInfoSheet.open(host,predator.data.type_id,predator.combat_stats,null,predator);await tree.process_frame
 	sheet._show_tab("status");await tree.process_frame
-	verify(sheet.tab_buttons.size()==2 and sheet.status_body.visible and not sheet.info_body.visible,"a field unit's sheet has 정보 / 상태 tabs")
+	verify(sheet.tab_buttons.size()==4 and sheet.status_body.visible and not sheet.info_body.visible,"a field unit's sheet has 능력 / 스탯 / 장비 / 상태 tabs")
 	verify(sheet.status_body.get_child_count()>=5+keys.size()-1,"상태 tab shows the gauges and one row per status")
-	sheet._show_tab("info");sheet.queue_free()
+	sheet._show_tab("ability");sheet.queue_free()
 	var plain:=UnitInfoSheet.open(host,3);await tree.process_frame
-	verify(plain.tab_buttons.is_empty() and plain.info_body.visible,"a sheet without a unit instance has no 상태 tab")
+	verify(plain.tab_buttons.size()==2 and plain.info_body.visible,"a sheet without a unit instance has only 능력 / 스탯 tabs")
 	plain.queue_free();host.queue_free();b.queue_free();await tree.process_frame
 
 const CrossbowAbilityRef=preload("res://scripts/abilities/crossbow_ability.gd")

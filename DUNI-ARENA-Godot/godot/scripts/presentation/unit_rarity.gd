@@ -2,12 +2,12 @@ class_name UnitRarity
 extends RefCounted
 ## Character rarity = the unit's tier (UnitData.recruit_tokens, 1-5): 일반, 고급, 희귀, 영웅, 전설.
 ## Recruiting costs PRICES[tier] tokens (0.99.40: 2 / 3 / 5 / 7 / 15). Cards show the tier as a
-## coloured top band, a border and a wash of the grade's colour from 고급 up, one ◆ per token and
+## border in the grade's colour (일반 included), a wash of it from 고급 up, one ◆ per token and
 ## a light running round the border for 전설.
 const NAMES = ["", "일반", "고급", "희귀", "영웅", "전설"]
 const PRICES = [0, 2, 3, 5, 7, 15]
 const COLORS = [Color.WHITE, Color("aab4c8"), Color("6fd58a"), Color("5fb0ff"), Color("b884ff"), Color("ffc34a")]
-const BORDER_ALPHA = [0.0, 0.0, .45, .6, .8, .95]
+const BORDER_ALPHA = [0.0, .6, .65, .75, .85, .95]
 const WASH_ALPHA = [0.0, 0.0, .07, .1, .14, .16]
 static var _tiers: Dictionary = {}
 
@@ -32,14 +32,15 @@ static func draw_frame(c: CanvasItem, rect: Rect2, type_id: int, radius: float, 
 static func draw_item_frame(c: CanvasItem, rect: Rect2, grade: StringName, radius: float, dim: bool = false) -> void:
 	var f: Dictionary = ItemTuning.FRAME.get(grade, ItemTuning.FRAME[&"common"])
 	draw_grade(c, rect, ItemTuning.GRADE_COLORS.get(grade, Color.WHITE), f.border, f.wash, f.thick, f.glint, radius, dim)
-## Wash from the top, the border (thick from 영웅 up) and, for the top grades, a
+## Wash from the top, the border (2px for every grade) and, for the top grades, a
 ## short light travelling round the border.
 static func draw_grade(c: CanvasItem, rect: Rect2, col: Color, border_alpha: float, wash_alpha: float, thick: bool, glint: Color, radius: float, dim: bool = false) -> void:
 	var a: float = .45 if dim else 1.0
 	if wash_alpha > 0:_wash(c, rect, radius, Color(col, wash_alpha * a))
 	if border_alpha > 0:
-		var rim: Array = ArenaUI.rim_line(rect, radius, 2 if thick else 1, Color(col, border_alpha * a))
-		c.draw_polyline_colors(rim[0], rim[1], (2 if thick else 1) + .6, true)
+		# Every grade the same 2px rim, fading down into a darker partner of its colour.
+		var rim: Array = ArenaUI.rim_line(rect, radius, 2, Color(col, border_alpha * a))
+		c.draw_polyline_colors(rim[0], rim[1], 2.6, true)
 	if glint.a > 0 and not dim:
 		var head: float = Time.get_ticks_msec() / 1000.0 * .3;var points := PackedVector2Array();var colors := PackedColorArray()
 		for i in range(11):
