@@ -269,14 +269,12 @@ static func get_theme() -> Theme:
 	for name in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:shared_theme.set_color(name,"Button",TEXT)
 	shared_theme.set_color("font_disabled_color","Button",Color(MUTED,.55))
 	shared_theme.set_font_size("font_size","Button",14)
-	# Option menus and toggles follow the button language; scroll bars are thin pills.
+	# Option menus and toggles follow the button language; scroll bars are not drawn at all (lists
+	# still scroll by drag and wheel).
 	for state in ["normal","hover","pressed","disabled"]:shared_theme.set_stylebox(state,"OptionButton",frame(raised(SECONDARY,state if state!="hover" or not touch_ui() else "normal")))
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:shared_theme.set_stylebox(state,"CheckButton",StyleBoxEmpty.new())
-	var grabber:=box(Color(1,1,1,.22),Color.TRANSPARENT);grabber.set_corner_radius_all(4);grabber.content_margin_left=3;grabber.content_margin_right=3
-	var track:=StyleBoxEmpty.new();track.content_margin_left=3;track.content_margin_right=3
 	for bar in ["VScrollBar","HScrollBar"]:
-		shared_theme.set_stylebox("scroll",bar,track);shared_theme.set_stylebox("grabber",bar,grabber)
-		var lit:=grabber.duplicate();lit.bg_color=Color(1,1,1,.35);shared_theme.set_stylebox("grabber_highlight",bar,lit);shared_theme.set_stylebox("grabber_pressed",bar,lit)
+		for part in ["scroll","scroll_focus","grabber","grabber_highlight","grabber_pressed"]:shared_theme.set_stylebox(part,bar,StyleBoxEmpty.new())
 	# Track and fill: same shape, no border on either, so the empty and the full part match in thickness.
 	var bar_bg:=box(Color("0d1322"),Color.TRANSPARENT);bar_bg.set_border_width_all(0);bar_bg.set_corner_radius_all(6);var bar_fill:=box(ACCENT,Color.TRANSPARENT);bar_fill.set_border_width_all(0);bar_fill.set_corner_radius_all(6)
 	shared_theme.set_stylebox("background","ProgressBar",bar_bg);shared_theme.set_stylebox("fill","ProgressBar",bar_fill)
