@@ -26,9 +26,11 @@ static func plate(c: CanvasItem, r: Rect2, title: String, col: Color, dim: bool)
 	box.border_color = Color(col, .7 if not dim else .3);box.set_border_width_all(1)
 	c.draw_style_box(box, r)
 	var font: Font = ArenaUI.heading_font()
-	var size: int = int(clampf(r.size.y * .58, 8, 22))
+	# Never under 12 (UI rules 3): a name that still does not fit ends in "…".
+	var size: int = int(clampf(r.size.y * .58, 12, 22))
 	var tw: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if tw > r.size.x - 6:size = maxi(7, int(size * (r.size.x - 6) / tw))
+	if tw > r.size.x - 6:size = maxi(12, int(size * (r.size.x - 6) / tw))
+	while title.length() > 1 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 4:title = title.left(title.length() - 2) + "…"
 	c.draw_string(font, Vector2(r.position.x, r.get_center().y + size * .36), title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(1, .97, .9, .55 if dim else 1.0))
 
 ## The picture window: a texture when given, else the icon lit in `glow` on a two-tone ground.

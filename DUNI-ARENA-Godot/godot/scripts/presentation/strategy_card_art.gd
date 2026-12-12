@@ -57,13 +57,15 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	if state == "passive":VfxArt.glow(c, rect.get_center(), w * .9, rim, .12 + .07 * sin(Time.get_ticks_msec() * .004))
 	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
 	var inset: float = maxf(3, w * .06)
-	var plate := Rect2(rect.position + Vector2(inset * .7, h * .035), Vector2(w - inset * 1.4, h * (.085 if big else .15)))
-	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .02), Vector2(w - inset * 2, h * (.37 if big else .5)))
+	# A small card has no type band (the detail shows it): a taller name plate (12 or more) and a
+	# bigger picture instead.
+	var plate := Rect2(rect.position + Vector2(inset * .7, h * .035), Vector2(w - inset * 1.4, h * (.085 if big else .2)))
+	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .03), Vector2(w - inset * 2, h * (.37 if big else .68)))
 	var band := Rect2(Vector2(rect.position.x + inset * .6, pic.end.y + h * .012), Vector2(w - inset * 1.2, h * (.065 if big else .14)))
 	var tex: Texture2D = load(data.image) if not data.image.is_empty() and ResourceLoader.exists(data.image) else null
 	CardFace.picture(c, pic, kind, pic_top, pic_bottom, theme_for(kind)[1], dim, tex)
 	CardFace.plate(c, plate, data.display_name, rim, dim)
-	CardFace.band(c, band, data.type_text(not big), acc, dim)
+	if big:CardFace.band(c, band, data.type_text(false), acc, dim)
 	if big:
 		var body := Rect2(Vector2(rect.position.x + inset * 1.2, band.end.y + h * .02), Vector2(w - inset * 2.4, rect.end.y - band.end.y - h * .055))
 		var lines: Array = []

@@ -129,14 +129,15 @@ func draw_member_summary(compact: bool=false) -> void:
 	var small: bool=card_type=="deploy_member"
 	write(Vector2(0,17),title,12 if small else 14,Color("eef1fa"),size.x,true)
 	var portrait: float=32 if small else 42
-	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5,21,portrait,portrait),type_id,.4 if dead else 1)
+	# Deploy cards: the portrait steps right, clear of the 배치 / 대기 chip on the left.
+	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5+(7 if small else 0),21,portrait,portrait),type_id,.4 if dead else 1)
 	if not trial_warning.is_empty() and not dead:
 		var mark: Rect2=warning_rect()
 		draw_style_box(ArenaUI.box(Color("5a1418",.95),Color("ff5a5a")),mark)
 		draw_string(ArenaUI.heading_font(),Vector2(mark.position.x,mark.position.y+11.5),"불리",HORIZONTAL_ALIGNMENT_CENTER,mark.size.x,10,Color("ffd0d0"))
-	write(Vector2(0,65 if small else 78),subtitle,9 if small else 12,ArenaUI.MUTED,size.x,true)
-	var hp_y: float=80 if small else 94
-	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),10 if small else 12,tint,size.x,true)
+	write(Vector2(0,66 if small else 78),subtitle,12,ArenaUI.MUTED,size.x,true)
+	var hp_y: float=82 if small else 94
+	write(Vector2(0,hp_y),"사망" if dead else "HP "+ArenaUI.hp(hp,hp_max),12,tint,size.x,true)
 	draw_rect(Rect2(10,hp_y+4,size.x-20,3),Color("0e1424"));draw_rect(Rect2(10,hp_y+4,(size.x-20)*clampf(hp/maxf(1,hp_max),0,1),3),tint)
 	draw_equipment(hp_y+16,13 if small else 15)
 	if not small:write(Vector2(0,size.y-7),"사망 · 배치 불가" if dead else status_text,12,ArenaUI.DANGER if dead else ArenaUI.MUTED,size.x,true)
@@ -149,8 +150,8 @@ func draw_member_summary(compact: bool=false) -> void:
 	if small and not dead:
 		# Deploy state chip in the corner: green "배치" once placed, muted "대기" otherwise.
 		var label: String="배치" if deployed else "대기";var c: Color=Color("5fc9a0") if deployed else Color("6d7aa0")
-		var w: float=get_theme_default_font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x+8
-		draw_style_box(ArenaUI.box(Color(c,.3),Color(c,.85)),Rect2(4,22,w,13));write(Vector2(8,32),label,8,c.lightened(.35))
+		var w: float=get_theme_default_font().get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+8
+		draw_style_box(ArenaUI.box(Color(c,.3),Color(c,.85)),Rect2(4,22,w,17));write(Vector2(8,35),label,12,c.lightened(.35))
 func _init() -> void:
 	# Set variation before text/parenting: six late font overrides reshaped every card.
 	clip_text=true;theme=ArenaUI.get_theme();theme_type_variation=&"ArenaCard"
