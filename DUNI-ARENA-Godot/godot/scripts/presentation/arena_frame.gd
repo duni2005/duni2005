@@ -18,6 +18,9 @@ static func wrap(flat: StyleBoxFlat, strength: float = 1.0) -> ArenaFrame:
 	return f
 
 func _draw(item: RID, rect: Rect2) -> void:
+	# Whole pixels: a card sized by a container can end on a half pixel, which made its outline
+	# thin on one side and thick on the other.
+	var end: Vector2 = rect.end.round();rect.position = rect.position.round();rect.size = end - rect.position
 	face.draw(item, rect)
 	var r: Rect2 = rect.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom)
 	if r.size.x < 4 or r.size.y < 4:return

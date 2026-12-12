@@ -259,10 +259,10 @@ func _render_status() -> void:
 	status_body.add_child(_heading("현재 상태" + ("  ·  사망" if dead else ""), null))
 	var meters := PanelContainer.new();status_body.add_child(meters)
 	var meter_column := VBoxContainer.new();meter_column.add_theme_constant_override("separation", 8);meters.add_child(meter_column)
-	meter_column.add_child(_gauge("heart", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("ff5f6d") if hp < hp_max * .3 else Color("6fdc8c"), 10))
+	meter_column.add_child(_gauge("heart", "HP", hp, hp_max, "%s / %s" % [ArenaUI.number(hp), ArenaUI.number(hp_max)], Color("ff5f6d") if hp < hp_max * .3 else Color("6fdc8c"), 6))
 	var pair := HBoxContainer.new();pair.add_theme_constant_override("separation", 12);meter_column.add_child(pair)
-	pair.add_child(_gauge("charge", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffd36b") if ult != null and float(ult) >= 100 else Color("a77bff"), 6))
-	pair.add_child(_gauge("star", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff7fb0"), 6))
+	pair.add_child(_gauge("charge", "궁극기", float(ult) if ult != null else 0.0, 100, "%d%%" % roundi(float(ult)) if ult != null else "없음", Color("ffd36b") if ult != null and float(ult) >= 100 else Color("a77bff"), 4))
+	pair.add_child(_gauge("star", "초월", float(trans) if trans != null else 0.0, 100, "%d%%" % roundi(float(trans)) if trans != null else "—", Color("ff7fb0"), 4))
 	for node in _gear_rows():status_body.add_child(node)
 	var rows: Array[Dictionary] = StatusCatalog.collect(subject, stats, type_id)
 	status_body.add_child(_heading("상태이상  %d" % rows.size(), null))
@@ -390,7 +390,7 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	var card := PanelContainer.new()
 	var stack := VBoxContainer.new();stack.add_theme_constant_override("separation", 4);card.add_child(stack)
 	var band := PanelContainer.new();var band_style := StyleBoxEmpty.new()
-	band_style.content_margin_left = 8;band_style.content_margin_right = 4;band_style.content_margin_top = 2;band_style.content_margin_bottom = 2
+	band_style.content_margin_left = 8;band_style.content_margin_right = 4;band_style.content_margin_top = 0;band_style.content_margin_bottom = 0
 	band.add_theme_stylebox_override("panel", band_style);stack.add_child(band)
 	band.draw.connect(func():_band(band, Rect2(Vector2.ZERO, band.size), 8, Color(tint, .28), Color(tint, 0)))
 	var well := PanelContainer.new();var well_style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color.TRANSPARENT);well_style.set_border_width_all(0)
@@ -398,7 +398,7 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	well_style.content_margin_left = 10;well_style.content_margin_right = 10;well_style.content_margin_top = 8;well_style.content_margin_bottom = 8
 	well.add_theme_stylebox_override("panel", well_style);stack.add_child(well)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);well.add_child(column)
-	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);row.custom_minimum_size.y = 32;band.add_child(row)
+	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);row.custom_minimum_size.y = 24;band.add_child(row)
 	var glyph := Control.new();glyph.custom_minimum_size = Vector2(20, 20);glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	glyph.draw.connect(func():ArenaIcon.draw(glyph, Vector2(10, 10), icon, 18, tint));row.add_child(glyph)
 	var heading := Label.new();heading.text = title;heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 14);heading.add_theme_color_override("font_color", tint);row.add_child(heading)
@@ -425,7 +425,8 @@ func _section(icon: String, title: String, text: String, tint: Color, instances:
 	list.add_child(HSeparator.new())
 	for d in instances:list.add_child(_instance_row(d))
 	for e in effects:list.add_child(_effect_row(e))
-	var more := Button.new();more.text = "자세히 보기";more.flat = true;more.custom_minimum_size = Vector2(88, 32);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", tint)
+	var more := Button.new();more.text = "자세히 보기";more.flat = true;more.custom_minimum_size = Vector2(88, 24);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", tint)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:more.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	more.pressed.connect(func():list.visible = not list.visible;more.text = "접기" if list.visible else "자세히 보기")
 	row.add_child(more)
 	return card
