@@ -18,14 +18,15 @@ static func bolt(canvas: CanvasItem,a: Vector2,b: Vector2,color: Color,seed: flo
 	for i in range(1,9):points.append(a+diff*(float(i)/9)+n*(VisualParticles.noise(i+seed)*2-1)*10)
 	points.append(b);canvas.draw_polyline(points,Color(color,.25),width*3);canvas.draw_polyline(points,color,width);canvas.draw_polyline(points,Color("f3fbff"),maxf(1,width*.35))
 	canvas.draw_line(points[3],points[3]+n*14+diff.normalized()*18,Color(color,.6),1.5)
-## Meadow arena; `margin` arena units of scenery show around it, darkening to black.
+## Meadow arena; `margin` arena units of scenery show around it, darkening to dark navy.
 static func arena(canvas: CanvasItem,margin: float=0,side: float=800) -> void:
 	ArenaFloor.draw(canvas,margin,side)
 	if margin<=0:return
-	# The scenery darkens from just outside the hedge into black, and stays black beyond.
-	var field:=Rect2(0,0,side,side);var clear:=Color(0,0,0,0)
-	_ring(canvas,field.grow(minf(120,margin)),field.grow(minf(420,margin)),clear,Color.BLACK)
-	_ring(canvas,field.grow(minf(420,margin)),field.grow(margin+4000),Color.BLACK,Color.BLACK)
+	# The scenery darkens from just outside the hedge into a dark navy (the UI's tone), and stays
+	# that colour beyond.
+	var field:=Rect2(0,0,side,side);var night:=Color("13203a");var clear:=Color(night,0)
+	_ring(canvas,field.grow(minf(120,margin)),field.grow(minf(420,margin)),clear,night)
+	_ring(canvas,field.grow(minf(420,margin)),field.grow(margin+4000),night,night)
 ## The band between two rects, `from` at the inner edge and `to` at the outer.
 static func _ring(canvas: CanvasItem,inner: Rect2,outer: Rect2,from: Color,to: Color) -> void:
 	var a: Array=[inner.position,Vector2(inner.end.x,inner.position.y),inner.end,Vector2(inner.position.x,inner.end.y)]

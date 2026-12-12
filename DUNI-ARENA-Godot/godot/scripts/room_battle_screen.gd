@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	result_banner=BattleResultBanner.new();result_column.add_child(result_banner)
 	result_heading=Label.new();result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.add_theme_font_size_override("font_size",24);result_column.add_child(result_heading)
 	result_scroll=ScrollContainer.new();result_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;result_column.add_child(result_scroll)
-	result_label=Label.new();result_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_label.add_theme_font_size_override("font_size",14);result_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_scroll.add_child(result_label)
+	result_label=Label.new();result_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_label.add_theme_font_size_override("font_size",14);result_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_scroll.add_child(result_label)
 	result_actions=HBoxContainer.new();result_actions.alignment=BoxContainer.ALIGNMENT_CENTER;result_actions.add_theme_constant_override("separation",10);result_column.add_child(result_actions)
 	stats_button=Button.new();stats_button.text="통계";stats_button.custom_minimum_size=Vector2(96,48);ArenaUI.quiet(stats_button);ArenaUI.bind(stats_button,_open_stats);result_actions.add_child(stats_button)
 	ArenaUI.primary(next_button);next_button.custom_minimum_size.y=48
@@ -252,10 +252,10 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 	settlement_status = applied
 	var names: Dictionary={BattleEndReason.Value.VICTORY:"승리",BattleEndReason.Value.DEFEAT:"패배",BattleEndReason.Value.RETREAT:"후퇴",BattleEndReason.Value.DRAW:"무승부",BattleEndReason.Value.RUN_ENDED:"탐험 종료"}
 	status.text="%s · %.1f초"%[names[result.end_reason],result.elapsed]
-	result_label.text=status.text+"\n플레이어 HP "+ArenaUI.hp(guild.state.player_hp,guild.state.player_max_hp)+" · 생존 길드원 %d명"%guild.living_members().size()
-	if result.end_reason==BattleEndReason.Value.RETREAT:result_label.text+="\n생존 참가자는 귀환했습니다. 남은 적의 HP와 위치는 유지됩니다."
-	elif result.end_reason==BattleEndReason.Value.DEFEAT:result_label.text+="\n패배 추가 손실 20 HP · 예비 길드원이 있다면 재배치 후 도전할 수 있습니다."
-	elif room.cleared:result_label.text+="\n방 클리어 · 보상과 첫 승리 회복 정산이 완료되었습니다."
+	# Short lines only: the banner already names the outcome.
+	result_label.text=status.text+"\n플레이어 HP "+ArenaUI.hp(guild.state.player_hp,guild.state.player_max_hp)+" · 길드원 %d명"%guild.living_members().size()
+	if result.end_reason==BattleEndReason.Value.RETREAT:result_label.text+="\n적 HP·위치 유지"
+	elif result.end_reason==BattleEndReason.Value.DEFEAT:result_label.text+="\n패배 · 플레이어 HP -20"
 	if guild.state.game_over:result_label.text+="\n게임오버 · "+("플레이어 HP 소진" if guild.state.player_hp<=0 else "생존 길드원 없음")
 	var losses: Dictionary=guild.state.death_losses_by_result_id.get(result.result_id,{})
 	for id in losses:

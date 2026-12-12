@@ -262,7 +262,7 @@ func _build_settings() -> void:
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);column.custom_minimum_size.x=290;settings_dialog.add_child(column);ArenaUI.dialog_header(settings_dialog,column,"설정")
 	var tabs:=HBoxContainer.new();tabs.add_theme_constant_override("separation",6);column.add_child(tabs)
 	for pair in SETTINGS_TABS:
-		var b:=Button.new();b.name="Tab_"+pair[0];b.text=pair[1];b.toggle_mode=true;b.custom_minimum_size.y=36;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(b)
+		var b:=Button.new();b.name="Tab_"+pair[0];b.text=pair[1];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(b)
 		b.pressed.connect(show_settings_tab.bind(pair[0]));tabs.add_child(b);settings_tabs[pair[0]]=b
 		var page:=VBoxContainer.new();page.name="Page_"+pair[0];page.add_theme_constant_override("separation",12);page.custom_minimum_size.y=200;column.add_child(page);settings_pages[pair[0]]=page
 	var play: VBoxContainer=settings_pages.gameplay
@@ -276,7 +276,7 @@ func _build_settings() -> void:
 	gfx.add_child(_toggle_row("shader_effects","셰이더 이펙트","끄면 충격파 · 불길 · 번개를 단순한 도형으로 그립니다."))
 	var snd: VBoxContainer=settings_pages.sound
 	for row in [["master","마스터 볼륨"],["music","배경음악"],["sfx","효과음"]]:snd.add_child(_volume_row(row[0],row[1]))
-	var about:=Label.new();about.text="DUNI ARENA · v"+str(ProjectSettings.get_setting("application/config/version","dev"));about.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;about.add_theme_font_size_override("font_size",11);about.add_theme_color_override("font_color",ArenaUI.MUTED);column.add_child(about)
+	var about:=Label.new();about.text="DUNI ARENA · v"+str(ProjectSettings.get_setting("application/config/version","dev"));about.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;about.add_theme_font_size_override("font_size",12);about.add_theme_color_override("font_color",ArenaUI.MUTED);column.add_child(about)
 	show_settings_tab("gameplay")
 func show_settings_tab(key: String) -> void:
 	for k in settings_pages:settings_pages[k].visible=k==key;settings_tabs[k].set_pressed_no_signal(k==key)
@@ -284,7 +284,7 @@ func _setting_texts(title: String,hint: String) -> VBoxContainer:
 	var texts:=VBoxContainer.new();texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;texts.add_theme_constant_override("separation",0)
 	var label:=Label.new();label.text=title;texts.add_child(label)
 	if not hint.is_empty():
-		var small:=Label.new();small.text=hint;small.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;small.custom_minimum_size.x=200;small.add_theme_font_size_override("font_size",11);small.add_theme_color_override("font_color",ArenaUI.MUTED);texts.add_child(small)
+		var small:=Label.new();small.text=hint;small.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;small.custom_minimum_size.x=200;small.add_theme_font_size_override("font_size",12);small.add_theme_color_override("font_color",ArenaUI.MUTED);texts.add_child(small)
 	return texts
 func _toggle_row(key: String,title: String,hint: String) -> Control:
 	var line:=HBoxContainer.new();line.add_child(_setting_texts(title,hint))
@@ -297,7 +297,7 @@ func _choice_row(key: String,title: String,hint: String,labels: Array,values: Ar
 	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",4);box.add_child(row)
 	var buttons: Array[Button]=[]
 	for i in range(labels.size()):
-		var b:=Button.new();b.text=labels[i];b.toggle_mode=true;b.custom_minimum_size.y=34;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",12);ArenaUI.tab(b)
+		var b:=Button.new();b.text=labels[i];b.toggle_mode=true;b.custom_minimum_size.y=ArenaUI.TOUCH;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",12);ArenaUI.tab(b)
 		b.set_pressed_no_signal(GameSettings.value(key)==values[i]);row.add_child(b);buttons.append(b)
 		var v=values[i]
 		b.pressed.connect(func():
