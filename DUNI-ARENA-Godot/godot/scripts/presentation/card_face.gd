@@ -5,40 +5,36 @@ extends RefCounted
 ## and the body text that shrinks until it fits its box. Numbers in the body are drawn in the
 ## accent colour. Every size is a fraction of the card, so one layout serves small and large.
 
-## The card body and frame: a solid rim in the card colour round a dark body, flat colours only.
-## hot (a held card): a thicker, brighter rim.
+## The card body and frame: a dark body with a touch of the card colour, a thin rim in the card
+## colour and a faint second line inside it. hot (a held card): a brighter, thicker rim.
 static func frame(c: CanvasItem, r: Rect2, body: Color, rim: Color, dim: bool, hot: bool) -> void:
-	var w: float = r.size.x;var radius: float = maxf(5, w * .07)
-	fill(c, Rect2(r.position + Vector2(0, maxf(2, w * .025)), r.size), radius, Color(0, 0, 0, .45), Color(0, 0, 0, .45))
-	var edge: Color = rim.lightened(.3) if hot else rim
-	if dim:edge = edge.darkened(.45)
-	fill(c, r, radius, edge, edge)
-	var b: float = maxf(2, w * (.045 if hot else .03))
+	var w: float = r.size.x;var radius: float = maxf(4, w * .05)
+	fill(c, Rect2(r.position + Vector2(0, maxf(2, w * .02)), r.size), radius, Color(0, 0, 0, .4), Color(0, 0, 0, .4))
 	var face: Color = body.darkened(.3) if dim else body
-	fill(c, r.grow(-b), radius - b * .7, face, face)
+	fill(c, r, radius, face, face)
+	var line: Color = rim.lightened(.15) if hot else rim.darkened(.2)
+	outline(c, r, radius, Color(line, .4 if dim else 1.0), maxf(1.5, w * (.028 if hot else .014)))
+	var gap: float = maxf(3, w * .035)
+	outline(c, r.grow(-gap), radius - gap * .6, Color(rim, .1 if dim else .2), 1)
 
-## The name plate: a solid dark band, a thin line in the card colour under it and the name
-## centred (shrunk to fit, never under 12).
+## The name: centred (shrunk to fit, never under 12) over a short line in the card colour.
 static func plate(c: CanvasItem, r: Rect2, title: String, col: Color, dim: bool) -> void:
-	var radius: float = minf(r.size.y * .3, 6)
-	fill(c, r, radius, Color(0, 0, 0, .45), Color(0, 0, 0, .45))
-	c.draw_rect(Rect2(Vector2(r.position.x + radius, r.end.y - 1), Vector2(r.size.x - radius * 2, 1)), Color(col, .8 if not dim else .3))
+	c.draw_rect(Rect2(Vector2(r.get_center().x - r.size.x * .2, r.end.y - 1), Vector2(r.size.x * .4, 1)), Color(col, .45 if not dim else .2))
 	var font: Font = ArenaUI.heading_font()
 	# Never under 12 (UI rules 3): a name that still does not fit ends in "…".
 	var size: int = int(clampf(r.size.y * .6, 12, 22))
 	var tw: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if tw > r.size.x - 6:size = maxi(12, int(size * (r.size.x - 6) / tw))
 	while title.length() > 1 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 4:title = title.left(title.length() - 2) + "…"
-	c.draw_string(font, Vector2(r.position.x, r.get_center().y + size * .36), title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(1, .97, .9, .55 if dim else 1.0))
+	c.draw_string(font, Vector2(r.position.x, r.get_center().y + size * .36), title, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color("f1ece2", .5 if dim else 1.0))
 
-## The picture window: a texture when given, else the icon on a flat ground, with a thin rim.
-static func picture(c: CanvasItem, r: Rect2, icon: String, top: Color, _bottom: Color, glow: Color, dim: bool, tex: Texture2D = null) -> void:
-	var radius: float = maxf(3, r.size.x * .06)
-	if dim:top = top.darkened(.45)
-	fill(c, r, radius, top, top)
+## The picture window: a texture when given, else the icon, on a darker ground of the card colour.
+static func picture(c: CanvasItem, r: Rect2, icon: String, ground: Color, rim: Color, dim: bool, tex: Texture2D = null) -> void:
+	var radius: float = maxf(3, r.size.x * .04)
+	fill(c, r, radius, ground.darkened(.4) if dim else ground, ground.darkened(.4) if dim else ground)
 	if tex != null:c.draw_texture_rect(tex, r.grow(-1), false, Color(1, 1, 1, .5 if dim else 1))
 	else:ArenaIcon.draw(c, r.get_center(), icon, minf(r.size.y * .7, r.size.x * .62), Color(1, 1, 1, .4 if dim else 1))
-	outline(c, r, radius, Color(glow, .35 if not dim else .12), 1)
+	outline(c, r, radius, Color(rim, .1 if dim else .22), 1)
 
 ## Shapes used by the cards: a rounded rect as a polygon (fill: top to bottom colour).
 static func round_points(r: Rect2, radius: float, steps: int = 5) -> PackedVector2Array:

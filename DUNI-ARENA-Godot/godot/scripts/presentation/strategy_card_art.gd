@@ -4,7 +4,7 @@ extends RefCounted
 ## hand, inventory, shop, rewards, codex, details). Drawn with CardFace:
 ## - frame: the card's rarity colour (StrategyCardCatalog.RARITY_COLORS: 일반 ~ 전설, 특성);
 ## - the name plate at the top centre; the card picture under it (data.image when it exists, else
-##   the card icon on the card kind's colour);
+##   the card icon on a dark shade of the rarity colour);
 ## - the band between picture and text: "액티브 · 유닛 지정(아군)", "액티브 · 위치 지정",
 ##   "액티브 · 즉시 시전", "패시브";
 ## - the description in the lower half (large cards only), shrunk to fit: a condition first as
@@ -20,25 +20,7 @@ const BODY := {&"active": Color("161f2f"), &"passive": Color("2a2111")}
 ## The picture ground (card kind colour, top and bottom).
 const PICTURE := {&"active": [Color("34527d"), Color("131c2c")], &"passive": [Color("7a5a1e"), Color("261c0a")]}
 const ACCENT := {&"active": Color("9fd0ff"), &"passive": Color("ffd77a")}
-const BADGE := {&"consume": Color("ff9d5c"), &"normal": Color("8fe3b0"), &"cooldown": Color("8fc8ff")}
 const LARGE_WIDTH := 110.0
-## The card's own glow colour (the icon's light in the picture).
-const THEMES := {
-	"mango": [Color("6b3a1c"), Color("f2a24a")], "shield": [Color("1f3a5c"), Color("7cc8ff")],
-	"evade": [Color("1f4a3a"), Color("7fe0b0")], "taunt": [Color("5a1f2a"), Color("ff8a8a")],
-	"charge": [Color("3d2466"), Color("c9a2ff")], "iron": [Color("2f3746"), Color("c8d2e6")],
-	"disrupt": [Color("3a2a52"), Color("d6a8ff")], "block": [Color("4a2630"), Color("ff9ab0")],
-	"seal": [Color("2a1a3a"), Color("ff6bd6")], "barrier": [Color("21404a"), Color("8fe3ff")],
-	"feast": [Color("5a3a12"), Color("ffd36b")], "rally": [Color("1f3a5c"), Color("9fe0ff")],
-	"resonance": [Color("5a2a12"), Color("ffb36b")], "command_flag": [Color("4a1f22"), Color("ff8a7a")],
-	"indomitable": [Color("5a4512"), Color("ffe08a")], "lunchbox": [Color("4a3416"), Color("ffc36b")],
-	"heal_zone": [Color("1f4a2e"), Color("7fe0a0")], "pressure": [Color("3a1f4a"), Color("c99bff")],
-	"ace_swords": [Color("143a36"), Color("6ff0d8")], "the_sun": [Color("143a36"), Color("ffe48a")], "wheel_fortune": [Color("143a36"), Color("9ff0e0")],
-}
-
-static func theme_for(kind: String) -> Array:
-	return THEMES.get(kind, [Color("2a2142"), Color("a07ad8")])
-
 ## state: "ready"; "selected" / "lifted" (held: bright rim); "used" (face down); "waiting"
 ## (cooldown: dimmed, the hourglass shows `wins` still to go); "blocked" (dimmed, note on a
 ## band); "passive" (적용 중: soft pulsing glow); "passive_off" (its condition does not hold).
@@ -53,9 +35,8 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var dim: bool = state in ["waiting", "blocked", "passive_off"]
 	# Frame, body, picture ground and accent all come from the rarity colour.
 	var rim: Color = StrategyCardCatalog.color_of(StringName(kind));var acc: Color = rim.lightened(.35)
-	# A deep night body with a touch of the card colour; the picture on the card's own theme colour.
-	var ground: Color = Color("141a2b").lerp(rim, .08);var theme: Array = theme_for(kind)
-	var pic_top: Color = theme[0];var pic_bottom: Color = theme[0]
+	# One dark colour with a touch of the rarity colour: the body, and a deeper shade under the picture.
+	var ground: Color = Color("12161f").lerp(rim, .09);var pic_ground: Color = Color("0a0d14").lerp(rim, .12)
 	CardFace.frame(c, rect, ground, rim, dim, state in ["selected", "lifted"])
 	var inset: float = maxf(3, w * .06)
 	# A small card has no type band (the detail shows it): a taller name plate (12 or more) and a
@@ -64,18 +45,15 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .03), Vector2(w - inset * 2, h * (.37 if big else .68)))
 	var band := Rect2(Vector2(rect.position.x + inset * .6, pic.end.y + h * .012), Vector2(w - inset * 1.2, h * (.065 if big else .14)))
 	var tex: Texture2D = load(data.image) if not data.image.is_empty() and ResourceLoader.exists(data.image) else null
-	CardFace.picture(c, pic, kind, pic_top, pic_bottom, theme[1], dim, tex)
+	CardFace.picture(c, pic, kind, pic_ground, rim, dim, tex)
 	CardFace.plate(c, plate, data.display_name, rim, dim)
 	if big:CardFace.band(c, band, data.type_text(false), acc, dim)
 	if big:
 		var body := Rect2(Vector2(rect.position.x + inset * 1.2, band.end.y + h * .02), Vector2(w - inset * 2.4, rect.end.y - band.end.y - h * .055))
-		var well: Rect2 = body.grow_individual(inset * .5, h * .01, inset * .5, h * .005)
-		CardFace.fill(c, well, w * .04, Color(0, 0, 0, .25), Color(0, 0, 0, .25))
 		var lines: Array = []
 		if not data.conditions.is_empty():lines.append(["[조건: %s]" % data.condition_text(), Color(acc, .5 if dim else 1.0)])
 		lines.append([data.description, Color(0, 0, 0, 0)])
 		CardFace.text(c, body, lines, int(clampf(w * .07, 9, 17)), Color("e8ecf6", .5 if dim else 1.0), Color(acc.lightened(.1), .5 if dim else 1.0))
-	if big:_gem(c, Vector2(rect.get_center().x, rect.end.y - maxf(2, w * .03) * .5), w * .045, rim, dim)
 	var br: float = w * (.12 if big else .155)
 	_badge(c, Vector2(pic.end.x - br * .55, pic.position.y + br * .55), br, data, wins if state == "waiting" else 0, .5 if dim else 1.0)
 	# State marks.
@@ -94,26 +72,21 @@ static func draw(c: CanvasItem, rect: Rect2, kind: String, state: String = "read
 		var ss: int = int(clampf(sh * .55, 8, 16))
 		c.draw_string(heading, Vector2(sb.position.x, sb.get_center().y + ss * .36), stamp, HORIZONTAL_ALIGNMENT_CENTER, sb.size.x, ss, Color("e6ecff"))
 
-## The rarity gem set in the bottom rim.
-static func _gem(c: CanvasItem, at: Vector2, s: float, col: Color, dim: bool) -> void:
-	var a: float = .5 if dim else 1.0
-	c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s * 1.25), at + Vector2(s * 1.25, 0), at + Vector2(0, s * 1.25), at + Vector2(-s * 1.25, 0)]), Color(0, 0, 0, .8 * a))
-	c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(s, 0), at + Vector2(0, s), at + Vector2(-s, 0)]), Color(col, a))
 ## The cooldown-type badge: text over an icon. waiting > 0: the wins still to go on the hourglass.
 static func _badge(c: CanvasItem, at: Vector2, r: float, data: StrategyCardData, waiting: int, a: float) -> void:
-	var col: Color = BADGE.get(data.cooldown_type, Color.WHITE)
+	var col := Color("d6dbe6")
 	c.draw_circle(at, r + 1, Color(0, 0, 0, .55 * a))
 	c.draw_circle(at, r, Color(.05, .06, .1, .95))
-	c.draw_arc(at, r - .5, 0, TAU, 32, Color(col, .9 * a), maxf(1.2, r * .09), true)
+	c.draw_arc(at, r - .5, 0, TAU, 32, Color(col, .5 * a), maxf(1.2, r * .07), true)
 	var s: float = r * .78
 	match data.cooldown_type:
-		&"consume":_star(c, at, s, PI * .25, Color(col, .45 * a))
-		&"normal":_star(c, at, s, 0, Color(col, .45 * a))
-		_:_hourglass(c, at, s, Color(col, .45 * a))
+		&"consume":_star(c, at, s, PI * .25, Color(col, .25 * a))
+		&"normal":_star(c, at, s, 0, Color(col, .25 * a))
+		_:_hourglass(c, at, s, Color(col, .25 * a))
 	var text: String = str(waiting) if waiting > 0 else str(data.cooldown_wins) if data.cooldown_type == &"cooldown" else data.kind_text()
 	var font: Font = ArenaUI.heading_font()
 	var size: int = int(r * (1.1 if text.length() <= 1 else .7))
-	c.draw_string(font, Vector2(at.x - r, at.y + size * .36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, size, Color(col.lightened(.55), a))
+	c.draw_string(font, Vector2(at.x - r, at.y + size * .36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, size, Color(col, a))
 ## A four-pointed star (rotation 0: +, PI/4: X).
 static func _star(c: CanvasItem, at: Vector2, s: float, rot: float, col: Color) -> void:
 	var pts := PackedVector2Array()
@@ -126,7 +99,7 @@ static func _hourglass(c: CanvasItem, at: Vector2, s: float, col: Color) -> void
 
 ## The back of a card (used this battle).
 static func draw_back(c: CanvasItem, rect: Rect2, note: String = "") -> void:
-	CardFace.frame(c, rect, Color("161c2e"), Color("4a5778"), false, false)
+	CardFace.frame(c, rect, Color("12161f"), Color("5a6585"), false, false)
 	c.draw_arc(rect.get_center(), rect.size.x * .22, 0, TAU, 32, Color("8a96c0", .45), 1.5, true)
 	ArenaIcon.draw(c, rect.get_center(), "card_back", rect.size.x * .3, Color(1, 1, 1, .45))
 	if not note.is_empty():

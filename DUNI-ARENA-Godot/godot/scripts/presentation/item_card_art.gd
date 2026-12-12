@@ -8,12 +8,12 @@ static func draw(c: CanvasItem, rect: Rect2, kind: StringName, data: ItemData, g
 	if data == null:return
 	var w: float = rect.size.x;var h: float = rect.size.y
 	var col: Color = grade_color if grade_color.a > 0 else Color("c9b48a") if data.consumable else ItemCatalog.grade_color(kind)
-	CardFace.frame(c, rect, Color("141a2b").lerp(col, .1), col, false, false)
+	CardFace.frame(c, rect, Color("12161f").lerp(col, .09), col, false, false)
 	var inset: float = maxf(3, w * .06)
 	var plate := Rect2(rect.position + Vector2(inset * .7, h * .035), Vector2(w - inset * 1.4, h * .085))
 	var pic := Rect2(Vector2(rect.position.x + inset, plate.end.y + h * .02), Vector2(w - inset * 2, h * .34))
 	var band := Rect2(Vector2(rect.position.x + inset * .6, pic.end.y + h * .015), Vector2(w - inset * 1.2, h * .07))
-	CardFace.picture(c, pic, String(kind), col.darkened(.45), col.darkened(.85), col, false)
+	CardFace.picture(c, pic, String(kind), Color("0a0d14").lerp(col, .12), col, false)
 	CardFace.plate(c, plate, data.display_name, col, false)
 	var rank: int = ItemCatalog.grade_rank(kind)
 	CardFace.band(c, band, "소모품" if data.consumable else "%s %s" % ["◆".repeat(maxi(1, rank + 1)), ItemCatalog.grade_name(kind)], col, false)
