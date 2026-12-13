@@ -11,7 +11,7 @@ static func row(host: Control, game: MultiMatch, me: int, rival_tap: Callable, b
 	var space := Control.new();space.size_flags_horizontal = Control.SIZE_EXPAND_FILL;space.mouse_filter = Control.MOUSE_FILTER_IGNORE;bar.add_child(space)
 	var dialog := _dialog(host, game, me)
 	var send: ArenaCard = ArenaUI.nav_button("chat", func():dialog.popup_centered(Vector2i(mini(360, int(host.get_viewport_rect().size.x) - 24), 0)))
-	send.text = "채팅";send.tooltip_text = "채팅";bar.add_child(send)
+	send.text = "채팅";send.tooltip_text = "채팅";send.custom_minimum_size = Vector2(40, 40);send.size_flags_vertical = Control.SIZE_SHRINK_END;bar.add_child(send)
 	bar.add_child(ChatBadge.make(game, me, true, below, 1, Callable()))
 	return bar
 

@@ -1,6 +1,7 @@
 class_name ChatBadge
 extends Button
-## A player's round icon in 멀티 대전 (blue ring: me, red: the opponent) with the chat bubble of
+## A player's round icon in 멀티 대전 (the unit picked as its icon, blue ring: me, red: the
+## opponent; its name on a plate at the bottom) with the chat bubble of
 ## that player's last line above it (below with `below`), kept on screen on the `align` side.
 const SHOW_TIME: float = 3
 var game: MultiMatch
@@ -12,19 +13,20 @@ var align: int = -1
 var line: String = ""
 var left: float = 0
 var bubble: Control
+var side: float = 60
 
-static func make(match_game: MultiMatch, index: int, own: bool, under: bool, side: int, tap: Callable) -> ChatBadge:
+static func make(match_game: MultiMatch, index: int, own: bool, under: bool, edge: int, tap: Callable, width: float = 60) -> ChatBadge:
 	var badge := ChatBadge.new();badge.game = match_game;badge.player = index;badge.mine = own
-	badge.below = under;badge.align = side
+	badge.below = under;badge.align = edge;badge.side = width
 	if tap.is_valid():ArenaUI.bind(badge, tap)
 	else:badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return badge
 
 func _ready() -> void:
-	flat = true;focus_mode = Control.FOCUS_NONE;custom_minimum_size = Vector2(ArenaUI.TOUCH, ArenaUI.TOUCH)
+	flat = true;focus_mode = Control.FOCUS_NONE;custom_minimum_size = Vector2(side, side)
 	tooltip_text = "나" if mine else "상대"
 	bubble = Control.new();bubble.top_level = true;bubble.z_index = 50;bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE;bubble.draw.connect(_draw_bubble);add_child(bubble);bubble.hide()
-	game.said.connect(_said)
+	game.said.connect(_said);game.profile_changed.connect(queue_redraw)
 	set_process(false)
 
 func _said(index: int, chat: int) -> void:
@@ -66,5 +68,18 @@ func _draw_bubble() -> void:
 
 func _draw() -> void:
 	var c: Vector2 = size * .5;var r: float = minf(size.x, size.y) * .5 - 2
-	draw_circle(c, r, Color("1b2438"));draw_arc(c, r - 1, 0, TAU, 48, _tone(), 2, true)
-	ArenaIcon.draw(self, c, "heroBadge" if mine else "miniboss", 28, Color(1, 1, 1, .6 if is_pressed() else 1))
+	var alpha: float = .6 if is_pressed() else 1.0
+	var profile: Dictionary = game.profiles[player];var icon: int = int(profile.icon)
+	if icon >= 0:UnitIcon.draw_team(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2), icon, _tone(), alpha)
+	else:
+		draw_circle(c, r, Color("1b2438"));draw_arc(c, r - 1, 0, TAU, 48, _tone(), 2, true)
+		ArenaIcon.draw(self, c, "heroBadge" if mine else "miniboss", r * 1.1, Color(1, 1, 1, alpha))
+	var name: String = String(profile.name)
+	if name.is_empty() or size.y < 56:return
+	# The name on a small plate over the icon's bottom edge.
+	var font: Font = get_theme_default_font()
+	var plate := Vector2(minf(font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12, size.x + 20), 17)
+	var at := Rect2(Vector2(c.x - plate.x * .5, size.y - plate.y + 3), plate)
+	var style := StyleBoxFlat.new();style.bg_color = Color("131a2b");style.border_color = _tone();style.set_border_width_all(2);style.set_corner_radius_all(8)
+	draw_style_box(style, at)
+	draw_string(font, Vector2(at.position.x, at.position.y + 12.5), name, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, 11, ArenaUI.TEXT)

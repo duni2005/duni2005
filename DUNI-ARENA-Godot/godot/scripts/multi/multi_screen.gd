@@ -24,6 +24,9 @@ func _ready() -> void:
 	if game == null:
 		game = MultiMatch.new(Time.get_ticks_usec());game.bot = MultiBot.new();game.bot.act(game)
 	controller = game.players[me];resume_saved = true
+	var mine: Dictionary = MultiNet.saved_profile();game.set_profile(me, mine.icon, mine.name)
+	if game.bot != null:
+		var types: Array = CharacterCatalog.playable();game.set_profile(game.bot.index, types[randi() % types.size()], "봇")
 	super._ready()
 	# The clock is its own small window so it stays above every dialog and content page.
 	clock_window = Window.new();clock_window.borderless = true;clock_window.transparent = true;clock_window.transparent_bg = true;clock_window.unfocusable = true;clock_window.always_on_top = true;clock_window.wrap_controls = true;clock_window.unresizable = true;add_child(clock_window)
@@ -55,7 +58,7 @@ func _process(dt: float) -> void:
 	# A room's page: the opponent's icon (and its chat) beside 유닛 / 인벤토리.
 	if is_instance_valid(content_screen) and not content_screen.has_meta("chat"):
 		content_screen.set_meta("chat", true)
-		var rival := ChatBadge.make(game, 1 - me, false, true, 1, _open_rival);var top: Node = content_screen.guild_button.get_parent()
+		var rival := ChatBadge.make(game, 1 - me, false, true, 1, _open_rival, ArenaUI.TOUCH);var top: Node = content_screen.guild_button.get_parent()
 		top.add_child(rival);top.move_child(rival, content_screen.guild_button.get_index())
 	var t: int = int(ceilf(maxf(0, game.time_left)))
 	clock_window.visible = game.phase in [MultiMatch.Phase.ROOMS, MultiMatch.Phase.PREP]

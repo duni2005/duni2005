@@ -16,6 +16,7 @@ signal changed
 signal sent(message: Dictionary)
 ## A chat line (CHAT index) from player `player`.
 signal said(player: int, line: int)
+signal profile_changed
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
@@ -29,6 +30,8 @@ const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100
 const REWARD_REROLL_STEP: int = 150
 const START_UNITS: int = 2
+## A player name is at most this many letters.
+const NAME_LIMIT: int = 7
 ## 정해진 채팅: the only lines a player can send.
 const CHAT: Array[String] = ["덤벼보시지!", "안녕!", "빨리해!", "최강의 길드를 만들었어!", "겨우 그거야?", "각오해!", "운이 없네..", "떴다!!", "말도 안돼!", "컷", "GG", "하하", "?", "ㅋㅋ", "캐리"]
 ## The host waits this long past 2:00 for the other phone's deployment.
@@ -68,6 +71,8 @@ var hp_lost: Array[int] = [0, 0]
 var battle: BattleManager
 ## The bot answers a chat line after this many seconds (-1: no answer due).
 var bot_reply: float = -1
+## Each player's icon (a unit type, -1: none) and name.
+var profiles: Array = [{"icon": -1, "name": ""}, {"icon": -1, "name": ""}]
 
 func _init(seed_value: int = 1) -> void:
 	match_seed = seed_value;rng.seed = seed_value
@@ -137,6 +142,10 @@ func advance(dt: float) -> void:
 		for i in range(2):
 			if ready[i] or i == remote and time_left > -REMOTE_GRACE:continue
 			submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
+
+func set_profile(i: int, icon: int, name: String) -> void:
+	profiles[i] = {"icon": icon if icon in CharacterCatalog.playable() else -1, "name": name.strip_edges().left(NAME_LIMIT)}
+	profile_changed.emit()
 
 ## Player `i` sends chat line `line`; the bot answers with a random line.
 func say(i: int, line: int) -> void:

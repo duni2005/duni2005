@@ -7,7 +7,7 @@ extends Node
 ## seed and runs, and takes the host's result).
 ## Messages are JSON. Guest → host: rooms_ready / submit (with the guest's run) / next.
 ## Host → guest: round / prep / ready / battle (seed, deployments and the host's run) / result /
-## over. Either way: chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
+## over. Either way: profile (icon and name, at the start) and chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
 signal status(text: String)
 ## The match is on: `game` is set up for this phone's seat.
 signal started
@@ -28,6 +28,13 @@ var game: MultiMatch
 var ping: float = 0
 var last_sent: Dictionary = {}
 var open_state: int = WebSocketPeer.STATE_CLOSED
+
+## The player's 멀티 대전 profile: {icon (a unit type, -1: none), name}.
+static func saved_profile() -> Dictionary:
+	var cfg := ConfigFile.new();cfg.load(SETTINGS)
+	return {"icon": int(cfg.get_value("profile", "icon", -1)), "name": String(cfg.get_value("profile", "name", "플레이어"))}
+static func save_profile(icon: int, name: String) -> void:
+	var cfg := ConfigFile.new();cfg.load(SETTINGS);cfg.set_value("profile", "icon", icon);cfg.set_value("profile", "name", name.strip_edges().left(MultiMatch.NAME_LIMIT));cfg.save(SETTINGS)
 
 static func saved_server() -> String:
 	var cfg := ConfigFile.new()
@@ -109,6 +116,7 @@ func _received(m: Dictionary) -> void:
 		"start":_start(int(m.seat), int(m.seed))
 		"left":_lost()
 		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
+		"profile":if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
 		"ping":pass
 		_:_play(m)
 
@@ -116,6 +124,7 @@ func _start(at: int, seed_value: int) -> void:
 	seat = at
 	game = MultiMatch.new(seed_value);game.local = seat
 	game.said.connect(func(i, line):if i == seat:send({"t": "chat", "line": line}))
+	var mine: Dictionary = saved_profile();send({"t": "profile", "icon": mine.icon, "name": mine.name})
 	if seat == 0:game.remote = 1;game.changed.connect(_host_changed)
 	else:game.follower = true;game.sent.connect(_guest_sent)
 	started.emit()
