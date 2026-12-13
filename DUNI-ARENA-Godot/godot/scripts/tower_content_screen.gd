@@ -196,9 +196,9 @@ func render() -> void:
 	if node.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"] and phase==&"event_active":map_button.visible=true;map_button.disabled=false;map_button.text="상점 나가기" if node.event_type==&"tokenShop" else "지도로"
 	map_footer.visible=map_button.visible;footer_gap.visible=map_footer.visible
 	abandon_button.disabled=controller.guild.state.game_over or is_instance_valid(battle) and not battle.finished
-	if content_tabs.visible and motion_tab!=content_tab:
-		if not motion_tab.is_empty():UiMotion.pop.call_deferred(content_box,0,.97,.24)
-		motion_tab=content_tab
+	# A new room, tab or phase plays that window's own entrance once (re-renders after a purchase do not).
+	var page: String="%d|%s|%s"%[node.get_instance_id(),content_tab,phase]
+	var entering: bool=motion_tab!=page;motion_tab=page;content_box.set_meta("own_entrance",true)
 	if phase==&"cleared":
 		_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)
@@ -208,6 +208,9 @@ func render() -> void:
 	elif node.room_type==RoomType.REST:render_rest()
 	elif node.event_type==&"prediction":render_prediction(node)
 	else:render_event(node)
+	if entering and not (node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]):
+		var style: String="flip" if node.room_type==RoomType.RECRUIT and content_tab!="dismiss" else "slide" if content_tab=="dismiss" else "drop" if node.room_type==RoomType.SHOP else "grow" if node.room_type==RoomType.REST or node.room_type==RoomType.EVENT and node.event_type!=TowerController.BLACKSMITH else "rise"
+		UiMotion.entrance(UiMotion.cells(content_box),style)
 ## Candidates in one row of four that fits without scrolling. Tapping a card opens the unit's info
 ## sheet; only its 영입 button buys. The guild's head count sits by the reroll.
 func render_recruit(node: RoomState) -> void:

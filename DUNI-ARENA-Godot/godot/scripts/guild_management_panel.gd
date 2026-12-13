@@ -130,7 +130,8 @@ func _ready() -> void:
   var home:=Button.new();home.text="메인화면";home.alignment=HORIZONTAL_ALIGNMENT_LEFT;home.custom_minimum_size=Vector2(240,54);ArenaUI.with_icon(home,"home",24);ArenaUI.bind(home,func():menu_dialog.hide();home_requested.emit());list.add_child(home);ArenaModalBackdrop.new().connect_window(menu_dialog,self)
  _register_targets()
  # A page shown again (길드관리 on the map after a room's own) points the tutorial back at it.
- if window is AcceptDialog:window.about_to_popup.connect(_register_targets)
+ if window is AcceptDialog:window.about_to_popup.connect(_register_targets);window.about_to_popup.connect(_play_entrance)
+ set_meta("own_entrance",true)
  render()
 func _register_targets() -> void:
  TutorialTargets.add("guild_upgrade_tab",tabs["upgrade"]);TutorialTargets.add("deploy_limit_buy",sortie_button);TutorialTargets.add("warrior_levelup",level_up_button)
@@ -139,9 +140,20 @@ func _register_targets() -> void:
  if page_action!=null:TutorialTargets.add("go_deploy_button",page_action)
 func _open_page_menu() -> void:menu_dialog.popup_centered(Vector2i(mini(300,get_viewport_rect().size.x-50),145))
 func show_tab(tab: String) -> void:
- active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog")
+ active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog");_play_entrance()
  if active_tab=="upgrade":TutorialEvents.emit("guild_upgrade_opened")
  if active_tab=="inventory":TutorialEvents.emit("inventory_opened")
+## Each tab's entrance: the unit list slides in from the right; the inventory's member strip
+## slides while its cells grow in one by one; 강화's panels rise.
+func _play_entrance() -> void:
+ if active_tab=="upgrade":UiMotion.entrance([roster_scroll]+upgrade_pair.get_children(),"rise");return
+ UiMotion.entrance(roster.get_children(),"slide")
+ if active_tab=="inventory" and UiMotion.enabled and is_inside_tree():
+  # The empty slots are added once the scroll area has its new height: grow every cell after that.
+  inventory_grid.modulate.a=0
+  await get_tree().process_frame
+  await get_tree().process_frame
+  inventory_grid.modulate.a=1;UiMotion.entrance(inventory_grid.get_children(),"grow")
 func show_upgrade_view(view: String) -> void:
  upgrade_view=view;render()
 func _fit_dialog() -> void:

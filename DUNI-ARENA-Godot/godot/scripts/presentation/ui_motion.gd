@@ -45,7 +45,7 @@ static func enter(root: Control) -> void:
 	var rows: Array = [] if column == null else column.get_children().filter(func(c):return c is Control and c.visible and not c is WalletBar)
 	for i in range(mini(rows.size(), 10)):fade(rows[i], i * Motion.STAGGER)
 	var view: Rect2 = root.get_viewport_rect();var cards: Array = []
-	_collect_cards(root, view, cards)
+	_collect_cards(root, view, cards, true)
 	# Reading order (rows down the page, left to right within a row), one card after another.
 	cards.sort_custom(func(a, b):
 		var ra: Rect2 = a.get_global_rect();var rb: Rect2 = b.get_global_rect()
@@ -61,14 +61,61 @@ static func _column(node: Node) -> BoxContainer:
 			if child is Control and child.visible:queue.append(child)
 	return null
 
-static func _collect_cards(node: Node, view: Rect2, out: Array) -> void:
+static func _collect_cards(node: Node, view: Rect2, out: Array, skip_owned: bool = false) -> void:
 	for child in node.get_children():
-		# The dungeon map unrolls its own rooms.
+		# The dungeon map unrolls its own rooms; a window with its own entrance plays that instead.
 		if not (child is Control) or not child.visible or child is DungeonMap:continue
+		if skip_owned and child.has_meta("own_entrance"):continue
 		if child is ArenaCard:
 			# Header nav buttons stay fixed with the rest of the shared header.
 			if child.card_type!="nav" and view.intersects(child.get_global_rect()):out.append(child)
-		else:_collect_cards(child, view, out)
+		else:_collect_cards(child, view, out, skip_owned)
+
+## Window entrances, one style per kind of window; the items appear one after another (the
+## whole run stays under about .6 s however many there are):
+## grow  - scale up from small with a soft overshoot (inventory cells, the codex grid, offers);
+## slide - in from the right (unit lists);  rise - up from below (panels, rows);
+## drop  - down from above (shop shelves);  flip - turned over like dealt cards (recruits).
+static func entrance(items: Array, style: String) -> void:
+	items = items.filter(func(c):return is_instance_valid(c) and c is Control and c.is_inside_tree() and c.visible)
+	if not enabled or items.is_empty():return
+	if style == "flip":deal(items);return
+	var tree: SceneTree = items[0].get_tree();var view: Rect2 = items[0].get_viewport_rect().grow(40)
+	for c in items:c.set_meta("motion_alpha", float(c.get_meta("motion_alpha", c.modulate.a)));c.modulate.a = 0
+	# Containers place (and reset the scale of) their children first.
+	await tree.process_frame
+	await tree.process_frame
+	# Only what is on screen moves (at most 40); the rest of a long list simply shows.
+	var shown: Array = []
+	for c in items:
+		if not is_instance_valid(c):continue
+		if shown.size() < 40 and c.is_inside_tree() and view.intersects(c.get_global_rect()):shown.append(c)
+		else:c.modulate.a = float(c.get_meta("motion_alpha", 1.0));c.remove_meta("motion_alpha")
+	items = shown
+	if items.is_empty():return
+	var step: float = minf(Motion.STAGGER, .6 / items.size())
+	for i in range(items.size()):
+		if not is_instance_valid(items[i]) or not items[i].is_inside_tree():continue
+		var c: Control = items[i]
+		var alpha: float = float(c.get_meta("motion_alpha", 1.0));var delay: float = i * step
+		var t: Tween = _tween(c).set_parallel(true)
+		Motion.enter_curve(t.tween_property(c, "modulate:a", alpha, Motion.ENTER * .6).from(0.0).set_delay(delay))
+		if style == "grow":
+			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3
+			Motion.emphasize(t, c, ^"scale", Vector2.ONE * .3, Vector2.ONE, Motion.ENTER, delay)
+		else:
+			var at: Vector2 = c.position;var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
+			c.position = at + off
+			Motion.emphasize(t, c, ^"position", at + off, at, Motion.ENTER, delay)
+		t.chain().tween_callback(func():c.remove_meta("motion_alpha"))
+
+## What a window's entrance animates: the cells of its grids (in order), else its visible rows.
+static func cells(root: Node) -> Array:
+	var out: Array = []
+	for grid in root.find_children("*", "GridContainer", true, false):
+		if grid is Control and grid.is_visible_in_tree():out.append_array(grid.get_children().filter(func(c):return c is Control and c.visible))
+	if out.is_empty():out = root.get_children().filter(func(c):return c is Control and c.visible)
+	return out
 
 ## Press: a quick sink; release: back with a light bounce.
 static func press(b: BaseButton) -> void:

@@ -168,6 +168,9 @@ func _show_tab(key: String) -> void:
 	for b in tab_buttons:b.set_pressed_no_signal(b.get_meta("tab") == key)
 	info_body.visible = key == "ability";stats_body.visible = key == "stats";status_body.visible = key == "status"
 	if key == "status":_render_status()
+	# The page's sections rise in one after another.
+	var body: VBoxContainer = info_body if key == "ability" else stats_body if key == "stats" else status_body
+	UiMotion.entrance(body.get_children(), "rise")
 
 ## Sideways swipe over the sheet (guild members only): the next or previous member, same tab.
 func _input(event: InputEvent) -> void:

@@ -126,6 +126,8 @@ func show_tab(key: String) -> void:
 	tab = key;selected = ""
 	for k in tab_buttons:tab_buttons[k].button_pressed = k == key
 	for child in grid.get_children():grid.remove_child(child);child.queue_free()
+	# Each tab's entries grow in one after another once built.
+	(func():UiMotion.entrance(grid.get_children(), "grow")).call_deferred()
 	var width: float = get_viewport_rect().size.x - (380 if get_viewport_rect().size.x >= 700 else 30)
 	match key:
 		"unit":
