@@ -4,9 +4,9 @@ extends CharacterAbility
 ## and a wired enemy takes damage every second (magic · dot · lightning). Passive 충격전파: SHOCK_SHARE
 ## of the damage it takes is split among the wired enemies (magic · lightning). Ultimate 과부하
 ## (with a wired enemy): every wired enemy blows up (magic · lightning · explosion) and is stunned
-## STUN_TIME s.
+## STUN_TIME s. The every-second wire damage and 충격전파 add no 번개 shock stacks (0.114.43).
 const WIRE_TARGETS: int = 3
-const SHOCK_SHARE: float = .3
+const SHOCK_SHARE: float = .15
 const STUN_TIME: float = 2.0
 
 ## The enemies its wires hold.
@@ -33,7 +33,7 @@ func tick(u,dt: float) -> void:
 	var held: Array=wired(u);u.set_state("wires",held.map(func(e):return e.battle_id))
 	for e in held:
 		u.battle.emit_combat_event(&"wire_zap",e.position,{"actor_id":u.battle_id})
-		u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"wire"),{"dmg":&"wire","critical":false,"impulse":0,"attack_origin":e.position})
+		u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"wire"),{"dmg":&"wire","critical":false,"impulse":0,"attack_origin":e.position,"shock_stacks":0})
 ## 충격전파: the hit it took runs down the wires.
 func after_damage(u,_source,actual: float,_options: Dictionary) -> void:
 	if actual<=0 or not u.alive or u.has_meta("shocking"):return
@@ -42,7 +42,7 @@ func after_damage(u,_source,actual: float,_options: Dictionary) -> void:
 	u.set_meta("shocking",true)
 	for e in held:
 		u.battle.emit_combat_event(&"wire_shock",e.position,{"actor_id":u.battle_id,"from":CharacterPersistence.point(u.position)})
-		u.battle.damage_resolver.resolve(u,e,actual*SHOCK_SHARE/held.size(),{"dmg":&"shock","critical":false,"impulse":0,"attack_origin":e.position})
+		u.battle.damage_resolver.resolve(u,e,actual*SHOCK_SHARE/held.size(),{"dmg":&"shock","critical":false,"impulse":0,"attack_origin":e.position,"shock_stacks":0})
 	u.remove_meta("shocking")
 func can_ultimate(u,_t) -> bool:return not wired(u).is_empty()
 func release_ultimate(u,_a: Dictionary,_dt: float) -> bool:

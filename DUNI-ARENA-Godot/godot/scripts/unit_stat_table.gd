@@ -330,7 +330,7 @@ const DAMAGE = {
 	"lightning_rod":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"targeting", &"lightning"], "전선 (가까운 적 3명)"],
 		&"wire":[&"basic", &"magic", 0, 0.2, [&"dot", &"lightning"], "전선 (매초)"],
-		&"shock":[&"passive", &"magic", 0, 0.0, [&"lightning"], "충격전파 (받은 피해의 30% 분배)"],
+		&"shock":[&"passive", &"magic", 0, 0.0, [&"lightning"], "충격전파 (받은 피해의 15% 분배)"],
 		&"ult":[&"ultimate", &"magic", 20, 1.4, [&"lightning", &"explosion"], "과부하"]},
 	"storm_knight":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"wind"], "북풍의 검"],
