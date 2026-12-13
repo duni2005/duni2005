@@ -33,7 +33,7 @@ const START_UNITS: int = 2
 ## A player name is at most this many letters.
 const NAME_LIMIT: int = 7
 ## 정해진 채팅: the only lines a player can send.
-const CHAT: Array[String] = ["덤벼보시지!", "안녕!", "빨리해!", "최강의 길드를 만들었어!", "겨우 그거야?", "각오해!", "운이 없네..", "떴다!!", "말도 안돼!", "컷", "GG", "하하", "?", "ㅋㅋ", "캐리"]
+const CHAT: Array[String] = ["덤벼보시지!", "안녕!", "빨리해!", "최강의 길드를 만들었어!", "겨우 그거야?", "각오해!", "운이 없네..", "떴다!!", "말도 안돼!", "컷", "GG", "하하", "?", "ㅋㅋ", "캐리", "한 라운드만 봐주세요..", "그래", "제발!", "봐줄게", "고마워!", "이걸 지네", "아"]
 ## The host waits this long past 2:00 for the other phone's deployment.
 const REMOTE_GRACE: float = 8
 ## The random event room (토큰상점 has its own room).

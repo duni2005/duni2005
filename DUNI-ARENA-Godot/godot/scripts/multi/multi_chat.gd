@@ -20,8 +20,8 @@ static func _dialog(host: Control, game: MultiMatch, me: int) -> AcceptDialog:
 	var dialog := AcceptDialog.new();dialog.title = "채팅";host.add_child(dialog);ArenaModalBackdrop.new().connect_window(dialog, host)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);dialog.add_child(column)
 	ArenaUI.dialog_header(dialog, column, "채팅")
-	var grid := GridContainer.new();grid.columns = 2;grid.add_theme_constant_override("h_separation", 8);grid.add_theme_constant_override("v_separation", 8);column.add_child(grid)
+	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6);column.add_child(grid)
 	for i in range(MultiMatch.CHAT.size()):
-		var line := Button.new();line.text = MultiMatch.CHAT[i];line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.add_theme_font_size_override("font_size", 13)
+		var line := Button.new();line.text = MultiMatch.CHAT[i];line.size_flags_horizontal = Control.SIZE_EXPAND_FILL;line.custom_minimum_size.x = 60;line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;line.add_theme_font_size_override("font_size", 12)
 		ArenaUI.quiet(line);ArenaUI.bind(line, func():game.say(me, i);dialog.hide());grid.add_child(line)
 	return dialog
