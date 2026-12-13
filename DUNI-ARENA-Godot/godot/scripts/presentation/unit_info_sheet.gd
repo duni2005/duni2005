@@ -9,7 +9,7 @@ extends Control
 ## placed enemy, or a guild member waiting to be placed) also 상태 — HP, ultimate and
 ## transcendence gauges, the items it wears (tap one for its card) and every 상태이상
 ## (StatusCatalog) the unit carries; a live battle unit refreshes as it changes. Behind it all,
-## a faint wash from the bottom and rising motes in the rarity's colour. Opened with the
+## the grade's wave gradient and (희귀 up) its falling motes, as on the unit cards. Opened with the
 ## guild, a sideways swipe shows the next or previous member. An enemy's sheet is red and shows
 ## its level.
 var type_id: int
@@ -20,8 +20,8 @@ var status_body: VBoxContainer
 ## The guild whose members a sideways swipe steps through (null: no swipe).
 var guild: GuildManager
 var swipe_from: Vector2 = Vector2.INF
-## Background motes rising in the rarity's colour: [x 0-1, height risen, speed, size, length].
-var motes: Array = []
+## The sheet's face behind the content: the unit cards' wave shader in the grade's tone.
+var wave: ColorRect
 var tab_buttons: Array[Button] = []
 var refresh_wait: float = 0
 ## True when the subject is a unit on the field (it may be freed when the battle ends).
@@ -61,8 +61,7 @@ func _ready() -> void:
 	var style: StyleBoxFlat = ArenaUI.window_style(ENEMY_RIM if is_enemy() else ArenaUI.WINDOW_RIM, ENEMY_BG if is_enemy() else ArenaUI.PANEL);style.corner_radius_bottom_left = 0;style.corner_radius_bottom_right = 0;style.border_width_bottom = 0
 	style.content_margin_top = 8;style.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", ArenaUI.frame(style));add_child(panel)
-	panel.draw.connect(_draw_backdrop)
-	for i in range(18):motes.append(_mote(randf()))
+	_add_wave(style.bg_color)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);panel.add_child(column)
 	_build(column)
 	TutorialEvents.emit("unit_info_opened", {"unit_type": type_id, "side": "enemy" if is_enemy() else "ally"})
@@ -215,33 +214,24 @@ func _gear_rows() -> Array:
 		var tag := Label.new();tag.text = ItemCatalog.grade_name(item.kind);tag.add_theme_font_size_override("font_size", 11);tag.add_theme_color_override("font_color", ArenaUI.MUTED);texts.add_child(tag)
 	return out
 
-## Behind the content: a faint wash of the rarity's colour from the bottom and motes of it rising
-## from the bottom, fading as they go.
-func _mote(progress: float) -> Array:
-	return [randf(), progress, randf_range(18, 38), randf_range(1.2, 2.6), randf_range(.45, .8)]
-var shade: StyleBoxFlat
-func _draw_backdrop() -> void:
-	var rect := Rect2(Vector2.ZERO, panel.size);var col: Color = UnitRarity.color(type_id)
-	# The wash rises from the bottom edge (the sheet's square side) over its lower half.
-	var top: float = rect.size.y * .5
-	panel.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(rect.size.x, top), rect.end, Vector2(0, rect.size.y)]), PackedColorArray([Color(col, 0), Color(col, 0), Color(col, .08), Color(col, .08)]))
-	# Darker toward the top: a shade fading down over the upper half, inside the rounded top corners.
-	if shade == null:
-		shade = StyleBoxFlat.new();shade.draw_center = false;shade.border_blend = true;shade.bg_color = Color(0, 0, 0, 0);shade.border_color = Color(0, 0, 0, .32)
-		shade.corner_radius_top_left = ArenaUI.RADIUS_WINDOW - 2;shade.corner_radius_top_right = ArenaUI.RADIUS_WINDOW - 2
-	var inner: Rect2 = rect.grow(-2);shade.border_width_top = int(inner.size.y * .5);panel.draw_style_box(shade, inner)
-	for m in motes:
-		var risen: float = m[1];var fade: float = sin(clampf(risen / m[4], 0, 1) * PI)
-		if fade <= 0:continue
-		var at := Vector2(16 + m[0] * (rect.size.x - 32), rect.size.y - risen * rect.size.y)
-		panel.draw_circle(at, m[3] * 2.2, Color(col, .06 * fade));panel.draw_circle(at, m[3], Color(col.lightened(.3), .5 * fade))
+## The grade's wave gradient (and from 희귀 up its motes) over the sheet's face, under the content:
+## a ColorRect kept out of the container's layout, sized to the panel inside its outline.
+func _add_wave(face: Color) -> void:
+	var tier: int = UnitRarity.tier(type_id)
+	wave = ColorRect.new();wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new();m.shader = ArenaCard.WAVE_SHADER;wave.material = m
+	m.set_shader_parameter("face", face);m.set_shader_parameter("tone", Color(ArenaCard.GRADE_TONES.get(tier, Color(0, 0, 0, 0)), .75))
+	m.set_shader_parameter("lip", 0.0);m.set_shader_parameter("radius", float(ArenaUI.RADIUS_WINDOW - 2));m.set_shader_parameter("seed", randf() * 50)
+	m.set_shader_parameter("speed", 1.0 if UiMotion.enabled else 0.0)
+	m.set_shader_parameter("sparkle", float(ArenaCard.GRADE_SPARKLE.get(tier, 0.0)));m.set_shader_parameter("spark_color", UnitRarity.color(type_id).lightened(.35))
+	panel.add_child(wave, false, Node.INTERNAL_MODE_FRONT)
+	panel.resized.connect(_fit_wave);_fit_wave()
+func _fit_wave() -> void:
+	wave.position = Vector2.ONE;wave.size = panel.size - Vector2(2, 1)
+	var m: ShaderMaterial = wave.material
+	m.set_shader_parameter("box_size", wave.size);m.set_shader_parameter("face_size", panel.size - Vector2(4, 2))
 ## A live battle unit's status follows the fight while the 상태 tab is open.
 func _process(dt: float) -> void:
-	if UiMotion.enabled and panel != null:
-		for i in range(motes.size()):
-			var m: Array = motes[i];m[1] += dt * m[2] / maxf(1, panel.size.y)
-			if m[1] > m[4]:motes[i] = _mote(0)
-		panel.queue_redraw()
 	if not live or not is_instance_valid(subject) or status_body == null or not status_body.visible:return
 	refresh_wait += dt
 	if refresh_wait >= .3:refresh_wait = 0;_render_status()
