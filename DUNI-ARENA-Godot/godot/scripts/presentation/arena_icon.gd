@@ -6,7 +6,9 @@ static func texture(kind: String) -> Texture2D:
 	var key: String={"boss":"crown","miniboss":"skull","heal":"heart","vital":"heart","conquest":"crown","chapterConquest":"crown","promotion":"star","ironDefense":"iron","lightning":"charge","tokens":"gem","token":"gem","tokenShop":"gem","blacksmith":"anvil","enhance":"anvil","mangoSapling":"mango","gambler":"dice","warmNecklace+verdantStone":"vigorTotem","currentOrb+ether":"chargeTotem","woodSword+redThorn":"predatorFang","woodSword+hawkFeather":"thickAwl","leatherArmor+hawkFeather":"goldToken"}.get(kind,kind)
 	if not textures.has(key):
 		if "+" in key:textures[key]=_combined(key.get_slice("+",0),key.get_slice("+",1));return textures[key]
-		var path: String="res://assets/ui/symbols/"+key+".svg"
+		# Painted art (a .png, e.g. gold and gem) wins over the vector symbol of the same name.
+		var path: String="res://assets/ui/symbols/"+key+".png"
+		if not ResourceLoader.exists(path):path=path.get_basename()+".svg"
 		textures[key]=load(path) if ResourceLoader.exists(path) else null
 	return textures[key]
 ## Combined item icon: its two basic components overlapped on a diagonal.
