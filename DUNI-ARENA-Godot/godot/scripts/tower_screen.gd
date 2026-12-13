@@ -52,7 +52,7 @@ func _ready() -> void:
 	var heading:=Label.new();heading.name="TowerHeading";heading.text="두니 타워 · 탐험 지도";heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_theme_font_override("font",ArenaUI.heading_font());heading.add_theme_font_size_override("font_size",19);top.add_child(heading)
 	top.add_child(LightTrialButton.new(func():return controller.guild.state if controller!=null and controller.guild!=null else null))
 	guild_button=make_nav_button(top,"guild",open_guild);guild_button.custom_minimum_size=Vector2(44,44);guild_button.tooltip_text="유닛 / 인벤토리 / 강화"
-	menu_button=make_nav_button(top,"menu",func():menu_dialog.popup_centered(Vector2i(280,0)));menu_button.custom_minimum_size=Vector2(44,44);menu_button.tooltip_text="메뉴"
+	menu_button=make_nav_button(top,"menu",_open_menu);menu_button.custom_minimum_size=Vector2(44,44);menu_button.tooltip_text="메뉴";TutorialTargets.add("map_menu",menu_button)
 	wallet=WalletBar.new();wallet.guild=controller.guild;body.add_child(wallet)
 	menu_dialog=AcceptDialog.new();menu_dialog.title="메뉴";menu_dialog.get_ok_button().text="닫기";add_child(menu_dialog);ArenaModalBackdrop.new().connect_window(menu_dialog,self)
 	var actions:=VBoxContainer.new();actions.custom_minimum_size.x=248;actions.add_theme_constant_override("separation",8);menu_dialog.add_child(actions);ArenaUI.dialog_header(menu_dialog,actions,"메뉴")
@@ -89,6 +89,10 @@ func _ready() -> void:
 	guild_dialog.visibility_changed.connect(func():if not guild_dialog.visible and controller.guild.state.tower.phase==&"route":TutorialEvents.emit("map_entered"))
 	guild_panel.home_requested.connect(_main_menu)
 	if resume_saved:route_loaded()
+## During the tutorial the menu is the tutorial's own (메인으로 / 건너뛰기).
+func _open_menu() -> void:
+	if TutorialManager.active!=null:TutorialManager.active.open_menu()
+	else:menu_dialog.popup_centered(Vector2i(280,0))
 func _request_new_run() -> void:
 	menu_dialog.hide()
 	if controller.save_manager==null:new_run()
@@ -197,10 +201,10 @@ func _refresh_map_cards() -> void:
 		for id in floor.room_ids:
 			var room: RoomState=state.map.get_room(id);var button: ArenaCard=room_buttons[id]
 			var kind: String=RoomType.LABELS.get(room.visible_kind(),"미탐험")
-			if room.discovered and room.room_type==RoomType.EVENT:kind=ArenaUI.EVENT_NAMES.get(room.event_type,kind)
+			if (room.discovered or room.publicly_visible) and room.room_type==RoomType.EVENT:kind=ArenaUI.EVENT_NAMES.get(room.event_type,kind)
 			var marker: String="√ 클리어" if room.cleared else "소비 완료" if room.consumed else "방문함" if room.visited else "발견" if room.discovered or room.publicly_visible else "탐험 가능"
 			button.text="%d번 방\n%s\n%s"%[room.lane+1,kind,marker];button.title=kind;button.subtitle="%d"%(room.lane+1);button.status_text=marker
-			button.kind=String(room.event_type) if room.discovered and room.room_type==RoomType.EVENT else String(room.visible_kind()) if room.visible_kind()!=&"" else "hidden"
+			button.kind=String(room.event_type) if (room.discovered or room.publicly_visible) and room.room_type==RoomType.EVENT else String(room.visible_kind()) if room.visible_kind()!=&"" else "hidden"
 			button.sold=room.cleared;button.spent=room.consumed or room.cleared and RoomType.is_combat(room.room_type)
 			button.locked=id in controller.locked_rooms;button.fresh=not room.visited and not room.cleared and not button.locked
 			button.set_pressed_no_signal(id==state.selected_room_id);button.disabled=floor.floor_index!=depth or run.game_over or button.locked

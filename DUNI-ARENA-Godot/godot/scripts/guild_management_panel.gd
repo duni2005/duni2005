@@ -64,7 +64,7 @@ func _ready() -> void:
   page_title=Label.new();page_title.text=ArenaUI.room_title(context_room) if context_room!=null else "길드 관리";page_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;page_title.add_theme_font_override("font",ArenaUI.heading_font());page_title.add_theme_font_size_override("font_size",19);page_title.clip_text=true;heading.add_child(page_title)
   var title_fx:=TitleFx.attach(page_title,TypeArt.word(&"guild"));window.about_to_popup.connect(func():title_fx.play())
   close_button=ArenaUI.nav_button("close",window.hide);close_button.tooltip_text="배치로 돌아가기" if prebattle_room!=null else "유닛 창 닫기";heading.add_child(close_button)
-  menu_button=ArenaUI.nav_button("menu",_open_page_menu);heading.add_child(menu_button)
+  menu_button=ArenaUI.nav_button("menu",_open_page_menu);heading.add_child(menu_button);TutorialTargets.add("guild_menu",menu_button)
   var wallet:=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet);TutorialTargets.add("guild_wallet",wallet)
   # Shown again after the balance changed elsewhere: start from the current figures, not the old ones.
   window.about_to_popup.connect(func():wallet.guild=controller.guild;wallet.snap())
@@ -138,7 +138,9 @@ func _register_targets() -> void:
  TutorialTargets.add("promote_button",promote_button);TutorialTargets.add("equip_button",card_detail.action)
  if close_button!=null:TutorialTargets.add("close_button",close_button)
  if page_action!=null:TutorialTargets.add("go_deploy_button",page_action)
-func _open_page_menu() -> void:menu_dialog.popup_centered(Vector2i(mini(300,get_viewport_rect().size.x-50),145))
+func _open_page_menu() -> void:
+ if TutorialManager.active!=null:TutorialManager.active.open_menu();return
+ menu_dialog.popup_centered(Vector2i(mini(300,get_viewport_rect().size.x-50),145))
 func show_tab(tab: String) -> void:
  active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog");_play_entrance()
  if active_tab=="upgrade":TutorialEvents.emit("guild_upgrade_opened")

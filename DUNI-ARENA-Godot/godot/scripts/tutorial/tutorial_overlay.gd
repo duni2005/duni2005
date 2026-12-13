@@ -245,5 +245,6 @@ func set_done(rects: Array[Rect2]) -> void:
 func set_shut(rects: Array[Rect2]) -> void:
 	marker.shut = rects;marker.queue_redraw()
 
-func set_input(allow: Array[Rect2], locks: Array[Rect2]) -> void:
-	blocker.allow = allow;blocker.locks = locks;blocker.set_modal(allow.is_empty())
+## `modal`: nothing of the step may be touched, so no list scrolls either.
+func set_input(allow: Array[Rect2], locks: Array[Rect2], modal: bool) -> void:
+	blocker.allow = allow;blocker.locks = locks;blocker.set_modal(modal)

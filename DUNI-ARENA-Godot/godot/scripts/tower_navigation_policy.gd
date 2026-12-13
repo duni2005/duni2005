@@ -11,13 +11,13 @@ static func check(run: RunState, id: String) -> Code:
 	if run.tower.map.get_room(id).floor_index > run.tower.unlocked_floor: return Code.LOCKED_FLOOR
 	# Floors the party has climbed past stay behind for good.
 	if run.tower.map.get_room(id).floor_index < run.strategy_progress.current_depth: return Code.LOCKED_FLOOR
-	# A finished room with nothing left in it stays shut (shops, recruiting and the blacksmith reopen;
-	# a clear reward still waiting to be picked lets the player back in).
+	# A finished room with nothing left in it stays shut (shops, recruiting, the blacksmith and the
+	# token shop reopen; a clear reward still waiting to be picked lets the player back in).
 	var room: RoomState = run.tower.map.get_room(id)
 	if room.cleared and not reenterable(room) and not (not room.item_choices.is_empty() and room.item_choice == &""): return Code.COMPLETED
 	return Code.OK
 ## Rooms that can be entered again after they are cleared.
 static func reenterable(room: RoomState) -> bool:
-	return room.room_type in [RoomType.SHOP, RoomType.RECRUIT] or room.room_type == RoomType.EVENT and room.event_type == TowerController.BLACKSMITH
+	return room.room_type in [RoomType.SHOP, RoomType.RECRUIT] or room.room_type == RoomType.EVENT and room.event_type in [TowerController.BLACKSMITH, &"tokenShop"]
 static func can_return(run: RunState) -> bool:
 	return run.tower != null and run.tower.phase not in [&"deploy", &"battle", &"event_active"]

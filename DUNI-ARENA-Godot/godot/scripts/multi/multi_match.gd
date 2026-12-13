@@ -101,6 +101,7 @@ func _open_round() -> void:
 			var room := RoomState.new("%d:%d" % [floor.floor_index, lane])
 			room.floor_index = floor.floor_index;room.lane = lane;room.room_type = ROOMS[lane][0];room.source_run_id = state.run_id
 			room.event_type = event if ROOMS[lane][1] == &"random" else ROOMS[lane][1];room.trials_set = true
+			room.publicly_visible = true # every room of the round is shown from the start
 			map.rooms[room.room_id] = room;floor.room_ids.append(room.room_id)
 			if room.room_type == RoomType.RECRUIT:c.content.ensure_recruit(room)
 		map.floors.append(floor)

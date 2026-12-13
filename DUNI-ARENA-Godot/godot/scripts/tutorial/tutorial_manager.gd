@@ -77,6 +77,12 @@ const PREVIEW_SECONDS: float = .35
 const UNLOCK_SECONDS: float = 1.3
 signal restart_requested
 signal finished
+## The tutorial running now: the screens' menu buttons open its menu (나가기 / 건너뛰기) instead of
+## their own, and they always take input, whatever the step blocks.
+static var active: TutorialManager
+const MENU_IDS: Array = ["map_menu", "content_menu", "battle_menu", "guild_menu"]
+var menu: AcceptDialog
+var confirm_skip: ConfirmationDialog
 var scenario: Dictionary = {}
 var steps: Array = []
 var speakers: Dictionary = {}
@@ -144,6 +150,28 @@ func _ready() -> void:
 	_restore(start_at)
 	TutorialEvents.bus.fired.connect(_on_event);TutorialEvents.gate = _allows
 	if _debug_skip():start_at = steps.size()
+	active = self;_build_menu()
+
+## 메뉴 during the tutorial: back to the main menu (it goes on from the last checkpoint next time)
+## or skip the tutorial (recorded as finished).
+func _build_menu() -> void:
+	var owner_screen: Control = tower_screen if tower_screen is Control else null
+	menu = AcceptDialog.new();menu.title = "메뉴";menu.get_ok_button().text = "닫기";add_child(menu)
+	if owner_screen != null:ArenaModalBackdrop.new().connect_window(menu, owner_screen)
+	var actions := VBoxContainer.new();actions.custom_minimum_size.x = 248;actions.add_theme_constant_override("separation", 8);menu.add_child(actions);ArenaUI.dialog_header(menu, actions, "메뉴")
+	var leave := Button.new();leave.text = "메인으로";leave.custom_minimum_size = Vector2(0, 44);ArenaUI.with_icon(leave, "home");actions.add_child(leave)
+	ArenaUI.bind(leave, func():menu.hide();finished.emit())
+	var skip := Button.new();skip.text = "튜토리얼 건너뛰기";skip.custom_minimum_size = Vector2(0, 44);ArenaUI.danger(skip);actions.add_child(skip)
+	ArenaUI.bind(skip, func():menu.hide();confirm_skip.popup_centered())
+	confirm_skip = ConfirmationDialog.new();confirm_skip.title = "튜토리얼 건너뛰기";confirm_skip.dialog_text = "튜토리얼을 건너뛰고 메인으로 갈까요?\n메뉴의 튜토리얼에서 다시 볼 수 있습니다.";confirm_skip.ok_button_text = "건너뛰기";confirm_skip.cancel_button_text = "취소";add_child(confirm_skip)
+	if owner_screen != null:ArenaUI.confirm(confirm_skip, owner_screen, true)
+	confirm_skip.confirmed.connect(skip_tutorial)
+func open_menu() -> void:
+	if not menu.visible:menu.popup_centered(Vector2i(280, 0))
+func skip_tutorial() -> void:
+	overlay.dialogue.close();phase = "end";index = steps.size()
+	TutorialManager.mark_completed();DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	TutorialEvents.emit("tutorial_skipped");finished.emit()
 
 ## Runs the first step: called once the screen is shown (after the loading cover lifts).
 func begin() -> void:
@@ -152,6 +180,7 @@ func begin() -> void:
 	_go(start_at)
 
 func _exit_tree() -> void:
+	if active == self:active = null
 	if TutorialEvents.bus.fired.is_connected(_on_event):TutorialEvents.bus.fired.disconnect(_on_event)
 	TutorialTargets.clear_aliases()
 	if TutorialEvents.gate == _allows:TutorialEvents.gate = Callable()
@@ -493,7 +522,7 @@ func _targets(s: Dictionary, finished: bool) -> Array:
 func _place_overlay() -> void:
 	var top: Viewport = get_tree().root
 	for w in get_tree().root.get_embedded_subwindows():
-		if w.visible:top = w
+		if w.visible and w != menu and w != confirm_skip:top = w
 	if top == host:return
 	host = top
 	if top is AcceptDialog:top.dialog_close_on_escape = false # back stays with the tutorial
@@ -501,6 +530,8 @@ func _place_overlay() -> void:
 
 func _process(dt: float) -> void:
 	_place_overlay()
+	# The tutorial's menu stands above everything of the tutorial (its line, its dim).
+	overlay.visible = not (menu.visible or confirm_skip.visible)
 	for id in hidden:
 		var node: Control = TutorialTargets.node(id)
 		if node != null:node.visible = false
@@ -537,7 +568,9 @@ func _process(dt: float) -> void:
 		allow = _rects(step.get("allow", []))
 	overlay.set_highlight(highlight, dimmed, pointer, String(step.get("hint", "")) if type == "point" else "")
 	overlay.set_shut(shut);overlay.set_done(done)
-	overlay.set_input(allow, locks)
+	var modal: bool = allow.is_empty()
+	allow.append_array(_rects(MENU_IDS)) # the way out is always open
+	overlay.set_input(allow, locks, modal)
 
 ## A game show is playing (층 정복, the stairs opening, a recruit or promotion): hands off.
 func _showing() -> bool:

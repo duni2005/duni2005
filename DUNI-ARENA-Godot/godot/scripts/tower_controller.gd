@@ -81,8 +81,8 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 	room.content_visits+=1
 	var reenter: bool=TowerNavigationPolicy.reenterable(room)
 	state.phase=&"cleared" if room.cleared and not reenter else &"deploy" if RoomType.is_combat(room.room_type) else &"event_active" if room.room_type==RoomType.EVENT else room.room_type
-	# The blacksmith opens again (its stock stays as it was left).
-	if room.cleared and reenter and room.event!=null and room.event_type==BLACKSMITH:room.event.resolved=false
+	# The blacksmith and the token shop open again (stock and purchase limits stay as they were left).
+	if room.cleared and reenter and room.event!=null and room.event_type in [BLACKSMITH,&"tokenShop"]:room.event.resolved=false
 	if state.phase==RoomType.SHOP:content.ensure_shop(room)
 	if state.phase==&"event_active":
 		content.ensure_event(room)

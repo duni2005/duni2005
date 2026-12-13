@@ -125,7 +125,8 @@ func _process(delta: float) -> void:
 			if not reward_feedback.is_empty():presentation_requested.emit(reward_feedback);reward_feedback.clear()
 	character_debug_row.hide()
 	if management_button!=null:management_button.visible=board.editing
-	if menu_button!=null:menu_button.visible=board.editing
+	# The tutorial keeps its way out during the fight too.
+	if menu_button!=null:menu_button.visible=board.editing or TutorialManager.active!=null
 	if header_editing!=board.editing:
 		header_editing=board.editing
 		navigation_title.add_theme_font_size_override("font_size",19 if board.editing else 14);navigation_title.text=ArenaUI.room_title(room)
@@ -147,7 +148,8 @@ func _open_management() -> void:
 	management_panel.show_tab("inventory");management_dialog.popup(ArenaUI.page_rect(self))
 	TutorialEvents.emit("guild_menu_opened")
 func _open_menu() -> void:
-	if board.editing and not starting_battle:menu_dialog.popup_centered(Vector2i(280,0))
+	if TutorialManager.active!=null:TutorialManager.active.open_menu()
+	elif board.editing and not starting_battle:menu_dialog.popup_centered(Vector2i(280,0))
 
 func _open_records() -> void:
 	if not is_instance_valid(battle):return

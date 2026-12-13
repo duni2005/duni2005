@@ -81,7 +81,7 @@ func _ready() -> void:
 	var top:=HBoxContainer.new();top.custom_minimum_size.y=44;column.add_child(top)
 	heading=Label.new();heading.add_theme_font_override("font",ArenaUI.heading_font());heading.add_theme_font_size_override("font_size",19);heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.clip_text=true;top.add_child(heading);TitleFx.attach(heading).play()
 	guild_button=ArenaUI.nav_button("guild",_open_guild);top.add_child(guild_button)
-	menu_button=ArenaUI.nav_button("menu",_open_menu);top.add_child(menu_button)
+	menu_button=ArenaUI.nav_button("menu",_open_menu);top.add_child(menu_button);TutorialTargets.add("content_menu",menu_button)
 	wallet=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet)
 	room_frame=PanelContainer.new();room_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(room_frame)
 	room_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style(ArenaUI.CARD_LINE,ArenaUI.PANEL)))
@@ -148,7 +148,8 @@ func _open_guild() -> void:
 	if _watch_running():return
 	guild_panel.show_tab("guild");guild_dialog.popup(ArenaUI.page_rect(self))
 func _open_menu() -> void:
-	if not _watch_running():content_menu.popup_centered(Vector2i(280,0))
+	if TutorialManager.active!=null:TutorialManager.active.open_menu()
+	elif not _watch_running():content_menu.popup_centered(Vector2i(280,0))
 func _watch_running() -> bool:
 	return is_instance_valid(battle) and (not battle.finished or not rendered_prediction_finished)
 func _action(action: StringName,options: Dictionary={}) -> void:
@@ -527,7 +528,7 @@ func _process(_delta: float) -> void:
 	var width: float=get_viewport_rect().size.x
 	if width!=footer_width:footer_width=width;map_button.custom_minimum_size.x=maxf(0,minf(520,width-32))
 	var watching: bool=_watch_running()
-	guild_button.disabled=watching;menu_button.disabled=watching
+	guild_button.disabled=watching;menu_button.disabled=watching and TutorialManager.active==null
 	map_footer.visible=map_button.visible and not watching;footer_gap.visible=map_footer.visible
 	if battle_cue!=null:battle_cue.observe(battle,_delta)
 	for speed in speed_buttons:
