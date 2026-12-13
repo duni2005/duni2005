@@ -3369,7 +3369,7 @@ func multi_match(tree: SceneTree) -> void:
 	verify(m.players[0].guild.state.tower.map.floors[0].room_ids.size()==5 and events[0]==events[1] and m.players[0].guild.state.tower.map.get_room("0:4").event_type==&"tokenShop","five rooms; both players get the same event")
 	verify(m.players[0].select_room("0:0")==TowerNavigationPolicy.Code.OK and m.players[0].return_map(),"the rooms can be used")
 	var cs: TowerContentService=m.players[0].content;m.players[0].select_room("0:3")
-	verify(not m.players[0].content_action(&"rest",{"choice":&"player"}).ok and cs.rest_revive_limit()==5 and cs.rest_revive_hp()==.5 and cs.rest_heal()==.6 and cs.token_offer(&"heal").tokens==3 and cs.token_heal()==.4 and cs.token_offer(&"revive").tokens==3 and cs.token_revive_hp()==.6,"멀티: no player-HP rest; revive 5 at 50%, heal 60%; token shop heal 3 / 40%, revive 3 / 60%")
+	verify(not m.players[0].content_action(&"rest",{"choice":&"player"}).ok and cs.rest_revive_limit()==5 and cs.rest_revive_hp()==.5 and cs.rest_heal()==.6 and cs.token_offer(&"heal").tokens==3 and cs.token_heal()==.4 and cs.token_offer(&"revive").tokens==2 and cs.token_revive_hp()==.6,"멀티: no player-HP rest; revive 5 at 50%, heal 60%; token shop heal 3 / 40%, revive 2 / 60%")
 	m.players[0].return_map()
 	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
 	var shop_event: EventState=m.players[1].guild.state.tower.map.get_room("0:4").event

@@ -12,6 +12,9 @@ var reward_box: VBoxContainer
 var management_dialog: AcceptDialog
 var management_panel: GuildManagementPanel
 var chat_row: HBoxContainer
+## The round whose result duel has played.
+var duel_round: int = 0
+var duel: MultiDuel
 
 func _ready() -> void:
 	guild = game.players[me].guild
@@ -126,6 +129,15 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	retreat_button.hide()
 	if board.editing and not confirmed:game.drafts[me] = _formation()
+	# The result duel once the battle's own ending has played and the result is in.
+	if is_instance_valid(battle) and battle.finished and not end_presenting and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER] and duel_round != game.round_no:
+		duel_round = game.round_no
+		var final: bool = game.phase == MultiMatch.Phase.OVER
+		if final:game.set_meta("finale_shown", true)
+		duel = MultiDuel.play(self, game, me, game.winner if final else game.last_winner, final)
+		# The result card comes in (its banner again) once the duel is over.
+		duel.finished.connect(func():result_banner.reveal("victory" if game.last_winner == me else "defeat"))
+	if is_instance_valid(duel):result_panel.hide();result_overlay.hide()
 	# The synergy list on the board's right edge keeps its room.
 	chat_row.offset_right = -(synergy_tracker.size.x + 14) if synergy_tracker.visible else -8
 	if title_label != null and title_label.visible:

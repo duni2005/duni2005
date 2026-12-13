@@ -144,3 +144,5 @@ func _show_over() -> void:
 	var line := Label.new();line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.text = "라운드 %d · 남은 HP %s" % [game.round_no, ArenaUI.number(controller.guild.state.player_hp)] + ("\n" + over_note if not over_note.is_empty() else "");column.add_child(line)
 	var home := Button.new();home.text = "확인";home.custom_minimum_size = Vector2(220, 52);ArenaUI.primary(home);ArenaUI.bind(home, func():closed.emit());column.add_child(home)
+	# A match that ended without a last battle (a player left, or had no unit) still gets its finale.
+	if not game.has_meta("finale_shown"):game.set_meta("finale_shown", true);MultiDuel.play(self, game, me, game.winner, true)

@@ -66,14 +66,18 @@ func _draw_bubble() -> void:
 	bubble.draw_polyline(PackedVector2Array([Vector2(tip_x - 7, edge), Vector2(tip_x, edge + out), Vector2(tip_x + 7, edge)]), _tone(), 2, true)
 	bubble.draw_string(get_theme_default_font(), Vector2(0, box.y * .5 + 5), line, HORIZONTAL_ALIGNMENT_CENTER, box.x, 14, ArenaUI.TEXT)
 
+## A player's icon in `rect`: its unit with a blue (me) or red ring, or the plain mark.
+static func paint(canvas: CanvasItem, rect: Rect2, profile: Dictionary, own: bool, tint: Color = Color.WHITE) -> void:
+	var tone: Color = ArenaUI.INFO if own else ArenaUI.DANGER;var icon: int = int(profile.icon)
+	if icon >= 0:UnitIcon.draw_team(canvas, rect, icon, tone, tint.a);return
+	var c: Vector2 = rect.get_center();var r: float = minf(rect.size.x, rect.size.y) * .5
+	canvas.draw_circle(c, r, Color("1b2438", tint.a));canvas.draw_arc(c, r - 1, 0, TAU, 48, Color(tone, tint.a), 2, true)
+	ArenaIcon.draw(canvas, c, "heroBadge" if own else "miniboss", r * 1.1, tint)
+
 func _draw() -> void:
 	var c: Vector2 = size * .5;var r: float = minf(size.x, size.y) * .5 - 2
-	var alpha: float = .6 if is_pressed() else 1.0
-	var profile: Dictionary = game.profiles[player];var icon: int = int(profile.icon)
-	if icon >= 0:UnitIcon.draw_team(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2), icon, _tone(), alpha)
-	else:
-		draw_circle(c, r, Color("1b2438"));draw_arc(c, r - 1, 0, TAU, 48, _tone(), 2, true)
-		ArenaIcon.draw(self, c, "heroBadge" if mine else "miniboss", r * 1.1, Color(1, 1, 1, alpha))
+	var profile: Dictionary = game.profiles[player]
+	paint(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2), profile, mine, Color(1, 1, 1, .6 if is_pressed() else 1.0))
 	var name: String = String(profile.name)
 	if name.is_empty() or size.y < 56:return
 	# The name on a small plate over the icon's bottom edge.

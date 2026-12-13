@@ -277,7 +277,7 @@ func level_up(member_id: String) -> Dictionary:
 const PVP_REST_REVIVE_LIMIT = 5
 const PVP_REST_REVIVE_HP = .5
 const PVP_REST_HEAL = .6
-const PVP_TOKEN_SHOP = {&"revive":{"tokens":3,"limit":3},&"heal":{"tokens":3,"limit":10}}
+const PVP_TOKEN_SHOP = {&"revive":{"tokens":2,"limit":3},&"heal":{"tokens":3,"limit":10}}
 const PVP_TOKEN_REVIVE_HP = .6
 const PVP_TOKEN_HEAL = .4
 func pvp() -> bool:return guild.state.run_id.begins_with("pvp_")
