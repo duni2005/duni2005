@@ -111,7 +111,7 @@ func _stock(node: RoomState) -> void:
 	var items: Array=ItemRewards.roll(rng,ItemRewards.odds(node.floor_index),count,skip)
 	if UnitBalance.enabled and rng.randf()<REENGRAVE_SHOP_CHANCE:
 		for copy in range(rng.randi_range(1,2)):items.append(&"reengrave")
-	count=rng.randi_range(2,3);var cards: Array=StrategyCardCatalog.roll_many(rng,count)
+	count=rng.randi_range(2,3);var cards: Array=StrategyCardCatalog.roll_many(rng,count,StrategyCardCatalog.banned(guild.state))
 	for kind in items:
 		var copy: int=node.shop.offers.filter(func(o):return o.kind==kind).size()
 		var offer:=ShopOffer.new();offer.category=&"equipment";offer.kind=kind;offer.offer_id="%s:%s:equipment:%s:%d"%[node.room_id,tag,kind,copy]
@@ -132,7 +132,7 @@ func ensure_event(node: RoomState) -> void:
 			event.treasure_kind=&"item" if rng.randf()<.5 else &"card"
 			if event.treasure_kind==&"item":event.treasure_reward=ItemRewards.one(rng,guild.state,node.floor_index)
 			else:
-				event.treasure_reward=StrategyCardCatalog.roll(rng)
+				event.treasure_reward=StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))
 		&"prediction":event.prediction=PredictionRules.create(rng)
 		# The token shop stays open for any number of purchases; leaving ends the event.
 		&"tokenShop":event.choices=[&"leave"]
@@ -372,7 +372,7 @@ func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 			for living in guild.living_members():GuildMemberCombatStats.heal(guild,living,guild.member_stats(living).max_hp*token_heal())
 		&"item":outcome["item_id"]=inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id
 		&"card":
-			outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
+			outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))).card_id
 	e.purchases[String(choice)]=bought+1
 	return success(outcome)
 ## The open blacksmith event of the current room, or null.
@@ -483,7 +483,7 @@ func gamble(choice: StringName) -> Dictionary:
 				var won: Array[StringName]=ItemRewards.roll(rng,ItemTuning.ROULETTE_ODDS,1,ItemRewards.owned_legendaries(guild.state))
 				outcome["item_id"]=inventory.give(won[0] if not won.is_empty() else &"warmNecklace").item_id
 			&"card":
-				outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
+				outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))).card_id
 			_:var gold: int=int(String(reward).trim_prefix("gold"));guild.state.gold+=gold;outcome["gold"]=gold
 	else:
 		var mine: Array=[];var theirs: Array=[]
@@ -517,7 +517,7 @@ func event(choice: StringName) -> Dictionary:
 					for i in range(2 if reward==&"items" else 1):ids.append(inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id)
 					outcome["items"]=ids
 				&"strategy":
-					outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).card_id
+					outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))).card_id
 				# A full guild gets the tokens instead of a unit.
 				&"unit":
 					if guild_full():guild.state.tokens+=3;outcome["tokens"]=3

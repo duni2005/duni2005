@@ -17,6 +17,8 @@ signal sent(message: Dictionary)
 ## A chat line (CHAT index) from player `player`.
 signal said(player: int, line: int)
 signal profile_changed
+## A turning point message for the other phone (MultiNet sends it).
+signal turning_sent(message: Dictionary)
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
@@ -71,6 +73,10 @@ var hp_lost: Array[int] = [0, 0]
 var battle: BattleManager
 ## The bot answers a chat line after this many seconds (-1: no answer due).
 var bot_reply: float = -1
+## Turning point messages for a battle that has not started here yet.
+var turning_inbox: Array = []
+## What each player's synergies paid after the last battle (lines for the result page).
+var synergy_notes: Array = [[], []]
 ## Each player's icon (a unit type, -1: none) and name.
 var profiles: Array = [{"icon": -1, "name": ""}, {"icon": -1, "name": ""}]
 
@@ -92,6 +98,8 @@ func _make_player(seed_value: int, index: int) -> TowerController:
 	state.next_member_number = 1 + index * 500000
 	var cheap: Array = CharacterCatalog.playable().filter(func(t):return CharacterCatalog.all()[t].recruit_tokens == 1)
 	for i in range(START_UNITS):c.guild.create_member(cheap[rng.randi_range(0, cheap.size() - 1)])
+	# No enemy special strategies here: no card that removes one.
+	state.strategy_cards.assign(state.strategy_cards.filter(func(card):return StrategyCardCatalog.get_card(card.kind).disrupt == &""))
 	state.tower.map = TowerMapState.new()
 	return c
 
@@ -211,8 +219,10 @@ func launch(on: BattleManager, seed_value: int) -> bool:
 			if not p.is_empty():placements.append(p)
 	battle.common_combat_enabled = true;battle.full_characters_enabled = true
 	battle.room_id = "pvp:%d" % round_no;battle.synergy_guild = players[0].guild
+	# Each side's synergies come from its own guild.
+	battle.synergy_guilds = {0: players[0].guild, 1: players[1].guild}
 	if not battle.start_battle(placements, seed_value):return false
-	battle.enable_turning_points(players[0].guild)
+	_enable_turning()
 	# The next 전투 준비 starts from this deployment, as in the tower.
 	for i in range(2):
 		var kept := FormationState.new()
@@ -220,6 +230,28 @@ func launch(on: BattleManager, seed_value: int) -> bool:
 		players[i].guild.state.last_formation = kept
 	battle.battle_finished.connect(settle)
 	return true
+
+## Turning points for both players: each has its hand (team 0 first, the same on both phones);
+## this phone's player drives them (battle.turning). Over the network the host decides each
+## turning point and the guest repeats it; the bot plays its cards when one opens.
+func _enable_turning() -> void:
+	if battle.finished:return
+	var hands: Array = [TurningPointManager.new(battle, players[0].guild, 0), TurningPointManager.new(battle, players[1].guild, 1)]
+	hands[0].pair(hands[1])
+	var mine: TurningPointManager = hands[local]
+	mine.follower = follower;mine.remote = remote >= 0
+	if bot != null:mine.bot = bot.play_cards
+	mine.sent.connect(func(m):m.round = round_no;turning_sent.emit(m))
+	battle.turning = mine
+	for m in turning_inbox.filter(func(v):return int(v.get("round", 0)) == round_no):mine.receive(m)
+	turning_inbox.clear()
+
+## A turning point message from the other phone.
+func turning_message(message: Dictionary) -> void:
+	var at: int = int(message.get("round", 0))
+	if at < round_no:return
+	if at == round_no and phase == Phase.BATTLE and is_instance_valid(battle) and battle.started and battle.turning != null:battle.turning.receive(message)
+	else:turning_inbox.append(message)
 
 ## The battle's end: the units' HP and deaths carry on, HP for the loser (both on a draw), rewards
 ## to pick.
@@ -248,6 +280,9 @@ func _settle(won: int, units: Array = [{}, {}]) -> void:
 			var member: GuildMemberState = players[i].guild.get_member(id)
 			if member != null:UnitStateCodec.restore(member, units[i][id])
 		players[i].guild.clamp_member_hp()
+		_settle_synergies(i, units[i].keys())
+		# A battle brings every strategy card cooldown one round closer (not the cards it took in).
+		state.count_card_win(state.card_loadout)
 		state.card_loadout.clear();state.tower.phase = &"route"
 		rewards[i] = [];reward_rerolls[i] = 0;hp_lost[i] = 0
 		if last_winner == i:continue
@@ -259,6 +294,25 @@ func _settle(won: int, units: Array = [{}, {}]) -> void:
 	phase = Phase.RESULT;ready = [false, false]
 	changed.emit()
 	if bot != null:bot.act(self)
+
+## The synergies that pay after a battle (열정 EXP, 크리스마스 선물, 도시 월급, 마법 토큰, 행운), for
+## player `i` (team i). Their draws use a generator of their own, the same on both phones.
+func _settle_synergies(i: int, fought: Array) -> void:
+	synergy_notes[i] = []
+	if not is_instance_valid(battle):return
+	var guild: GuildManager = players[i].guild
+	var won: bool = last_winner == i
+	var result := BattleResult.new();result.end_reason = BattleEndReason.Value.VICTORY if won else BattleEndReason.Value.DEFEAT
+	result.participating_member_ids.assign(fought)
+	var draw := RandomNumberGenerator.new();draw.seed = battle_seed + 7919 * (i + 1)
+	var notes: Array = []
+	var exp: int = SynergyCatalog.settle_victory(guild, result, battle, i)
+	if exp > 0:notes.append("열정 EXP +%d" % exp)
+	notes.append(SynergyCatalog.christmas_gift(guild, battle, draw, i).get("text", ""))
+	notes.append(SynergyCatalog.settle_city(guild, battle, result.end_reason, null, draw, i).get("text", ""))
+	notes.append(SynergyCatalog.settle_magic(guild, battle, result.end_reason, null, draw, i).get("text", ""))
+	notes.append(SynergyCatalog.settle_luck(guild, battle, won, i).get("text", ""))
+	synergy_notes[i] = notes.filter(func(t):return not String(t).is_empty())
 
 func _roll_reward(i: int) -> void:
 	# No player-HP reward in 멀티 대전.

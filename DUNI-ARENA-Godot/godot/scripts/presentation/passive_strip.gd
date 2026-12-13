@@ -9,14 +9,17 @@ var battle: BattleManager
 var seen: Dictionary = {}
 var flash: Dictionary = {}
 
+## The side whose passives show: this phone's player (멀티 대전 guest: team 1).
+func _team() -> int:return battle.turning.team if battle.turning != null else 0
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;z_index = 12
 
 func _process(dt: float) -> void:
-	var kinds: Array = BattlePassives.active(battle) if is_instance_valid(battle) and battle.started else []
+	var kinds: Array = BattlePassives.active(battle, _team()) if is_instance_valid(battle) and battle.started else []
 	visible = not kinds.is_empty()
 	if not visible:return
-	var fired: Dictionary = battle.get_meta("passive_fired", {})
+	var fired: Dictionary = battle.get_meta(BattlePassives.key("passive_fired", _team()), {})
 	for kind in fired:
 		if float(fired[kind]) != float(seen.get(kind, -1.0)):seen[kind] = fired[kind];flash[kind] = 0.0 if GameSettings.motion else FLASH
 	for kind in flash.keys():flash[kind] = float(flash[kind]) + dt
@@ -26,9 +29,9 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if not is_instance_valid(battle):return
 	var y: float = 2
-	for kind in BattlePassives.active(battle):
+	for kind in BattlePassives.active(battle, _team()):
 		var data: StrategyCardData = StrategyCardCatalog.get_card(kind)
-		var on: bool = BattlePassives.condition_holds(battle, data)
+		var on: bool = BattlePassives.condition_holds(battle, data, _team())
 		var at := Vector2(4 + ICON * .5, y + ICON * .5)
 		var f: float = clampf(1.0 - float(flash.get(kind, FLASH)) / FLASH, 0, 1)
 		if f > 0:VfxArt.glow(self, at, ICON * (1.2 + f), ArenaUI.GOLD, .55 * f)

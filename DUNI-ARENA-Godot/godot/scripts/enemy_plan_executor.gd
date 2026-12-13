@@ -12,7 +12,7 @@ static func find_enemy(battle: BattleManager, id: String) -> BattleUnit:
 
 static func find_member(battle: BattleManager, id: String) -> BattleUnit:
 	for unit in battle.units:
-		if unit.source_member_id == id and unit.alive and unit.team == 0:
+		if unit.source_member_id == id and unit.alive and unit.team == unit.original_team:
 			return unit
 	return null
 

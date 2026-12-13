@@ -19,14 +19,14 @@ static func advance_zones(battle, dt: float) -> void:
 		while float(z.tick) >= .5:
 			z.tick = float(z.tick) - .5
 			for u in battle.units:
-				if u.alive and u.team == 0 and not ItemEffects.card_immune(u) and u.position.distance_to(Vector2(z.center)) <= float(z.radius) + 20 * u.combat_scale():
+				if u.alive and u.team == int(z.get("team", 0)) and not ItemEffects.card_immune(u) and u.position.distance_to(Vector2(z.center)) <= float(z.radius) + 20 * u.combat_scale():
 					StrategyEffects.heal(u, u.max_hp * float(z.rate) * .5)
 		if float(z.life) <= 0: battle.card_zones.erase(z)
 
 ## A projectile that moved from `from` to `to` through a wall of the other team stops on it.
 static func blocks(p) -> bool:
 	var battle = p.source.battle
-	if battle.card_walls.is_empty() or p.source.team == 0 or p.kind in ["frogBody", "openingAwl"]: return false
+	if battle.card_walls.is_empty() or p.kind in ["frogBody", "openingAwl"]: return false
 	for w in battle.card_walls:
 		if int(w.team) == p.source.team: continue
 		if _crosses(p.previous_position, p.position, Vector2(w.a), Vector2(w.b), StrategyCardTuning.WALL_THICKNESS * .5 + p.hit_radius * .5):

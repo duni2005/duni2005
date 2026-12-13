@@ -113,6 +113,7 @@ func run(tree: SceneTree) -> void:
 	hound_lord(tree)
 	void_nova(tree)
 	multi_match(tree)
+	multi_turning(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -3434,6 +3435,77 @@ func multi_match(tree: SceneTree) -> void:
 	var hurt: GuildMemberState=guest.players[1].guild.living_members()[0]
 	guest.follow({"t":"result","winner":1,"units":JSON.parse_string(JSON.stringify([{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]))})
 	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the units' HP comes along")
+## 멀티 대전 turning points (0.114.46): both players' hands, 30 s, no special strategies; the bot
+## plays its cards; over the network the host's log of both players' plays is what the guest repeats.
+## Each side's synergies come from its own guild and pay after the battle.
+func multi_turning(tree: SceneTree) -> void:
+	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
+	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
+	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==3 and StrategyCardCatalog.banned(RunState.new()).is_empty(),"멀티: no plan-removal card (start cards, and none can be rolled)")
+	var rolled: Array=[];var r:=RandomNumberGenerator.new();r.seed=3
+	for i in range(300):rolled.append(StrategyCardCatalog.roll(r,StrategyCardCatalog.banned(p0)))
+	verify(not rolled.any(func(k):return k in [&"disrupt",&"block",&"seal"]),"멀티: rolls never give 특수전략 제거 cards")
+	# Player 1: a 크리스마스 guild.
+	p1.guild_members.clear()
+	var santa: Array=SynergyCatalog.units_of(SynergyCatalog.CHRISTMAS)
+	for i in range(int(SynergyCatalog.steps(SynergyCatalog.CHRISTMAS)[0])):m.players[1].guild.create_member(santa[i%santa.size()])
+	m.rooms_ready(0);m.bot.act(m)
+	var shield: StrategyCardInstance=p0.give_strategy_card(&"shield")
+	m.submit(0,[]);p0.card_loadout.assign([shield.card_id])
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	verify(m.launch(b,7) and b.turning!=null and b.turning.pvp and b.turning.team==0 and b.turning.rival.team==1 and not p1.card_loadout.is_empty(),"turning points for both players; the bot takes its cards in")
+	verify(b.synergy_tiers.get(1,{}).has(SynergyCatalog.CHRISTMAS),"the other player's synergies are on")
+	var frames: int=0
+	while not b.turning.is_paused() and frames<60*40 and not b.finished:b.simulate(1.0/60);frames+=1
+	var t: TurningPointManager=b.turning
+	verify(t.is_paused() and t.rival.is_paused() and t.current.remaining_real_time<=30.0 and t.current.remaining_real_time>27 and t.current.enemy_plans.is_empty(),"a turning point: both hands, 30 s, no special strategies")
+	verify(t.log.any(func(e):return int(e.team)==1),"the bot played its cards")
+	var mine=b.units.filter(func(u):return u.alive and u.team==0)[0];var theirs=b.units.filter(func(u):return u.alive and u.team==1)[0]
+	verify(t.play(shield.card_id,theirs.actor_id()).code==StrategyCardExecutor.Code.INVALID_TARGET and t.play(shield.card_id,mine.actor_id()).code==StrategyCardExecutor.Code.OK and mine.shield_hp>0,"a card on the player's own unit, not the other player's")
+	verify(t.press_resume() and not b.clock.is_turning_paused(),"전투 재개: the bot is ready, the battle goes on")
+	step(b,200)
+	verify(b.finished and m.synergy_notes[1].size()>=1,"after the battle the other player's 크리스마스 gift comes too")
+	b.free()
+	# Over the network: both phones play the same battle and the same turning point.
+	var host:=MultiMatch.new(41);host.remote=1;var guest:=MultiMatch.new(41);guest.follower=true;guest.local=1
+	var to_guest: Array=[];var to_host: Array=[]
+	host.turning_sent.connect(func(msg):to_guest.append(JSON.parse_string(JSON.stringify(msg,"",false,true))))
+	guest.turning_sent.connect(func(msg):to_host.append(JSON.parse_string(JSON.stringify(msg,"",false,true))))
+	host.rooms_ready(0);host.rooms_ready(1);guest.follow({"t":"prep","time":120.0})
+	var f1: Array=guest.auto_formation(1);host.submit(0,[]);host.submit(1,f1)
+	guest.follow({"t":"battle","seed":host.battle_seed,"formations":host.formations})
+	var cards: Array=[]
+	for g in [host,guest]:
+		var row: Array=[]
+		for i in range(2):var card: StrategyCardInstance=g.players[i].guild.state.give_strategy_card(&"shield");g.players[i].guild.state.card_loadout.assign([card.card_id]);row.append(card.card_id)
+		cards.append(row)
+	var hb:=BattleManager.new();hb.auto_start=false;tree.root.add_child(hb);hb.set_physics_process(false)
+	var gb:=BattleManager.new();gb.auto_start=false;tree.root.add_child(gb);gb.set_physics_process(false)
+	verify(host.launch(hb,host.battle_seed) and guest.launch(gb,guest.battle_seed) and hb.turning.team==0 and gb.turning.team==1 and gb.turning.follower and hb.turning.remote,"each phone drives its own player's hand")
+	var both: Callable=func(frames_left: int, until: Callable):
+		while frames_left>0 and not until.call():
+			hb.simulate(1.0/60);gb.simulate(1.0/60);frames_left-=1
+			for msg in to_host:host.turning_message(msg)
+			to_host.clear()
+			for msg in to_guest:guest.turning_message(msg)
+			to_guest.clear()
+	both.call(60*40,func():return hb.turning.is_paused() and gb.turning.is_paused())
+	verify(hb.turning.is_paused() and gb.turning.is_paused() and hb.clock.elapsed==gb.clock.elapsed,"both phones stop at the same moment")
+	var g_unit=gb.units.filter(func(u):return u.alive and u.team==1)[0];var h_unit=hb.units.filter(func(u):return u.alive and u.team==0)[0]
+	verify(gb.turning.play(cards[1][1],g_unit.actor_id()).code==StrategyCardExecutor.Code.OK and g_unit.shield_hp<=0 and gb.turning.sent_cards.has(cards[1][1]),"the guest's card goes to the host (it takes effect on resume)")
+	verify(hb.turning.play(cards[0][0],h_unit.actor_id()).code==StrategyCardExecutor.Code.OK,"the host plays its card")
+	both.call(2,func():return false)
+	verify(hb.find_actor(g_unit.actor_id()).shield_hp>0 and hb.turning.log.size()==2,"the host applies the guest's card")
+	gb.turning.press_resume();both.call(2,func():return false)
+	verify(hb.turning.is_paused() and hb.turning.ready_sides.has(1),"the host waits for its own 전투 재개")
+	hb.turning.press_resume();both.call(3,func():return false)
+	verify(not hb.clock.is_turning_paused() and not gb.clock.is_turning_paused() and g_unit.shield_hp>0 and gb.find_actor(h_unit.actor_id()).shield_hp>0,"both resume with both cards applied")
+	# The guest resumed a frame later (the host's log came after that frame): each runs to its end.
+	step(hb,120);step(gb,120)
+	var same: bool=hb.finished and gb.finished and hb.units.size()==gb.units.size()
+	for i in range(mini(hb.units.size(),gb.units.size())):same=same and is_equal_approx(hb.units[i].current_hp,gb.units[i].current_hp)
+	verify(same and hb.clock.elapsed==gb.clock.elapsed,"the two phones' battles stay the same")
+	hb.free();gb.free()
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]

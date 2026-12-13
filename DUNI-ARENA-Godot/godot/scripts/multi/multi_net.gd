@@ -7,7 +7,8 @@ extends Node
 ## seed and runs, and takes the host's result).
 ## Messages are JSON. Guest → host: rooms_ready / submit (with the guest's run) / next.
 ## Host → guest: round / prep / ready / battle (seed, deployments and the host's run) / result /
-## over. Either way: profile (icon and name, at the start) and chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
+## over. Turning points: tp_play / tp_stance / tp_ready (guest → host), tp_resolve (host → guest,
+## the log of both players' plays). Either way: profile (icon and name, at the start) and chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
 signal status(text: String)
 ## The match is on: `game` is set up for this phone's seat.
 signal started
@@ -118,12 +119,14 @@ func _received(m: Dictionary) -> void:
 		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
 		"profile":if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
 		"ping":pass
+		"tp_play", "tp_stance", "tp_ready", "tp_resolve":if game != null:game.turning_message(m)
 		_:_play(m)
 
 func _start(at: int, seed_value: int) -> void:
 	seat = at
 	game = MultiMatch.new(seed_value);game.local = seat
 	game.said.connect(func(i, line):if i == seat:send({"t": "chat", "line": line}))
+	game.turning_sent.connect(send)
 	var mine: Dictionary = saved_profile();send({"t": "profile", "icon": mine.icon, "name": mine.name})
 	if seat == 0:game.remote = 1;game.changed.connect(_host_changed)
 	else:game.follower = true;game.sent.connect(_guest_sent)

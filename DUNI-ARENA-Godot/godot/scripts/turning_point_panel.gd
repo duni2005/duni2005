@@ -44,14 +44,14 @@ func _ready() -> void:
 	heading.draw.connect(func():
 		ArenaIcon.draw(heading,Vector2(10,heading.size.y*.5),"clock",18,Color("8fe3ff"))
 		# 지휘 깃발 (passive card): a small flag beside the clock while it shortens the interval.
-		if manager!=null and BattlePassives.has(manager.battle,&"command_flag"):ArenaIcon.draw(heading,Vector2(26,heading.size.y*.5-4),"command_flag",16,Color.WHITE))
+		if manager!=null and BattlePassives.has(manager.battle,&"command_flag",manager.team):ArenaIcon.draw(heading,Vector2(26,heading.size.y*.5-4),"command_flag",16,Color.WHITE))
 	resume_button = Button.new()
 	resume_button.text = "전투 재개"
 	ArenaUI.with_icon(resume_button,"play",12,true)
 	ArenaUI.primary(resume_button)
 	resume_button.custom_minimum_size = Vector2(112, 44)
 	ArenaUI.bind(resume_button,func():
-		if manager != null: manager.resolve())
+		if manager != null: manager.press_resume())
 	row.add_child(resume_button)
 	TutorialTargets.add("battle_resume_button", resume_button)
 	var scroll := ScrollContainer.new()
@@ -111,8 +111,11 @@ func refresh(value: TurningPointManager) -> void:
 		resume_button.disabled = true;detail.hide();_clear_focus()
 		return
 	var paused: bool = manager.is_paused()
-	heading.text = ("       ∞" if manager.no_time_limit else "       %d초" % ceili(manager.current.remaining_real_time)) if paused else "       감속"
-	resume_button.disabled = not paused
+	heading.text = ("       ∞" if manager.no_time_limit else "       %d초" % maxi(0, ceili(manager.current.remaining_real_time))) if paused else "       감속"
+	# 멀티 대전: pressed, it waits for the other player.
+	var waiting: bool = manager.pvp and manager.ready_sides.has(manager.team)
+	resume_button.disabled = not paused or waiting
+	resume_button.text = "상대 대기" if waiting else "전투 재개"
 	allies.get_parent().visible = paused
 	stances.visible = paused
 	plans.get_parent().visible = paused and debug_enabled
@@ -132,11 +135,11 @@ func refresh(value: TurningPointManager) -> void:
 	for button in allies.get_children():
 		if not button is ArenaCard:continue
 		var unit: BattleUnit=manager.battle.find_actor(String(button.get_meta("actor","")))
-		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if unit.team==0 else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(unit.stance,"normal")
+		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if unit.team==manager.team else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(unit.stance,"normal")
 		button.set_pressed_no_signal(String(button.get_meta("actor",""))==manager.current.selected_actor_id);button.queue_redraw()
 	var selected: BattleUnit = EnemyPlanExecutor.find_member(manager.battle, manager.current.selected_member_id)
 	var target: BattleUnit = manager.battle.find_actor(manager.current.selected_actor_id) if not manager.current.selected_actor_id.is_empty() else null
-	var ally_chosen: bool = target == null or target.team == 0
+	var ally_chosen: bool = target == null or target.team == manager.team
 	for stance in choices:
 		choices[stance].disabled = selected == null or not ally_chosen
 		choices[stance].set_pressed_no_signal(selected != null and ally_chosen and selected.stance == stance)
@@ -163,7 +166,7 @@ func refresh(value: TurningPointManager) -> void:
 		if not command.executed:pending.append(StrategyCardCatalog.get_card(command.command_type).display_name)
 	# Only what the player needs: the chosen unit and commands waiting for the resume.
 	var parts: Array[String] = []
-	if target != null:parts.append("선택: %s%s" % ["아군 " if target.team == 0 else "적 ", target.data.display_name])
+	if target != null:parts.append("선택: %s%s" % ["아군 " if target.team == manager.team else "적 ", target.data.display_name])
 	if not pending.is_empty():parts.append("대기: " + ",".join(pending))
 	card_result.text = " · ".join(parts)
 
@@ -178,7 +181,9 @@ func _rebuild_allies() -> void:
 	var gap_added: bool = false
 	for side in [0, 1]:
 		for unit in manager.battle.units:
-			if not unit.alive or (side == 0 and unit.source_member_id.is_empty()) or (side == 1 and unit.source_enemy_id.is_empty()):
+			# 멀티 대전: this player's units, then the other player's.
+			var mine: bool = not unit.source_member_id.is_empty() and (not manager.pvp or unit.team == manager.team)
+			if not unit.alive or (side == 0 and not mine) or (side == 1 and (mine or not manager.is_foe(unit))):
 				continue
 			if side == 1 and not gap_added:
 				var gap := VSeparator.new();gap.custom_minimum_size.x = 8;allies.add_child(gap);gap_added = true
@@ -206,7 +211,7 @@ func select_actor(actor: String) -> void:
 	var unit: BattleUnit = manager.battle.find_actor(actor)
 	if unit == null or not unit.alive:return
 	manager.current.selected_actor_id = actor
-	if unit.team == 0 and not unit.source_member_id.is_empty():manager.current.selected_member_id = unit.source_member_id
+	if unit.team == manager.team and not unit.source_member_id.is_empty():manager.current.selected_member_id = unit.source_member_id
 	TutorialEvents.emit("unit_selected", {"unit_id": unit.source_member_id if unit.team == 0 else unit.source_enemy_id, "unit_type": unit.data.type_id, "side": "ally" if unit.team == 0 else "enemy"})
 
 ## Tutorial targets: a chip by member/enemy id or, for an ally type, the strongest member of it
@@ -270,7 +275,7 @@ func _lift_moved(id: int, global_point: Vector2, _past: bool) -> void:
 
 ## The wall faces the enemies (as TurningPointManager.add_wall places it).
 func _wall_angle(at: Vector2) -> float:
-	var foes: Array = manager.battle.units.filter(func(u): return u.alive and u.team == 1)
+	var foes: Array = manager.battle.units.filter(func(u): return u.alive and u.team != manager.team)
 	if foes.is_empty():return PI * .5
 	var c := Vector2.ZERO
 	for f in foes:c += f.position

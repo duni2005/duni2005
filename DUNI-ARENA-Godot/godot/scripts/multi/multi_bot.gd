@@ -4,7 +4,8 @@ extends RefCounted
 ## recruits what its tokens buy, buys a couple of items, takes an event choice, rests (revives the
 ## dead, else heals the hurt, else takes resources), wears what it
 ## has, raises its sortie when it has more units than it may deploy, spends the rest of its gold on
-## its best units' levels and is ready; it deploys every unit it may; after a loss it takes the
+## its best units' levels and is ready; it deploys every unit it may with its ready strategy cards;
+## at a turning point it plays most of its cards on fitting targets; after a loss it takes the
 ## first reward.
 const GOLD_RESERVE: int = 300
 var index: int = 1
@@ -17,10 +18,40 @@ func act(game: MultiMatch) -> void:
 			_rooms(c)
 			game.rooms_ready(index)
 		MultiMatch.Phase.PREP:
-			if not game.ready[index]:game.submit(index, game.auto_formation(index))
+			if not game.ready[index]:
+				var state: RunState = c.guild.state
+				var ready: Array = state.strategy_cards.filter(func(card):return StrategyCardExecutor.availability(card)).map(func(card):return card.card_id)
+				state.card_loadout.assign(ready.slice(0, StrategyCardTuning.LOADOUT_SIZE))
+				game.submit(index, game.auto_formation(index))
 		MultiMatch.Phase.RESULT:
 			if not game.rewards[index].is_empty():game.pick_reward(index, game.rewards[index][0])
 			if not game.ready[index]:game.next_ready(index)
+
+## A turning point opened: each ready card (most of them) on a fitting target.
+func play_cards(m: TurningPointManager) -> void:
+	var own: Array = m.battle.units.filter(func(u):return u.alive and u.team == m.team)
+	var foes: Array = m.battle.units.filter(func(u):return u.alive and m.is_foe(u))
+	if own.is_empty():return
+	var mid := Vector2.ZERO
+	for u in own:mid += u.position
+	mid /= own.size()
+	var front: Vector2 = mid
+	if not foes.is_empty():
+		var c := Vector2.ZERO
+		for u in foes:c += u.position
+		front = mid.lerp(c / foes.size(), .35)
+	for card in m.hand_cards():
+		if StrategyCardExecutor.hand_state(m, card) != &"ready" or randf() > .75:continue
+		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
+		match data.usage:
+			&"instant":m.play(card.card_id)
+			&"position":m.play(card.card_id, "", front if card.kind == &"barrier" else mid)
+			_:
+				var targets: Array = StrategyCardExecutor.targets(m, data)
+				if targets.is_empty():continue
+				# The most hurt first.
+				targets.sort_custom(func(a, b):return a.current_hp / maxf(1, a.max_hp) < b.current_hp / maxf(1, b.max_hp))
+				m.play(card.card_id, targets[0].actor_id())
 
 func _rooms(c: TowerController) -> void:
 	var state: RunState = c.guild.state

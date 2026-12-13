@@ -267,19 +267,24 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		if u.alive and (not u.source_member_id.is_empty() or battle.custom_mode) and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:
 			if not team_units.has(u.team):team_units[u.team] = []
 			team_units[u.team].append(u)
+	# Each side's guild: the player's (team 0), and in 멀티 대전 the other player's too.
+	var guilds: Dictionary = {0: guild}
+	if "synergy_guilds" in battle:guilds.merge(battle.synergy_guilds, true)
 	# The 마법 토큰 상점 closes when the next battle starts.
-	if guild != null and magic_shop(guild.state).get("open", false):guild.state.synergy_state["magic_shop"] = {}
+	for g in guilds.values():
+		if g != null and magic_shop(g.state).get("open", false):g.state.synergy_state["magic_shop"] = {}
 	for team in team_units:
 		var units: Array = team_units[team]
-		var rows: Array = summary(units.map(func(u):return u.data.type_id), trait_counts(guild.state) if guild != null and team == 0 else {})
+		var g: GuildManager = guilds.get(team, null)
+		var rows: Array = summary(units.map(func(u):return u.data.type_id), trait_counts(g.state) if g != null else {})
 		battle.synergies[team] = rows
 		var active: Dictionary = {}
 		for row in rows:
 			if row.tier > 0:active[row.key] = row.tier
 		battle.synergy_tiers[team] = active
-		var first: bool = first_attempt(battle, guild)
-		if active.has(JET) and guild != null and team == 0 and first:_offering(battle, units, guild)
-		if active.has(GLADIATOR) and guild != null and team == 0 and first:_crown_king(battle, units, int(active[GLADIATOR]))
+		var first: bool = first_attempt(battle, g)
+		if active.has(JET) and g != null and first:_offering(battle, units, g, team)
+		if active.has(GLADIATOR) and g != null and first:_crown_king(battle, units, int(active[GLADIATOR]), team)
 		if active.has(BOOM):
 			var pool: float = 0
 			for u in units:pool += u.max_hp
@@ -287,13 +292,13 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			var lv: float = 0
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
-		battle.synergy_attack[team] = _team_attack(active, units, guild)
+		battle.synergy_attack[team] = _team_attack(active, units, g)
 		# 메인 시너지: their own units hit harder.
 		for key in active:
 			if is_main(key):
 				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
 		battle.black_holes = battle.black_holes.filter(func(h):return int(h.team) != team)
-		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), guild)
+		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), g)
 		var shown: int = 0
 		for row in rows:
 			if row.tier <= 0:continue
@@ -305,14 +310,14 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 활력: healing received, set once on every ally.
 		if active.has(VITALITY):
 			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(VITALITY, active[VITALITY], u)
-		if active.has(WILD):summon_beast(battle, units, int(active[WILD]), guild)
+		if active.has(WILD):summon_beast(battle, units, int(active[WILD]), g)
 		# 빛의 시련: this battle opens (or closes) the floor's trials; 신성 lifts its units.
-		if guild != null and team == 0 and guild.state.tower != null:
-			light_trials(guild.state).open = active.has(LIGHT)
-			battle.set_meta("divinity_start", divinity(guild.state))
+		if g != null and g.state.tower != null:
+			light_trials(g.state).open = active.has(LIGHT)
+			if team == 0:battle.set_meta("divinity_start", divinity(g.state))
 			if active.has(LIGHT):
-				for u in units.filter(func(v):return LIGHT in of(v.data.type_id)):u.synergy_attack *= 1 + DIVINITY_ATTACK * divinity(guild.state)
-			if active.size() >= 3:light_event(guild.state, &"synergy3", 1, battle)
+				for u in units.filter(func(v):return LIGHT in of(v.data.type_id)):u.synergy_attack *= 1 + DIVINITY_ATTACK * divinity(g.state)
+			if active.size() >= 3:light_event(g.state, &"synergy3", 1, battle, team)
 		# 강인한 결의: extra max HP, filled at the start; it comes off again when the battle is saved.
 		if active.has(RESOLVE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):
@@ -327,8 +332,8 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		if active.has(ENDURE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
 		# 몬스터: the guild's living units left out of the battle.
-		if active.has(MONSTER) and guild != null:
-			battle.synergy_waiting[team] = maxi(0, guild.living_members().size() - units.size())
+		if active.has(MONSTER) and g != null:
+			battle.synergy_waiting[team] = maxi(0, g.living_members().size() - units.size())
 ## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
 const BEAST_HP = [1.3, 2.2, 3.5]
 const BEAST_ATTACK = [1.3, 1.8, 2.6]
@@ -457,8 +462,8 @@ static func first_attempt(battle, guild: GuildManager) -> bool:
 const KING_POINT := Vector2(270, 400)
 const KING_RADIUS: float = 50.0
 const KING_HOLD: float = 30.0
-static func _crown_king(battle, units: Array, step: int) -> void:
-	var at: Vector2 = ArenaMap.from_board(KING_POINT);var reach: float = KING_RADIUS * ArenaMap.side / ArenaMap.BOARD
+static func _crown_king(battle, units: Array, step: int, team: int = 0) -> void:
+	var at: Vector2 = ArenaMap.from_board(side_point(KING_POINT, team));var reach: float = KING_RADIUS * ArenaMap.side / ArenaMap.BOARD
 	var on: Array = units.filter(func(u):return u.alive and u.position.distance_to(at) <= reach)
 	if on.is_empty():return
 	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
@@ -524,7 +529,7 @@ static func hole_radius(kills: int) -> float:return minf(HOLE_MAX_RADIUS, HOLE_R
 static func _open_hole(battle, team: int, owners: Array, guild: GuildManager) -> void:
 	if owners.is_empty():return
 	var record: Dictionary = {"kills": 0}
-	if guild != null and team == 0:
+	if guild != null:
 		if not guild.state.synergy_state.has("singularity"):guild.state.synergy_state["singularity"] = {"kills": 0}
 		record = guild.state.synergy_state["singularity"]
 	var mid: float = MovementController.max_position() * .5
@@ -579,8 +584,8 @@ const OFFERING_POINT := Vector2(210, 400)
 const OFFERING_RADIUS: float = 52.0
 ## The ally standing on the circle (nearest its middle) is offered: it falls at once and the run's
 ## 재물 stack grows by one.
-static func _offering(battle, units: Array, guild: GuildManager) -> void:
-	var at: Vector2 = ArenaMap.from_board(OFFERING_POINT);var reach: float = OFFERING_RADIUS * ArenaMap.side / ArenaMap.BOARD
+static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) -> void:
+	var at: Vector2 = ArenaMap.from_board(side_point(OFFERING_POINT, team));var reach: float = OFFERING_RADIUS * ArenaMap.side / ArenaMap.BOARD
 	var on: Array = units.filter(func(u):return u.alive and u.position.distance_to(at) <= reach)
 	if on.is_empty():return
 	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
@@ -588,23 +593,28 @@ static func _offering(battle, units: Array, guild: GuildManager) -> void:
 	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + 1
 	# It falls on the battle's first step: the room records the battle's deaths only once the
 	# battle has started.
-	victim.set_meta("jet_offered", true);battle.set_meta("jet_victim", victim.battle_id);battle.set_meta("jet_stacks", int(guild.state.synergy_state.offerings))
+	victim.set_meta("jet_offered", true)
+	var victims: Array = battle.get_meta("jet_victim", []);victims.append([victim.battle_id, int(guild.state.synergy_state.offerings)]);battle.set_meta("jet_victim", victims)
+## A spot of the ally side in team 0's board space; team 1 (멀티 대전) stands mirrored.
+static func side_point(point: Vector2, team: int) -> Vector2:return point if team == 0 else Vector2(ArenaMap.BOARD - point.x, point.y)
 ## The offering itself (BattleManager's first step).
 static func finish_offering(battle) -> void:
-	var victim = battle.find_unit(int(battle.get_meta("jet_victim")));battle.remove_meta("jet_victim")
-	if victim == null or not victim.alive:return
-	battle.emit_combat_event(&"jet_offering", victim.position, {"actor_id": victim.battle_id, "stacks": int(battle.get_meta("jet_stacks", 1))})
-	victim.invincible_remaining = 0;victim.receive_damage(victim.current_hp + victim.shield_hp + 1, null)
+	var victims: Array = battle.get_meta("jet_victim");battle.remove_meta("jet_victim")
+	for pair in victims:
+		var victim = battle.find_unit(int(pair[0]))
+		if victim == null or not victim.alive:continue
+		battle.emit_combat_event(&"jet_offering", victim.position, {"actor_id": victim.battle_id, "stacks": int(pair[1])})
+		victim.invincible_remaining = 0;victim.receive_damage(victim.current_hp + victim.shield_hp + 1, null)
 
 ## 도시 월급: [lowest stack, gold, tokens, [grade, count]...] — the highest row the stack reaches.
 const SALARY_PAY = [[90, 8000, 20, [[&"ancient", 2], [&"legendary", 6]]], [70, 5000, 15, [[&"ancient", 3], [&"legendary", 1]]], [50, 3000, 10, [[&"legendary", 4]]], [30, 2000, 0, [[&"legendary", 2]]], [20, 1000, 0, [[&"epic", 3]]], [10, 600, 0, [[&"mixed", 3]]], [5, 600, 0, []], [1, 200, 0, []]]
 static func salary(run: RunState) -> int:return int(run.synergy_state.get("salary", 0))
 ## A win with 도시 on adds to the stack; a defeat or a retreat pays the stack out and empties it.
 ## Returns {text, paid} for the result page ({} when nothing happens).
-static func settle_city(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator) -> Dictionary:
+static func settle_city(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator, team: int = 0) -> Dictionary:
 	var run: RunState = guild.state;var stack: int = salary(run)
 	if end_reason == BattleEndReason.Value.VICTORY:
-		var step: int = int(battle.synergy_tiers.get(0, {}).get(CITY, 0)) if is_instance_valid(battle) else 0
+		var step: int = int(battle.synergy_tiers.get(team, {}).get(CITY, 0)) if is_instance_valid(battle) else 0
 		if step <= 0:return {}
 		var boss: bool = room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS]
 		var add: int = int(DEFS[CITY].boss[step - 1] if boss else DEFS[CITY].win[step - 1])
@@ -654,9 +664,9 @@ static func spend_magic_tokens(guild: GuildManager, amount: int) -> void:
 		if m.is_alive():m.current_hp += add
 static func magic_tokens(run: RunState) -> int:return int(run.synergy_state.get("magic_tokens", 0))
 static func magic_shop(run: RunState) -> Dictionary:return run.synergy_state.get("magic_shop", {})
-static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator) -> Dictionary:
+static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator, team: int = 0) -> Dictionary:
 	var run: RunState = guild.state;var out: Dictionary = {}
-	var step: int = int(battle.synergy_tiers.get(0, {}).get(MAGIC, 0)) if is_instance_valid(battle) else 0
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(MAGIC, 0)) if is_instance_valid(battle) else 0
 	if step > 0:
 		var won: bool = end_reason == BattleEndReason.Value.VICTORY
 		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1])
@@ -671,7 +681,7 @@ static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGene
 	for kind in ItemRewards.roll(rng, ItemRewards.odds(floor_index), 5, ItemRewards.owned_legendaries(run)):
 		n += 1;offers.append({"id": "m%d" % n, "category": "item", "kind": String(kind), "price": maxi(1, ceili(ItemCatalog.price(kind) / MAGIC_GOLD)), "bought": false})
 	for i in range(2):
-		n += 1;var card: StringName = StrategyCardCatalog.roll(rng)
+		n += 1;var card: StringName = StrategyCardCatalog.roll(rng, StrategyCardCatalog.banned(run))
 		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 5, "bought": false})
 	var units: Array = CharacterCatalog.playable()
 	for i in range(2):
@@ -711,9 +721,9 @@ static func magic_buy(guild: GuildManager, offer_id: String, content: TowerConte
 const GIFTS = [[&"gold", 41.0, 150], [&"gold", 10.0, 350], [&"tokens", 20.0, 1], [&"tokens", 7.0, 3], [&"item_common", 4.0, 1], [&"item_rare", 1.5, 1], [&"item_epic", 1.0, 1], [&"item_legendary", .5, 1], [&"card", 5.0, 1], [&"heal", 10.0, .3]]
 const GIFT_GRADES = [&"common", &"rare", &"epic", &"legendary"]
 ## Rolls and gives the gift; returns {kind, text} ({} without the synergy).
-static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerator) -> Dictionary:
+static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerator, team: int = 0) -> Dictionary:
 	if not is_instance_valid(battle):return {}
-	var step: int = int(battle.synergy_tiers.get(0, {}).get(CHRISTMAS, 0))
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(CHRISTMAS, 0))
 	if step <= 0:return {}
 	var pick: float = rng.randf() * 100.0;var gift: Array = GIFTS[0]
 	for row in GIFTS:
@@ -729,7 +739,7 @@ static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerat
 			return {"kind": kind, "text": "토큰 +%d" % tokens}
 		&"card":
 			var names: Array = []
-			for n in range(2 if big else 1):names.append(StrategyCardCatalog.get_card(guild.state.give_strategy_card(StrategyCardCatalog.roll(rng)).kind).display_name)
+			for n in range(2 if big else 1):names.append(StrategyCardCatalog.get_card(guild.state.give_strategy_card(StrategyCardCatalog.roll(rng, StrategyCardCatalog.banned(guild.state))).kind).display_name)
 			return {"kind": kind, "text": "전략카드 " + " · ".join(names)}
 		&"heal":
 			var share: float = float(gift[2]) * (2 if big else 1)
@@ -792,7 +802,7 @@ static func light_text(trial: Dictionary) -> String:
 	return "%s (%d/%d)" % [d[0], mini(int(float(trial.progress)), int(d[1])), int(d[1])]
 ## Something a trial counts happened (`event` × `amount`); counts only while the floor's trials are
 ## open. Returns the 신성 gained; with `battle`, a trial done shows on the field.
-static func light_event(run: RunState, event: StringName, amount: float = 1.0, battle = null) -> int:
+static func light_event(run: RunState, event: StringName, amount: float = 1.0, battle = null, team: int = 0) -> int:
 	if not light_open(run) or amount <= 0:return 0
 	var gained: int = 0
 	for trial in light_trials(run).trials:
@@ -803,7 +813,7 @@ static func light_event(run: RunState, event: StringName, amount: float = 1.0, b
 	if gained > 0:
 		run.synergy_state["divinity"] = divinity(run) + gained
 		if is_instance_valid(battle):
-			var side: Array = battle.units.filter(func(u):return u.alive and u.team == 0)
+			var side: Array = battle.units.filter(func(u):return u.alive and u.team == team)
 			battle.emit_combat_event(&"light_trial_met", side[0].position if not side.is_empty() else Vector2(400, 400), {"text": "빛의 시련 완수! 신성 +%d" % gained})
 	return gained
 ## A settled room battle: retreats and a short-handed win count; returns the 신성 this battle
@@ -815,9 +825,9 @@ static func settle_light(guild: GuildManager, battle, result: BattleResult) -> i
 	return divinity(guild.state) - int(battle.get_meta("divinity_start"))
 ## 열정 (강인한 결의): a won battle gives every unit that fought in it (fallen ones too) EXP.
 ## Returns the EXP each got (0: none).
-static func settle_victory(guild: GuildManager, result: BattleResult, battle) -> int:
+static func settle_victory(guild: GuildManager, result: BattleResult, battle, team: int = 0) -> int:
 	if result.end_reason != BattleEndReason.Value.VICTORY or not is_instance_valid(battle):return 0
-	var step: int = int(battle.synergy_tiers.get(0, {}).get(RESOLVE, 0))
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(RESOLVE, 0))
 	if step <= 0:return 0
 	var gained: int = int(DEFS[RESOLVE].exp[step - 1])
 	for id in result.participating_member_ids:
@@ -914,8 +924,8 @@ static func battle_luck(battle) -> float:
 		if u.team == 0 and not u.source_member_id.is_empty() and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:total += u.combat_stats.luck if u.combat_stats != null else UnitStatTable.BASE_LUCK
 	return total
 ## 행운: a won battle pays a token per LUCK_GOLD held. {tokens, text} or {}.
-static func settle_luck(guild: GuildManager, battle, victory: bool) -> Dictionary:
-	if not victory or not is_instance_valid(battle) or int(battle.synergy_tiers.get(0, {}).get(LUCK, 0)) <= 0:return {}
+static func settle_luck(guild: GuildManager, battle, victory: bool, team: int = 0) -> Dictionary:
+	if not victory or not is_instance_valid(battle) or int(battle.synergy_tiers.get(team, {}).get(LUCK, 0)) <= 0:return {}
 	var tokens: int = floori(float(guild.state.gold) / LUCK_GOLD)
 	if tokens <= 0:return {}
 	guild.state.tokens += tokens
@@ -934,8 +944,8 @@ static func trait_counts(run: RunState) -> Dictionary:
 	return out
 ## 특성 strategy cards: their damage tag +`amount` for the player's units.
 static func trait_factor(source, tags: Array) -> float:
-	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != 0 or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 1.0
+	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != source.original_team or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 1.0
 	var factor: float = 1
-	for kind in BattlePassives.active(source.battle):
+	for kind in BattlePassives.active(source.battle, source.team):
 		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:factor *= 1 + StrategyCardCatalog.get_card(kind).amount
 	return factor

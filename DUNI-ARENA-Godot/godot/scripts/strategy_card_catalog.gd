@@ -69,5 +69,9 @@ static func roll_many(rng: RandomNumberGenerator, count: int, exclude: Array = [
 		if kind == &"":break
 		out.append(kind)
 	return out
+## Cards a run never gets: 멀티 대전 has no enemy special strategies, so no card that removes one.
+static func banned(run: RunState) -> Array:
+	if run == null or not run.run_id.begins_with("pvp_"):return []
+	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"")
 static func get_card(kind: StringName) -> StrategyCardData:
 	return DEFINITIONS.get(kind)

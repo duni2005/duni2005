@@ -18,9 +18,9 @@ static func availability(card: StrategyCardInstance, _context = null) -> bool:
 static func hand_state(manager: TurningPointManager, card: StrategyCardInstance) -> StringName:
 	var pdata: StrategyCardData = StrategyCardCatalog.get_card(card.kind) if card != null else null
 	if pdata != null and pdata.passive():
-		return &"passive" if manager.battle == null or BattlePassives.condition_holds(manager.battle, pdata) else &"passive_off"
+		return &"passive" if manager.battle == null or BattlePassives.condition_holds(manager.battle, pdata, manager.team) else &"passive_off"
 	if card == null or card.consumed:return &"gone"
-	if manager.used_cards.has(card.card_id):return &"used"
+	if manager.used_cards.has(card.card_id) or manager.sent_cards.has(card.card_id):return &"used"
 	if card.wins_left > 0 and not card.card_id in manager.cooldown_armed:return &"cooldown"
 	var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 	# 도망칠 길은 없다: no card that pulls a unit out of the fight.
@@ -43,11 +43,11 @@ static func _situation(manager: TurningPointManager, condition: StringName) -> b
 	var battle: BattleManager = manager.battle
 	match condition:
 		&"outnumbered":
-			var allies: int = battle.units.filter(func(u): return u.alive and u.original_team == 0 and not u.source_member_id.is_empty()).size()
-			var foes: int = battle.units.filter(func(u): return u.alive and u.team == 1 and not u.source_enemy_id.is_empty()).size()
+			var allies: int = battle.units.filter(func(u): return u.alive and u.original_team == manager.team and not u.source_member_id.is_empty()).size()
+			var foes: int = battle.units.filter(func(u): return u.alive and manager.is_foe(u)).size()
 			return allies < foes
 		&"enemy_planning":return manager.current != null and manager.current.enemy_plans.any(func(p): return not p.executed)
-		&"element_pair":return not BattlePassives.paired_elements(battle).is_empty()
+		&"element_pair":return not BattlePassives.paired_elements(battle, manager.team).is_empty()
 	return true
 ## Units the card can be played on now (its side, alive, its condition).
 static func targets(manager: TurningPointManager, data: StrategyCardData) -> Array:
@@ -62,8 +62,8 @@ static func valid_target(manager: TurningPointManager, data: StrategyCardData, u
 	return situation_ok(manager, data) and target_condition(manager, data, u)
 ## The unit is on the card's side: a deployed guild member (아군), an enemy (적) or either (전체).
 static func side_ok(manager: TurningPointManager, data: StrategyCardData, u) -> bool:
-	var ally: bool = u.team == 0 and not u.source_member_id.is_empty() and manager.guild.get_member(u.source_member_id) != null and not ItemEffects.card_immune(u)
-	var enemy: bool = u.team == 1 and not u.source_enemy_id.is_empty()
+	var ally: bool = u.team == manager.team and not u.source_member_id.is_empty() and manager.guild.get_member(u.source_member_id) != null and not ItemEffects.card_immune(u)
+	var enemy: bool = manager.is_foe(u)
 	match data.usage:
 		&"unit_ally":return ally
 		&"unit_enemy":return enemy
@@ -103,7 +103,8 @@ static func _hint(data: StrategyCardData, condition: StringName, side: String) -
 
 ## Plays a card. target_id: a member id or actor id (unit cards); point: the field position
 ## (position cards). Records the use (consumed / used this battle / cooldown) on success.
-static func apply(manager: TurningPointManager, card_id: int, target_id: String, request_id: String, point: Vector2 = Vector2.INF) -> Dictionary:
+## `dry`: only whether it can be played (멀티 대전: the guest's play before it goes to the host).
+static func apply(manager: TurningPointManager, card_id: int, target_id: String, request_id: String, point: Vector2 = Vector2.INF, dry: bool = false) -> Dictionary:
 	if manager == null or not manager.is_paused() or manager.battle.run_end_requested or manager.guild.state.game_over:
 		return {"code": Code.NOT_HOLD}
 	var run: RunState = manager.guild.state
@@ -114,7 +115,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	if StrategyCardCatalog.get_card(card.kind).passive(): return {"code": Code.PASSIVE}
 	if not card_id in manager.hand: return {"code": Code.NOT_IN_HAND}
 	if card.consumed: return {"code": Code.UNAVAILABLE}
-	if manager.used_cards.has(card_id): return {"code": Code.USED}
+	if manager.used_cards.has(card_id) or dry and manager.sent_cards.has(card_id): return {"code": Code.USED}
 	if card.wins_left > 0 and not card_id in manager.cooldown_armed: return {"code": Code.COOLDOWN}
 	var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 	if not situation_ok(manager, data): return {"code": Code.CONDITION}
@@ -127,9 +128,10 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		if not target_condition(manager, data, unit): return {"code": Code.CONDITION, "hint": target_hint(data)}
 	if data.usage == &"position" and (not point.is_finite() or point.x < 20 or point.y < 20 or point.x > ArenaMap.side - 20 or point.y > ArenaMap.side - 20):
 		return {"code": Code.NO_POSITION}
-	var member_id: String = unit.source_member_id if unit != null and unit.team == 0 else ""
+	if dry: return {"code": Code.OK, "kind": card.kind, "pending": true}
+	var member_id: String = unit.source_member_id if unit != null and unit.team == manager.team else ""
 	# 전술가의 깃펜: cards used on the bearer are QUILL_POWER times as strong.
-	var k: float = ItemTuning.QUILL_POWER if unit != null and unit.team == 0 and ItemEffects.has(unit, &"tacticianQuill") else 1.0
+	var k: float = ItemTuning.QUILL_POWER if unit != null and unit.team == manager.team and ItemEffects.has(unit, &"tacticianQuill") else 1.0
 	if k > 1: ItemEffects.proc(unit, &"tacticianQuill")
 	var command: StrategyCommand
 	match card.kind:
@@ -146,7 +148,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		&"feast":
 			var any: bool = false
 			for ally in manager.battle.units:
-				if not ally.alive or ally.original_team != 0 or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
+				if not ally.alive or ally.original_team != manager.team or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
 				var healed: float = StrategyEffects.heal(ally, ally.max_hp * data.amount)
 				var gained: float = ally.ultimate.gain(ally, data.extra) if manager.battle.full_characters_enabled else 0.0
 				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra) - ally.ultimate_gauge;ally.ultimate_gauge += gained
@@ -178,11 +180,11 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			command.duration = data.duration * k
 			if card.kind == &"taunt":
 				# Both currently implemented types are visible. Perception/stealth later.
-				var enemies: Array = manager.battle.units.filter(func(v): return v.alive and v.team == 1 and not v.source_enemy_id.is_empty() and (not manager.battle.common_combat_enabled or CombatPerception.can_perceive(v,unit)))
+				var enemies: Array = manager.battle.units.filter(func(v): return v.alive and manager.is_foe(v) and (not manager.battle.common_combat_enabled or CombatPerception.can_perceive(v,unit)))
 				enemies.sort_custom(func(a, b): return unit.position.distance_squared_to(a.position) < unit.position.distance_squared_to(b.position))
 				if enemies.is_empty(): return {"code": Code.NO_EFFECT}
 				var ids: Array[String] = []
-				for enemy in enemies.slice(0, int(data.amount)): ids.append(enemy.source_enemy_id)
+				for enemy in enemies.slice(0, int(data.amount)): ids.append(enemy.source_enemy_id if not enemy.source_enemy_id.is_empty() else enemy.actor_id())
 				command.metadata = {"target_enemy_ids": ids}
 			manager.current.pending_commands.append(command)
 	record_use(manager, card, data)

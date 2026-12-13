@@ -7,6 +7,9 @@ signal parry_readiness_requested(source_member_id: String, duration: float, cool
 signal card_played(card_id: int, target_actor_id: String, point: Vector2)
 ## A plan an enemy had prepared was removed by a disruption card.
 signal plan_broken(source_enemy_id: String, plan_type: StringName)
+## 멀티 대전 over the network: a message for the other phone (tp_play / tp_stance / tp_ready from
+## the guest, tp_resolve from the host).
+signal sent(message: Dictionary)
 const FIRST: float = 12.0
 const INTERVAL: float = 30.0
 const BRAKE: float = 2.0
@@ -32,10 +35,36 @@ var passive_cards: Array[int] = []
 var interval: float = INTERVAL
 ## Tutorial: the turning point waits for 전투 재개 however long it takes.
 var no_time_limit: bool = false
+## The side this hand plays for (멀티 대전: player 1 is team 1).
+var team: int = 0
+## 멀티 대전: each player has a hand (two managers, paused and resumed together by the one the
+## battle drives, `battle.turning`); there are no enemy special strategies and a turning point lasts
+## PVP_DURATION s or until both players press 전투 재개.
+const PVP_DURATION: float = 30.0
+## The guest waits this long past 0 for the host's tp_resolve before it goes on by itself.
+const PVP_GRACE: float = 10.0
+var pvp: bool = false
+var rival: TurningPointManager
+## The guest's phone: its plays go to the host (shown as used here); the turning point resolves with
+## the host's log of both players' plays.
+var follower: bool = false
+## Host: the rival plays on the other phone (its plays and 전투 재개 come as messages).
+var remote: bool = false
+## Bot match: plays the rival's cards when a turning point opens (it is ready at once).
+var bot: Callable
+## Teams that pressed 전투 재개 this turning point.
+var ready_sides: Dictionary = {}
+## Both players' plays this turning point, in order (shared with the rival): what the guest repeats.
+var log: Array = []
+## Messages from the other phone, handled at the turning point they belong to.
+var inbox: Array = []
+## Guest: cards sent to the host this turning point (shown as used until it resolves).
+var sent_cards: Dictionary = {}
 
-func _init(owner: BattleManager, manager: GuildManager) -> void:
+func _init(owner: BattleManager, manager: GuildManager, side: int = 0) -> void:
 	battle = owner
 	guild = manager
+	team = side
 	hand.assign(guild.state.card_loadout.filter(func(id): return guild.state.get_strategy_card(id) != null))
 	for card in hand_cards():
 		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
@@ -43,11 +72,20 @@ func _init(owner: BattleManager, manager: GuildManager) -> void:
 			card.wins_left = maxi(1, data.cooldown_wins);cooldown_armed.append(card.card_id)
 	BattlePassives.start(self)
 
+## 멀티 대전: `rival` (team 1 - this team) pauses and resumes with this manager.
+func pair(other: TurningPointManager) -> void:
+	pvp = true;rival = other
+	other.pvp = true;other.rival = self;other.log = log
+
+## Enemy units of this hand's side: the tower's enemies; in 멀티 대전 the other player's units.
+func is_foe(u) -> bool:
+	return u.team != team and (not u.source_enemy_id.is_empty() or pvp and not u.source_member_id.is_empty())
+
 func can_trigger() -> bool:
 	if not enabled or not battle.started or battle.finished or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0 or battle.clock.state != BattleClock.State.NORMAL:
 		return false
-	var allies: bool = battle.units.any(func(u): return u.alive and not u.source_member_id.is_empty())
-	var enemies: bool = battle.units.any(func(u): return u.alive and not u.source_enemy_id.is_empty())
+	var allies: bool = battle.units.any(func(u): return u.alive and u.team == team and not u.source_member_id.is_empty()) if pvp else battle.units.any(func(u): return u.alive and not u.source_member_id.is_empty())
+	var enemies: bool = battle.units.any(func(u): return u.alive and is_foe(u))
 	return allies and enemies and (current == null or current.resolved)
 
 func advance(real_delta: float) -> void:
@@ -65,26 +103,104 @@ func advance(real_delta: float) -> void:
 		if battle.clock.is_turning_paused():
 			current.phase = TurningPointState.Phase.PAUSED
 			ItemEffects.on_turning_point(battle)
-			current.remaining_real_time = maxf(0, DURATION - extra)
+			current.remaining_real_time = maxf(0, (PVP_DURATION if pvp else DURATION) - extra)
 			current.enemy_plans = build_plans()
-			BattlePassives.on_turning_point(self)
+			if pvp:
+				ready_sides.clear();log.clear();sent_cards.clear()
+				rival._open(self)
+				# The two sides in team order, the same on both phones.
+				for side in sides():BattlePassives.on_turning_point(side)
+			else:
+				BattlePassives.on_turning_point(self)
 			current.selected_actor_id = ""
 			ItemEffects.cancel_plans(battle, current.enemy_plans)
-			for unit in battle.units:
-				if unit.alive and not unit.source_member_id.is_empty():
-					current.selected_member_id = unit.source_member_id
-					current.selected_actor_id = unit.actor_id()
-					break
+			_select_first()
 			TutorialEvents.emit("turning_point_entered")
+			if pvp and bot.is_valid():bot.call(rival);ready_sides[rival.team] = true
 	elif battle.clock.is_turning_paused() and not no_time_limit:
-		current.remaining_real_time = maxf(0, current.remaining_real_time - real_delta)
+		current.remaining_real_time = current.remaining_real_time - real_delta if follower else maxf(0, current.remaining_real_time - real_delta)
+	if pvp and is_paused():
+		_drain()
+		if not is_paused():return
+		# The guest waits for the host's log (or goes on alone well past the time).
+		if follower:
+			if current.remaining_real_time <= -PVP_GRACE:resolve()
+			return
 	if battle.clock.is_turning_paused() and current.remaining_real_time <= 0 and not no_time_limit:
 		resolve()
+
+## The first living unit of this side is selected when a turning point opens.
+func _select_first() -> void:
+	for unit in battle.units:
+		if unit.alive and not unit.source_member_id.is_empty() and (not pvp or unit.team == team):
+			current.selected_member_id = unit.source_member_id
+			current.selected_actor_id = unit.actor_id()
+			break
+
+## 멀티 대전: the rival's turning point opens with `driver`'s.
+func _open(driver: TurningPointManager) -> void:
+	serial = driver.serial
+	current = TurningPointState.new()
+	current.turning_point_id = driver.current.turning_point_id + "_%d" % team
+	current.trigger_simulation_time = driver.current.trigger_simulation_time
+	current.phase = TurningPointState.Phase.PAUSED
+	current.remaining_real_time = driver.current.remaining_real_time
+	sent_cards.clear()
+	_select_first()
+
+## Both hands of a 멀티 대전 turning point, team 0 first.
+func sides() -> Array:
+	return [self, rival] if team == 0 else [rival, self]
+func _side(t: int) -> TurningPointManager:return self if t == team else rival
+
+## A message from the other phone (멀티 대전): kept until its turning point.
+func receive(message: Dictionary) -> void:
+	inbox.append(message)
+	if is_paused():_drain()
+
+func _drain() -> void:
+	for m in inbox.duplicate():
+		var at: int = int(m.get("serial", -1))
+		if at > serial:continue
+		inbox.erase(m)
+		if at < serial or not is_paused():continue
+		var point: Vector2 = Vector2(float(m.p[0]), float(m.p[1])) if m.get("p") is Array else Vector2.INF
+		match String(m.get("t", "")):
+			"tp_play":if not follower:rival.play(int(m.card), String(m.get("target", "")), point)
+			"tp_stance":if not follower:rival.change_stance(String(m.member), StringName(String(m.value)))
+			"tp_ready":
+				if not follower:
+					ready_sides[rival.team] = true
+					if ready_sides.has(team):resolve()
+			"tp_resolve":
+				if follower:
+					for e in m.get("log", []):_side(int(e.team)).repeat(e)
+					resolve()
+
+## The guest repeats a play from the host's log on this hand.
+func repeat(entry: Dictionary) -> void:
+	if entry.has("stance"):
+		var unit: BattleUnit = EnemyPlanExecutor.find_member(battle, String(entry.stance))
+		if unit != null and unit.stance != StringName(String(entry.value)):_set_stance(String(entry.stance), StringName(String(entry.value)))
+		return
+	var point: Vector2 = Vector2(float(entry.p[0]), float(entry.p[1])) if entry.get("p") is Array else Vector2.INF
+	StrategyCardExecutor.apply(self, int(entry.card), String(entry.get("target", "")), String(entry.req), point)
+
+## 전투 재개: in 멀티 대전 the turning point goes on once both players have pressed it (or its time
+## is up).
+func press_resume() -> bool:
+	if not pvp:return resolve()
+	if not is_paused() or ready_sides.has(team):return false
+	ready_sides[team] = true
+	if follower:sent.emit({"t": "tp_ready", "serial": serial});return true
+	if ready_sides.has(rival.team):return resolve()
+	return true
 
 ## Each turning point's strategies depend on the enemy count, the chapter (tower progress) and
 ## the room: battle, miniboss or chapter boss.
 func build_plans() -> Array[EnemyTurningPlan]:
 	var plans: Array[EnemyTurningPlan] = []
+	if pvp:return plans
 	var tower: TowerRunState = guild.state.tower
 	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
 	var room_type: StringName = room.room_type if room != null else RoomType.BATTLE
@@ -114,9 +230,16 @@ func is_paused() -> bool:
 func change_stance(member_id: String, value: StringName) -> bool:
 	if not is_paused() or value not in CombatStance.VALUES:
 		return false
+	if not _set_stance(member_id, value):return false
+	if pvp:
+		if follower:sent.emit({"t": "tp_stance", "serial": serial, "member": member_id, "value": String(value)})
+		else:log.append({"team": team, "stance": member_id, "value": String(value)})
+	return true
+
+func _set_stance(member_id: String, value: StringName) -> bool:
 	var unit: BattleUnit = EnemyPlanExecutor.find_member(battle, member_id)
 	var member: GuildMemberState = guild.get_member(member_id)
-	if unit == null or member == null:
+	if unit == null or member == null or unit.team != team:
 		return false
 	unit.stance = value
 	if battle.full_characters_enabled:unit.brain.stance_changed(unit)
@@ -133,6 +256,16 @@ func resolve() -> bool:
 	current.phase = TurningPointState.Phase.RESOLVED
 	current.remaining_real_time = 0.0
 	resolve_count += 1
+	if pvp:
+		if remote:sent.emit({"t": "tp_resolve", "serial": serial, "log": log.duplicate(true)})
+		rival.current.resolved = true;rival.current.phase = TurningPointState.Phase.RESOLVED;rival.current.remaining_real_time = 0.0
+		sent_cards.clear()
+		if not battle.finished:
+			for side in sides():
+				StrategyCommandExecutor.execute_all(side)
+				side.cancel_card_selection()
+			battle.clock.resume()
+		return true
 	for plan in current.enemy_plans:
 		if battle.finished:
 			break
@@ -149,6 +282,7 @@ func resolve() -> bool:
 func cancel() -> void:
 	cancel_card_selection()
 	enabled = false
+	if rival != null and rival.enabled:rival.cancel()
 	next_at = INF
 	if current != null and not current.resolved:
 		current.phase = TurningPointState.Phase.CANCELLED
@@ -192,26 +326,36 @@ func remove_plan(enemy) -> EnemyTurningPlan:
 	return plan
 ## 방벽 설치: a wall of `length` across the line to the enemies, blocking enemy shots for `life` s.
 func add_wall(point: Vector2, length: float, life: float) -> void:
-	var foes: Array = battle.units.filter(func(u): return u.alive and u.team == 1)
+	var foes: Array = battle.units.filter(func(u): return u.alive and u.team != team)
 	var toward := Vector2.RIGHT
 	if not foes.is_empty():
 		var center := Vector2.ZERO
 		for f in foes: center += f.position
 		center /= foes.size()
 		if center.distance_to(point) > 1: toward = (center - point).normalized()
-	battle.card_walls.append(CardWalls.make(point, toward.orthogonal(), length, life, 0))
+	battle.card_walls.append(CardWalls.make(point, toward.orthogonal(), length, life, team))
 	battle.emit_combat_event(&"card_wall", point, {"angle": toward.orthogonal().angle(), "length": length})
 ## 치유 장판: a healing area at `point` for `life` s; allies inside heal `rate` of max HP a second.
 func add_heal_zone(point: Vector2, radius: float, rate: float, life: float) -> void:
-	battle.card_zones.append({"center": point, "radius": radius, "rate": rate, "life": life, "max_life": life, "tick": 0.0})
+	battle.card_zones.append({"center": point, "radius": radius, "rate": rate, "life": life, "max_life": life, "tick": 0.0, "team": team})
 	battle.emit_combat_event(&"card_heal_zone", point, {"radius": radius})
 ## Plays a hand card from the UI: on a unit (actor id) or at a field point.
 func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.INF) -> Dictionary:
 	if not is_paused(): return {"code": StrategyCardExecutor.Code.NOT_HOLD}
 	card_serial += 1
-	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, current.turning_point_id + "_play_%d" % card_serial, point)
+	var request: String = current.turning_point_id + "_play_%d" % card_serial
+	if follower:
+		# The guest's play goes to the host; it takes effect when the turning point resolves.
+		var check: Dictionary = StrategyCardExecutor.apply(self, card_id, target_actor_id, request, point, true)
+		if check.get("code") == StrategyCardExecutor.Code.OK:
+			sent_cards[card_id] = true
+			sent.emit({"t": "tp_play", "serial": serial, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null})
+		current.last_card_result = check
+		return check
+	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, request, point)
 	if current.last_card_result.get("code") == StrategyCardExecutor.Code.OK:
-		SynergyCatalog.light_event(guild.state, &"card", 1, battle)
+		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request})
+		SynergyCatalog.light_event(guild.state, &"card", 1, battle, team)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
 		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
 	return current.last_card_result

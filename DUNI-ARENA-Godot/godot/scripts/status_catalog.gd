@@ -307,11 +307,11 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if s.has("royalGuardOf") and u != null:add.call(&"royal_guard", "흡수까지 " + _secs(maxf(0, _num(s, "royalAbsorbAt") - u.battle.clock.elapsed)))
 	if _num(s, "rewindReady") > 0:add.call(&"rewind_ready")
 	# 전략카드 (패시브): on every deployed ally of a battle that has them.
-	if u != null and u.original_team == 0 and not u.source_member_id.is_empty():
-		for kind in BattlePassives.active(u.battle):
+	if u != null and not u.source_member_id.is_empty():
+		for kind in BattlePassives.active(u.battle, u.original_team):
 			match kind:
 				&"resonance":
-					var same: int = int(BattlePassives.element_counts(u.battle).get(CharacterCatalog.element(u.data.type_id), 0))
+					var same: int = int(BattlePassives.element_counts(u.battle, u.original_team).get(CharacterCatalog.element(u.data.type_id), 0))
 					if same > 0:add.call(&"card_resonance", "+%d%%" % roundi(same * StrategyCardCatalog.get_card(&"resonance").amount * 100))
 				&"indomitable":add.call(&"card_indomitable", "사용됨" if u.battle.get_meta("indomitable_used", false) else "준비")
 				&"command_flag":add.call(&"card_command_flag", "HP +%d%%" % roundi(StrategyCardCatalog.get_card(&"command_flag").amount * 100))

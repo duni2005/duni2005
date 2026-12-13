@@ -37,6 +37,8 @@ var synergy_bombs: Array = []
 ## 특이점: wandering black holes ({team, point, dir, turn, clock, owners, record}).
 var black_holes: Array = []
 var synergy_guild: GuildManager = null
+## 멀티 대전: each team's guild (team -> GuildManager) for its synergies.
+var synergy_guilds: Dictionary = {}
 ## Tutorial: no 시너지 at all this battle (nothing set, so nothing settles either).
 var synergies_off: bool = false
 var field_objects: Array = []

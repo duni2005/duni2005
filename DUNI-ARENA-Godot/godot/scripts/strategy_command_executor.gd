@@ -33,7 +33,8 @@ static func execute_all(manager: TurningPointManager) -> void:
 				else:
 					for id in command.metadata.get("target_enemy_ids", []):
 						var enemy: BattleUnit = EnemyPlanExecutor.find_enemy(manager.battle, id)
-						if enemy == null: continue
+						if enemy == null: enemy = manager.battle.find_actor(id)
+						if enemy == null or not enemy.alive: continue
 						cancel_intent(enemy)
 						enemy.command_retreat_until = 0
 						enemy.taunted_member_id = unit.source_member_id

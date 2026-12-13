@@ -98,6 +98,7 @@ func _show_result() -> void:
 	var mine: RunState = guild.state;var theirs: RunState = game.players[1 - me].guild.state
 	result_heading.text = "승리!" if won else "무승부" if draw else "패배"
 	result_label.text = "%.1f초\n내 HP %s%s · 상대 HP %s" % [battle.result.elapsed if battle.result != null else 0.0, ArenaUI.hp(mine.player_hp, mine.player_max_hp), " (-%d)" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", ArenaUI.hp(theirs.player_hp, theirs.player_max_hp)]
+	if not game.synergy_notes[me].is_empty():result_label.text += "\n" + " · ".join(game.synergy_notes[me])
 	if game.phase == MultiMatch.Phase.OVER:
 		result_label.text += "\n대전 종료"
 		next_button.text = "대전 결과";next_button.disabled = false
