@@ -21,6 +21,15 @@ static func frame_for(u: BattleUnit) -> int:
 	var profile: AttackData=u.combat.profile(u)
 	var duration: float=profile.windup if u.combat_state==CombatController.State.WINDUP else profile.active if u.combat_state==CombatController.State.ACTIVE else profile.recovery
 	return (1 if u.combat_state==CombatController.State.WINDUP else 5 if u.combat_state==CombatController.State.ACTIVE else 9)+clampi(int(u.combat.phase_time/maxf(.001,duration)*4),0,3)
+## Under every unit, before the units themselves (one batch): its shadow, team arc and pointer.
+static func draw_ground_marks(canvas: CanvasItem,u: BattleUnit,parent: Transform2D) -> void:
+	var scale: float=u.combat_scale();var at: Vector2=u.position
+	canvas.draw_set_transform_matrix(parent*Transform2D(0,Vector2(scale,scale*.35),0,at+Vector2(0,24*scale)))
+	UnitMarks.disc(canvas,Vector2.ZERO,25,Color(0,0,0,.3))
+	canvas.draw_set_transform_matrix(parent)
+	# Team status is separate from character identity; a controlled enemy keeps its portrait.
+	UnitMarks.arc(canvas,at+Vector2(0,24*scale),scale,u.team_color())
+	UnitMarks.pointer(canvas,at+Vector2(0,29*scale),u.team==0,u.team_color())
 static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash: float=0,pose_override: Dictionary={}) -> void:
 	var scale: float=u.combat_scale();var at: Vector2=u.position;var sx: float=1;var sy: float=1;var shift: float=0
 	var elapsed: float=u.battle.clock.elapsed
@@ -49,9 +58,6 @@ static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash
 	if not u.frog_action.is_empty() and u.frog_action.get("phase","")=="hold":sx=1+sin(float(u.frog_action.get("hold",0))*12)*.05;sy=1
 	var body: Vector2=at+Vector2.from_angle(u.facing)*shift*scale+Vector2(0,bob-lift)
 	var alpha: float=.24 if u.hidden_from_enemies else .65 if u.evade_remaining>0 else 1
-	canvas.draw_set_transform_matrix(parent*Transform2D(0,Vector2(scale,scale*.35),0,at+Vector2(0,24*scale)))
-	canvas.draw_circle(Vector2.ZERO,25,Color(0,0,0,.3))
-	canvas.draw_set_transform_matrix(parent)
 	var portrait:=Rect2(body-Vector2(25*sx,25*sy)*scale,Vector2(50*sx,50*sy)*scale)
 	draw_battle_portrait(canvas,portrait,u.data.type_id,alpha)
 	# The rim shows the team, not the character's own colour.
@@ -64,10 +70,6 @@ static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash
 		canvas.draw_set_transform_matrix(parent*Transform2D(float(pose.angle),Vector2.ONE*scale*float(pose.get("weapon_scale",1)),0,at))
 		WeaponMotion.draw(canvas,pose,alpha)
 		canvas.draw_set_transform_matrix(parent)
-	# Team status is separate from character identity; a controlled enemy keeps its portrait.
-	canvas.draw_arc(at+Vector2(0,24*scale),22*scale,.12,PI-.12,20,u.team_color(),3)
-	var marker: Vector2=at+Vector2(0,29*scale);var sign: int=1 if u.team==0 else -1
-	canvas.draw_colored_polygon(PackedVector2Array([marker+Vector2(0,-4*sign),marker+Vector2(-3,2*sign),marker+Vector2(3,2*sign)]),u.team_color())
 	if u.stun_remaining>0:
 		for i in range(3):
 			var a: float=elapsed*4+i*TAU/3;var p:=at+Vector2(cos(a)*18,-35+sin(a)*4)*scale

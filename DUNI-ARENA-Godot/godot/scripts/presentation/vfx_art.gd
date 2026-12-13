@@ -14,11 +14,13 @@ static var aa: bool = true
 static func glow(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,aspect: float=1) -> void:
 	if r<=0 or alpha<=0:return
 	c.draw_texture_rect(GLOW,Rect2(p-Vector2(r,r*aspect),Vector2(r*2,r*2*aspect)),false,Color(color,alpha*color.a))
+static var QUAD_UV:=PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)])
 static func quad(c: CanvasItem,texture: Texture2D,p: Vector2,extent: Vector2,angle: float,color: Color) -> void:
 	# A collapsed quad (size or fade run to 0) fails triangulation; nothing to show anyway.
 	if absf(extent.x)<.05 or absf(extent.y)<.05 or color.a<=.003:return
 	var d:=Vector2.from_angle(angle);var n:=d.orthogonal();var x:=d*extent.x;var y:=n*extent.y
-	c.draw_polygon(PackedVector2Array([p-x-y,p+x-y,p+x+y,p-x+y]),PackedColorArray([color]),PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]),texture)
+	# A primitive, not a polygon: neighbouring quads of one texture share a draw call.
+	c.draw_primitive(PackedVector2Array([p-x-y,p+x-y,p+x+y,p-x+y]),PackedColorArray([color]),QUAD_UV,texture)
 static func flare(c: CanvasItem,p: Vector2,angle: float,length: float,color: Color,alpha: float=1) -> void:
 	quad(c,FLARE,p,Vector2(length,length*.17),angle,Color(color,alpha))
 static func star(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,angle: float=0) -> void:

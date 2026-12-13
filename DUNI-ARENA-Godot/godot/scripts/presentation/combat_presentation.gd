@@ -1292,6 +1292,7 @@ func _draw_battle() -> void:
 	for wave in ([] if battle.finished else battle.combat_waves):
 		var t: float=clampf(wave.age/maxf(.001,wave.duration),0,1)
 		VfxArt.pressure(self,wave.origin,0,wave.radius*(.2+t*.8),Color("a7eaff"),(1-t)*.3)
+	var bodies: Array=[]
 	for u in battle.units:
 		if AttackVisuals.body_visible(u):
 			visual_positions[u.battle_id]=u.position
@@ -1300,7 +1301,11 @@ func _draw_battle() -> void:
 			# 지진: a fallen unit tips over while it is down.
 			var down: float=u.state_value("quakeTime") if u.alive else 0.0
 			if down>0:body=body*Transform2D(0,u.position)*Transform2D(.45*sin(clampf(down/TrialCatalog.QUAKE_FALL,0,1)*PI)*(1 if u.battle_id%2==0 else -1),Vector2.ZERO)*Transform2D(0,-u.position)
-			draw_set_transform_matrix(body);_unit(u,body);draw_set_transform_matrix(parent_transform)
+			bodies.append([u,body])
+	# Every unit's ground marks first (one batch), then the units.
+	for row in bodies:CharacterPainter.draw_ground_marks(self,row[0],row[1])
+	for row in bodies:
+		draw_set_transform_matrix(row[1]);_unit(row[0],row[1]);draw_set_transform_matrix(parent_transform)
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
@@ -1780,33 +1785,50 @@ func _draw_kill_notices(rect: Rect2) -> void:
 		UnitIcon.draw(self,Rect2(at+Vector2(width-26,4),Vector2.ONE*21),row.target,alpha)
 ## HP bar (dark outlined well, bright team-colour fill, never smaller than ~28x4 screen px however
 ## far the board is scaled down) and the ultimate gauge under it. Drawn with the unit and again on
-## the top overlay (BarOverlay) so effects never hide them.
-func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D) -> Rect2:
+## the top overlay (BarOverlay) so effects never hide them. With `paint` off only the HP bar's rect
+## comes back (the overlay paints the bars while the battle runs).
+## The bars are nine-patches of one small rounded texture drawn in screen pixels, so every unit's
+## bars go out in a single draw call.
+static var _bar_box: StyleBoxTexture
+static func _round_box() -> StyleBoxTexture:
+	if _bar_box==null:
+		# 8 x 8 white, corners of radius 3 with a soft edge.
+		var img:=Image.create(8,8,false,Image.FORMAT_RGBA8)
+		for y in range(8):
+			for x in range(8):
+				var d: float=Vector2(x+.5-clampf(x+.5,3,5),y+.5-clampf(y+.5,3,5)).length()
+				img.set_pixel(x,y,Color(1,1,1,clampf(3.5-d,0,1)))
+		_bar_box=StyleBoxTexture.new();_bar_box.texture=ImageTexture.create_from_image(img)
+	return _bar_box
+func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,paint: bool=true) -> Rect2:
 	var at: Vector2=u.position;var radius: float=25*u.combat_scale();var color: Color=u.team_color()
 	var px: float=1/maxf(.05,parent.get_scale().x);var has_ult: bool=u.data.ultimate_windup>=0
 	# Laid out in whole screen pixels (never smaller than the board's 48 x 6) with the plate's corner
 	# on the screen grid, so every edge stays crisp at any zoom: plate, HP, 1px gap, ultimate.
 	var w: float=roundf(maxf(48/px,30));var hp_h: float=roundf(maxf(6/px,5));var ult_h: float=3.0
 	var plate_h: float=2+hp_h+(1+ult_h if has_ult else 0)
-	var corner: Vector2=(parent*(at+Vector2(0,-radius-6))-Vector2(w*.5+1,plate_h)).round();var inv: Transform2D=parent.affine_inverse()
-	var world:=func(r: Rect2) -> Rect2:return Rect2(inv*(corner+r.position),r.size*px)
-	var round_rect:=func(r: Rect2,rad: float,col: Color) -> void:
+	var corner: Vector2=(parent*(at+Vector2(0,-radius-6))-Vector2(w*.5+1,plate_h)).round()
+	var hp_rect:=Rect2(parent.affine_inverse()*(corner+Vector2.ONE),Vector2(w,hp_h)*px)
+	if not paint:return hp_rect
+	var box: StyleBoxTexture=_round_box()
+	# r in screen pixels from the plate's corner; m is the corner size.
+	var round_rect:=func(r: Rect2,m: float,col: Color) -> void:
 		if r.size.x<=0 or r.size.y<=0:return
-		var box:=StyleBoxFlat.new();box.bg_color=col;box.set_corner_radius_all(maxi(1,roundi(minf(rad*px,minf(r.size.x,r.size.y)*.5))));box.anti_aliasing_size=clampf(.6*px,.01,10)
-		canvas.draw_style_box(box,r)
+		box.set_texture_margin_all(m);box.modulate_color=col;canvas.draw_style_box(box,Rect2(corner+r.position,r.size))
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	# One plate in a dark tint of the team colour holds both bars.
-	round_rect.call(world.call(Rect2(0,0,w+2,plate_h)),3,Color.from_hsv(color.h,minf(1,color.s*.6+.15),.1,.92))
-	var hp_rect: Rect2=world.call(Rect2(1,1,w,hp_h));var hp_frac: float=clampf(u.current_hp/u.max_hp,0,1)
-	round_rect.call(hp_rect,2,Color("1a2232"))
-	round_rect.call(Rect2(hp_rect.position,Vector2(roundf(w*hp_frac)*px,hp_rect.size.y)),2,color.lightened(.15))
+	round_rect.call(Rect2(0,0,w+2,plate_h),3,Color.from_hsv(color.h,minf(1,color.s*.6+.15),.1,.92))
+	var hp_frac: float=clampf(u.current_hp/u.max_hp,0,1)
+	round_rect.call(Rect2(1,1,w,hp_h),2,Color("1a2232"))
+	round_rect.call(Rect2(1,1,roundf(w*hp_frac),hp_h),2,color.lightened(.15))
 	if has_ult:
-		var gauge: float=clampf(u.ultimate_gauge/100,0,1);var ult_rect: Rect2=world.call(Rect2(1,2+hp_h,w,ult_h))
-		round_rect.call(ult_rect,1.5,Color("1c2433"))
-		round_rect.call(Rect2(ult_rect.position,Vector2(roundf(w*gauge)*px,ult_rect.size.y)),1.5,Color("ffe28a") if gauge>=1 else Color("c49dff"))
+		var gauge: float=clampf(u.ultimate_gauge/100,0,1)
+		round_rect.call(Rect2(1,2+hp_h,w,ult_h),1,Color("1c2433"))
+		round_rect.call(Rect2(1,2+hp_h,roundf(w*gauge),ult_h),1,Color("ffe28a") if gauge>=1 else Color("c49dff"))
 	if u.shield_hp>0:
-		var shield_rect: Rect2=world.call(Rect2(1,-4,w,3))
-		round_rect.call(shield_rect.grow(px),2,Color(0,0,0,.6))
-		round_rect.call(Rect2(shield_rect.position,Vector2(roundf(w*minf(1,u.shield_hp/100))*px,shield_rect.size.y)),1.5,Color("7ddfff"))
+		round_rect.call(Rect2(1,-4,w,3).grow(1),2,Color(0,0,0,.6))
+		round_rect.call(Rect2(1,-4,roundf(w*minf(1,u.shield_hp/100)),3),1,Color("7ddfff"))
+	canvas.draw_set_transform_matrix(parent)
 	return hp_rect
 ## Above the HP bar: 출혈 stacks (left) and 치유불가 (right). On a 홀리우드 host the bar wears a
 ## Christmas garland with baubles and a small tree mark.
@@ -1859,7 +1881,7 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	var ult_h: float=maxf(3,2.5*px)
 	# The bars and marks over the unit read the right way round on a mirrored picture.
 	var upright: Transform2D=MirrorView.upright(parent,at.x);draw_set_transform_matrix(upright)
-	var hp_rect: Rect2=draw_bars(self,u,upright)
+	var hp_rect: Rect2=draw_bars(self,u,upright,battle.finished)
 	stance_marks.draw(self,u,hp_rect,px,real_age)
 	draw_set_transform_matrix(parent)
 	if u.data.ultimate_windup>=0 and u.ultimate_gauge>=100:VfxArt.glow(self,at+Vector2(0,-radius-6),30,Color("ffe28a"),.25+.15*sin(real_age*6),.2)

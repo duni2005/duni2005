@@ -37,32 +37,43 @@ func advance(dt: float) -> void:
 		else:e.v+=Vector2(0,140 if e.style=="shard" else 60)*dt
 	for i in range(entries.size()-1,-1,-1):
 		if entries[i].age>=entries[i].life:entries.remove_at(i)
+## Drawn kind by kind (smoke, glows, stars, solid shapes, then streak lines) so a screen full of
+## particles goes out in a handful of draw calls instead of one or two per particle.
 func draw(canvas: CanvasItem,dim: float=1) -> void:
+	var smoke: Array=[];var glows: Array=[];var stars: Array=[];var solids: Array=[];var lines: Array=[]
 	for e in entries:
 		var t: float=e.age/e.life;var fade: float=pow(1-t,1.4)*dim;var color:=Color(e.color,fade);var point: Vector2=e.p;var velocity: Vector2=e.v
 		match e.style:
 			"smoke":
-				VfxArt.quad(canvas,VfxArt.SMOKE,point,Vector2.ONE*(8+t*15)*e.size,e.angle,Color("5e514d",sin(t*PI)*.35*dim))
+				smoke.append([point,Vector2.ONE*(8+t*15)*e.size,e.angle,Color("5e514d",sin(t*PI)*.35*dim)])
 			"plume":
-				VfxArt.quad(canvas,VfxArt.SMOKE,point,Vector2.ONE*(7+t*18)*e.size,e.angle,Color(e.color,sin(t*PI)*.7*dim))
+				smoke.append([point,Vector2.ONE*(7+t*18)*e.size,e.angle,Color(e.color,sin(t*PI)*.7*dim)])
 			"flame":
 				# White-hot core cooling to orange, then a dull red as it rises and shrinks.
 				var hot: Color=Color("fff0b0").lerp(Color("ff8a2a"),clampf(t*1.8,0,1)).lerp(Color("b8341c"),clampf(t*1.6-.6,0,1))
 				var size: float=e.size*(1.6-t*1.1)
-				VfxArt.glow(canvas,point,size*4.5,e.color,fade*.5)
-				canvas.draw_colored_polygon(PackedVector2Array([point+Vector2(0,-size*2.6),point+Vector2(size,0),point+Vector2(0,size*.9),point+Vector2(-size,0)]),Color(hot,fade))
+				glows.append([point,size*4.5,e.color,fade*.5])
+				solids.append([PackedVector2Array([point+Vector2(0,-size*2.6),point+Vector2(size,0),point+Vector2(0,size*.9),point+Vector2(-size,0)]),Color(hot,fade)])
 			"heal","mote":
 				var size: float=e.size*(1+sin(t*PI))
-				VfxArt.star(canvas,point,size*2.4,e.color,fade,e.angle*.15)
-				canvas.draw_line(point+Vector2(0,5),point+Vector2(0,12),Color(e.color,fade*.3),1,VfxArt.aa)
+				stars.append([point,size*2.4,e.color,fade,e.angle*.15])
+				lines.append([point+Vector2(0,5),point+Vector2(0,12),Color(e.color,fade*.3),1.0])
 			"shard":
 				var a:=Vector2.from_angle(e.angle);var n:=a.orthogonal();var size: float=e.size*(1-t*.4)
-				canvas.draw_colored_polygon(PackedVector2Array([point+a*size*2.2,point-a*size+n*size*.65,point-a*size*1.5-n*size*.5]),color)
-				canvas.draw_line(point-a*size,point+a*size*1.7,Color("fff4dd",fade*.9),1,VfxArt.aa)
+				var tip: Vector2=point-a*size*1.5-n*size*.5
+				solids.append([PackedVector2Array([point+a*size*2.2,point-a*size+n*size*.65,tip,tip]),color])
+				lines.append([point-a*size,point+a*size*1.7,Color("fff4dd",fade*.9),1.0])
 			"ember":
-				VfxArt.glow(canvas,point,e.size*4,Color("ff922f"),fade*.45);VfxArt.star(canvas,point,e.size*1.7,Color("ffdfa1"),fade)
+				glows.append([point,e.size*4,Color("ff922f"),fade*.45]);stars.append([point,e.size*1.7,Color("ffdfa1"),fade,0.0])
 			_:
 				var direction: Vector2=velocity.normalized();var n:=direction.orthogonal();var tail: float=clampf(velocity.length()*.075,3,30)*(1-t*.5)
-				canvas.draw_colored_polygon(PackedVector2Array([point+direction*2,point-direction*tail+n*e.size*.45,point-direction*tail*1.25,point-direction*tail-n*e.size*.45]),color)
-				canvas.draw_line(point-direction*tail*.6,point,Color("fff6de",fade),maxf(.8,e.size*.3),VfxArt.aa)
+				solids.append([PackedVector2Array([point+direction*2,point-direction*tail+n*e.size*.45,point-direction*tail*1.25,point-direction*tail-n*e.size*.45]),color])
+				lines.append([point-direction*tail*.6,point,Color("fff6de",fade),maxf(.8,e.size*.3)])
+	for q in smoke:VfxArt.quad(canvas,VfxArt.SMOKE,q[0],q[1],q[2],q[3])
+	for g in glows:VfxArt.glow(canvas,g[0],g[1],g[2],g[3])
+	for q in stars:VfxArt.star(canvas,q[0],q[1],q[2],q[3],q[4])
+	var flat:=PackedVector2Array()
+	for q in solids:
+		if q[1].a>.003:canvas.draw_primitive(q[0],PackedColorArray([q[1]]),flat)
+	for l in lines:canvas.draw_line(l[0],l[1],l[2],l[3],VfxArt.aa)
 func clear() -> void:entries.clear()

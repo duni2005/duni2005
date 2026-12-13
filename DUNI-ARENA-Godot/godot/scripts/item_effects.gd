@@ -182,7 +182,7 @@ static func move_speed(u) -> float:return (1+ItemTuning.KING_AURA if king_blesse
 static func _side_has(u,effect: StringName) -> bool:
 	if u.battle==null:return false
 	for a in u.battle.units:
-		if a.alive and a.team==u.team and has(a,effect):return true
+		if a.alive and a.team==u.team and a.combat_stats!=null and a.combat_stats.effects.has(effect):return true
 	return false
 static func blood_blessed(u) -> bool:return _side_has(u,&"bloodChalice")
 static func drummed(u) -> bool:return _side_has(u,&"warDrum")
