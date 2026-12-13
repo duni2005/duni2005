@@ -72,8 +72,10 @@ const SHOP_TYPES: Array=["product","recruit"]
 ## Cards that show one unit carry its rarity (UnitRarity): coloured band and border, ◆ per token.
 ## Top tone of each grade's face gradient (unit tier 1-5, item grade): dark, and a step off the
 ## grade's own hue (일반 blue-grey, 고급 green-tinged blue, 전설 yellow-brown).
-const GRADE_TONES: Dictionary={1:Color("3a4458"),2:Color("1f4a55"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
-	&"common":Color("3a4458"),&"rare":Color("24346e"),&"epic":Color("4a2a66"),&"legendary":Color("5c4318"),&"ancient":Color("5a1e2c"),&"special":Color("521e5e"),&"legacy":Color("383b4a")}
+## Light motes rising in the face from 희귀 up (GRADE_SPARKLE: 0-1, 전설 the most).
+const GRADE_SPARKLE: Dictionary={3:.35,4:.6,5:1.0,&"rare":.35,&"epic":.6,&"legendary":1.0,&"ancient":1.0,&"special":.6}
+const GRADE_TONES: Dictionary={1:Color("34445e"),2:Color("1c4462"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
+	&"common":Color("34445e"),&"rare":Color("24346e"),&"epic":Color("4a2a66"),&"legendary":Color("5c4318"),&"ancient":Color("5a1e2c"),&"special":Color("521e5e"),&"legacy":Color("383b4a")}
 const RARITY_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit"]
 ## `max_hp`: the unit's max HP when the caller already has its stats (assembling them again is
 ## the costly part of a long roster).
@@ -169,7 +171,7 @@ func _ready() -> void:
 const WAVE_SHADER=preload("res://assets/vfx/card_wave.gdshader")
 var _wave: ColorRect
 ## The face of a grade card, behind everything the card draws: one ColorRect with the wave shader.
-func _wave_face(face: Color,tone: Color,under: Color,lip: float,held: bool,rise: float) -> void:
+func _wave_face(face: Color,tone: Color,under: Color,lip: float,held: bool,rise: float,sparkle: float,spark: Color) -> void:
 	if _wave==null:
 		_wave=ColorRect.new();_wave.show_behind_parent=true;_wave.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		var m:=ShaderMaterial.new();m.shader=WAVE_SHADER;m.set_shader_parameter("seed",float(get_instance_id()%997)*.37);_wave.material=m
@@ -183,6 +185,7 @@ func _wave_face(face: Color,tone: Color,under: Color,lip: float,held: bool,rise:
 	m.set_shader_parameter("face",face);m.set_shader_parameter("tone",tone);m.set_shader_parameter("lip_color",under)
 	m.set_shader_parameter("radius",float(cached_style.corner_radius_top_left));m.set_shader_parameter("lip",lip)
 	m.set_shader_parameter("speed",1.0 if UiMotion.enabled else 0.0)
+	m.set_shader_parameter("sparkle",sparkle);m.set_shader_parameter("spark_color",spark)
 func reveal(delay: float=0) -> void:
 	if not UiMotion.enabled:return
 	reveal_age=-delay;set_process(true);queue_redraw()
@@ -319,7 +322,8 @@ func _draw() -> void:
 	# rising in soft waves); the style box then only adds its border.
 	var tone: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.tier(type_id),Color(0,0,0,0)) if grade_col.a>0 and not dead else Color(0,0,0,0)
 	if tone.a>0:
-		_wave_face(cached_style.bg_color,tone.lightened(.12) if active or hovered else tone,cached_style.shadow_color,lip,held,opened)
+		var grade_key=item_grade if item_grade!=&"" else UnitRarity.tier(type_id)
+		_wave_face(cached_style.bg_color,tone.lightened(.12) if active or hovered else tone,cached_style.shadow_color,lip,held,opened,float(GRADE_SPARKLE.get(grade_key,0.0)),grade_col.lightened(.35))
 		var border_only: StyleBoxFlat=cached_style.duplicate();border_only.bg_color.a=0;border_only.shadow_color.a=0
 		draw_style_box(border_only,Rect2(Vector2.ONE,size-Vector2.ONE*2))
 	else:
