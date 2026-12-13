@@ -16,6 +16,13 @@ static func _tween(c: Control) -> Tween:
 			if c.has_meta("motion_flip"):
 				c.scale = Vector2.ONE;c.modulate.a = float(c.get_meta("motion_alpha", 1.0))
 				c.remove_meta("motion_flip");c.remove_meta("motion_alpha")
+			# So does an entrance cut short (a tap on a card still sliding in): back in its place
+			# and fully shown, never left shifted or faded.
+			if c.has_meta("motion_home"):
+				c.position = c.get_meta("motion_home");c.remove_meta("motion_home")
+				if c.get_parent() is Container:c.get_parent().queue_sort()
+			if c.has_meta("motion_alpha"):
+				c.modulate.a = float(c.get_meta("motion_alpha"));c.remove_meta("motion_alpha")
 	var t: Tween = c.create_tween();c.set_meta("motion_tween", t);return t
 
 ## Fade + scale-in with a soft overshoot for one control; keeps whatever alpha it was meant to have.
@@ -81,7 +88,10 @@ static func entrance(items: Array, style: String) -> void:
 	if not enabled or items.is_empty():return
 	if style == "flip":deal(items);return
 	var tree: SceneTree = items[0].get_tree();var view: Rect2 = items[0].get_viewport_rect().grow(40)
-	for c in items:c.set_meta("motion_alpha", float(c.get_meta("motion_alpha", c.modulate.a)));c.modulate.a = 0
+	# The alpha to land on: what the item rests at, never a fade some other motion is part way through.
+	for c in items:
+		var busy: bool = c.has_meta("motion_tween") and c.get_meta("motion_tween") is Tween and c.get_meta("motion_tween").is_running()
+		c.set_meta("motion_alpha", float(c.get_meta("motion_alpha", 1.0 if busy else c.modulate.a)));c.modulate.a = 0
 	# Containers place (and reset the scale of) their children first.
 	await tree.process_frame
 	await tree.process_frame
@@ -98,16 +108,21 @@ static func entrance(items: Array, style: String) -> void:
 		if not is_instance_valid(items[i]) or not items[i].is_inside_tree():continue
 		var c: Control = items[i]
 		var alpha: float = float(c.get_meta("motion_alpha", 1.0));var delay: float = i * step
-		var t: Tween = _tween(c).set_parallel(true)
+		var t: Tween = _tween(c).set_parallel(true);c.set_meta("motion_alpha", alpha)
 		Motion.enter_curve(t.tween_property(c, "modulate:a", alpha, Motion.ENTER * .6).from(0.0).set_delay(delay))
 		if style == "grow":
 			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3
 			Motion.emphasize(t, c, ^"scale", Vector2.ONE * .3, Vector2.ONE, Motion.ENTER, delay)
 		else:
-			var at: Vector2 = c.position;var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
+			# The resting spot is kept while it moves, so an entrance played again mid-way (a tab and
+			# its window opening together) still ends where the layout put it.
+			if not c.has_meta("motion_home"):c.set_meta("motion_home", c.position)
+			var at: Vector2 = c.get_meta("motion_home");var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
 			c.position = at + off
 			Motion.emphasize(t, c, ^"position", at + off, at, Motion.ENTER, delay)
-		t.chain().tween_callback(func():c.remove_meta("motion_alpha"))
+		t.chain().tween_callback(func():
+			c.remove_meta("motion_alpha");c.remove_meta("motion_home")
+			if c.get_parent() is Container:c.get_parent().queue_sort())
 
 ## What a window's entrance animates: the cells of its grids (in order), else its visible rows.
 static func cells(root: Node) -> Array:

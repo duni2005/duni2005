@@ -205,6 +205,7 @@ func _on_screen() -> bool:
 	return rect.intersects(get_viewport_rect().grow(8))
 func _process(dt: float) -> void:
 	reveal_age+=dt
+	_lift(dt)
 	if _skipped:
 		if _on_screen():_skipped=false;queue_redraw()
 		return
@@ -213,7 +214,28 @@ func _process(dt: float) -> void:
 	if _revealing() or ((selected or button_pressed) and UiMotion.enabled):queue_redraw()
 	elif (Engine.get_process_frames()+get_instance_id())%2==0 and _on_screen():queue_redraw()
 	# Keep running only for the entrance and for the selected card's or a 전설 unit's travelling light.
-	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers():set_process(false)
+	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers() and scale==Vector2.ONE:set_process(false)
+## The selected unit card stands a little larger, easing up and back down. Set every frame, so a
+## container re-laying its cards (which resets their scale) cannot drop it.
+func _lift(dt: float) -> void:
+	if not (card_type in RARITY_TYPES) or has_meta("motion_alpha"):return
+	var goal: float=1.05 if (selected or button_pressed) and UiMotion.enabled and not dead else 1.0
+	if is_equal_approx(scale.x,goal):return
+	pivot_offset=_lift_pivot(1.05);var s: float=lerpf(scale.x,goal,1-exp(-dt*16))
+	scale=Vector2.ONE*(goal if absf(s-goal)<.002 else s)
+## Grows from the centre, or towards the side with room when the list's edge is close (the first
+## and last cards of a scrolling row), so the larger card is not cut off.
+func _lift_pivot(goal: float) -> Vector2:
+	_on_screen()
+	if not is_instance_valid(_clip) or not (get_parent() is Control):return size*.5
+	var at: Vector2=(get_parent() as Control).global_position+position;var box: Rect2=_clip.get_global_rect()
+	var pivot: Vector2=size*.5
+	for k in range(2):
+		var extra: float=size[k]*(goal-1);var before: float=at[k]-box.position[k];var after: float=box.end[k]-(at[k]+size[k])
+		if extra<=0:continue
+		var grow: float=clampf(extra*.5,extra-after,before) if before+after>=extra else extra*clampf(before/maxf(before+after,.001),0,1)
+		pivot[k]=size[k]*clampf(grow/extra,0,1)
+	return pivot
 ## 전설 units keep a light running round the border.
 func _shimmers() -> bool:
 	if not UiMotion.enabled or dead or sold or disabled or selected or button_pressed:return false
