@@ -563,8 +563,10 @@ func _reset_ending() -> void:
 
 ## Leaving the app mid-battle: the battle waits, paused, for the player's return (not in multi,
 ## where the other side keeps playing).
+## Leaving the app pauses the battle (▶ resumes it). Not in the tutorial: its overlay lets only the
+## step's own target be tapped, so ▶ could not be reached.
 func pause_for_background() -> void:
-	if not (self is MultiBattleScreen) and is_instance_valid(battle) and not battle.finished and not board.editing and not watch_paused:_toggle_watch_pause()
+	if not (self is MultiBattleScreen) and TutorialManager.active == null and is_instance_valid(battle) and not battle.finished and not board.editing and not watch_paused:_toggle_watch_pause()
 func _toggle_watch_pause() -> void:
 	if not is_instance_valid(battle) or battle.finished or battle.clock.state!=BattleClock.State.NORMAL:return
 	# This is an unsaved spectator control at a frame boundary. No Clock, AI,
