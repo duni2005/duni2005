@@ -12,10 +12,11 @@ const TIER: Array[float] = [.95 * .95, 1.0, 1.05 * 1.05, 1.10 * 1.15 * 1.10, 1.1
 static var enabled: bool = true
 ## Per-unit HP correction (type_id → factor).
 ## 0.99.5 포식자 (12): HP 400 as the 0.99.4 sheet showed it (×1.15 then), and the newer 전설 tier on top;
-## 0.99.40: -15%.
-const HP: Dictionary = {0: .9, 5: 1.15, 12: 400.0 / (315.0 * 1.15) * .85, 16: 1.1, 18: .92, 19: 1.25, 20: 1.1, 24: .9, 25: 1.2, 27: 1.7, 33: 1.2, 43: .82}
+## 0.99.40: -15%. 0.114.42: 포식자 HP +12% / damage +10%, 탱크 HP .92→1.02 / damage 1.12→1.22,
+## 기관사 HP 1.7→2.2 / damage 1.25→1.55, 역병 (38) and 산타 (42) HP +15% / damage +12%.
+const HP: Dictionary = {0: .9, 5: 1.15, 12: 400.0 / (315.0 * 1.15) * .85 * 1.12, 16: 1.1, 18: 1.02, 19: 1.25, 20: 1.1, 24: .9, 25: 1.2, 27: 2.2, 33: 1.2, 38: 1.15, 42: 1.15, 43: .82}
 ## Per-unit physical/magic damage correction (type_id → factor).
-const DAMAGE: Dictionary = {0: .92, 2: .92, 3: .88, 5: 1.15, 13: .88, 15: .8, 16: 1.1, 18: 1.12, 19: 1.25, 20: 1.2, 24: .9, 25: 1.3, 27: 1.25, 31: 1.12, 33: .8, 34: .85, 35: .8}
+const DAMAGE: Dictionary = {0: .92, 2: .92, 3: .88, 5: 1.15, 12: 1.1, 13: .88, 15: .8, 16: 1.1, 18: 1.22, 19: 1.25, 20: 1.2, 24: .9, 25: 1.3, 27: 1.55, 31: 1.12, 33: .8, 34: .85, 35: .8, 38: 1.12, 42: 1.12}
 ## Per-skill damage correction on top of DAMAGE (type_id → {damage key → factor}): 0.84.5 마법사
 ## 블랙홀 -20%; 0.86.0 UFC 선수 링 줄 충돌 -30%.
 const SKILL: Dictionary = {2: {&"ult": .8}, 9: {&"ring": .7}}
