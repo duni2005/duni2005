@@ -6,7 +6,7 @@ extends RefCounted
 ## PREP_TIME s, or until both press 확정) → BATTLE (player 0's phone computes it) → RESULT (the
 ## loser loses LOSS_HP player HP and 1 more for each enemy unit left alive, and picks a reward; a
 ## draw counts as a loss for both) → next round. Every new round pays ROUND_GOLD and the start
-## tokens (LOSER_BONUS times as much after a loss) and raises the roster and recruit odds one level.
+## tokens, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round (LOSER_BONUS times as much after a loss) and raises the roster and recruit odds one level.
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
 ## with no unit to deploy when PREP starts, loses the match.
 ## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready. Over the
@@ -22,6 +22,9 @@ const PREP_TIME: float = 120
 const LOSS_HP: float = 15
 const ROUND_GOLD: int = 1600
 const LOSER_BONUS: float = 1.7
+## Each later round pays this much more than the one before.
+const ROUND_GOLD_STEP: int = 600
+const ROUND_TOKEN_STEP: int = 2
 const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100
 const REWARD_REROLL_STEP: int = 150
@@ -97,7 +100,8 @@ func _open_round() -> void:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
 		if round_no > 1:
 			var bonus: float = LOSER_BONUS if hp_lost[players.find(c)] > 0 else 1.0
-			state.gold += roundi(ROUND_GOLD * bonus);state.tokens += roundi(start_tokens * bonus)
+			var step: int = round_no - 2
+			state.gold += roundi((ROUND_GOLD + ROUND_GOLD_STEP * step) * bonus);state.tokens += roundi((start_tokens + ROUND_TOKEN_STEP * step) * bonus)
 			if GrowthRules.roster_cost(state) >= 0:state.roster_level += 1
 			if GrowthRules.odds_cost(state) >= 0:state.odds_level += 1
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
