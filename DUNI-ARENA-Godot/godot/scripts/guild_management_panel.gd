@@ -143,15 +143,15 @@ func show_tab(tab: String) -> void:
  active_tab="inventory" if prebattle_room!=null and tab=="guild" else tab;render();call_deferred("_fit_dialog");_play_entrance()
  if active_tab=="upgrade":TutorialEvents.emit("guild_upgrade_opened")
  if active_tab=="inventory":TutorialEvents.emit("inventory_opened")
-## Each tab's entrance: the unit list slides in from the right; the inventory's member strip
-## slides while its cells grow in one by one; 강화's panels rise.
+## Each tab's entrance: the unit list fades in one card after another; the inventory's member strip
+## does too while its cells grow in one by one; 강화's panels rise.
 var _entrance_frame: int=-100
 func _play_entrance() -> void:
  # Showing the tab and opening its window both ask for it: play it once.
  if Engine.get_process_frames()-_entrance_frame<10:return
  _entrance_frame=Engine.get_process_frames()
  if active_tab=="upgrade":UiMotion.entrance([roster_scroll]+upgrade_pair.get_children(),"rise");return
- UiMotion.entrance(roster.get_children(),"slide")
+ UiMotion.entrance(roster.get_children(),"fade")
  if active_tab=="inventory" and UiMotion.enabled and is_inside_tree():
   # The empty slots are added once the scroll area has its new height: grow every cell after that.
   inventory_grid.modulate.a=0

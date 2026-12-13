@@ -7,6 +7,10 @@ extends RefCounted
 static var enabled: bool = DisplayServer.get_name() != "headless"
 
 static func _tween(c: Control) -> Tween:
+	_stop(c)
+	var t: Tween = c.create_tween();c.set_meta("motion_tween", t);return t
+## Stops the item's running motion, landing it on that motion's end state.
+static func _stop(c: Control) -> void:
 	if c.has_meta("motion_tween"):
 		var old = c.get_meta("motion_tween")
 		if old is Tween and old.is_valid():
@@ -21,7 +25,6 @@ static func _tween(c: Control) -> Tween:
 			if c.has_meta("motion_home"):_settle(c)
 			if c.has_meta("motion_alpha"):
 				c.modulate.a = float(c.get_meta("motion_alpha"));c.remove_meta("motion_alpha")
-	var t: Tween = c.create_tween();c.set_meta("motion_tween", t);return t
 
 ## Fade + scale-in with a soft overshoot for one control; keeps whatever alpha it was meant to have.
 static func pop(c: Control, delay: float = 0, from_scale: float = .92, time: float = Motion.ENTER) -> void:
@@ -79,17 +82,20 @@ static func _collect_cards(node: Node, view: Rect2, out: Array, skip_owned: bool
 ## Window entrances, one style per kind of window; the items appear one after another (the
 ## whole run stays under about .6 s however many there are):
 ## grow  - scale up from small with a soft overshoot (inventory cells, the codex grid, offers);
-## slide - in from the right (unit lists);  rise - up from below (panels, rows);
+## slide - in from the right (dismiss lists);  rise - up from below (panels, rows);
+## fade  - fades in, settling a few pixels up (guild unit lists: cards stay clear of each other);
 ## drop  - down from above (shop shelves);  flip - turned over like dealt cards (recruits).
 static func entrance(items: Array, style: String) -> void:
 	items = items.filter(func(c):return is_instance_valid(c) and c is Control and c.is_inside_tree() and c.visible)
 	if not enabled or items.is_empty():return
 	if style == "flip":deal(items);return
 	var tree: SceneTree = items[0].get_tree();var view: Rect2 = items[0].get_viewport_rect().grow(40)
-	# The alpha to land on: what the item rests at, never a fade some other motion is part way through.
+	# An earlier motion still running (a tab switched back mid-entrance) stops now, so it cannot
+	# show the item again; the alpha to land on is then what the item rests at.
 	for c in items:
-		var busy: bool = c.has_meta("motion_tween") and c.get_meta("motion_tween") is Tween and c.get_meta("motion_tween").is_running()
-		c.set_meta("motion_alpha", float(c.get_meta("motion_alpha", 1.0 if busy else c.modulate.a)));c.modulate.a = 0
+		_stop(c)
+		# (An entrance still waiting to start keeps the alpha it noted.)
+		c.set_meta("motion_alpha", float(c.get_meta("motion_alpha", c.modulate.a)));c.modulate.a = 0
 	# Containers place (and reset the scale of) their children first.
 	await tree.process_frame
 	await tree.process_frame
@@ -106,7 +112,8 @@ static func entrance(items: Array, style: String) -> void:
 		if not is_instance_valid(items[i]) or not items[i].is_inside_tree():continue
 		var c: Control = items[i]
 		var alpha: float = float(c.get_meta("motion_alpha", 1.0));var delay: float = i * step
-		var t: Tween = _tween(c).set_parallel(true);c.set_meta("motion_alpha", alpha)
+		# (Cutting short an earlier entrance shows the item again: it stays hidden until its turn.)
+		var t: Tween = _tween(c).set_parallel(true);c.set_meta("motion_alpha", alpha);c.modulate.a = 0
 		Motion.enter_curve(t.tween_property(c, "modulate:a", alpha, Motion.ENTER * .6).from(0.0).set_delay(delay))
 		if style == "grow":
 			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3
@@ -117,10 +124,11 @@ static func entrance(items: Array, style: String) -> void:
 			# The row may lay its cards out again while they move (the window settling its size):
 			# each time, the new spot becomes the resting spot and the slide carries on from there.
 			if not c.has_meta("motion_home"):c.set_meta("motion_home", c.position)
-			var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
+			var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24), "fade": Vector2(0, 6)}.get(style, Vector2.ZERO)
 			var row: Node = c.get_parent()
 			if row is Container and not c.has_meta("motion_relayout"):
-				var relayout: Callable = _relayout.bind(c);row.sort_children.connect(relayout);c.set_meta("motion_relayout", relayout)
+				var relayout: Callable = func():_relayout(c)
+				row.sort_children.connect(relayout);c.set_meta("motion_relayout", relayout)
 			_shift(c, off)
 			t.tween_method(func(k: float):if is_instance_valid(c):_shift(c, off * (1 - Motion.emphasis(k))), 0.0, 1.0, Motion.ENTER).set_delay(delay)
 		t.chain().tween_callback(func():

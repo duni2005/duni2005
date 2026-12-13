@@ -37,6 +37,8 @@ float rounded_box(vec2 p, vec2 half_size, float r) {
 }
 
 void fragment() {
+	// The card's own fade (modulate) arrives in COLOR: keep it, so the face fades with the card.
+	vec4 tint = COLOR;
 	vec2 px = UV * box_size;
 	vec2 half_size = face_size * 0.5;
 	vec2 centre = vec2(1.0) + half_size;
@@ -63,4 +65,5 @@ void fragment() {
 	vec4 under = vec4(lip_color.rgb, lip_color.a * in_lip);
 	COLOR = mix(under, lit, in_face);
 	COLOR.a = max(in_face * face.a, under.a);
+	COLOR *= tint;
 }
