@@ -3466,6 +3466,11 @@ func multi_turning(tree: SceneTree) -> void:
 	var mine=b.units.filter(func(u):return u.alive and u.team==0)[0];var theirs=b.units.filter(func(u):return u.alive and u.team==1)[0]
 	verify(t.play(shield.card_id,theirs.actor_id()).code==StrategyCardExecutor.Code.INVALID_TARGET and t.play(shield.card_id,mine.actor_id()).code==StrategyCardExecutor.Code.OK and mine.shield_hp>0,"a card on the player's own unit, not the other player's")
 	verify(t.press_resume() and not b.clock.is_turning_paused(),"전투 재개: the bot is ready, the battle goes on")
+	# The guest's view: its own side (team 1) in blue, the picture mirrored.
+	var blue: Color=mine.team_color();b.view_team=1
+	var cam:=ArenaCameraController.new();cam.mirror=true
+	verify(theirs.team_color()==blue and mine.team_color()!=blue and is_equal_approx((cam.transform()*Vector2(100,0)).x,cam.view-100),"멀티 guest: own side blue, mirrored on the left")
+	b.view_team=0
 	step(b,200)
 	verify(b.finished and m.synergy_notes[1].size()>=1,"after the battle the other player's 크리스마스 gift comes too")
 	b.free()

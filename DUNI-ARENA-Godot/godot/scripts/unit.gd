@@ -191,6 +191,7 @@ func team_color() -> Color:
 	var side: int = int(character_specific_state.get("frenzyTeam", team))
 	if battle != null and battle.get("custom_mode") == true:return CustomBattleSetup.faction_color(side, data.type_id)
 	if battle != null and not battle.get("team_colors").is_empty():return battle.team_colors[side % battle.team_colors.size()]
+	if battle != null and int(battle.get("view_team")) == 1 and side in [0, 1]:side = 1 - side
 	return Color("88b7ff") if side == 0 else Color("ff947d")
 
 func debug_state() -> String:

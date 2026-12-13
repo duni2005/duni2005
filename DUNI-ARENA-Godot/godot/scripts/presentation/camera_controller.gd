@@ -119,8 +119,11 @@ func advance(real_delta: float,paused: bool=false,paused_zoom: float=1) -> void:
 		# Standalone impact/focus remains useful for preview and isolated effects.
 		zoom=lerpf(zoom,1.028 if focus_remaining>0 else 1,clampf(dt*12,0,1))
 		pan=(view_mid()-center)*zoom+(center-focus_point)*(.025 if focus_remaining>0 else 0.0)
+## 멀티 대전 guest: the picture is mirrored left-right so its own side stands on the left.
+var mirror: bool=false
 func transform() -> Transform2D:
 	var base:=Transform2D(0,Vector2.ONE*zoom,0,view_mid()*(1-zoom)+offset+pan)
+	if mirror:base=Transform2D(Vector2(-1,0),Vector2(0,1),Vector2(view,0))*base
 	if user.zoom<=1.001:return base
 	return user.transform()*base
 func reset() -> void:

@@ -177,8 +177,10 @@ func _rps_hands(u: BattleUnit,p: Vector2,s: float) -> void:
 		_rps_hand(at+Vector2(0,-bob),0,1.0,Color(1,1,1,1))
 		if mine:
 			var words: Array=["가위","바위","보!"];var w: String=words[mini(2,int(time/.58))]
+			MirrorView.begin(self,at.x)
 			draw_string_outline(ThemeDB.fallback_font,at+Vector2(-40,-26),w,HORIZONTAL_ALIGNMENT_CENTER,80,15,4,Color(0,0,0,.8))
 			draw_string(ThemeDB.fallback_font,at+Vector2(-40,-26),w,HORIZONTAL_ALIGNMENT_CENTER,80,15,Color("ffe6a0"))
+			MirrorView.end(self)
 		return
 	var hand: int=int(d.ms) if mine else int(d.ts);var other: int=int(d.ts) if mine else int(d.ms)
 	var won: bool=(hand-other+3)%3==1;var lost: bool=(other-hand+3)%3==1
@@ -334,7 +336,7 @@ func _death(u,source) -> void:
 	particles.burst(u.position,u.team_color(),52,380,0,"shard",true)
 	# 거울 분신: it shatters without a kill notice.
 	if u.character_specific_state.has("mirrorOf"):particles.burst(u.position,Color("a8fff0") if u.character_specific_state.has("spiritOf") else Color("e8eef8"),20,220,0,"mote" if u.character_specific_state.has("spiritOf") else "shard",true);return
-	feed.push_front("%s %s 사망"%["아군" if u.original_team==0 else "적",u.data.display_name])
+	feed.push_front("%s %s 사망"%["아군" if u.original_team==battle.view_team else "적",u.data.display_name])
 	if feed.size()>3:feed.pop_back()
 	var killer: bool=is_instance_valid(source) and source!=u
 	kill_notices.push_front({"age":0.0,"target":u.data.type_id,"target_name":u.data.display_name,"target_color":u.team_color(),"source":source.data.type_id if killer else -1,"source_name":source.data.display_name if killer else "","source_color":source.team_color() if killer else Color("a9c9f0"),"team":u.original_team})
@@ -347,7 +349,7 @@ func _death(u,source) -> void:
 	for v in battle.units:
 		if v.alive:left[v.original_team]=true
 	var multi: bool=battle.custom_mode or not battle.team_colors.is_empty()
-	if left.size()<=1 and (u.original_team==1 or multi) and not left.has(u.original_team):add_effect("final_kill",u.position,ArenaUI.GOLD,150,1);camera.impact(9,u.position);impact_pause(80);camera.finish(u.position)
+	if left.size()<=1 and (u.original_team!=battle.view_team or multi) and not left.has(u.original_team):add_effect("final_kill",u.position,ArenaUI.GOLD,150,1);camera.impact(9,u.position);impact_pause(80);camera.finish(u.position)
 func _count_kill(victim,source) -> void:
 	kill_streaks.erase(victim.actor_id())
 	if source==null or not source.alive:return
@@ -1246,6 +1248,7 @@ func _draw_battle() -> void:
 	# All map geometry shares the actor camera, including shake; the ground itself is drawn by the
 	# clipped GroundLayer behind this node.
 	parent_transform=Transform2D(0,Vector2.ONE*factor,0,rect.position)*camera.transform()
+	MirrorView.on=camera.mirror;MirrorView.view=parent_transform
 	draw_set_transform_matrix(parent_transform)
 	if is_instance_valid(field_layer):field_layer.align(parent_transform)
 	if is_instance_valid(shader_fx):shader_fx.align(parent_transform)
@@ -1621,8 +1624,10 @@ func _draw_battle() -> void:
 		elif e.kind=="gift_text":
 			var label: String=String(e.get("text",""))
 			var pop: float=1+.35*maxf(0,1-t*6);var ty: Vector2=e.point+Vector2(-70,-58-t*24)
+			MirrorView.begin(self,e.point.x)
 			draw_string_outline(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),5,Color(0,0,0,.85*(1-t*t)))
 			draw_string(ThemeDB.fallback_font,ty,label,HORIZONTAL_ALIGNMENT_CENTER,140,int(16*pop),Color(Color(e.color).lightened(.4),1-t*t))
+			MirrorView.end(self)
 		elif e.kind=="dawn_whirl":_dawn_whirl(e,t)
 		elif e.kind=="curse_lash":_curse_lash(e,t)
 		elif e.kind=="dark_spikes":_dark_spikes(e,t)
@@ -1719,8 +1724,10 @@ func _draw_battle() -> void:
 		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
-		if e.kind in ["parry_success","warrior_parry","clash"]:draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),{"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind],HORIZONTAL_ALIGNMENT_LEFT,-1,18,c)
+		if e.kind in ["parry_success","warrior_parry","clash"]:
+			MirrorView.begin(self,e.point.x);draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),{"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind],HORIZONTAL_ALIGNMENT_LEFT,-1,18,c);MirrorView.end(self)
 	for n in numbers:
+		MirrorView.begin(self,n.point.x)
 		var prefix: String="+" if n.kind=="heal" else "흡수 " if n.kind=="shield" else ""
 		var size: int=23 if n.kind=="critical" else 14 if n.kind=="status" else 18
 		# 무한의 칼날: bigger gold criticals; 영겁의 갑주: a cracked number.
@@ -1736,6 +1743,7 @@ func _draw_battle() -> void:
 			var w: float=ThemeDB.fallback_font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 			TrialArt.broken_shield(self,at+Vector2(w+9,-size*.35),13,Color(TrialArt.COUNTER_TINT.get(n.counter,Color.WHITE),nc.a))
 		if n.get("cracked",false):draw_polyline(PackedVector2Array([at+Vector2(-2,-16),at+Vector2(8,-8),at+Vector2(4,-4),at+Vector2(16,2)]),Color(ArenaUI.GOLD,nc.a),2,true)
+		MirrorView.end(self)
 	if battle.transcendence!=null:
 		var action: Dictionary=battle.transcendence.aim if not battle.transcendence.aim.is_empty() else battle.transcendence.cast
 		if not action.is_empty():
@@ -1768,7 +1776,7 @@ func _draw_kill_notices(rect: Rect2) -> void:
 		if row.source>=0:UnitIcon.draw(self,Rect2(at+Vector2(5,4),Vector2.ONE*21),row.source,alpha)
 		draw_string(get_theme_default_font(),at+Vector2(31,19),row.source_name,HORIZONTAL_ALIGNMENT_LEFT,width*.4-25,11,Color("a9c9f0",alpha))
 		ArenaIcon.draw(self,at+Vector2(width*.49,14),"battle",17,Color(1,1,1,alpha))
-		draw_string(get_theme_default_font(),at+Vector2(width*.56,19),row.target_name,HORIZONTAL_ALIGNMENT_LEFT,width*.44-30,11,Color(ArenaUI.DANGER if row.team==0 else Color("f5c89a"),alpha))
+		draw_string(get_theme_default_font(),at+Vector2(width*.56,19),row.target_name,HORIZONTAL_ALIGNMENT_LEFT,width*.44-30,11,Color(ArenaUI.DANGER if row.team==battle.view_team else Color("f5c89a"),alpha))
 		UnitIcon.draw(self,Rect2(at+Vector2(width-26,4),Vector2.ONE*21),row.target,alpha)
 ## HP bar (dark outlined well, bright team-colour fill, never smaller than ~28x4 screen px however
 ## far the board is scaled down) and the ultimate gauge under it. Drawn with the unit and again on
@@ -1831,7 +1839,9 @@ class BarOverlay extends Control:
 		if host==null or not is_instance_valid(host.battle) or host.board==null or host.battle.finished:return
 		draw_set_transform_matrix(host.parent_transform)
 		for u in host.battle.units:
-			if u.alive and AttackVisuals.body_visible(u):host.draw_marks(self,u,host.draw_bars(self,u,host.parent_transform),host.parent_transform)
+			if u.alive and AttackVisuals.body_visible(u):
+				var upright: Transform2D=MirrorView.upright(host.parent_transform,u.position.x);draw_set_transform_matrix(upright)
+				host.draw_marks(self,u,host.draw_bars(self,u,upright),upright)
 var bar_overlay: BarOverlay
 func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	var at: Vector2=u.position;var radius: float=25*u.combat_scale();var color: Color=u.team_color()
@@ -1847,9 +1857,12 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	# however far the board is scaled down on a phone.
 	var px: float=1/maxf(.05,parent.get_scale().x)
 	var ult_h: float=maxf(3,2.5*px)
-	var hp_rect: Rect2=draw_bars(self,u,parent)
-	if u.data.ultimate_windup>=0 and u.ultimate_gauge>=100:VfxArt.glow(self,at+Vector2(0,-radius-6),30,Color("ffe28a"),.25+.15*sin(real_age*6),.2)
+	# The bars and marks over the unit read the right way round on a mirrored picture.
+	var upright: Transform2D=MirrorView.upright(parent,at.x);draw_set_transform_matrix(upright)
+	var hp_rect: Rect2=draw_bars(self,u,upright)
 	stance_marks.draw(self,u,hp_rect,px,real_age)
+	draw_set_transform_matrix(parent)
+	if u.data.ultimate_windup>=0 and u.ultimate_gauge>=100:VfxArt.glow(self,at+Vector2(0,-radius-6),30,Color("ffe28a"),.25+.15*sin(real_age*6),.2)
 	if u.shield_hp>0:
 		VfxArt.shield(self,at,radius+9,Color("7ddfff"),real_age)
 	if u.invincible_remaining>0:
@@ -1865,7 +1878,7 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	if not u.puppet_control.is_empty():badges.append("조종")
 	var unique: String=CharacterVisuals.active_badge(u)
 	if not unique.is_empty() and unique not in badges:badges.append(unique)
-	if not badges.is_empty():draw_string(ThemeDB.fallback_font,Vector2(at.x-22,hp_rect.position.y-ult_h-3*px)," · ".join(badges),HORIZONTAL_ALIGNMENT_LEFT,-1,13,ArenaUI.GOLD)
+	if not badges.is_empty():draw_set_transform_matrix(upright);draw_string(ThemeDB.fallback_font,Vector2(at.x-22,hp_rect.position.y-ult_h-3*px)," · ".join(badges),HORIZONTAL_ALIGNMENT_LEFT,-1,13,ArenaUI.GOLD);draw_set_transform_matrix(parent)
 	if u.knockback_velocity.length()>80:
 		var angle: float=u.knockback_velocity.angle()
 		VfxArt.flare(self,at-Vector2.from_angle(angle)*25,angle,minf(50,u.knockback_velocity.length()*.12),color,.35)
@@ -1949,7 +1962,7 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 		draw_arc(mark,11*pulse,0,TAU,24,Color("ffcf6e"),2,VfxArt.aa)
 		for k in range(4):
 			var arm: Vector2=Vector2.from_angle(k*PI*.5);draw_line(mark+arm*7,mark+arm*15*pulse,Color("ffcf6e"),2,VfxArt.aa)
-		draw_circle(mark,4.5,Color("ffd65c"));draw_string(ThemeDB.fallback_font,mark+Vector2(-3,4),"$",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("6b4a10"))
+		draw_circle(mark,4.5,Color("ffd65c"));MirrorView.begin(self,mark.x);draw_string(ThemeDB.fallback_font,mark+Vector2(-3,4),"$",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("6b4a10"));draw_set_transform_matrix(parent)
 	if not u.lost_sword.is_empty():
 		var at: Vector2=CharacterPersistence.vector(u.lost_sword.get("point",CharacterPersistence.point(p)))
 		# The same greatsword it swings, lying where it landed (spinning while still in flight).
@@ -1978,7 +1991,7 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 		var tint:=Color("ff6f7a") if pole=="N" else Color("7fb6ff")
 		var partner=battle.find_actor(str(u.character_specific_state.get("magnetPartner","")))
 		if pole=="N" and partner!=null:VisualShapes.bolt(self,p,partner.position,Color("ffd0d6"),real_age*20,2)
-		draw_circle(p+Vector2(0,-50)*s,9,Color(tint,.9));draw_string(ThemeDB.fallback_font,p+Vector2(-5,-45)*s,pole,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE)
+		draw_circle(p+Vector2(0,-50)*s,9,Color(tint,.9));MirrorView.begin(self,p.x);draw_string(ThemeDB.fallback_font,p+Vector2(-5,-45)*s,pole,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE);MirrorView.end(self)
 	if u.state_value("magnetShockFx")>0:
 		for i in range(3):VisualShapes.bolt(self,p+Vector2.from_angle(i*TAU/3+real_age*9)*30*s,p,Color("ffb3bb"),real_age*30+i,2)
 	# 굴절 swap: light beam between the old and new spot.
@@ -2307,7 +2320,7 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		var at: Vector2=start+Vector2(i*w,0)
 		draw_circle(at,12*s,Color("10141f",.88));draw_arc(at,12*s,0,TAU,20,Color(badges[i][1],.95),2,VfxArt.aa)
 		ArenaIcon.draw(self,at,badges[i][0],15*s,badges[i][1])
-		draw_string(ThemeDB.fallback_font,at+Vector2(7,12)*s,str(badges[i][2]),HORIZONTAL_ALIGNMENT_LEFT,-1,int(13*s)+1,Color.WHITE)
+		MirrorView.begin(self,at.x+10*s);draw_string(ThemeDB.fallback_font,at+Vector2(7,12)*s,str(badges[i][2]),HORIZONTAL_ALIGNMENT_LEFT,-1,int(13*s)+1,Color.WHITE);MirrorView.end(self)
 ## Shared ultimate cues: gathering motes during the windup, one burst when the ultimate fires.
 func _ultimate_cues(u: BattleUnit,delta: float) -> void:
 	var cast: Dictionary=u.ultimate.cast;var serial: int=u.ultimate.serial;var ink: Color=AttackVisuals.ink(u.data.type_id)

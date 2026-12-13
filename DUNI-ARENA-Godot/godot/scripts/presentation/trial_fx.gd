@@ -348,7 +348,7 @@ func draw_over(c: CanvasItem) -> void:
 			var badge: Vector2 = at + Vector2(r * .9, r * .75)
 			c.draw_circle(badge, 8, Color("3a0c0a"));c.draw_arc(badge, 8, 0, TAU, 20, Color("ff6a3a"), 1.5, true)
 			ArenaIcon.draw(c, badge + Vector2(-9, 0), "fang", 9, Color("ff8a5a"))
-			c.draw_string(ArenaUI.numbers_font(), badge + Vector2(-3.5, 4.5), str(stacks), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd0a0"))
+			MirrorView.begin(c, badge.x);c.draw_string(ArenaUI.numbers_font(), badge + Vector2(-3.5, 4.5), str(stacks), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd0a0"));MirrorView.end(c)
 		if TrialEffects.vanguard(u):
 			# Speed lines trailing the charge.
 			var back: Vector2 = -Vector2.from_angle(u.facing)
@@ -397,8 +397,10 @@ func draw_over(c: CanvasItem) -> void:
 	var font: Font = ArenaUI.heading_font()
 	for e in texts:
 		var t: float = float(e.age) / float(e.life)
+		MirrorView.begin(c, Vector2(e.point).x)
 		c.draw_string_outline(font, Vector2(e.point) + Vector2(-float(e.size) * len(e.text) * .45, -t * 24), e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(e.size), 4, Color(0, 0, 0, .6 * (1 - t)))
 		c.draw_string(font, Vector2(e.point) + Vector2(-float(e.size) * len(e.text) * .45, -t * 24), e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(e.size), Color(e.color, 1 - t * t))
+		MirrorView.end(c)
 
 ## 짙은 안개: a projectile far from where it left fades into the fog.
 func veil(c: CanvasItem, projectile, origin: Vector2) -> void:

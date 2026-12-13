@@ -323,7 +323,7 @@ func _update_room_hud() -> void:
 	if room_hud == null or room == null:
 		return
 	var allies: int=guild.living_members().size();var opponents: int=room.living_enemies().size()
-	if is_instance_valid(battle):allies=battle.units.filter(func(u):return u.original_team==0 and u.alive).size();opponents=battle.units.filter(func(u):return u.original_team==1 and u.alive).size()
+	if is_instance_valid(battle):allies=battle.units.filter(func(u):return u.original_team==battle.view_team and u.alive).size();opponents=battle.units.filter(func(u):return u.original_team==1-battle.view_team and u.alive).size()
 	room_hud.battle=battle
 	var trials: Array[StringName]=_trials()
 	if room_hud.trials!=trials:room_hud.trials=trials
@@ -390,7 +390,7 @@ func _process(delta: float) -> void:
 		speed_buttons[speed].disabled=watch_paused or not is_instance_valid(battle) or battle.clock.state!=BattleClock.State.NORMAL;speed_buttons[speed].set_pressed_no_signal(is_instance_valid(battle) and int(battle.clock.speed)==speed)
 	pause_button.disabled=not is_instance_valid(battle) or battle.finished or battle.clock.state!=BattleClock.State.NORMAL
 	pause_button.text="▶" if watch_paused else "Ⅱ"
-	if is_instance_valid(battle) and not battle.finished and not paused:status.text="전투 중   %02d:%02d   ·   아군 %d / 적 %d"%[int(battle.clock.elapsed)/60,int(battle.clock.elapsed)%60,battle.units.filter(func(u):return u.alive and u.original_team==0).size(),battle.units.filter(func(u):return u.alive and u.original_team==1).size()]
+	if is_instance_valid(battle) and not battle.finished and not paused:status.text="전투 중   %02d:%02d   ·   아군 %d / 적 %d"%[int(battle.clock.elapsed)/60,int(battle.clock.elapsed)%60,battle.units.filter(func(u):return u.alive and u.original_team==battle.view_team).size(),battle.units.filter(func(u):return u.alive and u.original_team==1-battle.view_team).size()]
 	status.get_parent().get_child(0).visible = not paused
 	if end_sequence!=null:end_presenting=end_sequence.active
 	end_overlay.visible=end_presenting

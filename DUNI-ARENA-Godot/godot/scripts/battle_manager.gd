@@ -17,6 +17,8 @@ const ARCHER: UnitData = preload("res://data/archer.tres")
 var custom_mode: bool = false
 ## Per-team colours when set (전투 예측: up to five teams); otherwise blue against red.
 var team_colors: Array[Color] = []
+## The team this phone plays (멀티 대전 guest: 1): shown as the blue side. Display only.
+var view_team: int = 0
 ## 시련 of this battle (TrialCatalog ids) and the floor their damage counts by; TrialEffects runs them.
 var trials: Array[StringName] = []
 var trial_floor: int = 1

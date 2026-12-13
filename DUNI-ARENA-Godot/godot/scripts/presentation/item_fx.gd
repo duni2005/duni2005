@@ -467,7 +467,7 @@ func draw_over(c: CanvasItem) -> void:
 			"scythe":
 				var a0: float = -2.4 + 2.6 * Motion.out_quint(k)
 				c.draw_arc(at + Vector2(0, -10), 56 * g * .8, a0 - 1.2, a0, 22, Color("e8e2ff", .85 * fade), 9,VfxArt.aa)
-				c.draw_string(ArenaUI.heading_font(), at + Vector2(-28, -64 - 12 * k), "처형", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffe8ff", fade))
+				MirrorView.begin(c, at.x);c.draw_string(ArenaUI.heading_font(), at + Vector2(-28, -64 - 12 * k), "처형", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffe8ff", fade));MirrorView.end(c)
 			"shield_flash":
 				var r: float = 30 * g * .8
 				c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -1) * r, at + Vector2(.8, -.6) * r, at + Vector2(.65, .45) * r, at + Vector2(0, 1) * r, at + Vector2(-.65, .45) * r, at + Vector2(-.8, -.6) * r]), Color("bfe9ff", .55 * fade))
@@ -486,7 +486,7 @@ func draw_over(c: CanvasItem) -> void:
 			"swirl":
 				for i in range(3):
 					var a: float = k * 6 + i * TAU / 3;c.draw_arc(at, (24 + i * 6) * g * .7, a, a + 1.6, 12, Color("c8f8ff", .8 * fade), 3,VfxArt.aa)
-			"text":c.draw_string(ArenaUI.heading_font(), at + Vector2(-40, -78 - 18 * k), str(m.text), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, Color(m.color, fade))
+			"text":MirrorView.begin(c, at.x);c.draw_string(ArenaUI.heading_font(), at + Vector2(-40, -78 - 18 * k), str(m.text), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, Color(m.color, fade));MirrorView.end(c)
 			"crown_mark":
 				var q: Vector2 = at + Vector2(0, -56 - 10 * k);VfxArt.glow(c, q, 18, m.color, .5 * fade);_crown(c, q, 10, Color(m.color, fade))
 			"banner":

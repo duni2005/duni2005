@@ -73,7 +73,9 @@ func _launch() -> void:
 	for icon in trans_row.get_children():trans_row.remove_child(icon);icon.queue_free()
 	trans_press.clear()
 	UiTransition.play("battle");BackgroundMusic.play(&"battle")
-	battle = BattleManager.new();battle.auto_start = false;board.add_child(battle)
+	battle = BattleManager.new();battle.auto_start = false;battle.view_team = me;board.add_child(battle)
+	# The guest (team 1, standing on the right) sees the battle mirrored: its own side on the left, in blue.
+	board.presentation.camera.mirror = me == 1
 	if not game.launch(battle, game.battle_seed):
 		board.remove_child(battle);battle.queue_free();battle = null
 		status.text = "전투를 시작할 수 없습니다";return

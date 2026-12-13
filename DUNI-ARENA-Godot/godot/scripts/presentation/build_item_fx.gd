@@ -209,7 +209,7 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, k: float, fade:
 		"abyss":
 			var a0: float = -2.6 + 2.8 * Motion.out_quint(k)
 			c.draw_arc(at + Vector2(0, -6), 52 * g * .75, a0 - 1.3, a0, 22, Color("7a4ad8", .9 * fade), 10,VfxArt.aa);c.draw_arc(at + Vector2(0, -6), 52 * g * .75, a0 - 1.0, a0, 22, Color("e6d6ff", fade), 3,VfxArt.aa)
-			c.draw_string(ArenaUI.heading_font(), at + Vector2(-28, -62 - 10 * k), "확정 치명", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("efe2ff", fade))
+			MirrorView.begin(c, at.x + 12);c.draw_string(ArenaUI.heading_font(), at + Vector2(-28, -62 - 10 * k), "확정 치명", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("efe2ff", fade));MirrorView.end(c)
 		"flag_drop":
 			var drop: float = Motion.out_quint(minf(1, k * 2.2));var base: Vector2 = at + Vector2(0, 18)
 			var top: Vector2 = base + Vector2(0, -70 - 120 * (1 - drop))
@@ -244,7 +244,7 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, k: float, fade:
 		"cancel":
 			var r: float = 18 * g * .8;var q: Vector2 = at + Vector2(0, -56)
 			c.draw_arc(q, r, 0, TAU, 24, Color("ff6b6b", fade), 3,VfxArt.aa);c.draw_line(q + Vector2(-r, -r) * .7, q + Vector2(r, r) * .7, Color("ff6b6b", fade), 4,VfxArt.aa)
-			c.draw_string(ArenaUI.heading_font(), q + Vector2(-30, -r - 8), "전략 취소", HORIZONTAL_ALIGNMENT_CENTER, 60, 13, Color("ffd0d0", fade))
+			MirrorView.begin(c, q.x);c.draw_string(ArenaUI.heading_font(), q + Vector2(-30, -r - 8), "전략 취소", HORIZONTAL_ALIGNMENT_CENTER, 60, 13, Color("ffd0d0", fade));MirrorView.end(c)
 		_:return false
 	return true
 
