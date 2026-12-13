@@ -191,7 +191,7 @@ func refresh() -> void:
 	for team in team_buttons:team_buttons[team].set_pressed_no_signal(team==selected_team and not erasing)
 	eraser_button.set_pressed_no_signal(erasing);clear_button.disabled=setup.entries.is_empty()
 	for card in library_row.get_children():card.set_pressed_no_signal(card.type_id==selected_type and not erasing);card.queue_redraw()
-	summary.text="%d / %d명 · %d개 진영"%[setup.entries.size(),CustomBattleSetup.MAX_PARTICIPANTS,setup.faction_count()]
+	summary.text="%d명 · %d개 진영"%[setup.entries.size(),setup.faction_count()]
 	map_button.text="맵 %s"%["소","중","대"][setup.map];map_button.tooltip_text=ArenaMap.label(setup.map)
 	if validation.get_meta("sticky",false):validation.set_meta("sticky",false)
 	elif erasing:validation.text="지울 유닛을 누르세요."
@@ -251,49 +251,102 @@ func _render_unit() -> void:
 	var names:=VBoxContainer.new();names.size_flags_horizontal=Control.SIZE_EXPAND_FILL;names.add_theme_constant_override("separation",0);head.add_child(names)
 	var name_label:=Label.new();name_label.text="%s #%d"%[data.display_name,int(entry.id)];name_label.add_theme_font_override("font",ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size",17);names.add_child(name_label)
 	var team_label:=Label.new();team_label.text="개인" if int(entry.team)<0 else CustomBattleSetup.TEAM_NAMES[int(entry.team)]+" 팀";team_label.add_theme_font_size_override("font_size",12);team_label.add_theme_color_override("font_color",CustomBattleSetup.faction_color(CustomBattleSetup.faction_of(entry),int(entry.type)));names.add_child(team_label)
+	# 레벨: the guild's growth per level (− / + or drag).
+	var level_row:=HBoxContainer.new();level_row.add_theme_constant_override("separation",6);unit_body.add_child(level_row)
+	var level_label:=Label.new();level_label.custom_minimum_size.x=52;level_label.add_theme_font_override("font",ArenaUI.numbers_font());level_label.add_theme_font_size_override("font_size",18);level_label.add_theme_color_override("font_color",ArenaUI.GOLD)
+	var slider:=HSlider.new();slider.min_value=0;slider.max_value=CustomBattleSetup.MAX_LEVEL;slider.step=1;slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var minus:=_button(level_row,"−",func():slider.value-=1);minus.custom_minimum_size.x=44;ArenaUI.quiet(minus)
+	level_row.add_child(slider)
+	var plus:=_button(level_row,"+",func():slider.value+=1);plus.custom_minimum_size.x=44;ArenaUI.quiet(plus)
+	level_row.add_child(level_label)
+	slider.set_value_no_signal(CustomBattleSetup.level_of(entry));level_label.text="Lv.%d"%CustomBattleSetup.level_of(entry)
+	slider.value_changed.connect(func(v):
+		setup.set_level(unit_id,int(v));level_label.text="Lv.%d"%int(v)
+		if is_instance_valid(stat_label):stat_label.text=_stat_text(entry)
+		board.queue_redraw())
 	var tabs:=HBoxContainer.new();unit_body.add_child(tabs)
 	for pair in [["stance","행동성향"],["items","아이템"]]:
 		var t:=_button(tabs,pair[1],func():unit_tab=pair[0];_render_unit());t.toggle_mode=true;t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.tab(t);t.set_pressed_no_signal(unit_tab==pair[0])
-	if unit_dialog.visible:call_deferred("_fit",unit_dialog)
 	if unit_tab=="stance":
 		for stance in CombatStance.VALUES:
 			var b:=_button(unit_body,"%s\n%s"%[ArenaUI.stance(stance),ArenaUI.STANCE_HELP[stance]],func():setup.set_stance(unit_id,stance);_render_unit();board.queue_redraw())
-			b.toggle_mode=true;b.custom_minimum_size.y=52;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.add_theme_font_size_override("font_size",13);ArenaUI.tab(b);b.set_pressed_no_signal(entry.stance==stance)
+			b.toggle_mode=true;b.custom_minimum_size=Vector2(280,52);b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.add_theme_font_size_override("font_size",13);ArenaUI.tab(b);b.set_pressed_no_signal(entry.stance==stance)
 	else:
-		var stats: UnitCombatStats=setup.stats_for(entry)
-		var heading:=Label.new();heading.text="아이템 %d / %d · 무료 장착 · 자유롭게 해제"%[entry.items.size(),CustomBattleSetup.MAX_ITEMS];heading.add_theme_font_size_override("font_size",11);heading.add_theme_color_override("font_color",ArenaUI.MUTED);unit_body.add_child(heading)
-		var slots:=HBoxContainer.new();unit_body.add_child(slots)
-		for i in range(CustomBattleSetup.MAX_ITEMS):
-			if i<entry.items.size():
-				var item: ItemData=ItemCatalog.prism(ItemCatalog.custom_prism(int(entry.id),i)) if entry.items[i]==&"prismShard" else ItemCatalog.get_item(entry.items[i])
-				var s:=_button(slots,item.display_name+"  ×",func():setup.unequip(unit_id,i);_render_unit();board.queue_redraw());s.size_flags_horizontal=Control.SIZE_EXPAND_FILL;s.clip_text=true;s.custom_minimum_size.x=0;s.add_theme_font_size_override("font_size",12);ArenaUI.with_icon(s,String(entry.items[i]),18)
-			else:
-				var empty:=Label.new();empty.text="+ 빈 슬롯";empty.size_flags_horizontal=Control.SIZE_EXPAND_FILL;empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;empty.custom_minimum_size.y=44;empty.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;empty.add_theme_color_override("font_color",ArenaUI.MUTED);slots.add_child(empty)
-		var stat_line:=Label.new();stat_line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;stat_line.custom_minimum_size.x=280;stat_line.text="%s 피해 · HP %d · 공격력 %d%% · 물리 %s · 마법 %s · 방어 %s%s"%[CharacterCatalog.damage_label(int(entry.type)),int(stats.max_hp),roundi(stats.attack*100),ArenaUI.number(stats.physical_damage),ArenaUI.number(stats.magic_damage),ArenaUI.number(stats.defense+stats.armor)," · 치유 +%d%%"%int(round((stats.healing_power-1)*100)) if stats.healing_power>1 else ""];stat_line.add_theme_font_size_override("font_size",12);stat_line.add_theme_color_override("font_color",ArenaUI.HP);unit_body.add_child(stat_line)
-		# Items by grade, one tab per grade (고대 only here).
-		var grades:=HBoxContainer.new();grades.add_theme_constant_override("separation",3);unit_body.add_child(grades)
-		for grade in ItemTuning.GRADES:
-			var g:=_button(grades,ItemTuning.GRADE_NAMES[grade],func():item_grade_tab=grade;_render_unit());g.toggle_mode=true;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;g.clip_text=true;g.custom_minimum_size=Vector2(40,32);ArenaUI.filter(g)
-			g.add_theme_color_override("font_color",ItemTuning.GRADE_COLORS[grade]);g.add_theme_color_override("font_pressed_color",ItemTuning.GRADE_COLORS[grade].lightened(.4));g.set_pressed_no_signal(item_grade_tab==grade)
-		# The grade's items: five a row, at most three rows tall (a longer grade scrolls, like an inventory).
-		var kinds: Array=CustomBattleSetup.equippable_items().filter(func(k):return ItemCatalog.grade_of(k)==item_grade_tab)
-		var grid_scroll:=ScrollContainer.new();grid_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;grid_scroll.custom_minimum_size.y=mini(3,ceili(kinds.size()/5.0))*48;unit_body.add_child(grid_scroll)
-		var grid:=GridContainer.new();grid.columns=5;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid_scroll.add_child(grid)
-		for kind in kinds:
-			var item: ItemData=ItemCatalog.get_item(kind);var tint: Color=ItemTuning.GRADE_COLORS[item.grade]
-			var c:=_button(grid,"",func():item_choice=kind;_render_unit());c.toggle_mode=true;c.custom_minimum_size=Vector2(54,44);c.tooltip_text=item.display_name;ArenaUI.with_icon(c,String(kind),24);c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER;ArenaUI.tab(c);c.set_pressed_no_signal(item_choice==kind)
-			# Grade-coloured border, thicker from 영웅 up.
-			var normal: StyleBoxFlat=ArenaUI.box(Color(tint.darkened(.82),1),Color(tint,.8));normal.set_border_width_all(2 if ItemTuning.FRAME[item.grade].thick else 1);c.add_theme_stylebox_override("normal",normal)
-		var detail:=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size",12);unit_body.add_child(detail)
-		if item_choice==&"" or ItemCatalog.grade_of(item_choice)!=item_grade_tab:detail.text="아이템을 선택하세요."
-		else:
-			var picked: ItemData=ItemCatalog.get_item(item_choice)
-			detail.text="[%s] %s · %s"%[ItemCatalog.grade_name(item_choice),picked.display_name,picked.description];detail.add_theme_color_override("font_color",ItemCatalog.grade_color(item_choice).lightened(.35))
-			var full: bool=entry.items.size()>=CustomBattleSetup.MAX_ITEMS
-			var ancient_full: bool=picked.grade==&"ancient" and entry.items.filter(func(k):return ItemCatalog.grade_of(k)==&"ancient").size()>=ItemTuning.ANCIENT_PER_UNIT
-			var equip:=_button(unit_body,"슬롯 가득 참" if full else "고대는 1개만" if ancient_full else "장착",func():setup.equip(unit_id,item_choice);_render_unit();board.queue_redraw());equip.disabled=full or ancient_full;ArenaUI.primary(equip)
+		_render_items(entry)
 	var info:=_button(unit_body,"캐릭터 정보 보기 ⓘ",func():unit_dialog.hide();UnitInfoSheet.open(self,int(entry.type),setup.stats_for(entry)));ArenaUI.quiet(info)
 	if unit_dialog.visible:call_deferred("_fit",unit_dialog)
+
+## The item tab: what the unit wears (tap to take off), its stats, then the items of one grade
+## (tap to choose, 장착 to wear). Choosing an item changes only the cells, the detail and the
+## button, so the item list keeps its scroll.
+var stat_label: Label
+var item_cells: Dictionary = {}
+var item_detail: Label
+var item_equip: Button
+var item_scroll: ScrollContainer
+## The item list's scroll, kept when the tab is drawn again (장착 / 해제).
+var item_scroll_at: int = 0
+func _render_items(entry: Dictionary) -> void:
+	var worn_row:=HBoxContainer.new();worn_row.add_theme_constant_override("separation",6);unit_body.add_child(worn_row)
+	var worn_title:=Label.new();worn_title.text="장착 %d"%entry.items.size();worn_title.add_theme_font_size_override("font_size",12);worn_title.add_theme_color_override("font_color",ArenaUI.MUTED);worn_title.custom_minimum_size.x=44;worn_row.add_child(worn_title)
+	# Worn items: icon chips in rows (a long list scrolls, two rows tall).
+	var worn_scroll:=ScrollContainer.new();worn_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;worn_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;worn_row.add_child(worn_scroll)
+	var worn:=HFlowContainer.new();worn.size_flags_horizontal=Control.SIZE_EXPAND_FILL;worn.add_theme_constant_override("h_separation",4);worn.add_theme_constant_override("v_separation",4);worn_scroll.add_child(worn)
+	if entry.items.is_empty():
+		var none:=Label.new();none.text="없음 · 아래에서 골라 장착";none.add_theme_font_size_override("font_size",12);none.add_theme_color_override("font_color",ArenaUI.MUTED);none.custom_minimum_size.y=40;none.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;worn.add_child(none)
+	for i in range(entry.items.size()):
+		var kind: StringName=entry.items[i]
+		var chip:=_item_cell(worn,kind,func():item_scroll_at=item_scroll.scroll_vertical;setup.unequip(unit_id,i);_render_unit();board.queue_redraw())
+		chip.toggle_mode=false;chip.tooltip_text="%s · 눌러서 해제"%ItemCatalog.get_item(kind).display_name;chip.custom_minimum_size=Vector2(40,40)
+	worn_scroll.custom_minimum_size.y=40 if entry.items.size()<=6 else 84
+	stat_label=Label.new();stat_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;stat_label.custom_minimum_size.x=280;stat_label.text=_stat_text(entry);stat_label.add_theme_font_size_override("font_size",12);stat_label.add_theme_color_override("font_color",ArenaUI.HP);unit_body.add_child(stat_label)
+	# Items by grade, one tab per grade.
+	var grades:=HBoxContainer.new();grades.add_theme_constant_override("separation",3);unit_body.add_child(grades)
+	for grade in ItemTuning.GRADES:
+		var g:=_button(grades,ItemTuning.GRADE_NAMES[grade],func():item_grade_tab=grade;item_scroll_at=0;_render_unit());g.toggle_mode=true;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;g.clip_text=true;g.custom_minimum_size=Vector2(40,36);ArenaUI.filter(g)
+		g.add_theme_color_override("font_color",ItemTuning.GRADE_COLORS[grade]);g.add_theme_color_override("font_pressed_color",ItemTuning.GRADE_COLORS[grade].lightened(.4));g.set_pressed_no_signal(item_grade_tab==grade)
+	# The grade's items: six a row, three rows tall (a longer grade scrolls, like an inventory).
+	var kinds: Array=CustomBattleSetup.equippable_items().filter(func(k):return ItemCatalog.grade_of(k)==item_grade_tab)
+	item_scroll=ScrollContainer.new();item_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;item_scroll.custom_minimum_size.y=mini(3,ceili(kinds.size()/6.0))*50;unit_body.add_child(item_scroll)
+	var grid:=GridContainer.new();grid.columns=6;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",4);grid.add_theme_constant_override("v_separation",4);item_scroll.add_child(grid)
+	item_cells.clear()
+	for kind in kinds:
+		var cell:=_item_cell(grid,kind,_choose_item.bind(kind));cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL;item_cells[kind]=cell
+	# The chosen item: its name and effect, and 장착.
+	item_detail=Label.new();item_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;item_detail.custom_minimum_size=Vector2(280,52);item_detail.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;item_detail.add_theme_font_size_override("font_size",12);unit_body.add_child(item_detail)
+	item_equip=_button(unit_body,"장착",func():
+		if item_choice==&"":return
+		item_scroll_at=item_scroll.scroll_vertical;setup.equip(unit_id,item_choice);_render_unit();board.queue_redraw());ArenaUI.primary(item_equip)
+	if item_choice!=&"" and ItemCatalog.grade_of(item_choice)!=item_grade_tab:item_choice=&""
+	_show_choice()
+	_keep_scroll.call_deferred(item_scroll,item_scroll_at)
+func _keep_scroll(scroll: ScrollContainer,at: int) -> void:
+	# After the list's first layout (a scroll set before it has its size is clamped to 0).
+	await get_tree().process_frame
+	if is_instance_valid(scroll):scroll.scroll_vertical=at
+## An item icon in its grade's frame.
+func _item_cell(parent: Node,kind: StringName,callback: Callable) -> Button:
+	var item: ItemData=ItemCatalog.get_item(kind);var tint: Color=ItemTuning.GRADE_COLORS[item.grade]
+	var c:=_button(parent,"",callback);c.toggle_mode=true;c.custom_minimum_size=Vector2(44,46);c.tooltip_text=item.display_name;c.icon=ArenaIcon.texture(String(kind));c.expand_icon=true;c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER;c.vertical_icon_alignment=VERTICAL_ALIGNMENT_CENTER
+	c.add_theme_constant_override("icon_max_width",28)
+	var normal: StyleBoxFlat=ArenaUI.box(Color(tint.darkened(.82),1),Color(tint,.75));normal.set_border_width_all(2);normal.set_corner_radius_all(8)
+	var picked: StyleBoxFlat=ArenaUI.box(Color(tint.darkened(.55),1),tint.lightened(.3));picked.set_border_width_all(2);picked.set_corner_radius_all(8)
+	for state in ["normal","hover","focus","disabled"]:c.add_theme_stylebox_override(state,normal)
+	for state in ["pressed","hover_pressed"]:c.add_theme_stylebox_override(state,picked)
+	return c
+func _choose_item(kind: StringName) -> void:
+	item_choice=&"" if item_choice==kind else kind
+	_show_choice()
+func _show_choice() -> void:
+	for kind in item_cells:item_cells[kind].set_pressed_no_signal(kind==item_choice)
+	item_equip.disabled=item_choice==&""
+	if item_choice==&"":
+		item_detail.text="아이템을 눌러 고르세요.";item_detail.add_theme_color_override("font_color",ArenaUI.MUTED);return
+	var picked: ItemData=ItemCatalog.get_item(item_choice)
+	item_detail.text="%s · %s"%[picked.display_name,picked.description];item_detail.add_theme_color_override("font_color",ItemCatalog.grade_color(item_choice).lightened(.35))
+func _stat_text(entry: Dictionary) -> String:
+	var stats: UnitCombatStats=setup.stats_for(entry)
+	return "%s 피해 · HP %d · 공격력 %d%% · 물리 %s · 마법 %s · 방어 %s%s"%[CharacterCatalog.damage_label(int(entry.type)),int(stats.max_hp),roundi(stats.attack*100),ArenaUI.number(stats.physical_damage),ArenaUI.number(stats.magic_damage),ArenaUI.number(stats.defense+stats.armor)," · 치유 +%d%%"%int(round((stats.healing_power-1)*100)) if stats.healing_power>1 else ""]
 
 # ---- Battle ----
 func start_battle() -> void:

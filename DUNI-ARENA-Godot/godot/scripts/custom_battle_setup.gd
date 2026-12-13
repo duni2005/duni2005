@@ -1,13 +1,14 @@
 class_name CustomBattleSetup
 extends RefCounted
 ## Custom battle roster (web app.js custom mode): free placement on the whole map,
-## up to 24 units, four teams plus free-for-all, per-unit stance and up to two free items.
+## any number of units (as many as fit), four teams plus free-for-all, per-unit stance, level and
+## any number of free items.
 ## Pure data; the screen draws it and BattleManager receives plain placements.
-const MAX_PARTICIPANTS: int = 24
 const MIN_GAP: float = 58
 const MIN_POS: float = 40
 const MAX_POS: float = 760
-const MAX_ITEMS: int = 2
+## Unit level: guild growth per level (GuildMemberCombatStats), 0 to MAX_LEVEL.
+const MAX_LEVEL: int = 50
 const SOLO: int = -1
 ## Free-for-all units each fight as their own faction, kept clear of team ids 0-3.
 const SOLO_FACTION_BASE: int = 100
@@ -56,10 +57,9 @@ func free_point() -> Vector2:
 func add(type_id: int, team: int, point: Vector2 = Vector2.INF) -> String:
 	if not CharacterCatalog.all().has(type_id):return "존재하지 않는 캐릭터입니다."
 	if not team in TEAM_ORDER:return "팀을 다시 선택하세요."
-	if entries.size() >= MAX_PARTICIPANTS:return "한 전투에 최대 %d명까지 참전할 수 있습니다." % MAX_PARTICIPANTS
 	var at: Vector2 = clamp_point(point) if point.is_finite() else free_point()
 	if not at.is_finite() or crowded(at):return "유닛끼리 겹치지 않도록 조금 떨어진 곳에 배치하세요."
-	entries.append({"id": next_id, "type": type_id, "team": team, "position": at, "stance": CombatStance.NORMAL, "items": []})
+	entries.append({"id": next_id, "type": type_id, "team": team, "position": at, "stance": CombatStance.NORMAL, "items": [], "level": 0})
 	next_id += 1
 	return ""
 func move(id: int, point: Vector2) -> String:
@@ -86,10 +86,12 @@ func set_stance(id: int, stance: StringName) -> void:
 func equip(id: int, kind: StringName) -> String:
 	var entry: Dictionary = get_entry(id)
 	if entry.is_empty() or not kind in equippable_items():return "장착할 수 없는 아이템입니다."
-	if entry.items.size() >= MAX_ITEMS:return "아이템 슬롯이 가득 찼습니다."
-	if ItemCatalog.grade_of(kind) == &"ancient" and entry.items.filter(func(k):return ItemCatalog.grade_of(k) == &"ancient").size() >= ItemTuning.ANCIENT_PER_UNIT:return "고대 아이템은 유닛당 %d개만 장착할 수 있습니다." % ItemTuning.ANCIENT_PER_UNIT
 	entry.items.append(kind)
 	return ""
+func set_level(id: int, level: int) -> void:
+	var entry: Dictionary = get_entry(id)
+	if not entry.is_empty():entry.level = clampi(level, 0, MAX_LEVEL)
+static func level_of(entry: Dictionary) -> int:return int(entry.get("level", 0))
 func unequip(id: int, index: int) -> bool:
 	var entry: Dictionary = get_entry(id)
 	if entry.is_empty() or index < 0 or index >= entry.items.size():return false
@@ -109,9 +111,10 @@ func validate() -> String:
 	if faction_count() < 2:return "서로 다른 팀 또는 개인을 2개 이상 구성하세요."
 	return ""
 func stats_for(entry: Dictionary) -> UnitCombatStats:
-	# Level 0 stats with the same multiplicative item rules as guild members.
+	# The guild's level growth and multiplicative item rules.
 	var data: UnitData = CharacterCatalog.all()[int(entry.type)]
-	var stats := UnitCombatStats.from_table(data)
+	var level: int = level_of(entry)
+	var stats := UnitCombatStats.from_table(data, 1 + level * .12, 1 + level * .08, 1 + level * .08, 1 + level * .02)
 	for slot in range(entry.items.size()):
 		var kind: StringName = entry.items[slot]
 		var item: ItemData = ItemCatalog.prism(ItemCatalog.custom_prism(int(entry.id), slot)) if kind == &"prismShard" else ItemCatalog.get_item(kind)
