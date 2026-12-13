@@ -215,7 +215,8 @@ func _gear_rows() -> Array:
 	return out
 
 ## The grade's wave gradient (and from 희귀 up its motes) over the sheet's face, under the content:
-## a ColorRect kept out of the container's layout, sized to the panel inside its outline.
+## a ColorRect sized to the whole panel inside its outline (again after every container sort,
+## which would otherwise squeeze it into the content margins).
 func _add_wave(face: Color) -> void:
 	var tier: int = UnitRarity.tier(type_id)
 	wave = ColorRect.new();wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,7 +226,7 @@ func _add_wave(face: Color) -> void:
 	m.set_shader_parameter("speed", 1.0 if UiMotion.enabled else 0.0)
 	m.set_shader_parameter("sparkle", float(ArenaCard.GRADE_SPARKLE.get(tier, 0.0)));m.set_shader_parameter("spark_color", UnitRarity.color(type_id).lightened(.35))
 	panel.add_child(wave, false, Node.INTERNAL_MODE_FRONT)
-	panel.resized.connect(_fit_wave);_fit_wave()
+	panel.sort_children.connect(_fit_wave);_fit_wave()
 func _fit_wave() -> void:
 	wave.position = Vector2.ONE;wave.size = panel.size - Vector2(2, 1)
 	var m: ShaderMaterial = wave.material
