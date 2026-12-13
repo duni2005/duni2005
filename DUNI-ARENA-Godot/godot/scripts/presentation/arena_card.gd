@@ -214,15 +214,47 @@ func _process(dt: float) -> void:
 	if _revealing() or ((selected or button_pressed) and UiMotion.enabled):queue_redraw()
 	elif (Engine.get_process_frames()+get_instance_id())%2==0 and _on_screen():queue_redraw()
 	# Keep running only for the entrance and for the selected card's or a 전설 unit's travelling light.
-	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers() and scale==Vector2.ONE:set_process(false)
-## The selected unit card stands a little larger, easing up and back down. Set every frame, so a
-## container re-laying its cards (which resets their scale) cannot drop it.
+	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers() and _lift_now==_lift_goal:set_process(false)
+## In a row of unit cards the selected one stands a little larger and the others step back a
+## little (so the larger card never overlaps them), each easing to its size. The size lives in
+## `_lift_now` and is put back right after the row re-lays its cards (a container resets their
+## scale), and it waits while another motion (press, a growing entrance) is scaling the card.
+var _lift_now: float=1.0
+var _lift_goal: float=1.0
+func _lift_target() -> float:
+	if not UiMotion.enabled:return 1.0
+	if selected or button_pressed:return 1.0 if dead else 1.05
+	var row: Node=get_parent()
+	if row!=null:
+		for c in row.get_children():
+			if c!=self and c is ArenaCard and c.card_type in RARITY_TYPES and c.visible and (c.selected or c.button_pressed):return .95
+	return 1.0
 func _lift(dt: float) -> void:
-	if not (card_type in RARITY_TYPES) or has_meta("motion_alpha"):return
-	var goal: float=1.05 if (selected or button_pressed) and UiMotion.enabled and not dead else 1.0
-	if is_equal_approx(scale.x,goal):return
-	pivot_offset=_lift_pivot(1.05);var s: float=lerpf(scale.x,goal,1-exp(-dt*16))
-	scale=Vector2.ONE*(goal if absf(s-goal)<.002 else s)
+	if not (card_type in RARITY_TYPES):return
+	var row: Node=get_parent()
+	if row is Container and not row.sort_children.is_connected(_apply_lift):row.sort_children.connect(_apply_lift)
+	var goal: float=_lift_target()
+	if goal!=_lift_goal:
+		# The selection moved: every card of the row eases to its new size.
+		_lift_goal=goal
+		if row!=null:
+			for c in row.get_children():
+				if c is ArenaCard and not c.is_processing():c.set_process(true)
+	if _lift_busy():_lift_now=scale.x;return
+	if _lift_now==goal and scale.x==goal:return
+	var s: float=lerpf(_lift_now,goal,1-exp(-dt*14))
+	_lift_now=goal if absf(s-goal)<.002 else s
+	_apply_lift()
+## Another motion is scaling the card (press, release, a growing or flipping entrance). A sliding
+## entrance (motion_home) only moves it, so the size keeps going.
+func _lift_busy() -> bool:
+	if not has_meta("motion_tween") or has_meta("motion_home"):return false
+	var t=get_meta("motion_tween")
+	return t is Tween and t.is_valid() and t.is_running()
+func _apply_lift() -> void:
+	if not (card_type in RARITY_TYPES) or not is_inside_tree() or _lift_busy():return
+	pivot_offset=_lift_pivot(1.05) if _lift_now>1 else size*.5
+	scale=Vector2.ONE*_lift_now
 ## Grows from the centre, or towards the side with room when the list's edge is close (the first
 ## and last cards of a scrolling row), so the larger card is not cut off.
 func _lift_pivot(goal: float) -> Vector2:
