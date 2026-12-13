@@ -145,7 +145,11 @@ func show_tab(tab: String) -> void:
  if active_tab=="inventory":TutorialEvents.emit("inventory_opened")
 ## Each tab's entrance: the unit list slides in from the right; the inventory's member strip
 ## slides while its cells grow in one by one; 강화's panels rise.
+var _entrance_frame: int=-100
 func _play_entrance() -> void:
+ # Showing the tab and opening its window both ask for it: play it once.
+ if Engine.get_process_frames()-_entrance_frame<10:return
+ _entrance_frame=Engine.get_process_frames()
  if active_tab=="upgrade":UiMotion.entrance([roster_scroll]+upgrade_pair.get_children(),"rise");return
  UiMotion.entrance(roster.get_children(),"slide")
  if active_tab=="inventory" and UiMotion.enabled and is_inside_tree():

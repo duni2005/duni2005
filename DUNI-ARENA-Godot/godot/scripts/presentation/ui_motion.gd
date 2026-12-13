@@ -18,9 +18,7 @@ static func _tween(c: Control) -> Tween:
 				c.remove_meta("motion_flip");c.remove_meta("motion_alpha")
 			# So does an entrance cut short (a tap on a card still sliding in): back in its place
 			# and fully shown, never left shifted or faded.
-			if c.has_meta("motion_home"):
-				c.position = c.get_meta("motion_home");c.remove_meta("motion_home")
-				if c.get_parent() is Container:c.get_parent().queue_sort()
+			if c.has_meta("motion_home"):_settle(c)
 			if c.has_meta("motion_alpha"):
 				c.modulate.a = float(c.get_meta("motion_alpha"));c.remove_meta("motion_alpha")
 	var t: Tween = c.create_tween();c.set_meta("motion_tween", t);return t
@@ -116,13 +114,32 @@ static func entrance(items: Array, style: String) -> void:
 		else:
 			# The resting spot is kept while it moves, so an entrance played again mid-way (a tab and
 			# its window opening together) still ends where the layout put it.
+			# The row may lay its cards out again while they move (the window settling its size):
+			# each time, the new spot becomes the resting spot and the slide carries on from there.
 			if not c.has_meta("motion_home"):c.set_meta("motion_home", c.position)
-			var at: Vector2 = c.get_meta("motion_home");var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
-			c.position = at + off
-			Motion.emphasize(t, c, ^"position", at + off, at, Motion.ENTER, delay)
+			var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24)}.get(style, Vector2.ZERO)
+			var row: Node = c.get_parent()
+			if row is Container and not c.has_meta("motion_relayout"):
+				var relayout: Callable = _relayout.bind(c);row.sort_children.connect(relayout);c.set_meta("motion_relayout", relayout)
+			_shift(c, off)
+			t.tween_method(func(k: float):if is_instance_valid(c):_shift(c, off * (1 - Motion.emphasis(k))), 0.0, 1.0, Motion.ENTER).set_delay(delay)
 		t.chain().tween_callback(func():
-			c.remove_meta("motion_alpha");c.remove_meta("motion_home")
-			if c.get_parent() is Container:c.get_parent().queue_sort())
+			c.remove_meta("motion_alpha")
+			if c.has_meta("motion_home"):_settle(c))
+
+static func _shift(c: Control, by: Vector2) -> void:
+	c.set_meta("motion_shift", by);c.position = c.get_meta("motion_home", c.position) + by
+static func _relayout(c: Control) -> void:
+	if is_instance_valid(c) and c.has_meta("motion_home"):
+		c.set_meta("motion_home", c.position);c.position += c.get_meta("motion_shift", Vector2.ZERO)
+## A sliding entrance ends (or is cut short): the item rests where its row puts it.
+static func _settle(c: Control) -> void:
+	c.position = c.get_meta("motion_home");c.remove_meta("motion_home");c.remove_meta("motion_shift")
+	var row: Node = c.get_parent()
+	if c.has_meta("motion_relayout"):
+		var relayout: Callable = c.get_meta("motion_relayout");c.remove_meta("motion_relayout")
+		if row != null and row.sort_children.is_connected(relayout):row.sort_children.disconnect(relayout)
+	if row is Container:row.queue_sort()
 
 ## What a window's entrance animates: the cells of its grids (in order), else its visible rows.
 static func cells(root: Node) -> Array:
