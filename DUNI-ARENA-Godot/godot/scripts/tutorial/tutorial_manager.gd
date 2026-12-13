@@ -526,7 +526,13 @@ func _place_overlay() -> void:
 	if top == host:return
 	host = top
 	if top is AcceptDialog:top.dialog_close_on_escape = false # back stays with the tutorial
+	# A popup freed as it closes (a confirm) must not take the overlay with it: the overlay leaves
+	# the moment the popup hides.
+	if top != get_tree().root and not top.visibility_changed.is_connected(_host_hidden.bind(top)):top.visibility_changed.connect(_host_hidden.bind(top))
 	overlay.reparent(self if top == get_tree().root else top, false)
+func _host_hidden(window: Window) -> void:
+	if window.visible or not is_instance_valid(overlay) or overlay.get_parent() != window:return
+	overlay.reparent(self, false);host = get_tree().root;_place_overlay()
 
 func _process(dt: float) -> void:
 	_place_overlay()

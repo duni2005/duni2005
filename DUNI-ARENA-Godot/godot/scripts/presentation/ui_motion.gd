@@ -127,8 +127,10 @@ static func entrance(items: Array, style: String) -> void:
 			var off: Vector2 = {"slide": Vector2(32, 0), "rise": Vector2(0, 20), "drop": Vector2(0, -24), "fade": Vector2(0, 6)}.get(style, Vector2.ZERO)
 			var row: Node = c.get_parent()
 			if row is Container and not c.has_meta("motion_relayout"):
-				var relayout: Callable = func():_relayout(c)
+				var relayout: Callable = func():if is_instance_valid(c):_relayout(c)
 				row.sort_children.connect(relayout);c.set_meta("motion_relayout", relayout)
+				# A card removed mid-entrance (the list rebuilt) takes its hook off the row.
+				c.tree_exiting.connect(func():if is_instance_valid(row) and row.sort_children.is_connected(relayout):row.sort_children.disconnect(relayout), CONNECT_ONE_SHOT)
 			_shift(c, off)
 			t.tween_method(func(k: float):if is_instance_valid(c):_shift(c, off * (1 - Motion.emphasis(k))), 0.0, 1.0, Motion.ENTER).set_delay(delay)
 		t.chain().tween_callback(func():
