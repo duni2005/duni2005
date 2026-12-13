@@ -10,12 +10,16 @@ var face: StyleBoxFlat
 var outline: StyleBoxFlat
 var sheen: StyleBoxFlat
 var lit: float = 1.0
+## Extra outline under a flat surface (a window, a card or chip without a lip): its bottom edge
+## reads 2px thicker than the sides, a quiet hint of depth.
+const BASE: float = 2.0
 
 static func wrap(flat: StyleBoxFlat, strength: float = 1.0) -> ArenaFrame:
 	var f := ArenaFrame.new();f.face = flat;f.lit = strength
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:f.set_content_margin(side, flat.get_margin(side))
 	# A button's lip now sits inside the box: the content centres on the face above it.
-	var lip: float = f._lip()
+	# A flat surface (no lip) has a thicker outline along its bottom instead: the same centring.
+	var lip: float = f._lip() if f._lip() > 0 else BASE
 	if lip > 0:f.set_content_margin(SIDE_TOP, flat.get_margin(SIDE_TOP) - lip * .5);f.set_content_margin(SIDE_BOTTOM, flat.get_margin(SIDE_BOTTOM) + lip * .5)
 	f.outline = StyleBoxFlat.new();f.outline.draw_center = false;f.outline.border_color = Color("070b12", .9);f.outline.set_border_width_all(2)
 	f.sheen = StyleBoxFlat.new();f.sheen.draw_center = false;f.sheen.border_blend = true
@@ -34,8 +38,9 @@ func _draw(item: RID, rect: Rect2) -> void:
 	# inside that, so the outline is the same 2px on every side and never merges with a
 	# neighbour's or gets cut off by a clipping parent.
 	var lip: float = _lip()
+	var flat: bool = lip <= 0
 	var outer: Rect2 = rect
-	var inner: Rect2 = rect.grow(-2);inner.size.y -= lip
+	var inner: Rect2 = rect.grow(-2);inner.size.y -= lip + (BASE if flat else 0.0)
 	var r: Rect2 = inner.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom)
 	var radius: int = face.corner_radius_top_left
 	# The outline: the face's own hue, deeper and darker (dark orange round an orange button,
@@ -47,6 +52,10 @@ func _draw(item: RID, rect: Rect2) -> void:
 	var coloured: bool = bw > 0 and face.border_color.a > .3 and face.border_color.s > .08
 	if coloured:
 		var body: Rect2 = rect;body.size.y -= lip
+		if flat:
+			# The coloured rim's darker partner shows under the face as the thicker bottom edge.
+			outline.draw_center = true;outline.bg_color = ArenaUI.rim_shade(face.border_color);outline.border_color = outline.bg_color;outline.set_corner_radius_all(radius);outline.set_border_width_all(0)
+			outline.draw(item, rect);outline.set_border_width_all(2);body.size.y -= BASE
 		face.draw(item, body)
 		var edge: Array = ArenaUI.rim_line(body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom), radius, bw, face.border_color)
 		RenderingServer.canvas_item_add_polyline(item, edge[0], edge[1], bw, true)
@@ -58,7 +67,7 @@ func _draw(item: RID, rect: Rect2) -> void:
 	if inner.size.x < 4 or inner.size.y < 4:
 		face.draw(item, rect);return
 	outline.draw_center = solid;outline.bg_color = ink;outline.border_color = ink
-	outline.set_corner_radius_all(radius + 2)
+	outline.set_corner_radius_all(radius + 2);outline.border_width_bottom = 2 + int(BASE) if flat else 2
 	if solid:outline.draw(item, outer)
 	face.draw(item, inner)
 	if not solid:outline.draw(item, outer)
