@@ -997,7 +997,7 @@ func prediction_variety(tree: SceneTree) -> void:
 ## 0.84.5 balance: 소형 위성 damage and its ult-to-gauge refill, 마법사 블랙홀, 암살자.
 func balance_0845(tree: SceneTree) -> void:
 	verify(is_equal_approx(UnitStatTable.spec(2,&"ult").ratio,.04) and is_equal_approx(UnitStatTable.spec(2,&"ult").base,4.0) and is_equal_approx(UnitStatTable.spec(2,&"basic").ratio,1.0),"마법사 블랙홀 -20% (basic unchanged)")
-	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[3]),.88*UnitBalance.tier(CharacterCatalog.all()[3])) and is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[15]),.8*UnitBalance.tier(CharacterCatalog.all()[15])),"암살자 ×0.88, 소형 위성 ×0.8 damage")
+	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[3]),.88*UnitBalance.tier(CharacterCatalog.all()[3])) and is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[15]),.8*.88*UnitBalance.tier(CharacterCatalog.all()[15])),"암살자 ×0.88, 소형 위성 ×0.8 damage")
 	var b:=duel(tree,[[15,0,Vector2(300,400)],[18,1,Vector2(420,400)]])
 	step(b,.05)
 	var sat: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
@@ -1076,7 +1076,7 @@ func fixes_0860(tree: SceneTree) -> void:
 
 ## 0.86.1: 인형술사 control lasts 10 s and its thread cuts the controlled unit; 석궁 / 팽이 nerfs.
 func puppet_0861(tree: SceneTree) -> void:
-	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[34]),.85*UnitBalance.tier(CharacterCatalog.all()[34])) and is_equal_approx(UnitBalance.hp(CharacterCatalog.all()[43]),.82*UnitBalance.tier(CharacterCatalog.all()[43])),"석궁 damage ×0.85, 팽이 HP ×0.82")
+	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[34]),.85*UnitBalance.tier(CharacterCatalog.all()[34])) and is_equal_approx(UnitBalance.hp(CharacterCatalog.all()[43]),.82*1.08*UnitBalance.tier(CharacterCatalog.all()[43])),"석궁 damage ×0.85, 팽이 HP ×0.82")
 	var b:=duel(tree,[[25,0,Vector2(200,400)],[0,1,Vector2(420,400)],[4,1,Vector2(600,600)]])
 	step(b,.05)
 	var puppet: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
@@ -1233,11 +1233,11 @@ func balance_layer(_tree: SceneTree) -> void:
 	var all: Dictionary=CharacterCatalog.all()
 	var stats:=func(t: int) -> UnitCombatStats:return UnitCombatStats.from_table(all[t])
 	verify(is_equal_approx(stats.call(14).max_hp,all[14].max_hp) and is_equal_approx(stats.call(14).physical_damage,UnitStatTable.base_physical(14)),"2-token units keep their source stats")
-	verify(is_equal_approx(stats.call(12).max_hp,all[12].max_hp*UnitBalance.TIER[4]*400.0/(315.0*1.15)*.85*1.12) and is_equal_approx(stats.call(3).max_hp,all[3].max_hp*UnitBalance.TIER[0]) and is_equal_approx(UnitBalance.TIER[0],.95*.95) and is_equal_approx(UnitBalance.TIER[2],1.05*1.05) and is_equal_approx(UnitBalance.TIER[3],1.1*1.15*1.1) and is_equal_approx(UnitBalance.TIER[4],1.15*1.2*1.4),"tier multiplier (0.99.5 + 0.99.6): 일반 -5%, 희귀 +5%, 영웅 +15% then +10%, 전설 +20% then +40%")
-	verify(UnitBalance.max_hp(all[27])==floorf(150*UnitBalance.TIER[4]*2.2+.5) and is_equal_approx(stats.call(27).physical_damage,UnitStatTable.base_physical(27)*UnitBalance.TIER[4]*1.55),"기관사: tier and its own correction stack")
+	verify(is_equal_approx(stats.call(12).max_hp,all[12].max_hp*UnitBalance.TIER[4]*400.0/(315.0*1.15)*.85*1.12*1.1) and is_equal_approx(stats.call(3).max_hp,all[3].max_hp*UnitBalance.TIER[0]) and is_equal_approx(UnitBalance.TIER[0],.95*.95) and is_equal_approx(UnitBalance.TIER[2],1.05*1.05) and is_equal_approx(UnitBalance.TIER[3],1.1*1.15*1.1) and is_equal_approx(UnitBalance.TIER[4],1.15*1.2*1.4),"tier multiplier (0.99.5 + 0.99.6): 일반 -5%, 희귀 +5%, 영웅 +15% then +10%, 전설 +20% then +40%")
+	verify(UnitBalance.max_hp(all[27])==floorf(150*UnitBalance.TIER[4]*2.464+.5) and is_equal_approx(stats.call(27).physical_damage,UnitStatTable.base_physical(27)*UnitBalance.TIER[4]*1.736),"기관사: tier and its own correction stack")
 	verify(is_equal_approx(stats.call(0).max_hp,all[0].max_hp*UnitBalance.TIER[0]*.9) and is_equal_approx(stats.call(13).physical_damage,UnitStatTable.base_physical(13)*.88),"strong cheap units are toned down")
-	verify(is_equal_approx(stats.call(33).max_hp,all[33].max_hp*UnitBalance.TIER[3]*1.2) and is_equal_approx(stats.call(33).magic_damage,UnitStatTable.base_magic(33)*UnitBalance.TIER[3]*.8),"그리핀: more HP, less damage (0.76.0)")
-	verify(is_equal_approx(stats.call(35).physical_damage,UnitStatTable.base_physical(35)*UnitBalance.TIER[2]*.8),"슬라임: base damage ×0.8 (0.77.0)")
+	verify(is_equal_approx(stats.call(33).max_hp,all[33].max_hp*UnitBalance.TIER[3]*1.2*1.1) and is_equal_approx(stats.call(33).magic_damage,UnitStatTable.base_magic(33)*UnitBalance.TIER[3]*.8*1.1),"그리핀: more HP, less damage (0.76.0)")
+	verify(is_equal_approx(stats.call(35).physical_damage,UnitStatTable.base_physical(35)*UnitBalance.TIER[2]*.8*.92),"슬라임: base damage ×0.8 (0.77.0)")
 	verify(is_equal_approx(UnitStatTable.spec(17,&"ult").ratio,3.0) and is_equal_approx(UnitStatTable.spec(35,&"ult").ratio,.9),"히어로 · 슬라임 ultimates hit softer (0.76.0)")
 	var setup:=CustomBattleSetup.new();setup.add(27,0,Vector2(200,400))
 	verify(is_equal_approx(setup.placements()[0].combat_stats.max_hp,UnitBalance.max_hp(all[27])),"custom battles use the balanced stats")
@@ -2091,7 +2091,7 @@ func balance_0995() -> void:
 	print("ENEMY TIERS floor1 ",low.slice(1)," floor15 ",high.slice(1))
 	verify(low[1]+low[2]>low[3]+low[4]+low[5] and high[4]+high[5]>low[4]+low[5],"floor 1 mostly 일반-고급, higher floors more 영웅-전설")
 	verify(TowerMapGenerator.new().catalog.size()>0 and load("res://scripts/abilities/santa_ability.gd").CHARGE>1 and load("res://scripts/abilities/tank_ability.gd").ENHANCED_RADIUS>160,"산타 gauge faster, 탱크 bigger ultimate blast")
-	verify(UnitBalance.max_hp(CharacterCatalog.all()[12])==floorf(400*1.2*1.4*.85*1.12+.5),"포식자 HP 400, then the 전설 +20% and +40%, then -15% (0.99.40), then +12% (0.114.42)")
+	verify(UnitBalance.max_hp(CharacterCatalog.all()[12])==floorf(400*1.2*1.4*.85*1.12*1.1+.5),"포식자 HP 400, then the 전설 +20% and +40%, then -15% (0.99.40), then +12% (0.114.42) and +10% (0.114.43)")
 ## 0.99.7: tower enemies wear items; 미니보스 / 보스 rooms are harder.
 func enemy_items_0997() -> void:
 	var r:=RandomNumberGenerator.new();r.seed=11
@@ -3267,7 +3267,7 @@ func lightning_rod(tree: SceneTree) -> void:
 	verify(int(b.combat_event_counts.get(&"wire_shock",0))==3 and range(3).all(func(i):return es[i].current_hp<before[i]),"충격전파: the damage it takes runs down the wires")
 	verify(g.ability.can_ultimate(g,es[0]),"과부하 is ready with wired enemies")
 	g.ability.release_ultimate(g,{},0)
-	verify(int(b.combat_event_counts.get(&"overload_blast",0))==3 and es.all(func(e):return not e.alive or e.state_value("stun")>0),"과부하 blows up and stuns every wired enemy")
+	verify(int(b.combat_event_counts.get(&"overload_blast",0))==3 and es.all(func(e):return not e.alive or e.stun_remaining>0),"과부하 blows up and stuns every wired enemy")
 	es[0].current_hp=0;es[0].alive=false
 	verify(not es[0] in g.ability.wired(g) and g.ability.wired(g).size()==es.filter(func(e):return e.alive).size(),"a fallen enemy drops its wire")
 	b.free()
