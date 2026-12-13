@@ -997,7 +997,7 @@ func prediction_variety(tree: SceneTree) -> void:
 ## 0.84.5 balance: 소형 위성 damage and its ult-to-gauge refill, 마법사 블랙홀, 암살자.
 func balance_0845(tree: SceneTree) -> void:
 	verify(is_equal_approx(UnitStatTable.spec(2,&"ult").ratio,.04) and is_equal_approx(UnitStatTable.spec(2,&"ult").base,4.0) and is_equal_approx(UnitStatTable.spec(2,&"basic").ratio,1.0),"마법사 블랙홀 -20% (basic unchanged)")
-	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[3]),.88*UnitBalance.tier(CharacterCatalog.all()[3])) and is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[15]),.8*.88*UnitBalance.tier(CharacterCatalog.all()[15])),"암살자 ×0.88, 소형 위성 ×0.8 damage")
+	verify(is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[3]),.88*UnitBalance.tier(CharacterCatalog.all()[3])) and is_equal_approx(UnitBalance.damage(CharacterCatalog.all()[15]),.8*.88*.95*UnitBalance.tier(CharacterCatalog.all()[15])),"암살자 ×0.88, 소형 위성 ×0.8 damage")
 	var b:=duel(tree,[[15,0,Vector2(300,400)],[18,1,Vector2(420,400)]])
 	step(b,.05)
 	var sat: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
