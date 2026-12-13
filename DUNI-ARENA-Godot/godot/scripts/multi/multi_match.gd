@@ -14,6 +14,8 @@ extends RefCounted
 ## `follower`: its actions go out through `sent` and the host's phases come back through `follow`.
 signal changed
 signal sent(message: Dictionary)
+## A chat line (CHAT index) from player `player`.
+signal said(player: int, line: int)
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
@@ -24,6 +26,8 @@ const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100
 const REWARD_REROLL_STEP: int = 150
 const START_UNITS: int = 2
+## 정해진 채팅: the only lines a player can send.
+const CHAT: Array[String] = ["덤벼보시지!", "안녕!", "빨리해!", "최강의 길드를 만들었어!", "겨우 그거야?", "각오해!", "운이 없네..", "떴다!!", "말도 안돼!", "컷", "GG", "하하", "?", "ㅋㅋ", "캐리"]
 ## The host waits this long past 2:00 for the other phone's deployment.
 const REMOTE_GRACE: float = 8
 ## The random event room (토큰상점 has its own room).
@@ -59,6 +63,8 @@ var start_tokens: int = 0
 ## Player HP each side lost in the last battle (0: it won).
 var hp_lost: Array[int] = [0, 0]
 var battle: BattleManager
+## The bot answers a chat line after this many seconds (-1: no answer due).
+var bot_reply: float = -1
 
 func _init(seed_value: int = 1) -> void:
 	match_seed = seed_value;rng.seed = seed_value
@@ -112,6 +118,9 @@ func _open_round() -> void:
 	if bot != null:bot.act(self)
 
 func advance(dt: float) -> void:
+	if bot_reply >= 0:
+		bot_reply -= dt
+		if bot_reply < 0:say(bot.index, randi() % CHAT.size())
 	if phase not in [Phase.ROOMS, Phase.PREP]:return
 	time_left -= dt
 	if time_left > 0:return
@@ -124,6 +133,12 @@ func advance(dt: float) -> void:
 		for i in range(2):
 			if ready[i] or i == remote and time_left > -REMOTE_GRACE:continue
 			submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
+
+## Player `i` sends chat line `line`; the bot answers with a random line.
+func say(i: int, line: int) -> void:
+	if line < 0 or line >= CHAT.size():return
+	said.emit(i, line)
+	if bot != null and i != bot.index and bot_reply < 0:bot_reply = randf_range(1.0, 2.5)
 
 ## 전투 준비 pressed in the rooms.
 func rooms_ready(i: int) -> void:

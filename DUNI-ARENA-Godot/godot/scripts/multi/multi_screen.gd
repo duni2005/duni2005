@@ -1,7 +1,7 @@
 class_name MultiScreen
 extends TowerScreen
 ## 멀티 대전 (단계 1, against the bot): the round's five rooms on the tower's own map (the same
-## room entry, music and room screens) with 전투 준비 and the opponent's info, then
+## room entry, music and room screens) with 전투 준비, the opponent's info and 채팅, then
 ## MultiBattleScreen for cards, deployment, the battle and the result.
 signal closed
 var game: MultiMatch
@@ -25,16 +25,16 @@ func _ready() -> void:
 		game = MultiMatch.new(Time.get_ticks_usec());game.bot = MultiBot.new();game.bot.act(game)
 	controller = game.players[me];resume_saved = true
 	super._ready()
-	var top: HBoxContainer = body.get_child(0)
 	# The clock is its own small window so it stays above every dialog and content page.
 	clock_window = Window.new();clock_window.borderless = true;clock_window.transparent = true;clock_window.transparent_bg = true;clock_window.unfocusable = true;clock_window.always_on_top = true;clock_window.wrap_controls = true;clock_window.unresizable = true;add_child(clock_window)
 	clock_box = PanelContainer.new();clock_box.mouse_filter = Control.MOUSE_FILTER_IGNORE;clock_window.add_child(clock_box)
 	var style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .72), ArenaUI.GOLD);style.set_corner_radius_all(10);style.content_margin_left = 10;style.content_margin_right = 10;style.content_margin_top = 1;style.content_margin_bottom = 1
 	clock_box.add_theme_stylebox_override("panel", style)
 	clock_label = Label.new();clock_label.add_theme_font_size_override("font_size", 13);clock_box.add_child(clock_label)
-	var rival: ArenaCard = ArenaUI.nav_button("miniboss", _open_rival);rival.name = "RivalButton";rival.text = "상대 정보";rival.tooltip_text = "상대 정보";top.add_child(rival);top.move_child(rival, 2)
 	ready_button = Button.new();ready_button.custom_minimum_size.y = 52;ArenaUI.primary(ready_button);ArenaUI.bind(ready_button, func():game.rooms_ready(me);_refresh_ready())
 	body.add_child(ready_button);body.move_child(ready_button, map_scroll.get_index() + 1)
+	# The players' icons and 채팅 over 전투 준비 (the opponent's icon opens its info).
+	var chat: HBoxContainer = MultiChat.row(self, game, me, _open_rival);body.add_child(chat);body.move_child(chat, ready_button.get_index())
 	# The tower's run menu: only leaving the match.
 	new_button.hide();abandon_button.hide()
 	var leave: Button = make_button(new_button.get_parent(), "대전 포기", func():menu_dialog.hide();leave_dialog.popup_centered());ArenaUI.danger(leave)
@@ -52,6 +52,11 @@ func _process(dt: float) -> void:
 	for floor in state.map.floors:known_floors[floor.floor_index] = true
 	known_unlocked = state.unlocked_floor
 	super._process(dt)
+	# A room's page: the opponent's icon (and its chat) beside 유닛 / 인벤토리.
+	if is_instance_valid(content_screen) and not content_screen.has_meta("chat"):
+		content_screen.set_meta("chat", true)
+		var rival := ChatBadge.make(game, 1 - me, false, true, 1, _open_rival);var top: Node = content_screen.guild_button.get_parent()
+		top.add_child(rival);top.move_child(rival, content_screen.guild_button.get_index())
 	var t: int = int(ceilf(maxf(0, game.time_left)))
 	clock_window.visible = game.phase in [MultiMatch.Phase.ROOMS, MultiMatch.Phase.PREP]
 	clock_label.text = "%s %d:%02d" % ["방" if game.phase == MultiMatch.Phase.ROOMS else "배치", t / 60, t % 60]

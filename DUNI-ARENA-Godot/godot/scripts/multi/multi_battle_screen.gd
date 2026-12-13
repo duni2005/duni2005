@@ -11,6 +11,7 @@ var title_label: Label
 var reward_box: VBoxContainer
 var management_dialog: AcceptDialog
 var management_panel: GuildManagementPanel
+var chat_row: HBoxContainer
 
 func _ready() -> void:
 	guild = game.players[me].guild
@@ -22,6 +23,9 @@ func _ready() -> void:
 	title_label.add_theme_font_override("font", ArenaUI.heading_font());title_label.add_theme_font_size_override("font_size", 18);title_label.custom_minimum_size.y = 44
 	var nav := HBoxContainer.new();title_label.add_child(nav);nav.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);nav.offset_bottom = 44;nav.alignment = BoxContainer.ALIGNMENT_END
 	nav.add_child(ArenaUI.nav_button("guild", _open_management))
+	# The players' icons and 채팅 at the board's top corners.
+	chat_row = MultiChat.row(self, game, me, Callable(), true);chat_row.z_index = 5;board.add_child(chat_row)
+	chat_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);chat_row.offset_left = 8;chat_row.offset_right = -8;chat_row.offset_top = 8
 	management_dialog = AcceptDialog.new();management_dialog.title = "전투 전 정비";management_dialog.get_ok_button().text = "닫기";add_child(management_dialog)
 	start_button.text = "확정"
 	ArenaUI.bind(next_button, _next_round)
@@ -122,5 +126,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	retreat_button.hide()
 	if board.editing and not confirmed:game.drafts[me] = _formation()
+	# The synergy list on the board's right edge keeps its room.
+	chat_row.offset_right = -(synergy_tracker.size.x + 14) if synergy_tracker.visible else -8
 	if title_label != null and title_label.visible:
 		title_label.text = "라운드 %d" % game.round_no if game.phase == MultiMatch.Phase.PREP else "라운드 %d · 전투" % game.round_no

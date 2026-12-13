@@ -7,7 +7,7 @@ extends Node
 ## seed and runs, and takes the host's result).
 ## Messages are JSON. Guest → host: rooms_ready / submit (with the guest's run) / next.
 ## Host → guest: round / prep / ready / battle (seed, deployments and the host's run) / result /
-## over. The server tells either phone when the other has left.
+## over. Either way: chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
 signal status(text: String)
 ## The match is on: `game` is set up for this phone's seat.
 signal started
@@ -108,12 +108,14 @@ func _received(m: Dictionary) -> void:
 			ended.emit({"full": "이미 두 명이 있는 방입니다", "no_room": "없는 방 코드입니다", "taken": "이미 사용 중인 방 코드입니다"}.get(String(m.code), "연결할 수 없습니다"))
 		"start":_start(int(m.seat), int(m.seed))
 		"left":_lost()
+		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
 		"ping":pass
 		_:_play(m)
 
 func _start(at: int, seed_value: int) -> void:
 	seat = at
 	game = MultiMatch.new(seed_value);game.local = seat
+	game.said.connect(func(i, line):if i == seat:send({"t": "chat", "line": line}))
 	if seat == 0:game.remote = 1;game.changed.connect(_host_changed)
 	else:game.follower = true;game.sent.connect(_guest_sent)
 	started.emit()
