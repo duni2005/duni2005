@@ -89,9 +89,13 @@ func impact_pause(milliseconds: int) -> void:
 var ground_layer: Control
 class GroundLayer extends Control:
 	var host
+	var light: FieldLight
 	func _ready() -> void:
 		mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true;show_behind_parent=true;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	func _process(_dt: float) -> void:queue_redraw()
+		light=FieldLight.new();add_child(light)
+	func _process(_dt: float) -> void:
+		queue_redraw()
+		if host!=null and is_instance_valid(host.battle) and host.board!=null:light.set_view(host.ground_transform(),host.map_side)
 	func _draw() -> void:
 		if host==null or not is_instance_valid(host.battle) or host.board==null:return
 		host.draw_ground(self)

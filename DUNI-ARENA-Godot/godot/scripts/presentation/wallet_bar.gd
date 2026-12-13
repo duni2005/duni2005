@@ -151,7 +151,7 @@ func _draw() -> void:
 	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,26,ArenaUI.HP)
 	draw_string(numbers,Vector2(w*2+13+health_width,48),"/ %d"%ceili(guild.state.player_max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	var bar_w: float=maxf(12,size.x-w*2-20)
-	ArenaUI.bar(self,Rect2(w*2+8,60,bar_w,4),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
+	ArenaUI.bar(self,Rect2(w*2+8,55,bar_w,4),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
 	_draw_floats(numbers,{"gold":Vector2(16+gold_width+12,40),"gem":Vector2(w+52,40)})
 	_draw_trials()
 func _draw_compact() -> void:

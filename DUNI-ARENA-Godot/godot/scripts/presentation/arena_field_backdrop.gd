@@ -4,30 +4,46 @@ extends Control
 ## battle camera, so the scenery shows all around the square arena instead of the plain screen
 ## background. Sits just above the screen background and ignores input.
 var board: DeploymentBoard
+var light: FieldLight
+var shade: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Sunlight over the scenery, then the screen's dark top and bottom edges over that.
+	light = FieldLight.new();add_child(light)
+	shade = Control.new();shade.mouse_filter = Control.MOUSE_FILTER_IGNORE;shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(shade)
+	shade.draw.connect(_draw_shade)
 	var background: Node = get_parent().get_node_or_null("PresentationBackground")
 	get_parent().move_child.call_deferred(self, background.get_index() + 1 if background != null else 0)
 
-func _process(_dt: float) -> void:queue_redraw()
+func _process(_dt: float) -> void:
+	queue_redraw();shade.queue_redraw()
+	var shown: bool = is_instance_valid(board) and board.is_visible_in_tree() and board.board_rect().size.x >= 2
+	light.visible = shown
+	if shown:light.set_view(_view(), _side())
 
-func _draw() -> void:
-	if not is_instance_valid(board) or not board.is_visible_in_tree():return
-	var rect: Rect2 = board.board_rect()
-	if rect.size.x < 2:return
-	var side: float = board.floor_side() if board.has_method("floor_side") else 800.0
+func _side() -> float:return board.floor_side() if board.has_method("floor_side") else 800.0
+
+## Arena space → this control, lined up with the board and the battle camera.
+func _view() -> Transform2D:
+	var rect: Rect2 = board.board_rect();var side: float = _side()
 	var span: float = board.floor_span() if board.has_method("floor_span") else 800.0
 	var view := Transform2D(0, Vector2.ONE * rect.size.x / span, 0, board.global_position - global_position + rect.position)
 	if not board.editing and board.presentation != null and is_instance_valid(board.presentation.battle):view = view * board.presentation.camera.transform()
 	elif board.editing and board.has_method("edit_transform"):
 		# Placing: the zoomable board view, with the garden drawn at its own scale.
 		view = Transform2D(0, Vector2.ONE * rect.size.x / ArenaMap.BOARD, 0, board.global_position - global_position + rect.position) * board.edit_transform() * Transform2D(0, Vector2.ONE * ArenaMap.BOARD / side, 0, Vector2.ZERO)
-	draw_set_transform_matrix(view)
-	VisualShapes.arena(self, ArenaFloor.MARGIN, side)
-	# The screen darkens towards its top and bottom edges, stopping at the visible field.
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	return view
+
+func _draw() -> void:
+	if not is_instance_valid(board) or not board.is_visible_in_tree() or board.board_rect().size.x < 2:return
+	draw_set_transform_matrix(_view())
+	VisualShapes.arena(self, ArenaFloor.MARGIN, _side())
+
+## The screen darkens towards its top and bottom edges, stopping at the visible field.
+func _draw_shade() -> void:
+	if not is_instance_valid(board) or not board.is_visible_in_tree():return
 	var field := Rect2(board.global_position - global_position, board.size)
 	var dark := Color(.03, .05, .1, .85);var clear := Color(dark, 0)
-	if field.position.y > 0:draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, field.position.y), Vector2(0, field.position.y)]), PackedColorArray([dark, dark, clear, clear]))
-	if field.end.y < size.y:draw_polygon(PackedVector2Array([Vector2(0, field.end.y), Vector2(size.x, field.end.y), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
+	if field.position.y > 0:shade.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, field.position.y), Vector2(0, field.position.y)]), PackedColorArray([dark, dark, clear, clear]))
+	if field.end.y < size.y:shade.draw_polygon(PackedVector2Array([Vector2(0, field.end.y), Vector2(size.x, field.end.y), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
