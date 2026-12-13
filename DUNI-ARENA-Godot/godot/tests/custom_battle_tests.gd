@@ -673,12 +673,22 @@ func element_effects(tree: SceneTree) -> void:
 	step(b,4);for u in b.units:u.current_hp=u.max_hp;u.character_specific_state.clear();u.stun_remaining=0
 	calm.call()
 	var out: DamageOutcome=hit.call(magnet,foe,&"basic")
-	verify(foe.state_value("shockStacks")==1,"a lightning hit adds a shock stack")
 	verify(near.current_hp<near.max_hp and side.current_hp<side.max_hp,"the hit jumps on to the other enemies")
 	verify(out.hp_damage>0 and side.max_hp-side.current_hp<=out.hp_damage+out.shield_absorbed,"jumps deal at most the hit's damage")
-	for i in range(4):hit.call(magnet,foe,&"basic")
+	# 0.114.45: a plain lightning hit shocks at 20%; 자석's 극 부착 always adds one more.
+	var shocked: int=0
+	for i in range(300):
+		foe.set_state("shockStacks",0.0);foe.stun_remaining=0;foe.current_hp=foe.max_hp
+		b.damage_resolver.resolve(magnet,foe,1.0,{"dmg":&"basic","critical":false,"impulse":0,"plain":true})
+		if foe.state_value("shockStacks")>0:shocked+=1
+	calm.call()
+	verify(shocked>=30 and shocked<=90,"a lightning hit adds a shock stack about one time in five (%d/300)"%shocked)
+	foe.set_state("shockStacks",0.0);foe.stun_remaining=0;foe.current_hp=foe.max_hp
+	hit.call(magnet,foe,&"ult")
+	verify(foe.state_value("shockStacks")>=1,"자석's 극 부착 always shocks")
+	foe.set_state("shockStacks",4.0);foe.current_hp=foe.max_hp;hit.call(magnet,foe,&"ult")
 	verify(foe.stun_remaining>0 and foe.state_value("shockStacks")==0,"five shock stacks stun")
-	hit.call(magnet,foe,&"basic")
+	foe.current_hp=foe.max_hp;hit.call(magnet,foe,&"ult")
 	verify(foe.state_value("shockStacks")==0,"no shock builds while stunned")
 	# 바람: gusts raise attack speed until a direct hit lands; headwind slows.
 	for u in b.units:u.current_hp=u.max_hp;u.character_specific_state.clear();u.stun_remaining=0
@@ -3263,7 +3273,7 @@ func lightning_rod(tree: SceneTree) -> void:
 	for i in range(61):g.ability.tick(g,1.0/60)
 	verify(int(b.combat_event_counts.get(&"wire_zap",0))==3 and range(3).all(func(i):return es[i].current_hp<before[i]),"wired enemies take damage every second")
 	before=es.map(func(e):return e.current_hp)
-	g.ability.after_damage(g,fourth,90,{})
+	g.ability.after_damage(g,fourth,300,{})
 	verify(int(b.combat_event_counts.get(&"wire_shock",0))==3 and range(3).all(func(i):return es[i].current_hp<before[i]),"충격전파: the damage it takes runs down the wires")
 	verify(g.ability.can_ultimate(g,es[0]),"과부하 is ready with wired enemies")
 	g.ability.release_ultimate(g,{},0)

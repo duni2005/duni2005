@@ -18,7 +18,7 @@ func release_basic(u) -> void:
 	var r: float=SLAM_RADIUS*u.combat_scale()
 	for e in u.enemies(false):
 		if e.unavailable() or e.position.distance_to(u.position)>r+22*e.combat_scale():continue
-		u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"slam"),{"dmg":&"slam","critical":true,"impulse":200,"shock_stacks":2,"angle":(e.position-u.position).angle(),"attack_origin":u.position,"attack_token":"%s:slam%d"%[u.actor_id(),u.combat.attack_serial]})
+		u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"slam"),{"dmg":&"slam","critical":true,"impulse":200,"angle":(e.position-u.position).angle(),"attack_origin":u.position,"attack_token":"%s:slam%d"%[u.actor_id(),u.combat.attack_serial]})
 	u.battle.emit_combat_event(&"thunder_slam",u.position,{"actor_id":u.battle_id,"radius":r})
 
 func can_ultimate(u,t) -> bool:return t!=null and u.position.distance_to(t.position)<220*u.combat_scale()

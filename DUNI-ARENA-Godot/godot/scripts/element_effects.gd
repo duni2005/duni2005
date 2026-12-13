@@ -12,7 +12,8 @@ extends RefCounted
 ## 얼음  ice-tagged hits have a PROC_CHANCE chance to add one frost stack. FREEZE_STACKS freeze the
 ##       unit (a stun) for FREEZE_TIME; when it thaws it has frostbite for FROSTBITE_TIME (takes
 ##       FROSTBITE_TAKEN damage, and frost landing on it deals FROSTBITE_HIT instead of stacking).
-## 번개  every lightning hit adds a shock stack; SHOCK_STACKS stun for SHOCK_STUN. Lightning
+## 번개  a lightning hit adds a shock stack at SHOCK_CHANCE (some skills add more, SHOCK_EXTRA);
+##       SHOCK_STACKS stun for SHOCK_STUN. Lightning
 ##       attacks also jump on: CHAIN_SHARE of the damage just dealt to the next enemy, CHAIN_HOPS
 ##       times at most.
 ## 바람  each wind attack gives the attacker a gust stack (attack speed and wind damage up); a
@@ -44,6 +45,11 @@ const FROSTBITE_TAKEN: float = 1.1
 const FROSTBITE_HIT: float = 5
 const SHOCK_STACKS: int = 5
 const SHOCK_STUN: float = 2
+## A lightning hit adds a shock stack this often (0.114.45; every hit before).
+const SHOCK_CHANCE: float = .2
+## Shock stacks some units' lightning skills always add on top (type_id → {damage key → stacks}):
+## 번개 마법사's chain bolt, 히어로's 강펀치, 자석's 극 부착, 천둥 방패's slam, 피뢰침 골렘's 과부하.
+const SHOCK_EXTRA: Dictionary = {20: {&"basic": 1}, 17: {&"ult": 1}, 30: {&"ult": 1}, 56: {&"slam": 1}, 69: {&"ult": 1}}
 const CHAIN_SHARE: float = .6
 const CHAIN_HOPS: int = 5
 const CHAIN_RANGE: float = 200
@@ -174,7 +180,10 @@ static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options
 		if crown:
 			for t in [&"fire", &"poison", &"ice", &"lightning"]:
 				if tags.has(t):ItemEffects.proc(source, &"frostCrown");ItemEffects.fx(source, &"frostCrown", target.position, {"element": String(t) if t != &"ice" else "ice"});break
-		if tags.has(&"lightning"):add_shock(target, int(options.get("shock_stacks", 1)) + extra)
+		if tags.has(&"lightning"):
+			var stacks: int = int(options.get("shock_stacks", 0)) + int(SHOCK_EXTRA.get(source.data.type_id, {}).get(StringName(options.get("dmg", &"")), 0)) + extra
+			if crown or rng.randf() < SHOCK_CHANCE:stacks += 1
+			if stacks > 0:add_shock(target, stacks)
 		if status != &"":return
 		if tags.has(&"fire") and (crown or rng.randf() < PROC_CHANCE):add_burn(source, target, BURN_STACKS + extra)
 		if tags.has(&"poison") and (crown or rng.randf() < PROC_CHANCE):
