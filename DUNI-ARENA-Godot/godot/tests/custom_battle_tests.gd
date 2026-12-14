@@ -452,8 +452,7 @@ func unit_sheet(tree: SceneTree) -> void:
 	var titles: Array=sheet.find_children("*","Label",true,false).map(func(l):return l.text)
 	verify(["행동성향","기본공격","패시브","궁극기","초월 스킬","생존","공격","특수 스탯"].all(func(x):return x in titles),"unit sheet shows every section")
 	var buttons: Array=sheet.find_children("*","Button",true,false)
-	var more: Array=buttons.filter(func(x):return x.text=="자세히 보기")
-	verify(buttons.any(func(x):return x.text=="전체 보기") and more.size()==4,"stats fold behind 전체 보기; each warrior skill unfolds its damage")
+	verify(buttons.any(func(x):return x.text=="전체 보기") and not buttons.any(func(x):return x.text=="자세히 보기"),"stats fold behind 전체 보기; skill details are always shown")
 	var special: Label=sheet.find_children("*","Label",true,false).filter(func(l):return l.text=="특수 스탯")[0]
 	sheet._show_tab("stats")
 	verify(not special.is_visible_in_tree() and sheet.tab_buttons.size()==3,"special stats wait behind 전체 보기; an owned unit's sheet has the 상태 tab")
@@ -461,12 +460,12 @@ func unit_sheet(tree: SceneTree) -> void:
 	verify(special.is_visible_in_tree(),"전체 보기 shows the special stats")
 	var researcher:=UnitInfoSheet.open(host,45);await tree.process_frame
 	var heal_row: bool=researcher.find_children("*","Label",true,false).any(func(l):return l.text=="증폭 약물: 회복")
-	verify(heal_row,"자세히 보기 lists heals and buffs with their numbers")
+	verify(heal_row,"skill details list heals and buffs with their numbers")
 	researcher.queue_free()
 	# 능력: one skill at a time (패시브 first); 기본공격 is the second.
 	verify(sheet.skill_pages[&"passive"].visible and not sheet.skill_pages[&"basic"].visible,"the ability page opens on 패시브 alone")
-	sheet._show_tab("ability");sheet.skill_tabs[&"basic"].pressed.emit();more[1].pressed.emit()
-	verify(more[1].text=="접기" and sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
+	sheet._show_tab("ability");sheet.skill_tabs[&"basic"].pressed.emit()
+	verify(sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
 	sheet.queue_free()
 	# Without a member the sheet shows the table's base numbers.
 	sheet=UnitInfoSheet.open(host,30);await tree.process_frame

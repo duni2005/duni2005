@@ -84,7 +84,7 @@ func _exit_tree() -> void:_report_closed()
 
 func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size
-	var w: float = minf(560, view.x);var h: float = minf(view.y * .9, 760)
+	var w: float = minf(560, view.x);var h: float = minf(view.y * .95, 760)
 	var y: float = panel.position.y if panel.position.y > view.y - h + 1 else view.y - h # keep a running slide-up
 	panel.size = Vector2(w, h);panel.position = Vector2((view.x - w) * .5, y)
 
@@ -146,8 +146,8 @@ func _build(column: VBoxContainer) -> void:
 		b.add_theme_font_size_override("font_size", 14);b.pressed.connect(_show_tab.bind(pair[0]));tabs.add_child(b);tab_buttons.append(b)
 	# Everything below the header scrolls.
 	var scroll := ScrollContainer.new();scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;column.add_child(scroll)
-	var pages := VBoxContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;scroll.add_child(pages)
-	var body := VBoxContainer.new();body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation", 8);pages.add_child(body);info_body = body
+	var pages := VBoxContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;pages.size_flags_vertical = Control.SIZE_EXPAND_FILL;scroll.add_child(pages)
+	var body := VBoxContainer.new();body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;body.size_flags_vertical = Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation", 8);pages.add_child(body);info_body = body
 	stats_body = VBoxContainer.new();stats_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;stats_body.add_theme_constant_override("separation", 8);pages.add_child(stats_body)
 	status_body = VBoxContainer.new();status_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;status_body.add_theme_constant_override("separation", 8);pages.add_child(status_body)
 	_stat_sections(stats_body, data)
@@ -379,8 +379,6 @@ func _stat_chip(icon: String, caption: String, value: String) -> Control:
 		chip.draw_string(get_theme_default_font(), Vector2(28, 14), caption, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 30, 11, ArenaUI.MUTED)
 		chip.draw_string(ArenaUI.numbers_font(), Vector2(28, 30), value, HORIZONTAL_ALIGNMENT_LEFT, chip.size.x - 30, 14, ArenaUI.TEXT))
 	return chip
-## A titled card: icon, coloured title, wrapped text (BBCode allowed); with damage instances, a
-## "자세히 보기" toggle unfolds one row per instance.
 ## 능력 page: the 행동성향 as round badges in a row (tap one for its description), then the four
 ## skills down the left edge and the chosen one's card beside them (패시브 first).
 ## [key, kind, emblem, label colour, tile face, wave tone]: 패시브 white, 기본공격 blue, 궁극기 gold,
@@ -393,7 +391,7 @@ var skill_pages: Dictionary = {}
 func _ability_page(body: VBoxContainer) -> void:
 	# 행동성향 in a rounded well of the skill card's tone.
 	var trait_well := PanelContainer.new();var trait_style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color(1, 1, 1, .08));trait_style.set_corner_radius_all(ArenaUI.RADIUS_CARD)
-	trait_style.content_margin_left = 4;trait_style.content_margin_right = 8;trait_style.content_margin_top = 4;trait_style.content_margin_bottom = 2
+	trait_style.content_margin_left = 8;trait_style.content_margin_right = 10;trait_style.content_margin_top = 8;trait_style.content_margin_bottom = 6
 	trait_well.add_theme_stylebox_override("panel", trait_style);body.add_child(trait_well)
 	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 6);trait_well.add_child(trait_row)
 	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 60;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
@@ -405,14 +403,16 @@ func _ability_page(body: VBoxContainer) -> void:
 		badges.add_child(_trait_badge(stance, "현재 성향 · " + stance, ArenaUI.STANCE_HELP.get(member.stance, ""), &"stance", Color("8fe3ff")))
 	# The skill card's well reaches left round the chosen skill (one shape), and slides to the
 	# next one when another is picked.
-	var split := HBoxContainer.new();split.add_theme_constant_override("separation", 0);body.add_child(split);skill_split = split
+	var split := HBoxContainer.new();split.size_flags_vertical = Control.SIZE_EXPAND_FILL;split.add_theme_constant_override("separation", 0);body.add_child(split);skill_split = split
 	var tabs := VBoxContainer.new();tabs.add_theme_constant_override("separation", 0);split.add_child(tabs);skill_column = tabs
 	var pages := PanelContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;skill_card = pages
 	var well := StyleBoxEmpty.new()
 	well.content_margin_left = 12;well.content_margin_right = 12;well.content_margin_top = 10;well.content_margin_bottom = 12
 	pages.add_theme_stylebox_override("panel", well);split.add_child(pages)
 	split.draw.connect(_draw_skill_well);split.sort_children.connect(split.queue_redraw)
-	var stack := VBoxContainer.new();pages.add_child(stack)
+	# A long skill scrolls inside the card; the sheet itself stays put.
+	var card_scroll := ScrollContainer.new();card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;pages.add_child(card_scroll);skill_scroll = card_scroll
+	var stack := VBoxContainer.new();stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL;card_scroll.add_child(stack)
 	for skill in SKILLS:
 		tabs.add_child(_skill_tab(skill))
 		var page := _skill_page(skill);stack.add_child(page);skill_pages[skill[0]] = page
@@ -420,6 +420,7 @@ func _ability_page(body: VBoxContainer) -> void:
 var skill_split: Control
 var skill_column: Control
 var skill_card: Control
+var skill_scroll: ScrollContainer
 var chosen_skill: StringName = &""
 ## The well's tab slides from `well_from` (y in the split) to the chosen skill as `well_t` runs 0 → 1.
 var well_from: float = 0
@@ -431,6 +432,7 @@ func _pick_skill(key: StringName, animate: bool = true) -> void:
 		if well_tween != null:well_tween.kill()
 		well_tween = create_tween();well_tween.tween_method(func(v: float):well_t = v;skill_split.queue_redraw(), 0.0, 1.0, .28)
 	chosen_skill = key
+	if skill_scroll != null:skill_scroll.scroll_vertical = 0
 	for k in skill_pages:
 		skill_pages[k].visible = k == key;skill_tabs[k].set_pressed_no_signal(k == key)
 		var tile: SkillTile = skill_tabs[k].get_meta("tile")
@@ -502,16 +504,16 @@ func _trait_popup(title: String, text: String, icon: StringName, tint: Color) ->
 	fit.call();fit.call_deferred()
 ## A skill on the left edge: its tile and kind; the chosen one is larger and lit, the others dim.
 func _skill_tab(skill: Array) -> Button:
-	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(80, 70);b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(80, 78);b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	var tint: Color = skill[3]
-	var tile := SkillTile.new(skill, 56);tile.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(tile);b.set_meta("tile", tile)
+	var tile := SkillTile.new(skill, 52);tile.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(tile);b.set_meta("tile", tile)
 	var label := Label.new();label.text = skill[1];label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size", 11);label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(label)
-	# The tile grows (42 → 56 px) and brightens as `grow` runs to 1; the name takes the skill's colour.
+	# The tile grows (40 → 52 px) and brightens as `grow` runs to 1; the name takes the skill's colour.
 	var place := func():
 		# The name sits right under the tile; tile and name stay centred in the button together.
-		var side: float = lerpf(42, 56, tile.grow);var top: float = maxf(0, (b.size.y - side - 13) * .5)
+		var side: float = lerpf(40, 52, tile.grow);var top: float = maxf(0, (b.size.y - side - 13) * .5)
 		label.position = Vector2(0, top + side - 3);label.size = Vector2(b.size.x, 15)
 		tile.size = Vector2(side, side);tile._fit();tile.position = Vector2((b.size.x - side) * .5, top);tile.modulate = Color(1, 1, 1, lerpf(.6, 1, clampf(tile.grow, 0, 1)))
 		label.add_theme_color_override("font_color", ArenaUI.MUTED.lerp(tint, clampf(tile.grow, 0, 1)))
@@ -551,8 +553,8 @@ class SkillTile extends Control:
 		var c: Vector2 = face.get_center();var icon: float = face.size.x * .72
 		StatGlyph.draw(self, c + Vector2(0, icon * .05), skill[2], icon, Color(0, 0, 0, .4))
 		StatGlyph.draw(self, c, skill[2], icon, Color.WHITE)
-## The chosen skill: emblem, its name and kind on top, then the description and (자세히 보기) its
-## damage instances and effects.
+## The chosen skill: emblem, its name and kind on top, then the description, its damage instances
+## and effects.
 func _skill_page(skill: Array) -> VBoxContainer:
 	var key: StringName = skill[0];var tint: Color = skill[3]
 	var instances: Array = _instances(key);var effects: Array = UnitLore.effects(type_id, key) if key != &"transcend" else []
@@ -579,14 +581,11 @@ func _skill_page(skill: Array) -> VBoxContainer:
 			var indent := MarginContainer.new();indent.add_theme_constant_override("margin_left", 6);indent.add_child(label);page.add_child(indent)
 		else:page.add_child(label)
 	if instances.is_empty() and effects.is_empty():return page
-	var list := VBoxContainer.new();list.visible = false;list.add_theme_constant_override("separation", 6)
+	var list := VBoxContainer.new();list.add_theme_constant_override("separation", 6)
 	list.add_child(HSeparator.new())
 	for d in instances:list.add_child(_instance_row(d))
 	for e in effects:list.add_child(_effect_row(e))
-	var more := Button.new();more.text = "자세히 보기";more.flat = true;more.custom_minimum_size = Vector2(88, 32);more.size_flags_horizontal = Control.SIZE_SHRINK_END;more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", tint)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:more.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	more.pressed.connect(func():list.visible = not list.visible;more.text = "접기" if list.visible else "자세히 보기")
-	page.add_child(more);page.add_child(list)
+	page.add_child(list)
 	return page
 ## A rounded band filled left to right from `left` to `right`.
 func _band(c: CanvasItem, rect: Rect2, radius: float, left: Color, right: Color) -> void:
