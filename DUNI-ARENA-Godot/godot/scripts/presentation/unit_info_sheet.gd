@@ -383,37 +383,92 @@ func _stat_chip(icon: String, caption: String, value: String) -> Control:
 ## "자세히 보기" toggle unfolds one row per instance.
 ## 능력 page: the 행동성향 as round badges in a row (tap one for its description), then the four
 ## skills down the left edge and the chosen one's card beside them (패시브 first).
-const SKILLS = [[&"passive", "패시브", &"passive", Color("9fe08a")], [&"basic", "기본공격", &"basic", Color("f3d48e")], [&"ultimate", "궁극기", &"ult_dmg", Color("c49dff")], [&"transcend", "초월 스킬", &"transcend", Color("ff9ec4")]]
+## [key, kind, emblem, label colour, tile face, wave tone]: 패시브 white, 기본공격 blue, 궁극기 gold,
+## 초월 purple rising into red.
+const SKILLS = [[&"passive", "패시브", &"passive", Color("eef2fa"), Color("5d667a"), Color("e8eef8")], [&"basic", "기본공격", &"basic", Color("8fcaff"), Color("1c468e"), Color("5cb2ff")], [&"ultimate", "궁극기", &"ult_dmg", Color("ffd66b"), Color("7a4c0e"), Color("ffcf47")], [&"transcend", "초월 스킬", &"transcend", Color("e9a0dc"), Color("4e2380"), Color("ee3f5c")]]
 ## Placeholder emblems for the 행동성향 (stat icons) until each has its own art.
 const TRAIT_ICONS = {"근접형": &"melee", "대치형": &"range", "후열": &"projectile", "엄호형": &"defense", "방황형": &"move", "고정": &"armor", "의존형": &"heal_out", "회피형": &"evade", "신중형": &"magic_def", "기습형": &"crit", "은둔형": &"dark", "약자멸시": &"targeting", "폴짝": &"wind", "비전투": &"heal_in", "기회주의": &"crit_dmg"}
 var skill_tabs: Dictionary = {}
 var skill_pages: Dictionary = {}
 func _ability_page(body: VBoxContainer) -> void:
-	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 10);body.add_child(trait_row)
-	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 76;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
-	var badges := HFlowContainer.new();badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL;badges.add_theme_constant_override("h_separation", 8);badges.add_theme_constant_override("v_separation", 4);trait_row.add_child(badges)
+	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 6);body.add_child(trait_row)
+	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 60;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
+	var badges := HFlowContainer.new();badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL;badges.add_theme_constant_override("h_separation", 4);badges.add_theme_constant_override("v_separation", 4);trait_row.add_child(badges)
 	for t in TacticalMind.trait_names(CharacterCatalog.all()[type_id]).filter(func(t):return UnitLore.TRAITS.has(t)):
 		badges.add_child(_trait_badge(t, t, UnitLore.TRAITS[t], TRAIT_ICONS.get(t, &"stance"), Color("c9d0e6")))
 	if member != null:
 		var stance: String = ArenaUI.stance(member.stance)
 		badges.add_child(_trait_badge(stance, "현재 성향 · " + stance, ArenaUI.STANCE_HELP.get(member.stance, ""), &"stance", Color("8fe3ff")))
-	var split := HBoxContainer.new();split.add_theme_constant_override("separation", 8);body.add_child(split)
-	var tabs := VBoxContainer.new();tabs.add_theme_constant_override("separation", 4);split.add_child(tabs)
-	var pages := PanelContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var well: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color(1, 1, 1, .08));well.set_corner_radius_all(ArenaUI.RADIUS_CARD)
+	# The skill card's well reaches left round the chosen skill (one shape), and slides to the
+	# next one when another is picked.
+	var split := HBoxContainer.new();split.add_theme_constant_override("separation", 0);body.add_child(split);skill_split = split
+	var tabs := VBoxContainer.new();tabs.add_theme_constant_override("separation", 0);split.add_child(tabs);skill_column = tabs
+	var pages := PanelContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL;skill_card = pages
+	var well := StyleBoxEmpty.new()
 	well.content_margin_left = 12;well.content_margin_right = 12;well.content_margin_top = 10;well.content_margin_bottom = 12
 	pages.add_theme_stylebox_override("panel", well);split.add_child(pages)
+	split.draw.connect(_draw_skill_well);split.sort_children.connect(split.queue_redraw)
 	var stack := VBoxContainer.new();pages.add_child(stack)
 	for skill in SKILLS:
 		tabs.add_child(_skill_tab(skill))
 		var page := _skill_page(skill);stack.add_child(page);skill_pages[skill[0]] = page
 	_pick_skill(&"passive", false)
+var skill_split: Control
+var skill_column: Control
+var skill_card: Control
+var chosen_skill: StringName = &""
+## The well's tab slides from `well_from` (y in the split) to the chosen skill as `well_t` runs 0 → 1.
+var well_from: float = 0
+var well_t: float = 1
+var well_tween: Tween
 func _pick_skill(key: StringName, animate: bool = true) -> void:
-	for k in skill_pages:skill_pages[k].visible = k == key;skill_tabs[k].set_pressed_no_signal(k == key);skill_tabs[k].queue_redraw()
+	if animate and chosen_skill != &"" and chosen_skill != key and UiMotion.enabled:
+		well_from = _well_tab_y();well_t = 0
+		if well_tween != null:well_tween.kill()
+		well_tween = create_tween();well_tween.tween_method(func(v: float):well_t = v;skill_split.queue_redraw(), 0.0, 1.0, .28)
+	chosen_skill = key
+	for k in skill_pages:
+		skill_pages[k].visible = k == key;skill_tabs[k].set_pressed_no_signal(k == key)
+		var tile: SkillTile = skill_tabs[k].get_meta("tile")
+		var grow: float = 1.0 if k == key else 0.0
+		if animate and UiMotion.enabled:create_tween().tween_property(tile, "grow", grow, .24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:tile.grow = grow
+	if skill_split != null:skill_split.queue_redraw()
 	if animate:UiMotion.entrance([skill_pages[key]], "rise")
+## Where the well's tab sits now (y of its top edge in the split).
+func _well_tab_y() -> float:
+	var target: float = skill_column.position.y + skill_tabs[chosen_skill].position.y
+	return lerpf(well_from, target, Motion.out_expo(well_t)) if well_t < 1 else target
+## The card's well and its tab round the chosen skill, drawn as one shape: rounded outer corners,
+## soft inner fillets where the tab meets the card.
+func _draw_skill_well() -> void:
+	if chosen_skill == &"" or not skill_tabs.has(chosen_skill):return
+	var c: Control = skill_split;var card: Rect2 = Rect2(skill_card.position, skill_card.size)
+	var tab_h: float = skill_tabs[chosen_skill].size.y;var y0: float = _well_tab_y()
+	var tab := Rect2(Vector2(skill_column.position.x, y0), Vector2(card.position.x - skill_column.position.x, tab_h))
+	var r: float = ArenaUI.RADIUS_CARD;var f: float = 8.0
+	var pts := PackedVector2Array()
+	var arc := func(center: Vector2, from: float, to: float, radius: float):
+		for i in range(7):pts.append(center + Vector2.from_angle(lerpf(from, to, i / 6.0)) * radius)
+	var x0: float = card.position.x;var x1: float = card.end.x;var top: float = card.position.y;var bottom: float = card.end.y
+	# Tab top-left, then along its top to the card (a fillet, or straight on when level with it).
+	arc.call(Vector2(tab.position.x + r, tab.position.y + r), PI, PI * 1.5, r)
+	if tab.position.y > top + r + f:
+		arc.call(Vector2(x0 - f, tab.position.y - f), PI * .5, 0.0, f)
+		arc.call(Vector2(x0 + r, top + r), PI, PI * 1.5, r)
+	arc.call(Vector2(x1 - r, top + r), PI * 1.5, TAU, r)
+	arc.call(Vector2(x1 - r, bottom - r), 0.0, PI * .5, r)
+	if tab.end.y < bottom - r - f:
+		arc.call(Vector2(x0 + r, bottom - r), PI * .5, PI, r)
+		arc.call(Vector2(x0 - f, tab.end.y + f), 0.0, -PI * .5, f)
+	arc.call(Vector2(tab.position.x + r, tab.end.y - r), PI * .5, PI, r)
+	var fill: Color = Color(0, 0, 0, .28)
+	c.draw_colored_polygon(pts, fill)
+	var outline := pts.duplicate();outline.append(pts[0])
+	c.draw_polyline(outline, Color(1, 1, 1, .08), 1.5, true)
 ## One 행동성향: its emblem in a ring, the name under it.
 func _trait_badge(label: String, title: String, text: String, icon: StringName, tint: Color) -> Button:
-	var b := Button.new();b.flat = true;b.custom_minimum_size = Vector2(56, 58);b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new();b.flat = true;b.custom_minimum_size = Vector2(54, 58);b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	var font: Font = get_theme_default_font()
 	b.draw.connect(func():
@@ -441,23 +496,55 @@ func _trait_popup(title: String, text: String, icon: StringName, tint: Color) ->
 	var fit := func():
 		if is_instance_valid(card):card.size = Vector2(w, 0);card.size = Vector2(w, card.get_combined_minimum_size().y);card.position = (size - card.size) * .5
 	fit.call();fit.call_deferred()
-## A skill on the left edge: its emblem and kind; the chosen one is lit and its emblem larger.
+## A skill on the left edge: its tile and kind; the chosen one is larger and lit, the others dim.
 func _skill_tab(skill: Array) -> Button:
-	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(76, 54);b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(80, 66);b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	var tint: Color = skill[3]
+	var tile := SkillTile.new(skill, 50);tile.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(tile);b.set_meta("tile", tile)
 	var label := Label.new();label.text = skill[1];label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size", 11);label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);label.offset_top = -18;label.offset_bottom = -3;b.add_child(label)
-	b.draw.connect(func():
-		var on: bool = b.button_pressed
-		label.add_theme_color_override("font_color", tint.lightened(.25) if on else ArenaUI.MUTED)
-		if on:
-			var lit: StyleBoxFlat = ArenaUI.box(Color(tint, .18), Color(tint, .85));lit.set_corner_radius_all(10);lit.set_border_width_all(2)
-			b.draw_style_box(lit, Rect2(Vector2.ZERO, b.size))
-		StatGlyph.draw(b, Vector2(b.size.x * .5, 20), skill[2], 26.0 if on else 18.0, tint if on else Color(tint, .55)))
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);label.offset_top = -16;label.offset_bottom = -1;b.add_child(label)
+	# The tile grows (36 → 50 px) and brightens as `grow` runs to 1; the name takes the skill's colour.
+	var place := func():
+		var side: float = lerpf(36, 50, tile.grow)
+		tile.size = Vector2(side, side);tile._fit();tile.position = Vector2((b.size.x - side) * .5, 26 - side * .5);tile.modulate = Color(1, 1, 1, lerpf(.6, 1, clampf(tile.grow, 0, 1)))
+		label.add_theme_color_override("font_color", ArenaUI.MUTED.lerp(tint, clampf(tile.grow, 0, 1)))
+	tile.grown.connect(place);b.resized.connect(place)
 	b.pressed.connect(_pick_skill.bind(skill[0]))
 	skill_tabs[skill[0]] = b
 	return b
+## A skill emblem drawn like a unit card: a rounded tile whose face is the cards' wave shader in
+## the skill's colours, a darker lip under it, a 2px rim fading down into a deeper shade, and the
+## emblem in white with a soft shadow.
+class SkillTile extends Control:
+	signal grown
+	## 0 resting, 1 chosen (the skill list animates it; it may overshoot a little).
+	var grow: float = 0:
+		set(v):grow = v;grown.emit()
+	var skill: Array
+	var wave: ColorRect
+	func _init(skill_entry: Array, side: float) -> void:
+		skill = skill_entry;size = Vector2(side, side)
+		wave = ColorRect.new();wave.show_behind_parent = true;wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new();m.shader = ArenaCard.WAVE_SHADER;wave.material = m
+		m.set_shader_parameter("face", skill[4]);m.set_shader_parameter("tone", Color(skill[5], .85));m.set_shader_parameter("lip_color", Color(skill[4]).darkened(.55))
+		m.set_shader_parameter("seed", randf() * 50);m.set_shader_parameter("speed", 1.0 if UiMotion.enabled else 0.0)
+		add_child(wave, false, Node.INTERNAL_MODE_FRONT)
+		resized.connect(_fit);_fit()
+	func _lip() -> float:return maxf(2, size.y * .07)
+	func _radius() -> float:return size.x * .26
+	func _fit() -> void:
+		var face: Vector2 = size - Vector2(2, 2 + _lip())
+		wave.size = size;var m: ShaderMaterial = wave.material
+		m.set_shader_parameter("box_size", size);m.set_shader_parameter("face_size", face);m.set_shader_parameter("radius", _radius());m.set_shader_parameter("lip", _lip())
+		queue_redraw()
+	func _draw() -> void:
+		var face := Rect2(Vector2.ONE, size - Vector2(2, 2 + _lip()))
+		var rim: Array = ArenaUI.rim_line(face, _radius(), 2, Color(skill[3]).lightened(.15))
+		draw_polyline_colors(rim[0], rim[1], 2, true)
+		var c: Vector2 = face.get_center();var icon: float = face.size.x * .6
+		StatGlyph.draw(self, c + Vector2(0, icon * .05), skill[2], icon, Color(0, 0, 0, .4))
+		StatGlyph.draw(self, c, skill[2], icon, Color.WHITE)
 ## The chosen skill: emblem, its name and kind on top, then the description and (자세히 보기) its
 ## damage instances and effects.
 func _skill_page(skill: Array) -> VBoxContainer:
@@ -471,8 +558,7 @@ func _skill_page(skill: Array) -> VBoxContainer:
 	elif not instances.is_empty() and not str(instances[0].label).is_empty():title = RegEx.create_from_string(" ?\\(.*\\)").sub(str(instances[0].label), "").replace(" · ", " ")
 	var page := VBoxContainer.new();page.add_theme_constant_override("separation", 6)
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 10);page.add_child(head)
-	var emblem := Control.new();emblem.custom_minimum_size = Vector2(40, 40)
-	emblem.draw.connect(func():emblem.draw_circle(Vector2(20, 20), 19, Color(tint, .16));emblem.draw_arc(Vector2(20, 20), 19, 0, TAU, 40, Color(tint, .75), 2, true);StatGlyph.draw(emblem, Vector2(20, 20), skill[2], 24, tint))
+	var emblem := SkillTile.new(skill, 44);emblem.custom_minimum_size = Vector2(44, 44);emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(emblem)
 	var names := VBoxContainer.new();names.add_theme_constant_override("separation", 0);names.alignment = BoxContainer.ALIGNMENT_CENTER;names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;head.add_child(names)
 	var name_label := Label.new();name_label.text = title;name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 16);name_label.add_theme_color_override("font_color", ArenaUI.TEXT);names.add_child(name_label)
