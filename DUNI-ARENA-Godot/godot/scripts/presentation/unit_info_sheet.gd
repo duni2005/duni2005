@@ -151,14 +151,7 @@ func _build(column: VBoxContainer) -> void:
 	stats_body = VBoxContainer.new();stats_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;stats_body.add_theme_constant_override("separation", 8);pages.add_child(stats_body)
 	status_body = VBoxContainer.new();status_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL;status_body.add_theme_constant_override("separation", 8);pages.add_child(status_body)
 	_stat_sections(stats_body, data)
-	var traits: Array = TacticalMind.trait_names(data).filter(func(t):return UnitLore.TRAITS.has(t))
-	var trait_text: String = "\n".join(traits.map(func(t):return "[b]%s[/b]  %s" % [t, UnitLore.TRAITS[t]]))
-	if member != null:trait_text += "\n[color=#8fe3ff]현재 성향 · %s[/color]  %s" % [ArenaUI.stance(member.stance), ArenaUI.STANCE_HELP.get(member.stance, "")]
-	body.add_child(_section("stance", "행동성향", trait_text, Color("8fe3ff")))
-	body.add_child(_section("basic", "기본공격", UnitLore.attack(type_id), Color("f3d48e"), _instances(&"basic"), UnitLore.effects(type_id, &"basic")))
-	body.add_child(_section("passive", "패시브", UnitLore.passive(type_id), Color("9fe08a"), _instances(&"passive"), UnitLore.effects(type_id, &"passive")))
-	body.add_child(_section("ult_dmg", "궁극기", UnitLore.ultimate(type_id), Color("c49dff"), _instances(&"ultimate"), UnitLore.effects(type_id, &"ultimate")))
-	body.add_child(_section("transcend", "초월 스킬", UnitLore.TRANSCENDENCE, Color("ff9ec4"), _instances(&"transcend")))
+	_ability_page(body)
 	# Units on the field (and a swipe to the next member) reopen on the last tab; others start on 능력.
 	_show_tab(last_tab if live or has_meta("swapped") else "ability")
 
@@ -388,52 +381,121 @@ func _stat_chip(icon: String, caption: String, value: String) -> Control:
 	return chip
 ## A titled card: icon, coloured title, wrapped text (BBCode allowed); with damage instances, a
 ## "자세히 보기" toggle unfolds one row per instance.
-func _section(icon: String, title: String, text: String, tint: Color, instances: Array = [], effects: Array = []) -> PanelContainer:
-	# The card (the common card surface) holds, inside its margin, a header band (icon, name,
-	# 자세히 보기) washed in the skill's colour from the left and the text on a darker well.
-	var card := PanelContainer.new()
-	var stack := VBoxContainer.new();stack.add_theme_constant_override("separation", 4);card.add_child(stack)
-	var band := PanelContainer.new();var band_style := StyleBoxEmpty.new()
-	band_style.content_margin_left = 8;band_style.content_margin_right = 4;band_style.content_margin_top = 0;band_style.content_margin_bottom = 0
-	band.add_theme_stylebox_override("panel", band_style);stack.add_child(band)
-	band.draw.connect(func():_band(band, Rect2(Vector2.ZERO, band.size), 8, Color(tint, .28), Color(tint, 0)))
-	var well := PanelContainer.new();var well_style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color.TRANSPARENT);well_style.set_border_width_all(0)
-	well_style.set_corner_radius_all(8)
-	well_style.content_margin_left = 10;well_style.content_margin_right = 10;well_style.content_margin_top = 8;well_style.content_margin_bottom = 8
-	well.add_theme_stylebox_override("panel", well_style);stack.add_child(well)
-	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 4);well.add_child(column)
-	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 8);row.custom_minimum_size.y = 24;band.add_child(row)
-	var glyph := Control.new();glyph.custom_minimum_size = Vector2(20, 20);glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	glyph.draw.connect(func():StatGlyph.draw(glyph, Vector2(10, 10), icon, 18, tint));row.add_child(glyph)
-	var heading := Label.new();heading.text = title;heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER;heading.add_theme_font_override("font", ArenaUI.heading_font());heading.add_theme_font_size_override("font_size", 14);heading.add_theme_color_override("font_color", tint);row.add_child(heading)
-	# Plain wrapped labels: a fitted RichTextLabel reported too little height for long texts, so
-	# the end of the sheet could not be scrolled to. "[b]x[/b]" marks a line's bold lead-in and
-	# "[color=#rrggbb]...[/color]" a coloured line.
-	# The first line is the summary; "· " lines are one effect each, a little smaller and indented.
-	for line in text.split("\n"):
-		var tint_line: Color = Color("eef1fa")
-		var plain: String = line
-		var colour := RegEx.create_from_string("^\\[color=(#[0-9a-fA-F]{6})\\](.*?)\\[/color\\](.*)$").search(plain)
-		if colour != null:tint_line = Color(colour.get_string(1));plain = colour.get_string(2) + colour.get_string(3)
-		plain = plain.replace("[b]", "").replace("[/b]", " ·")
-		var bullet: bool = plain.begins_with("· ")
-		if plain == "없음":tint_line = ArenaUI.MUTED
-		var label := Label.new();label.text = plain;label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_font_size_override("font_size", 12);label.add_theme_color_override("font_color", ArenaUI.MUTED if bullet else tint_line)
+## 능력 page: the 행동성향 as round badges in a row (tap one for its description), then the four
+## skills down the left edge and the chosen one's card beside them (패시브 first).
+const SKILLS = [[&"passive", "패시브", &"passive", Color("9fe08a")], [&"basic", "기본공격", &"basic", Color("f3d48e")], [&"ultimate", "궁극기", &"ult_dmg", Color("c49dff")], [&"transcend", "초월 스킬", &"transcend", Color("ff9ec4")]]
+## Placeholder emblems for the 행동성향 (stat icons) until each has its own art.
+const TRAIT_ICONS = {"근접형": &"melee", "대치형": &"range", "후열": &"projectile", "엄호형": &"defense", "방황형": &"move", "고정": &"armor", "의존형": &"heal_out", "회피형": &"evade", "신중형": &"magic_def", "기습형": &"crit", "은둔형": &"dark", "약자멸시": &"targeting", "폴짝": &"wind", "비전투": &"heal_in", "기회주의": &"crit_dmg"}
+var skill_tabs: Dictionary = {}
+var skill_pages: Dictionary = {}
+func _ability_page(body: VBoxContainer) -> void:
+	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 10);body.add_child(trait_row)
+	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 76;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
+	var badges := HFlowContainer.new();badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL;badges.add_theme_constant_override("h_separation", 8);badges.add_theme_constant_override("v_separation", 4);trait_row.add_child(badges)
+	for t in TacticalMind.trait_names(CharacterCatalog.all()[type_id]).filter(func(t):return UnitLore.TRAITS.has(t)):
+		badges.add_child(_trait_badge(t, t, UnitLore.TRAITS[t], TRAIT_ICONS.get(t, &"stance"), Color("c9d0e6")))
+	if member != null:
+		var stance: String = ArenaUI.stance(member.stance)
+		badges.add_child(_trait_badge(stance, "현재 성향 · " + stance, ArenaUI.STANCE_HELP.get(member.stance, ""), &"stance", Color("8fe3ff")))
+	var split := HBoxContainer.new();split.add_theme_constant_override("separation", 8);body.add_child(split)
+	var tabs := VBoxContainer.new();tabs.add_theme_constant_override("separation", 4);split.add_child(tabs)
+	var pages := PanelContainer.new();pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var well: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color(1, 1, 1, .08));well.set_corner_radius_all(ArenaUI.RADIUS_CARD)
+	well.content_margin_left = 12;well.content_margin_right = 12;well.content_margin_top = 10;well.content_margin_bottom = 12
+	pages.add_theme_stylebox_override("panel", well);split.add_child(pages)
+	var stack := VBoxContainer.new();pages.add_child(stack)
+	for skill in SKILLS:
+		tabs.add_child(_skill_tab(skill))
+		var page := _skill_page(skill);stack.add_child(page);skill_pages[skill[0]] = page
+	_pick_skill(&"passive", false)
+func _pick_skill(key: StringName, animate: bool = true) -> void:
+	for k in skill_pages:skill_pages[k].visible = k == key;skill_tabs[k].set_pressed_no_signal(k == key);skill_tabs[k].queue_redraw()
+	if animate:UiMotion.entrance([skill_pages[key]], "rise")
+## One 행동성향: its emblem in a ring, the name under it.
+func _trait_badge(label: String, title: String, text: String, icon: StringName, tint: Color) -> Button:
+	var b := Button.new();b.flat = true;b.custom_minimum_size = Vector2(56, 58);b.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var font: Font = get_theme_default_font()
+	b.draw.connect(func():
+		var c := Vector2(b.size.x * .5, 19)
+		b.draw_circle(c, 18, Color(tint, .14));b.draw_arc(c, 18, 0, TAU, 40, Color(tint, .7), 2, true)
+		StatGlyph.draw(b, c, icon, 21, tint)
+		b.draw_string(font, Vector2(0, 53), label, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 11, ArenaUI.TEXT))
+	b.pressed.connect(_trait_popup.bind(title, text, icon, tint))
+	return b
+## The 행동성향 description in a small card over the sheet; any tap closes it.
+func _trait_popup(title: String, text: String, icon: StringName, tint: Color) -> void:
+	var cover := Control.new();cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);cover.mouse_filter = Control.MOUSE_FILTER_STOP;add_child(cover)
+	var dim := ColorRect.new();dim.color = Color(0, 0, .02, .45);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dim.mouse_filter = Control.MOUSE_FILTER_IGNORE;cover.add_child(dim)
+	cover.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:cover.queue_free())
+	var card := PanelContainer.new();var style: StyleBoxFlat = ArenaUI.window_style(Color(tint, .8));style.content_margin_left = 14;style.content_margin_right = 14;style.content_margin_top = 12;style.content_margin_bottom = 14
+	card.add_theme_stylebox_override("panel", style);card.mouse_filter = Control.MOUSE_FILTER_IGNORE;cover.add_child(card)
+	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 8);card.add_child(box)
+	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 8);box.add_child(head)
+	var glyph := Control.new();glyph.custom_minimum_size = Vector2(28, 28);glyph.draw.connect(func():StatGlyph.draw(glyph, Vector2(14, 14), icon, 24, tint));head.add_child(glyph)
+	var name_label := Label.new();name_label.text = title;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 16);name_label.add_theme_color_override("font_color", tint.lightened(.2));head.add_child(name_label)
+	var body := Label.new();body.text = text;body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;body.add_theme_font_size_override("font_size", 13);body.add_theme_color_override("font_color", ArenaUI.TEXT);box.add_child(body)
+	# The text gets its width up front, so it wraps to its real height and the card hugs it.
+	var w: float = minf(320, size.x - 32);body.custom_minimum_size.x = w - 28
+	var fit := func():
+		if is_instance_valid(card):card.size = Vector2(w, 0);card.size = Vector2(w, card.get_combined_minimum_size().y);card.position = (size - card.size) * .5
+	fit.call();fit.call_deferred()
+## A skill on the left edge: its emblem and kind; the chosen one is lit and its emblem larger.
+func _skill_tab(skill: Array) -> Button:
+	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(76, 54);b.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var tint: Color = skill[3]
+	var label := Label.new();label.text = skill[1];label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size", 11);label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);label.offset_top = -18;label.offset_bottom = -3;b.add_child(label)
+	b.draw.connect(func():
+		var on: bool = b.button_pressed
+		label.add_theme_color_override("font_color", tint.lightened(.25) if on else ArenaUI.MUTED)
+		if on:
+			var lit: StyleBoxFlat = ArenaUI.box(Color(tint, .18), Color(tint, .85));lit.set_corner_radius_all(10);lit.set_border_width_all(2)
+			b.draw_style_box(lit, Rect2(Vector2.ZERO, b.size))
+		StatGlyph.draw(b, Vector2(b.size.x * .5, 20), skill[2], 26.0 if on else 18.0, tint if on else Color(tint, .55)))
+	b.pressed.connect(_pick_skill.bind(skill[0]))
+	skill_tabs[skill[0]] = b
+	return b
+## The chosen skill: emblem, its name and kind on top, then the description and (자세히 보기) its
+## damage instances and effects.
+func _skill_page(skill: Array) -> VBoxContainer:
+	var key: StringName = skill[0];var tint: Color = skill[3]
+	var instances: Array = _instances(key);var effects: Array = UnitLore.effects(type_id, key) if key != &"transcend" else []
+	var text: String = {&"passive": UnitLore.passive(type_id), &"basic": UnitLore.attack(type_id), &"ultimate": UnitLore.ultimate(type_id), &"transcend": UnitLore.TRANSCENDENCE}[key]
+	var lines: PackedStringArray = text.split("\n")
+	# A passive's first line is its name; the others are named after their first damage hit.
+	var title: String = skill[1]
+	if key == &"passive" and lines.size() > 1:title = lines[0];lines = lines.slice(1)
+	elif not instances.is_empty() and not str(instances[0].label).is_empty():title = RegEx.create_from_string(" ?\\(.*\\)").sub(str(instances[0].label), "").replace(" · ", " ")
+	var page := VBoxContainer.new();page.add_theme_constant_override("separation", 6)
+	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 10);page.add_child(head)
+	var emblem := Control.new();emblem.custom_minimum_size = Vector2(40, 40)
+	emblem.draw.connect(func():emblem.draw_circle(Vector2(20, 20), 19, Color(tint, .16));emblem.draw_arc(Vector2(20, 20), 19, 0, TAU, 40, Color(tint, .75), 2, true);StatGlyph.draw(emblem, Vector2(20, 20), skill[2], 24, tint))
+	head.add_child(emblem)
+	var names := VBoxContainer.new();names.add_theme_constant_override("separation", 0);names.alignment = BoxContainer.ALIGNMENT_CENTER;names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;head.add_child(names)
+	var name_label := Label.new();name_label.text = title;name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;name_label.add_theme_font_override("font", ArenaUI.heading_font());name_label.add_theme_font_size_override("font_size", 16);name_label.add_theme_color_override("font_color", ArenaUI.TEXT);names.add_child(name_label)
+	var kind := Label.new();kind.text = skill[1];kind.add_theme_font_size_override("font_size", 11);kind.add_theme_color_override("font_color", tint);names.add_child(kind)
+	var rule := ColorRect.new();rule.color = Color(tint, .35);rule.custom_minimum_size.y = 1;page.add_child(rule)
+	# "· " lines are one effect each, a little smaller and indented.
+	for line in lines:
+		var bullet: bool = line.begins_with("· ")
+		var label := Label.new();label.text = line;label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 12 if bullet else 13);label.add_theme_color_override("font_color", ArenaUI.MUTED if bullet or line == "없음" else Color("eef1fa"))
 		if bullet:
-			var indent := MarginContainer.new();indent.add_theme_constant_override("margin_left", 6);indent.add_child(label);column.add_child(indent)
-		else:column.add_child(label)
-	if instances.is_empty() and effects.is_empty():return card
-	var heading_spacer := Control.new();heading_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(heading_spacer)
-	var list := VBoxContainer.new();list.visible = false;list.add_theme_constant_override("separation", 6);column.add_child(list)
+			var indent := MarginContainer.new();indent.add_theme_constant_override("margin_left", 6);indent.add_child(label);page.add_child(indent)
+		else:page.add_child(label)
+	if instances.is_empty() and effects.is_empty():return page
+	var list := VBoxContainer.new();list.visible = false;list.add_theme_constant_override("separation", 6)
 	list.add_child(HSeparator.new())
 	for d in instances:list.add_child(_instance_row(d))
 	for e in effects:list.add_child(_effect_row(e))
-	var more := Button.new();more.text = "자세히 보기";more.flat = true;more.custom_minimum_size = Vector2(88, 24);more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", tint)
+	var more := Button.new();more.text = "자세히 보기";more.flat = true;more.custom_minimum_size = Vector2(88, 32);more.size_flags_horizontal = Control.SIZE_SHRINK_END;more.add_theme_font_size_override("font_size", 12);more.add_theme_color_override("font_color", tint)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:more.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	more.pressed.connect(func():list.visible = not list.visible;more.text = "접기" if list.visible else "자세히 보기")
-	row.add_child(more)
-	return card
+	page.add_child(more);page.add_child(list)
+	return page
 ## A rounded band filled left to right from `left` to `right`.
 func _band(c: CanvasItem, rect: Rect2, radius: float, left: Color, right: Color) -> void:
 	var points := PackedVector2Array();var colors := PackedColorArray()

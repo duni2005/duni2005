@@ -463,8 +463,10 @@ func unit_sheet(tree: SceneTree) -> void:
 	var heal_row: bool=researcher.find_children("*","Label",true,false).any(func(l):return l.text=="증폭 약물: 회복")
 	verify(heal_row,"자세히 보기 lists heals and buffs with their numbers")
 	researcher.queue_free()
-	sheet._show_tab("ability");more[0].pressed.emit()
-	verify(more[0].text=="접기" and sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
+	# 능력: one skill at a time (패시브 first); 기본공격 is the second.
+	verify(sheet.skill_pages[&"passive"].visible and not sheet.skill_pages[&"basic"].visible,"the ability page opens on 패시브 alone")
+	sheet._show_tab("ability");sheet.skill_tabs[&"basic"].pressed.emit();more[1].pressed.emit()
+	verify(more[1].text=="접기" and sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
 	sheet.queue_free()
 	# Without a member the sheet shows the table's base numbers.
 	sheet=UnitInfoSheet.open(host,30);await tree.process_frame
