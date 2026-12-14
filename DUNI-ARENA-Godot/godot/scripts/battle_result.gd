@@ -44,8 +44,14 @@ var winning_team: int:
 var battle_time: float:
 	get: return elapsed
 
+## 왕실 전사's guards still standing when the battle ends (a retreat): they stay in the room as
+## enemies of their own. Snapshots as enemy_states, plus "level"; ids are given by the room.
+var summoned_enemies: Array = []
 func capture_enemy(unit: BattleUnit) -> void:
 	if unit.source_enemy_id.is_empty():
+		if unit.alive and unit.team == 1 and unit.character_specific_state.has("royalGuardOf"):
+			var saved: Dictionary = EnemyStateCodec.snapshot(unit)
+			if not saved.is_empty():saved["level"] = unit.combat_stats.level if unit.combat_stats != null else 0;summoned_enemies.append(saved)
 		return
 	if unit.alive:
 		surviving_enemy_ids.append(unit.source_enemy_id)

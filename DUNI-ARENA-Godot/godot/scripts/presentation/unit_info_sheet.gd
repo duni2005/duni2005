@@ -453,6 +453,7 @@ func _draw_skill_well() -> void:
 	var tab_h: float = skill_tabs[chosen_skill].size.y;var y0: float = _well_tab_y()
 	var tab := Rect2(Vector2(skill_column.position.x, y0), Vector2(card.position.x - skill_column.position.x, tab_h))
 	var r: float = ArenaUI.RADIUS_CARD;var f: float = 8.0
+	if card.size.x < r * 2 or card.size.y < r * 2 or tab.size.x < r * 2:return # not laid out yet
 	var pts := PackedVector2Array()
 	var arc := func(center: Vector2, from: float, to: float, radius: float):
 		for i in range(7):pts.append(center + Vector2.from_angle(lerpf(from, to, i / 6.0)) * radius)

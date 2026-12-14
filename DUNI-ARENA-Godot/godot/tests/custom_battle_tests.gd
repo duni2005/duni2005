@@ -79,6 +79,7 @@ func run(tree: SceneTree) -> void:
 	shotgun_master(tree)
 	view_zoom(tree)
 	royal_warrior(tree)
+	await royal_retreat(tree)
 	synergy(tree)
 	synergy_more(tree)
 	wild_beast(tree)
@@ -2257,6 +2258,41 @@ func view_zoom(tree: SceneTree) -> void:
 	verify(refused and plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.OK,"a sortie upgrade during deployment lets one more unit go out in this battle")
 
 ## 왕실 전사 (0.99.23): 1챕터 보스 — phase 2 guards and their absorption, alternating strategies.
+## 왕실 전사 after a retreat: its second phase does not come again, and the guards it called stay
+## in the room (saved with it) for the next attempt.
+func royal_retreat(tree: SceneTree) -> void:
+	var tc:=TowerController.new();tc.new_run(19,73)
+	var room: RoomState=null
+	for f in tc.guild.state.tower.map.floors:
+		for id in f.room_ids:
+			var r: RoomState=tc.guild.state.tower.map.rooms[id]
+			if room==null and r.encounter!=null and r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==CharacterCatalog.ROYAL_WARRIOR:room=r
+	var start := func(seed_value: int) -> Array:
+		var b := BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+		var plan := DeploymentPlan.new(tc.guild);plan.place(tc.guild.all_members()[0].member_id,Vector2(120,400))
+		var session := RoomBattleSession.new(tc.guild,room)
+		return [b,session,session.start(plan,b,seed_value)]
+	var first: Array=start.call(11);var b: BattleManager=first[0]
+	var king: BattleUnit=b.units.filter(func(u):return u.team==1)[0]
+	verify(first[2] and king.data.type_id==CharacterCatalog.ROYAL_WARRIOR,"the chapter boss room starts")
+	b.clock.elapsed=15.0;king.current_hp=king.max_hp*.4;king.ability.tick(king,.05);b._flush_spawns()
+	var guards: Array=b.units.filter(func(u):return u.alive and u.character_specific_state.has("royalGuardOf"))
+	guards[0].receive_damage(guards[0].max_hp*.5,null);guards[1].alive=false;guards[1].current_hp=0
+	b.clock.elapsed=25.0
+	verify(first[1].request_retreat() and first[1].settlement_status==BattleSettlement.Status.APPLIED,"retreat after phase 2 settles")
+	var kept: Array=room.living_enemies().filter(func(e):return e.unit_type_id==0)
+	var king_state: EnemyRoomState=room.enemy_state[king.source_enemy_id]
+	verify(kept.size()==3 and room.encounter.enemies.size()==4 and float(king_state.persistent_state.get("royalPhase",0))>=2,"three living guards stay in the room; the king remembers its phase")
+	verify(kept.all(func(e):return e.combat_stats!=null and str(e.persistent_state.get("royalGuardOf",""))==king.actor_id() and float(e.persistent_state.get("royalAbsorbLeft",-1))>0),"guards keep their master and the time left")
+	verify(SaveValidator.validate_room(room).is_empty(),"the room with its guards is still a valid save: "+SaveValidator.validate_room(room))
+	b.queue_free()
+	var second: Array=start.call(12);var b2: BattleManager=second[0]
+	var king2: BattleUnit=b2.units.filter(func(u):return u.team==1 and u.data.type_id!=0)[0]
+	var before: int=b2.units.size()
+	king2.ability.tick(king2,.05);b2._flush_spawns()
+	verify(second[2] and b2.units.filter(func(u):return u.team==1 and u.data.type_id==0 and u.alive).size()==3,"the guards are on the field again")
+	verify(b2.units.size()==before and int(b2.combat_event_counts.get(&"royal_phase",0))==0,"phase 2 does not come again after the retreat")
+	b2.finish_with_reason(BattleEndReason.Value.RETREAT,-1);b2.queue_free();await tree.process_frame
 func royal_warrior(tree: SceneTree) -> void:
 	const R = preload("res://scripts/abilities/royal_warrior_ability.gd")
 	var t:=CharacterCatalog.ROYAL_WARRIOR

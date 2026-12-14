@@ -1787,17 +1787,20 @@ func _draw_kill_notices(rect: Rect2) -> void:
 ## far the board is scaled down) and the ultimate gauge under it. Drawn with the unit and again on
 ## the top overlay (BarOverlay) so effects never hide them. With `paint` off only the HP bar's rect
 ## comes back (the overlay paints the bars while the battle runs).
-## The bars are nine-patches of one small rounded texture drawn in screen pixels, so every unit's
-## bars go out in a single draw call.
+## The bars are nine-patches of one small atlas drawn in screen pixels, so every unit's bars go
+## out in a single draw call. Each corner size has its own cell (radius r, 2r+2 wide with a 2px flat
+## middle), so the corner slice holds the whole curve and the stretched middle is even.
 static var _bar_box: StyleBoxTexture
+const _BAR_CELLS = {3: Rect2(0, 0, 8, 8), 2: Rect2(9, 0, 6, 6), 1: Rect2(16, 0, 4, 4), 0: Rect2(3, 3, 2, 2)}
 static func _round_box() -> StyleBoxTexture:
 	if _bar_box==null:
-		# 8 x 8 white, corners of radius 3 with a soft edge.
-		var img:=Image.create(8,8,false,Image.FORMAT_RGBA8)
-		for y in range(8):
-			for x in range(8):
-				var d: float=Vector2(x+.5-clampf(x+.5,3,5),y+.5-clampf(y+.5,3,5)).length()
-				img.set_pixel(x,y,Color(1,1,1,clampf(3.5-d,0,1)))
+		var img:=Image.create(20,8,false,Image.FORMAT_RGBA8)
+		for r in [1,2,3]:
+			var cell: Rect2=_BAR_CELLS[r]
+			for y in range(int(cell.size.y)):
+				for x in range(int(cell.size.x)):
+					var d: float=Vector2(x+.5-clampf(x+.5,r,r+2),y+.5-clampf(y+.5,r,r+2)).length()
+					img.set_pixel(int(cell.position.x)+x,y,Color(1,1,1,clampf(r+.5-d,0,1)))
 		_bar_box=StyleBoxTexture.new();_bar_box.texture=ImageTexture.create_from_image(img)
 	return _bar_box
 func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,paint: bool=true) -> Rect2:
@@ -1814,7 +1817,7 @@ func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,paint: bool=
 	# r in screen pixels from the plate's corner; m is the corner size.
 	var round_rect:=func(r: Rect2,m: float,col: Color) -> void:
 		if r.size.x<=0 or r.size.y<=0:return
-		box.set_texture_margin_all(m);box.modulate_color=col;canvas.draw_style_box(box,Rect2(corner+r.position,r.size))
+		var k: int=mini(int(m),int(minf(r.size.x,r.size.y)*.5));box.region_rect=_BAR_CELLS[k];box.set_texture_margin_all(k);box.modulate_color=col;canvas.draw_style_box(box,Rect2(corner+r.position,r.size))
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 	# One plate in a dark tint of the team colour holds both bars.
 	round_rect.call(Rect2(0,0,w+2,plate_h),3,Color.from_hsv(color.h,minf(1,color.s*.6+.15),.1,.92))
