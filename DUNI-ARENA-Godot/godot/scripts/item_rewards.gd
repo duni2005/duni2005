@@ -39,13 +39,26 @@ static func owned_legendaries(run: RunState) -> Array:
 	return out
 ## `count` different items rolled with `grade_odds`. Grades that have run out of candidates are
 ## skipped (their share goes to the others); fewer items come back only when nothing is left.
+static var _bases: Dictionary={}
 static func roll(rng: RandomNumberGenerator,grade_odds: Dictionary,count: int=1,exclude: Array=[]) -> Array[StringName]:
 	var out: Array[StringName]=[]
+	if count<=0:return out
+	# Each grade's pool without the excluded kinds, kept per exclusion list (map generation rolls
+	# the same one over a thousand times); later picks only drop what is already in `out`.
+	var key: int=exclude.hash()
+	if not _bases.has(key):
+		if _bases.size()>32:_bases.clear()
+		var skip: Dictionary={}
+		for k in exclude:skip[StringName(k)]=true
+		var built: Dictionary={}
+		for grade in ItemCatalog.POOLS:built[grade]=ItemCatalog.POOLS[grade].filter(func(k):return not skip.has(StringName(k)))
+		_bases[key]=built
+	var base: Dictionary=_bases[key]
 	for i in range(count):
 		var pools: Dictionary={};var total: float=0
 		for grade in grade_odds:
 			if grade==&"ancient":continue
-			var pool: Array=ItemCatalog.POOLS[grade].filter(func(k):return not k in out and not k in exclude)
+			var pool: Array=base[grade] if out.is_empty() else base[grade].filter(func(k):return not k in out)
 			if pool.is_empty() or float(grade_odds[grade])<=0:continue
 			pools[grade]=pool;total+=float(grade_odds[grade])
 		if pools.is_empty():break

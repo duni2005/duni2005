@@ -306,21 +306,21 @@ func draw_ground(c: CanvasItem) -> void:
 		var k: float = clampf(1 - float(m.left) / C.METEOR_WARN, 0, 1);var r: float = float(m.radius)
 		VfxArt.glow(c, m.point, r * (.3 + .7 * k), Color("0a0806"), .5 * k, .7)
 		c.draw_circle(m.point, r, Color(C.HAZARD_ALL, .08 + .12 * k))
-		c.draw_arc(m.point, r, 0, TAU, 48, Color(C.HAZARD_ALL, .7 + .3 * sin(time * 14)), 3, true)
-		c.draw_arc(m.point, r * k, 0, TAU, 48, Color(C.HAZARD_ALL, .5), 2, true)
+		VfxArt.arc(c,m.point, r, 0, TAU, 48, Color(C.HAZARD_ALL, .7 + .3 * sin(time * 14)), 3, true)
+		VfxArt.arc(c,m.point, r * k, 0, TAU, 48, Color(C.HAZARD_ALL, .5), 2, true)
 	# 낙뢰: yellow (everyone) with crackling sparks; 순교자: red (the player's side), shrinking.
 	for b in s.get("bolts", []):
 		var k: float = clampf(1 - float(b.left) / C.LIGHTNING_WARN, 0, 1);var r: float = float(b.radius)
 		c.draw_circle(b.point, r, Color(C.HAZARD_ALL, .1 + .14 * k))
-		c.draw_arc(b.point, r, 0, TAU, 40, Color(C.HAZARD_ALL, .75 + .25 * sin(time * 16)), 2.5, true)
+		VfxArt.arc(c,b.point, r, 0, TAU, 40, Color(C.HAZARD_ALL, .75 + .25 * sin(time * 16)), 2.5, true)
 		for i in range(3):
 			var a: float = time * 9 + i * 2.1
 			VisualShapes.bolt(c, b.point + Vector2.from_angle(a) * r * .2, b.point + Vector2.from_angle(a + .6) * r * .9, Color("fff6a0", .7), time * 40 + i, 1.5)
 	for mk in s.get("blasts", []):
 		var k: float = clampf(float(mk.left) / C.MARTYR_FUSE, 0, 1);var r: float = float(mk.radius)
 		VfxArt.glow(c, mk.point, r * (.4 + .6 * k), C.HAZARD_ALLY, .35 + .25 * (1 - k))
-		c.draw_arc(mk.point, r * k, 0, TAU, 48, Color(C.HAZARD_ALLY, .9), 3, true)
-		c.draw_arc(mk.point, r, 0, TAU, 48, Color(C.HAZARD_ALLY, .4), 1.5, true)
+		VfxArt.arc(c,mk.point, r * k, 0, TAU, 48, Color(C.HAZARD_ALLY, .9), 3, true)
+		VfxArt.arc(c,mk.point, r, 0, TAU, 48, Color(C.HAZARD_ALLY, .4), 1.5, true)
 	for u in battle.units:
 		if u.alive and TrialEffects.enemy_side(u):TrialArt.unit_ground(c, u.position, 25 * u.combat_scale(), battle.trials, time, u.battle_id)
 	if not battle.field_objects.is_empty():TrialArt.objects(c, battle.field_objects, time)
@@ -346,7 +346,7 @@ func draw_over(c: CanvasItem) -> void:
 		var stacks: int = int(u.state_value("vengeanceStacks"))
 		if stacks > 0:
 			var badge: Vector2 = at + Vector2(r * .9, r * .75)
-			c.draw_circle(badge, 8, Color("3a0c0a"));c.draw_arc(badge, 8, 0, TAU, 20, Color("ff6a3a"), 1.5, true)
+			c.draw_circle(badge, 8, Color("3a0c0a"));VfxArt.arc(c,badge, 8, 0, TAU, 20, Color("ff6a3a"), 1.5, true)
 			ArenaIcon.draw(c, badge + Vector2(-9, 0), "fang", 9, Color("ff8a5a"))
 			MirrorView.begin(c, badge.x);c.draw_string(ArenaUI.numbers_font(), badge + Vector2(-3.5, 4.5), str(stacks), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd0a0"));MirrorView.end(c)
 		if TrialEffects.vanguard(u):
@@ -371,7 +371,7 @@ func draw_over(c: CanvasItem) -> void:
 			c.draw_line(from, target.position, Color(C.HAZARD_ALLY, .3 + .5 * k), 1.2 + 2 * k, true)
 			# The scope's ring tightens on the target.
 			var ring: float = lerpf(64, 24, k) * target.combat_scale()
-			c.draw_arc(target.position, ring, 0, TAU, 36, Color(C.HAZARD_ALLY, .65 + .35 * sin(time * 18)), 2, true)
+			VfxArt.arc(c,target.position, ring, 0, TAU, 36, Color(C.HAZARD_ALLY, .65 + .35 * sin(time * 18)), 2, true)
 			for i in range(4):
 				var d: Vector2 = Vector2.from_angle(i * PI * .5)
 				c.draw_line(target.position + d * (ring - 8), target.position + d * (ring + 12), Color(C.HAZARD_ALLY, .9), 2, true)
@@ -386,7 +386,7 @@ func draw_over(c: CanvasItem) -> void:
 		elif e.get("flash", false):VfxArt.glow(c, e.point, float(e.radius) * (1 + t), e.color, 1 - t)
 		elif e.get("shrink", false):VfxArt.glow(c, e.point, float(e.radius) * (1 - t), e.color, .8 * (1 - t))
 		elif e.get("flat", false):VfxArt.ellipse(c, e.point, float(e.radius) * (.4 + .6 * t), .4, col, float(e.get("width", 2.0)) * (1 - t) + 1)
-		else:c.draw_arc(e.point, float(e.radius) * (.3 + .7 * (1 - pow(1 - t, 3))), 0, TAU, 40, col, float(e.get("width", 2.0)) * (1 - t) + 1, true)
+		else:VfxArt.arc(c,e.point, float(e.radius) * (.3 + .7 * (1 - pow(1 - t, 3))), 0, TAU, 40, col, float(e.get("width", 2.0)) * (1 - t) + 1, true)
 	for sl in souls:
 		var v = battle.find_actor(String(sl.actor))
 		if v == null:continue

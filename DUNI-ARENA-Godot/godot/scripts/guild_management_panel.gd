@@ -68,6 +68,9 @@ func _ready() -> void:
   var wallet:=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet);TutorialTargets.add("guild_wallet",wallet)
   # Shown again after the balance changed elsewhere: start from the current figures, not the old ones.
   window.about_to_popup.connect(func():wallet.guild=controller.guild;wallet.snap())
+  # The page is opaque and full-size: the screen under it stops drawing while it is open.
+  var host: CanvasItem=window.get_parent() as CanvasItem
+  if host!=null:window.visibility_changed.connect(func():if is_instance_valid(host):RenderingServer.canvas_item_set_visible(host.get_canvas_item(),not window.visible and host.visible))
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog

@@ -284,12 +284,12 @@ func draw_ground(c: CanvasItem) -> void:
 		var s: float = u.combat_scale();var col: Color = grade_color(item);var rad: float = (36 if best == 3 else 42) * s
 		var squash := Transform2D(0, Vector2(1, .42), 0, u.position + Vector2(0, 18 * s))
 		c.draw_set_transform_matrix(host.parent_transform * squash)
-		c.draw_arc(Vector2.ZERO, rad, 0, TAU, 40, Color(col, .45), 2.5,VfxArt.aa)
+		VfxArt.arc(c,Vector2.ZERO, rad, 0, TAU, 40, Color(col, .45), 2.5,VfxArt.aa)
 		# Crowded fields (VfxArt.aa off) keep the ring without its spinning marks.
 		for k in range((6 if best == 3 else 8) if VfxArt.aa else 0):
 			var a: float = t * (.6 if best == 3 else -.8) + k * TAU / (6 if best == 3 else 8)
-			c.draw_arc(Vector2.ZERO, rad * .82, a, a + .45, 6, Color(col.lightened(.3), .55), 2,VfxArt.aa)
-		if best == 4:c.draw_arc(Vector2.ZERO, rad * 1.18, t * .5, t * .5 + TAU * .7, 32, Color(col, .3), 1.5,VfxArt.aa)
+			VfxArt.arc(c,Vector2.ZERO, rad * .82, a, a + .45, 6, Color(col.lightened(.3), .55), 2,VfxArt.aa)
+		if best == 4:VfxArt.arc(c,Vector2.ZERO, rad * 1.18, t * .5, t * .5 + TAU * .7, 32, Color(col, .3), 1.5,VfxArt.aa)
 		c.draw_set_transform_matrix(host.parent_transform)
 	BuildItemFx.draw_ground(self, c)
 
@@ -310,22 +310,22 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 	if not u.alive:return
 	var t: float = host.real_age;var stats: UnitCombatStats = u.combat_stats
 	if u.character_specific_state.has("mirrorOf") and not u.character_specific_state.has("spiritOf"):
-		c.draw_arc(p, 32 * s, 0, TAU, 32, Color("e8eef8", .65 + .25 * sin(t * 3)), 3,VfxArt.aa);VfxArt.glow(c, p, 40 * s, Color("dfe8ff"), .18)
+		VfxArt.arc(c,p, 32 * s, 0, TAU, 32, Color("e8eef8", .65 + .25 * sin(t * 3)), 3,VfxArt.aa);VfxArt.glow(c, p, 40 * s, Color("dfe8ff"), .18)
 	# Team auras: 왕의 왕관 (gold crown light), 전쟁의 북 (beat rings), 약점 노출 (red reticle).
 	if _aura(u, 2):
 		VfxArt.glow(c, p + Vector2(0, -52 * s), 12 * s, Color("ffd36b"), .55);_crown(c, p + Vector2(0, -52 * s), 7 * s, Color("ffd36b"))
 	if _aura(u, 1):
-		var beat: float = fposmod(t, .6) / .6;c.draw_arc(p, (28 + beat * 22) * s, 0, TAU, 28, Color("ffb36b", .5 * (1 - beat)), 2.5,VfxArt.aa)
+		var beat: float = fposmod(t, .6) / .6;VfxArt.arc(c,p, (28 + beat * 22) * s, 0, TAU, 28, Color("ffb36b", .5 * (1 - beat)), 2.5,VfxArt.aa)
 	if u.state_value("weakTime") > 0:
 		for k in range(2):
-			var a: float = t * 2 + k * PI;c.draw_arc(p, 26 * s, a, a + 1.2, 10, Color("ff3a4a", .9), 3,VfxArt.aa)
+			var a: float = t * 2 + k * PI;VfxArt.arc(c,p, 26 * s, a, a + 1.2, 10, Color("ff3a4a", .9), 3,VfxArt.aa)
 		c.draw_line(p + Vector2(0, -34) * s, p + Vector2(0, -20) * s, Color("ff3a4a", .8), 2,VfxArt.aa)
 	BuildItemFx.draw_unit(self, c, u, p, s)
 	if stats == null or stats.effects.is_empty():return
 	var head: Vector2 = p + Vector2(0, -44 * s)
 	if stats.has(&"berserkerHelm") and ItemEffects.berserk(u):
 		var pulse: float = .5 + .5 * sin(t * 8)
-		c.draw_arc(p, 32 * s, 0, TAU, 32, Color("ff4a3a", .5 + .4 * pulse), 3.5,VfxArt.aa);VfxArt.glow(c, p, 42 * s, Color("ff3a2a"), .2 + .15 * pulse)
+		VfxArt.arc(c,p, 32 * s, 0, TAU, 32, Color("ff4a3a", .5 + .4 * pulse), 3.5,VfxArt.aa);VfxArt.glow(c, p, 42 * s, Color("ff3a2a"), .2 + .15 * pulse)
 		for k in range(4):
 			var rise: float = fposmod(t * .9 + k * .25, 1.0)
 			VfxArt.glow(c, head + Vector2((k - 1.5) * 8 * s, -rise * 26 * s), 11 * s, Color("ff6a5a"), .45 * (1 - rise))
@@ -336,7 +336,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 	if stats.has(&"oblivionVeil") and u.state_value("shadowTime") > 0:
 		VfxArt.glow(c, p, 48 * s, Color("1a1428"), .6)
 		for k in range(5):
-			var a: float = t * 1.2 + k * TAU / 5;c.draw_arc(p, 34 * s, a, a + .6, 6, Color("b48cff", .5), 2,VfxArt.aa)
+			var a: float = t * 1.2 + k * TAU / 5;VfxArt.arc(c,p, 34 * s, a, a + .6, 6, Color("b48cff", .5), 2,VfxArt.aa)
 	if stats.has(&"overdriveEngine"):
 		var heat: float = clampf(u.state_value("overdrive") / 30.0, 0, 1)
 		var speed: float = 1 + minf(30, u.state_value("overdrive")) * .3;var at: Vector2 = p + Vector2(28, -22) * s
@@ -348,7 +348,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 		if heat > .3:VfxArt.glow(c, p, 40 * s, Color("ff6a3d"), .3 * heat)
 	if u.state_value("rewindReady") > 0:
 		var at: Vector2 = head + Vector2(0, -18 * s)
-		VfxArt.glow(c, at, 14 * s, Color("d0b8ff"), .35);c.draw_arc(at, 10 * s, 0, TAU, 24, Color("d0b8ff", .9), 2,VfxArt.aa)
+		VfxArt.glow(c, at, 14 * s, Color("d0b8ff"), .35);VfxArt.arc(c,at, 10 * s, 0, TAU, 24, Color("d0b8ff", .9), 2,VfxArt.aa)
 		c.draw_line(at, at + Vector2.from_angle(-t * 3) * 8 * s, Color("efe2ff"), 2,VfxArt.aa)
 	if stats.has(&"mangoSeed"):
 		var at: Vector2 = head + Vector2(20, 0) * s
@@ -358,7 +358,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 		for k in range(3):
 			var a: float = t * .7 + k * TAU / 3;c.draw_circle(p + Vector2.from_angle(a) * 30 * s, 3.5 * s, Color("87d65f", .8))
 	if u.state_value("regenTime") > 0:
-		VfxArt.glow(c, p, 44 * s, Color("77edb4"), .35 + .15 * sin(t * 10));c.draw_arc(p, 34 * s, 0, TAU, 32, Color("b6ffd8", .7), 2.5,VfxArt.aa)
+		VfxArt.glow(c, p, 44 * s, Color("77edb4"), .35 + .15 * sin(t * 10));VfxArt.arc(c,p, 34 * s, 0, TAU, 32, Color("b6ffd8", .7), 2.5,VfxArt.aa)
 	if stats.has(&"stormCrown"):
 		for k in range(3):VfxArt.glow(c, head + Vector2((k - 1) * 9, -12 + sin(t * 2 + k) * 2) * s, 11 * s, Color("4a5670"), .55)
 		if fposmod(t, 1.7) < .08:c.draw_line(head + Vector2(0, -12) * s, head + Vector2(4, 4) * s, Color("dff4ff"), 2,VfxArt.aa)
@@ -375,7 +375,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 			_chain(c, p, ward[0].position, .45, 1.0)
 	if stats.has(&"sanctuaryLamp"):
 		VfxArt.glow(c, head + Vector2(16, 6) * s, 10 * s, Color("fff0b0"), .5 + .2 * sin(t * 3))
-		c.draw_arc(p, ItemTuning.SANCTUARY_RADIUS * s, 0, TAU, 48, Color("fff0b0", .12), 2,VfxArt.aa)
+		VfxArt.arc(c,p, ItemTuning.SANCTUARY_RADIUS * s, 0, TAU, 48, Color("fff0b0", .12), 2,VfxArt.aa)
 	if u.state_value("counterCritUntil") > host.battle.clock.elapsed:
 		VfxArt.glow(c, p + Vector2(-24, -20) * s, 12 * s, Color("bfe9ff"), .7 + .3 * sin(t * 12));ArenaIcon.draw(c, p + Vector2(-24, -20) * s, "counterShield", 16 * s, Color.WHITE)
 	var ready: bool = u.state_value("firstStrike") > 0 or stats.has(&"steelGreatsword") and u.state_value("smashCount") >= ItemTuning.GREATSWORD_EVERY - 1
@@ -387,7 +387,7 @@ func _chain(c: CanvasItem, a: Vector2, b: Vector2, alpha: float, size: float) ->
 	var n: int = maxi(2, int(a.distance_to(b) / 12))
 	for i in range(n):
 		var q: Vector2 = a.lerp(b, (i + .5) / n)
-		c.draw_arc(q, 4.5 * size, 0, TAU, 8, Color("ffd27a", alpha), 2.5,VfxArt.aa)
+		VfxArt.arc(c,q, 4.5 * size, 0, TAU, 8, Color("ffd27a", alpha), 2.5,VfxArt.aa)
 
 ## Short effects and the rising item icons, above everything on the field.
 func draw_over(c: CanvasItem) -> void:
@@ -416,7 +416,7 @@ func draw_over(c: CanvasItem) -> void:
 			"sigil":
 				# 고대: a turning rune circle.
 				var r: float = 40 * g * (.6 + .4 * Motion.out_quint(k))
-				c.draw_arc(at, r, 0, TAU, 48, Color(m.color, fade), 3,VfxArt.aa);c.draw_arc(at, r * .78, 0, TAU, 40, Color(m.color.lightened(.3), .8 * fade), 1.5,VfxArt.aa)
+				VfxArt.arc(c,at, r, 0, TAU, 48, Color(m.color, fade), 3,VfxArt.aa);VfxArt.arc(c,at, r * .78, 0, TAU, 40, Color(m.color.lightened(.3), .8 * fade), 1.5,VfxArt.aa)
 				for i in range(6):
 					var a: float = i * TAU / 6 + k * 2.5;var q: Vector2 = at + Vector2.from_angle(a) * r * .89
 					c.draw_colored_polygon(PackedVector2Array([q + Vector2.from_angle(a) * 6, q + Vector2.from_angle(a + 2.1) * 6, q + Vector2.from_angle(a - 2.1) * 6]), Color(m.color.lightened(.5), fade))
@@ -425,7 +425,7 @@ func draw_over(c: CanvasItem) -> void:
 				c.draw_polyline(tri, Color(m.color, .7 * fade), 2,VfxArt.aa)
 			"crosshair":
 				var r: float = 16 * g;var col: Color = m.get("color", Color("ff5a5a"))
-				c.draw_arc(at, r * (1.4 - .4 * Motion.out_quint(k)), 0, TAU, 24, Color(col, fade), 2.5,VfxArt.aa)
+				VfxArt.arc(c,at, r * (1.4 - .4 * Motion.out_quint(k)), 0, TAU, 24, Color(col, fade), 2.5,VfxArt.aa)
 				for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:c.draw_line(at + d * r * .5, at + d * r * 1.5, Color(col, fade), 2.5,VfxArt.aa)
 			"eye":
 				var q: Vector2 = at + Vector2(0, -48 * g * .6)
@@ -452,13 +452,13 @@ func draw_over(c: CanvasItem) -> void:
 			"slash":
 				var a: float = -.7 + k * .3;c.draw_line(at + Vector2.from_angle(a + PI) * 30 * g, at + Vector2.from_angle(a) * 30 * g, Color(m.color, fade), 5 * fade + 1,VfxArt.aa)
 			"dome":
-				c.draw_arc(at, 34 * g, PI, TAU, 28, Color(m.color, .9 * fade), 3,VfxArt.aa);VfxArt.glow(c, at, 40 * g, m.color, .35 * fade)
+				VfxArt.arc(c,at, 34 * g, PI, TAU, 28, Color(m.color, .9 * fade), 3,VfxArt.aa);VfxArt.glow(c, at, 40 * g, m.color, .35 * fade)
 			"pips":
 				for i in range(int(m.count)):c.draw_circle(at + Vector2((i - (int(m.count) - 1) * .5) * 9, -40), 3.5, Color(m.color, fade))
 			"rune":
-				c.draw_arc(at, (16 + 10 * k) * g, 0, TAU, 6, Color(m.color, fade), 2.5,VfxArt.aa);c.draw_arc(at, 9 * g, k * 4, k * 4 + PI, 6, Color(m.color, fade), 2,VfxArt.aa)
+				VfxArt.arc(c,at, (16 + 10 * k) * g, 0, TAU, 6, Color(m.color, fade), 2.5,VfxArt.aa);VfxArt.arc(c,at, 9 * g, k * 4, k * 4 + PI, 6, Color(m.color, fade), 2,VfxArt.aa)
 			"charge":
-				for i in range(3):c.draw_arc(at, (30 - i * 8) * g * (1 - k), 0, TAU, 28, Color(m.color.lightened(.2 * i), fade), 2.5,VfxArt.aa)
+				for i in range(3):VfxArt.arc(c,at, (30 - i * 8) * g * (1 - k), 0, TAU, 28, Color(m.color.lightened(.2 * i), fade), 2.5,VfxArt.aa)
 			"link":
 				var to: Vector2 = m.to;c.draw_line(at, at.lerp(to, minf(1, k * 3)), Color("ffd27a", fade), 4 * g * .6,VfxArt.aa);_chain(c, at, at.lerp(to, minf(1, k * 3)), fade, g * .7)
 			"icon":ArenaIcon.draw(c, at + Vector2(0, -14 * k), str(m.icon), float(m.size) * (1 + .15 * sin(k * PI)), Color(1, 1, 1, fade))
@@ -466,7 +466,7 @@ func draw_over(c: CanvasItem) -> void:
 				c.draw_line(at, Vector2(m.to), Color("c49dff", .7 * fade), 4,VfxArt.aa);c.draw_circle(Vector2(m.to), (8 * fade + 3) * g * .7, Color("e6d6ff", fade))
 			"scythe":
 				var a0: float = -2.4 + 2.6 * Motion.out_quint(k)
-				c.draw_arc(at + Vector2(0, -10), 56 * g * .8, a0 - 1.2, a0, 22, Color("e8e2ff", .85 * fade), 9,VfxArt.aa)
+				VfxArt.arc(c,at + Vector2(0, -10), 56 * g * .8, a0 - 1.2, a0, 22, Color("e8e2ff", .85 * fade), 9,VfxArt.aa)
 				MirrorView.begin(c, at.x);c.draw_string(ArenaUI.heading_font(), at + Vector2(-28, -64 - 12 * k), "처형", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffe8ff", fade));MirrorView.end(c)
 			"shield_flash":
 				var r: float = 30 * g * .8
@@ -485,7 +485,7 @@ func draw_over(c: CanvasItem) -> void:
 				c.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 14 + nrm * 7, tip - dir * 14 - nrm * 7]), Color(col, fade))
 			"swirl":
 				for i in range(3):
-					var a: float = k * 6 + i * TAU / 3;c.draw_arc(at, (24 + i * 6) * g * .7, a, a + 1.6, 12, Color("c8f8ff", .8 * fade), 3,VfxArt.aa)
+					var a: float = k * 6 + i * TAU / 3;VfxArt.arc(c,at, (24 + i * 6) * g * .7, a, a + 1.6, 12, Color("c8f8ff", .8 * fade), 3,VfxArt.aa)
 			"text":MirrorView.begin(c, at.x);c.draw_string(ArenaUI.heading_font(), at + Vector2(-40, -78 - 18 * k), str(m.text), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, Color(m.color, fade));MirrorView.end(c)
 			"crown_mark":
 				var q: Vector2 = at + Vector2(0, -56 - 10 * k);VfxArt.glow(c, q, 18, m.color, .5 * fade);_crown(c, q, 10, Color(m.color, fade))
@@ -502,7 +502,7 @@ func draw_over(c: CanvasItem) -> void:
 					for j in range(5):box.append(q + Vector2.from_angle(a + j * PI * .5 + PI * .25) * r * 1.41)
 					c.draw_colored_polygon(box.slice(0, 4), Color("f4f1ea", fade) if i == 0 else Color("e5525e", fade));c.draw_polyline(box, Color("2b2230", fade), 2,VfxArt.aa)
 			"ring_fill":
-				c.draw_circle(at, float(m.radius) * Motion.out_quint(k), Color(m.color, .14 * fade));c.draw_arc(at, float(m.radius) * Motion.out_quint(k), 0, TAU, 48, Color(m.color, .8 * fade), 3,VfxArt.aa)
+				c.draw_circle(at, float(m.radius) * Motion.out_quint(k), Color(m.color, .14 * fade));VfxArt.arc(c,at, float(m.radius) * Motion.out_quint(k), 0, TAU, 48, Color(m.color, .8 * fade), 3,VfxArt.aa)
 			"fang":
 				for side in [-1, 1]:c.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 6, -70), at + Vector2(side * 16, -70), at + Vector2(side * 9, -48 + 6 * k)]), Color("fff4ea", fade))
 				VfxArt.glow(c, at + Vector2(0, -60), 20, Color("ff5a4a"), .45 * fade)
@@ -514,11 +514,11 @@ func draw_over(c: CanvasItem) -> void:
 				c.draw_line(at + Vector2(-44, 30) * g * .7, at + Vector2(44, -30) * g * .7, Color("ffd54a", fade), 7 * fade + 2,VfxArt.aa)
 				c.draw_line(at + Vector2(-44, -30) * g * .7, at + Vector2(44, 30) * g * .7, Color("fff3c8", .7 * fade), 3,VfxArt.aa)
 			"veil":
-				for i in range(3):c.draw_arc(at, (30 + i * 12) * g * .7 * (1 - k * .3), k * 3 + i, k * 3 + i + 2, 14, Color("2a2238", .8 * fade), 4,VfxArt.aa)
+				for i in range(3):VfxArt.arc(c,at, (30 + i * 12) * g * .7 * (1 - k * .3), k * 3 + i, k * 3 + i + 2, 14, Color("2a2238", .8 * fade), 4,VfxArt.aa)
 			"tear":
 				for i in range(4):c.draw_line(at + Vector2(-27 + i * 16, -32) * g * .7, at + Vector2(-19 + i * 16, 32) * g * .7, Color("efd9ff", fade), 4,VfxArt.aa)
 			"armor":
-				c.draw_arc(at, 40 * g * .7, 0, TAU, 6, Color("ffd54a", fade), 5,VfxArt.aa);VfxArt.glow(c, at, 50 * g * .7, Color("ffd54a"), .45 * fade)
+				VfxArt.arc(c,at, 40 * g * .7, 0, TAU, 6, Color("ffd54a", fade), 5,VfxArt.aa);VfxArt.glow(c, at, 50 * g * .7, Color("ffd54a"), .45 * fade)
 			"wings":
 				for side in [-1, 1]:
 					var tip: Vector2 = at + Vector2(side * 70, -40 - 20 * k) * g * .6
@@ -528,7 +528,7 @@ func draw_over(c: CanvasItem) -> void:
 					var a: float = i * TAU / 10;var q: Vector2 = at + Vector2.from_angle(a) * float(m.radius) * Motion.out_quint(k)
 					VfxArt.glow(c, q, 18, Color("ff7a3a"), .6 * fade)
 			"crown_wave":
-				c.draw_arc(at, float(m.radius) * Motion.out_quint(k), 0, TAU, 48, Color("ffd36b", .9 * fade), 4,VfxArt.aa);_crown(c, at + Vector2(0, -70 - 10 * k), 12, Color("ffd36b", fade))
+				VfxArt.arc(c,at, float(m.radius) * Motion.out_quint(k), 0, TAU, 48, Color("ffd36b", .9 * fade), 4,VfxArt.aa);_crown(c, at + Vector2(0, -70 - 10 * k), 12, Color("ffd36b", fade))
 			"beam":c.draw_line(at, Vector2(m.to), Color(m.color, .7 * fade), 3,VfxArt.aa)
 			"leaves":
 				for i in range(4):
@@ -537,14 +537,14 @@ func draw_over(c: CanvasItem) -> void:
 				var r: float = float(m.radius) * Motion.out_quint(k)
 				for i in range(8):
 					var a: float = i * TAU / 8;c.draw_circle(at + Vector2.from_angle(a) * r, 7 * fade + 2, Color("b9f08f", fade))
-			"beat":c.draw_arc(at, 40 + 160 * Motion.out_quint(k), 0, TAU, 40, Color("ffb36b", .8 * fade), 4 * fade + 1,VfxArt.aa)
+			"beat":VfxArt.arc(c,at, 40 + 160 * Motion.out_quint(k), 0, TAU, 40, Color("ffb36b", .8 * fade), 4 * fade + 1,VfxArt.aa)
 			"ripple":
-				for i in range(4):c.draw_arc(at, (14 + i * 12) * g * .7 * (.5 + k), 0, TAU, 32, Color("e8eef8", fade * (1 - i * .2)), 2.5,VfxArt.aa)
+				for i in range(4):VfxArt.arc(c,at, (14 + i * 12) * g * .7 * (.5 + k), 0, TAU, 32, Color("e8eef8", fade * (1 - i * .2)), 2.5,VfxArt.aa)
 			"mango":
 				var q: Vector2 = at + Vector2(0, -90 + 70 * Motion.out_quint(minf(1, k * 1.6)))
 				VfxArt.glow(c, q, 14, Color("ffc34a"), .5 * fade)
 				c.draw_circle(q, 8, Color("ffb347", fade));c.draw_line(q + Vector2(0, -8), q + Vector2(4, -13), Color("4e813e", fade), 2.5,VfxArt.aa)
-				if k > .6:c.draw_arc(at, 30 * (k - .6) * 3, 0, TAU, 24, Color("ffd36b", fade), 2,VfxArt.aa)
+				if k > .6:VfxArt.arc(c,at, 30 * (k - .6) * 3, 0, TAU, 24, Color("ffd36b", fade), 2,VfxArt.aa)
 			"rewind":
 				var path: Array = m.path
 				for i in range(path.size() - 1, 0, -1):
@@ -554,7 +554,7 @@ func draw_over(c: CanvasItem) -> void:
 					var a: float = i * TAU / 12;c.draw_line(at + Vector2.from_angle(a) * 34, at + Vector2.from_angle(a) * 40, Color("d0b8ff", fade), 2,VfxArt.aa)
 				c.draw_line(at, at + Vector2.from_angle(-k * 12) * 30, Color("efe2ff", fade), 3,VfxArt.aa)
 			"coin":
-				var q: Vector2 = at + Vector2(0, -24 - 40 * k);c.draw_circle(q, 6, Color("ffd54a", fade));c.draw_arc(q, 6, 0, TAU, 12, Color("b8822a", fade), 1.5,VfxArt.aa)
+				var q: Vector2 = at + Vector2(0, -24 - 40 * k);c.draw_circle(q, 6, Color("ffd54a", fade));VfxArt.arc(c,q, 6, 0, TAU, 12, Color("b8822a", fade), 1.5,VfxArt.aa)
 			"thread":c.draw_line(at, Vector2(m.to), Color("2a0f3a", .9 * fade), 3,VfxArt.aa);c.draw_line(at, Vector2(m.to), Color("b48cd8", .5 * fade), 1,VfxArt.aa)
 			"meteor":
 				# A star falls for the first half, then bursts on the ground.
@@ -564,7 +564,7 @@ func draw_over(c: CanvasItem) -> void:
 					c.draw_line(from.lerp(at, maxf(0, fall - .35)), head, Color("ffe6a0", .9), 7,VfxArt.aa);VfxArt.glow(c, head, 22, Color("ffb46a"), .6);c.draw_circle(head, 9, Color("fff6d8"))
 				else:
 					var b: float = (k - .5) * 2
-					c.draw_arc(at, float(m.radius) * (.4 + .6 * b), 0, TAU, 32, Color("ffd27a", 1 - b), 5,VfxArt.aa);VfxArt.glow(c, at, float(m.radius) * 1.2, Color("ffb46a"), .6 * (1 - b))
+					VfxArt.arc(c,at, float(m.radius) * (.4 + .6 * b), 0, TAU, 32, Color("ffd27a", 1 - b), 5,VfxArt.aa);VfxArt.glow(c, at, float(m.radius) * 1.2, Color("ffb46a"), .6 * (1 - b))
 			_:BuildItemFx.draw_mark(c, m, at, k, fade, g, host.real_age)
 	# Rising icons over the bearers' heads: a halo in the grade colour, rays from 전설 up.
 	for pop in pops:
@@ -582,6 +582,6 @@ func draw_over(c: CanvasItem) -> void:
 				c.draw_line(at + Vector2.from_angle(a) * radius * 1.1, at + Vector2.from_angle(a) * radius * 1.9, Color(ring.lightened(.3), .7 * alpha), 2.5,VfxArt.aa)
 		VfxArt.glow(c, at, radius * (1.6 + .2 * r), ring, (.25 + .08 * r) * alpha)
 		c.draw_circle(at, radius, Color(.06, .07, .1, .8 * alpha))
-		c.draw_arc(at, radius, 0, TAU, 28, Color(ring, alpha), 2.0 + r * .8,VfxArt.aa)
-		if r >= 4:c.draw_arc(at, radius + 5, k * 4, k * 4 + TAU * .6, 20, Color(ring.lightened(.4), alpha), 2,VfxArt.aa)
+		VfxArt.arc(c,at, radius, 0, TAU, 28, Color(ring, alpha), 2.0 + r * .8,VfxArt.aa)
+		if r >= 4:VfxArt.arc(c,at, radius + 5, k * 4, k * 4 + TAU * .6, 20, Color(ring.lightened(.4), alpha), 2,VfxArt.aa)
 		ArenaIcon.draw(c, at, pop.item, (26 + 3 * r) * pop_in, Color(1, 1, 1, alpha))

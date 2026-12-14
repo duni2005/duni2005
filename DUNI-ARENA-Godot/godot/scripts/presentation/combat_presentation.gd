@@ -227,8 +227,8 @@ func _draw_snowball(u: BattleUnit) -> void:
 		draw_circle(q,r*(.1+.05*fmod(k*.37,1.0)),Color("c4dcec") if k%3 else Color("9fd8f0"))
 	for k in range(4):
 		var a: float=spin+k*TAU/4
-		draw_arc(at,r*.62,a,a+.8,10,Color("b8d6ea",.8),3,VfxArt.aa)
-	draw_arc(at,r,0,TAU,40,Color("9fc3dc"),3,VfxArt.aa)
+		VfxArt.arc(self,at,r*.62,a,a+.8,10,Color("b8d6ea",.8),3,VfxArt.aa)
+	VfxArt.arc(self,at,r,0,TAU,40,Color("9fc3dc"),3,VfxArt.aa)
 	VfxArt.glow(self,at,r*1.5,Color("dff4ff"),.3)
 	# Anyone caught is packed into the front of the ball.
 	for id in ball.get("hit",[]):
@@ -1321,7 +1321,7 @@ func _draw_battle() -> void:
 					draw_line(tip,tip+Vector2.from_angle(ka)*10,Color("ffe6a0"),2.5,true)
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
-					draw_arc(u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);draw_arc(u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
+					VfxArt.arc(self,u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);VfxArt.arc(self,u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
 	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
@@ -1334,11 +1334,11 @@ func _draw_battle() -> void:
 		var r: float=25*u.combat_scale()
 		if u.data.type_id==CharacterCatalog.ROYAL_WARRIOR:
 			if u.state_value("royalPhase")>=2:VfxArt.glow(self,u.position,r*2.2,Color("ff2a1a"),.32+.1*sin(real_age*7))
-			if u.state_value("royalBlessing")>0:draw_arc(u.position,r+9+2*sin(real_age*5),0,TAU,40,Color("ffd36b",.8),3,true)
+			if u.state_value("royalBlessing")>0:VfxArt.arc(self,u.position,r+9+2*sin(real_age*5),0,TAU,40,Color("ffd36b",.8),3,true)
 		elif u.character_specific_state.has("royalGuardOf"):
-			draw_arc(u.position,r+5,0,TAU,32,Color("ff5a4a",.75),2.5,true)
+			VfxArt.arc(self,u.position,r+5,0,TAU,32,Color("ff5a4a",.75),2.5,true)
 			var left: float=clampf((u.state_value("royalAbsorbAt")-battle.clock.elapsed)/20.0,0,1)
-			draw_arc(u.position,r+9,-PI/2,-PI/2+TAU*left,32,Color("ffb0a0",.8),2,true)
+			VfxArt.arc(self,u.position,r+9,-PI/2,-PI/2+TAU*left,32,Color("ffb0a0",.8),2,true)
 	particles.draw(self)
 	_draw_orbs()
 	if not battle.finished:item_fx.draw_over(self)
@@ -1354,7 +1354,7 @@ func _draw_battle() -> void:
 		elif e.kind=="hero_shock":
 			for k in range(0 if use_shader_fx else 3):
 				var tk: float=clampf((t-k*.13)/(1-k*.13),0,1);var r: float=e.radius*(1-pow(1-tk,3))*(1-k*.18)
-				if tk>0 and tk<1:draw_arc(e.point,r,0,TAU,64,Color(Color(e.color).lightened(.3*k),(1-tk)*.9),12*(1-tk)+1.5,true)
+				if tk>0 and tk<1:VfxArt.arc(self,e.point,r,0,TAU,64,Color(Color(e.color).lightened(.3*k),(1-tk)*.9),12*(1-tk)+1.5,true)
 			VfxArt.glow(self,e.point,e.radius*.55,e.color,.65*pow(1-t,2))
 			draw_circle(e.point,e.radius*.18*(1-t),Color(1,1,1,.8*(1-t)))
 			for i in range(10):
@@ -1382,8 +1382,8 @@ func _draw_battle() -> void:
 		elif e.kind=="plague_slam":
 			# The staff strikes: a dark rune ring and cracks.
 			var rr: float=e.radius*(1-pow(1-t,3))
-			draw_arc(e.point,rr,0,TAU,48,Color(e.color,.9*(1-t)),5*(1-t)+1.5,VfxArt.aa)
-			draw_arc(e.point,rr*.62,0,TAU,40,Color("5f7a45",.7*(1-t)),3,VfxArt.aa)
+			VfxArt.arc(self,e.point,rr,0,TAU,48,Color(e.color,.9*(1-t)),5*(1-t)+1.5,VfxArt.aa)
+			VfxArt.arc(self,e.point,rr*.62,0,TAU,40,Color("5f7a45",.7*(1-t)),3,VfxArt.aa)
 			for i in range(8):
 				var d:=Vector2.from_angle(i*TAU/8+.2);draw_line(e.point+d*rr*.2,e.point+d*rr*(.75+.15*sin(i*2.3)),Color("2a1a3d",.8*(1-t)),3,VfxArt.aa)
 		elif e.kind=="ice_spikes":
@@ -1399,8 +1399,8 @@ func _draw_battle() -> void:
 		elif e.kind=="flame_arc":
 			# A burning crescent swept in front of the swordsman.
 			var a0: float=float(e.angle);var sweep: float=-1.1+2.2*clampf(t*1.6,0,1)
-			draw_arc(e.point,e.radius*.8,a0-1.1,a0+sweep,24,Color(e.color,(1-t)),14*(1-t)+2,VfxArt.aa)
-			draw_arc(e.point,e.radius*.8,a0-.6,a0+sweep,18,Color("fff1c4",(1-t)*.9),5*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*.8,a0-1.1,a0+sweep,24,Color(e.color,(1-t)),14*(1-t)+2,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*.8,a0-.6,a0+sweep,18,Color("fff1c4",(1-t)*.9),5*(1-t)+1,VfxArt.aa)
 		elif e.kind=="flame_windup":
 			# The blade held back and burning brighter.
 			var a: float=float(e.angle)+PI*.75;var tip: Vector2=e.point+Vector2.from_angle(a)*e.radius
@@ -1414,12 +1414,12 @@ func _draw_battle() -> void:
 			# blade itself drawn along the leading edge, and the full circle lingers as it fades.
 			var head: float=float(e.angle)+(1-pow(1-t,2))*TAU*2
 			var r: float=e.radius*(.9+.12*t);var fade: float=1-pow(t,2.5)
-			if t>.35:draw_arc(e.point,r,0,TAU,72,Color(e.color,.35*fade),10*fade+2,VfxArt.aa)
+			if t>.35:VfxArt.arc(self,e.point,r,0,TAU,72,Color(e.color,.35*fade),10*fade+2,VfxArt.aa)
 			for k in range(14):
 				var a1: float=head-k*.2;var w: float=(22-k*1.3)*fade+2
-				draw_arc(e.point,r,a1-.22,a1,6,Color(e.color,(1-k/14.0)*fade),w,VfxArt.aa)
-			draw_arc(e.point,r,head-1.1,head,16,Color("fff4d0",fade),6*fade+1,VfxArt.aa)
-			draw_arc(e.point,r*.64,head-1.6,head,18,Color("ffcf6e",.55*fade),4,VfxArt.aa)
+				VfxArt.arc(self,e.point,r,a1-.22,a1,6,Color(e.color,(1-k/14.0)*fade),w,VfxArt.aa)
+			VfxArt.arc(self,e.point,r,head-1.1,head,16,Color("fff4d0",fade),6*fade+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,r*.64,head-1.6,head,18,Color("ffcf6e",.55*fade),4,VfxArt.aa)
 			var dir:=Vector2.from_angle(head)
 			draw_line(e.point+dir*14,e.point+dir*r*.95,Color("fff1e0",fade),5,VfxArt.aa)
 			draw_line(e.point+dir*14,e.point+dir*r*.95,Color("ff9a4a",.8*fade),2,VfxArt.aa)
@@ -1428,13 +1428,13 @@ func _draw_battle() -> void:
 			# Flames spiral in while the swordsman gathers power.
 			for i in range(6):
 				var a: float=float(e.age)*6+i*TAU/6;var rr: float=e.radius*(1-t)
-				draw_arc(e.point,rr,a,a+.9,10,Color(e.color,.5+.5*t),3+4*t,VfxArt.aa)
+				VfxArt.arc(self,e.point,rr,a,a+.9,10,Color(e.color,.5+.5*t),3+4*t,VfxArt.aa)
 			VfxArt.glow(self,e.point,40+60*t,Color("ff8a3d"),.3+.4*t)
 		elif e.kind=="flame_ring":
 			# The circular cut: a full ring of fire racing outward with a bright edge.
 			var rr: float=e.radius*(1-pow(1-clampf(t*1.5,0,1),3))
-			draw_arc(e.point,rr,0,TAU,64,Color(e.color,(1-t)),22*(1-t)+2,VfxArt.aa)
-			draw_arc(e.point,rr,0,TAU,64,Color("fff1c4",(1-t)*.9),6*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,rr,0,TAU,64,Color(e.color,(1-t)),22*(1-t)+2,VfxArt.aa)
+			VfxArt.arc(self,e.point,rr,0,TAU,64,Color("fff1c4",(1-t)*.9),6*(1-t)+1,VfxArt.aa)
 			for i in range(16):
 				var a: float=i*TAU/16+float(e.age)*2;var q: Vector2=e.point+Vector2.from_angle(a)*rr
 				VfxArt.glow(self,q,18*(1-t)+4,Color("ff9a4a"),.6*(1-t))
@@ -1445,10 +1445,10 @@ func _draw_battle() -> void:
 				var a: float=spin*(1+fmod(i*.37,.6))+i*TAU/26;var rr: float=e.radius*(1.25-t)*(.55+.45*fmod(i*.618,1.0))
 				var q: Vector2=e.point+Vector2.from_angle(a)*rr
 				draw_line(q,q+Vector2.from_angle(a+1.9)*(6+10*t),Color("ffffff",.35+.5*t),2,VfxArt.aa);draw_circle(q,2+1.5*t,Color("ffffff",.6+.4*t))
-			draw_arc(e.point,e.radius*(1-t*.55),spin*.3,spin*.3+TAU*.8,48,Color(e.color,.25+.5*t),2+4*t,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(1-t*.55),spin*.3,spin*.3+TAU*.8,48,Color(e.color,.25+.5*t),2+4*t,VfxArt.aa)
 			VfxArt.glow(self,e.point,40+60*t,Color("dff4ff"),.25+.45*t)
 			var front: Vector2=e.point+Vector2.from_angle(float(e.angle))*54;var br: float=8+26*t
-			draw_circle(front+Vector2(0,br*.5),br,Color(0,0,0,.15));draw_circle(front,br,Color("f4fbff"));draw_arc(front,br,0,TAU,24,Color("9fc3dc"),2,VfxArt.aa)
+			draw_circle(front+Vector2(0,br*.5),br,Color(0,0,0,.15));draw_circle(front,br,Color("f4fbff"));VfxArt.arc(self,front,br,0,TAU,24,Color("9fc3dc"),2,VfxArt.aa)
 			draw_circle(front+Vector2(-br*.3,-br*.3),br*.45,Color("ffffff"))
 		elif e.kind=="fireball":
 			# Billowing lobes of fire that swell fast, then cool to dark smoke as they rise.
@@ -1498,7 +1498,7 @@ func _draw_battle() -> void:
 				var d: Vector2=Vector2.from_angle(i*TAU/10+.4);var len: float=e.radius*(.55+.35*fmod(i*.618,1.0))
 				draw_line(e.point+d*e.radius*.15,e.point+d*len,Color("ffffff",.55*fade),2,VfxArt.aa)
 				draw_line(e.point+d*len*.6,e.point+d*len*.6+d.rotated(.7)*len*.25,Color("cfeeff",.5*fade),1.5,VfxArt.aa)
-			draw_arc(e.point,e.radius,0,TAU,48,Color("cfeeff",.4*fade),2,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius,0,TAU,48,Color("cfeeff",.4*fade),2,VfxArt.aa)
 		elif e.kind=="snow_dome":
 			# A dome of snow thrown up by the burst: puffs that billow outward and settle.
 			var grow: float=1-pow(1-clampf(t*1.8,0,1),3)
@@ -1513,7 +1513,7 @@ func _draw_battle() -> void:
 			for k in range(8):
 				var a1: float=a0-1+k*.25
 				if a1>a0+sweep:break
-				draw_arc(e.point-Vector2.from_angle(a0)*20,e.radius,a1,a1+.25,6,Color("e8525a") if k%2==0 else Color("ffffff"),10*(1-t)+2,VfxArt.aa)
+				VfxArt.arc(self,e.point-Vector2.from_angle(a0)*20,e.radius,a1,a1+.25,6,Color("e8525a") if k%2==0 else Color("ffffff"),10*(1-t)+2,VfxArt.aa)
 		elif e.kind=="star_burst":
 			# Gold five-point stars flung outward with a soft glow.
 			VfxArt.glow(self,e.point,e.radius*.6,Color("ffd65c"),.5*(1-t))
@@ -1548,7 +1548,7 @@ func _draw_battle() -> void:
 				if k%4==0:_star(q+Vector2(0,wob-10),5*(1-k/28.0)+1,float(e.age)*5+k,Color("ffe68a",(1-k/28.0)*vis))
 			# Sleigh body with a curled runner, Santa and the sack.
 			draw_colored_polygon(PackedVector2Array([p+Vector2(-58,-8)*z,p+Vector2(-18,-8)*z,p+Vector2(-12,10)*z,p+Vector2(-62,10)*z]),shadow)
-			draw_line(p+Vector2(-70,15)*z,p+Vector2(-6,15)*z,shadow,5,VfxArt.aa);draw_arc(p+Vector2(-4,9)*z,6*z,-PI*.5,PI*.5,10,shadow,5,VfxArt.aa)
+			draw_line(p+Vector2(-70,15)*z,p+Vector2(-6,15)*z,shadow,5,VfxArt.aa);VfxArt.arc(self,p+Vector2(-4,9)*z,6*z,-PI*.5,PI*.5,10,shadow,5,VfxArt.aa)
 			draw_circle(p+Vector2(-36,-14)*z,9*z,shadow);draw_circle(p+Vector2(-36,-27)*z,5*z,shadow)
 			draw_colored_polygon(PackedVector2Array([p+Vector2(-41,-30)*z,p+Vector2(-31,-30)*z,p+Vector2(-44,-42)*z]),shadow)
 			draw_circle(p+Vector2(-54,-13)*z,8*z,shadow)
@@ -1574,7 +1574,7 @@ func _draw_battle() -> void:
 			if drop<=0:continue
 			var land: Vector2=target.position;var at: Vector2=land+Vector2(sin(clock*5+int(e.get("target",0)))*6*(1-drop),-300*(1-drop*drop))
 			draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.4),0,land+Vector2(0,12)));draw_circle(Vector2.ZERO,8+14*drop,Color(0,0,0,.28*drop));draw_set_transform_matrix(parent_transform)
-			draw_arc(land,22*(1.2-drop*.4),0,TAU,32,Color(e.color.lightened(.3),.5*drop),2,VfxArt.aa)
+			VfxArt.arc(self,land,22*(1.2-drop*.4),0,TAU,32,Color(e.color.lightened(.3),.5*drop),2,VfxArt.aa)
 			draw_line(at+Vector2(0,-14),at+Vector2(0,-60),Color("fff3c4",.35),5,VfxArt.aa)
 			VfxArt.glow(self,at,24,e.color.lightened(.3),.45)
 			var tilt: float=sin(clock*7+int(e.get("target",0)))*.25*(1-drop)
@@ -1617,15 +1617,15 @@ func _draw_battle() -> void:
 				"root":
 					for i in range(10):
 						var a: float=i*TAU/10+float(e.age);var q: Vector2=e.point+Vector2(cos(a)*24,sin(a)*10+6)
-						draw_set_transform_matrix(parent_transform*Transform2D(a,Vector2(1,.6),0,q));draw_arc(Vector2.ZERO,5,0,TAU,12,Color("b8c2d6",fade),2.5,VfxArt.aa);draw_set_transform_matrix(parent_transform)
+						draw_set_transform_matrix(parent_transform*Transform2D(a,Vector2(1,.6),0,q));VfxArt.arc(self,Vector2.ZERO,5,0,TAU,12,Color("b8c2d6",fade),2.5,VfxArt.aa);draw_set_transform_matrix(parent_transform)
 				"heal20","heal30":
 					var cross: Vector2=e.point+Vector2(0,-30-20*t)
 					draw_rect(Rect2(cross-Vector2(4,12),Vector2(8,24)),Color("86e3a4",fade));draw_rect(Rect2(cross-Vector2(12,4),Vector2(24,8)),Color("86e3a4",fade))
 				"ult_full","ult_half":
-					draw_arc(e.point,26,-PI*.5,-PI*.5+TAU*(1.0 if mark=="ult_full" else .5)*clampf(t*2.5,0,1),40,Color("9fd8ff",fade),4,VfxArt.aa)
+					VfxArt.arc(self,e.point,26,-PI*.5,-PI*.5+TAU*(1.0 if mark=="ult_full" else .5)*clampf(t*2.5,0,1),40,Color("9fd8ff",fade),4,VfxArt.aa)
 					VfxArt.glow(self,e.point,30,Color("9fd8ff"),.4*fade)
 				"drain":
-					draw_arc(e.point,26,-PI*.5,-PI*.5+TAU*(1-clampf(t*2.5,0,1)),40,Color("6b7ab0",fade),4,VfxArt.aa)
+					VfxArt.arc(self,e.point,26,-PI*.5,-PI*.5+TAU*(1-clampf(t*2.5,0,1)),40,Color("6b7ab0",fade),4,VfxArt.aa)
 		elif e.kind=="gift_text":
 			var label: String=String(e.get("text",""))
 			var pop: float=1+.35*maxf(0,1-t*6);var ty: Vector2=e.point+Vector2(-70,-58-t*24)
@@ -1649,7 +1649,7 @@ func _draw_battle() -> void:
 		elif e.kind=="comet_fall":
 			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
 			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)
-			draw_arc(e.point,e.radius*(1.4-.4*t),0,TAU,56,Color("ffe79a",.25+.45*t),2+2*t,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(1.4-.4*t),0,TAU,56,Color("ffe79a",.25+.45*t),2+2*t,VfxArt.aa)
 			VfxArt.glow(self,e.point,e.radius*.6*t,Color("ffd86a"),.3*t)
 			VisualShapes.streak(self,head-dir*70,dir.angle(),180,18,Color("ffe79a"),.55)
 			VisualShapes.streak(self,head-dir*30,dir.angle(),80,7,Color("fffbe6"),.9)
@@ -1665,16 +1665,16 @@ func _draw_battle() -> void:
 			for i in range(14):
 				var a: float=i*TAU/14+t*1.5;var d:=Vector2.from_angle(a)
 				VfxArt.flare(self,e.point+d*e.radius*(1-t)*.9,a,34*(1-t)+6,Color("b8c6ff"),.8*(1-t))
-			draw_arc(e.point,e.radius*(1-t),0,TAU,64,Color("8f9dff",.6*(1-t)),5*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(1-t),0,TAU,64,Color("8f9dff",.6*(1-t)),5*(1-t)+1,VfxArt.aa)
 		elif e.kind=="abyss_ripple":
-			draw_arc(e.point,e.radius*(.3+.7*t),0,TAU,56,Color(e.color,.35*(1-t)),4*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(.3+.7*t),0,TAU,56,Color(e.color,.35*(1-t)),4*(1-t)+1,VfxArt.aa)
 		elif e.kind=="abyss_eat":
 			VfxArt.glow(self,e.point,e.radius*(1.4-t),Color("9fb4ff"),.8*(1-t))
 			for k in range(3):VfxArt.ribbon(self,e.point,e.radius*(1-t)*.8,k*TAU/3+t*6,k*TAU/3+t*6+1.6,6,Color("e0e6ff"),.8*(1-t))
 		elif e.kind=="slime_ring":
 			# A squashy ring of slime splashing outward.
 			var rr: float=e.radius*(.35+.65*(1-pow(1-t,2)))
-			draw_arc(e.point,rr,0,TAU,40,Color(e.color,.8*(1-t)),7*(1-t)+1.5,VfxArt.aa)
+			VfxArt.arc(self,e.point,rr,0,TAU,40,Color(e.color,.8*(1-t)),7*(1-t)+1.5,VfxArt.aa)
 			for i in range(8):
 				var d:=Vector2.from_angle(i*TAU/8+.2);draw_circle(e.point+d*rr,(6-4*t),Color(e.color,.9*(1-t)))
 		elif e.kind=="griffin_gust":
@@ -1682,12 +1682,12 @@ func _draw_battle() -> void:
 			var cone: float=float(e.get("cone",.6))
 			for k in range(4):
 				var tk: float=clampf((t-k*.08)/(1-k*.08),0,1);var r: float=e.radius*(.25+.75*(1-pow(1-tk,2)))
-				if tk>0 and tk<1:draw_arc(e.point,r,float(e.angle)-cone,float(e.angle)+cone,28,Color(Color("e8fff6"),(1-tk)*.85),6*(1-tk)+1.5,true)
+				if tk>0 and tk<1:VfxArt.arc(self,e.point,r,float(e.angle)-cone,float(e.angle)+cone,28,Color(Color("e8fff6"),(1-tk)*.85),6*(1-tk)+1.5,true)
 			for i in range(7):
 				var a: float=float(e.angle)+(i-3)*cone/3.5;var len: float=e.radius*(.3+.7*t)
 				draw_line(e.point+Vector2.from_angle(a)*len*.45,e.point+Vector2.from_angle(a)*len,Color(Color("c8f7e6"),.7*(1-t)),2.5,true)
 		elif e.kind=="targeted":
-			draw_arc(e.point,e.radius*(1.4-t*.6),0,TAU,32,Color(e.color,1-t),3,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(1.4-t*.6),0,TAU,32,Color(e.color,1-t),3,VfxArt.aa)
 			for i in range(4):
 				var d:=Vector2.from_angle(i*PI/2);draw_line(e.point+d*e.radius*(1.6-t),e.point+d*e.radius*(.9-t*.3),Color(e.color,1-t),3,VfxArt.aa)
 		elif e.kind=="hero_punch":
@@ -1695,16 +1695,16 @@ func _draw_battle() -> void:
 			VfxArt.flare(self,e.point,float(e.angle),e.radius*(.5+t),Color("fff4dd"),1-t)
 			for k in range(0 if use_shader_fx else 3):
 				var tk: float=clampf((t-k*.1)/(1-k*.1),0,1);var r: float=e.radius*(1-pow(1-tk,3))*(1-k*.2)
-				if tk>0 and tk<1:draw_arc(e.point,r,float(e.angle)-.95,float(e.angle)+.95,40,Color(e.color,(1-tk)),14*(1-tk)+1.5,VfxArt.aa)
+				if tk>0 and tk<1:VfxArt.arc(self,e.point,r,float(e.angle)-.95,float(e.angle)+.95,40,Color(e.color,(1-tk)),14*(1-tk)+1.5,VfxArt.aa)
 			var ring: float=e.radius*.45*(1-pow(1-t,3))
-			draw_arc(e.point,ring,0,TAU,48,Color(1,1,1,.7*(1-t)),5*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,ring,0,TAU,48,Color(1,1,1,.7*(1-t)),5*(1-t)+1,VfxArt.aa)
 			for i in range(7):
 				var a: float=float(e.angle)+(i-3)*.22;var v:=Vector2.from_angle(a);var len: float=e.radius*(.35+.5*t)
 				draw_line(e.point+v*len*.4,e.point+v*len,Color("ffe1a0",.8*(1-t)),3,VfxArt.aa)
 			VfxArt.glow(self,e.point+dir*30,e.radius*.4,e.color,.7*pow(1-t,2))
 		elif e.kind=="hero_call":
 			VfxArt.glow(self,e.point,e.radius*(.6+t*.6),e.color,.7*(1-t))
-			draw_arc(e.point,e.radius*(.3+t),0,TAU,40,Color(Color.WHITE,1-t),4*(1-t)+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*(.3+t),0,TAU,40,Color(Color.WHITE,1-t),4*(1-t)+1,VfxArt.aa)
 		elif e.kind=="hero_grab":
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+PI/4);draw_line(e.point+v*(14+t*20),e.point+v*(28+t*30),Color(e.color,1-t),4*(1-t)+1,VfxArt.aa)
@@ -1722,7 +1722,7 @@ func _draw_battle() -> void:
 				draw_line(e.point+v*(10+t*30),e.point+v*(22+t*38),c,3*(1-t)+1,VfxArt.aa)
 		elif e.kind=="ult_flash":
 			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.06*pow(1-t,2)))
-			draw_arc(e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.3*(1-t)),3*(1-t)+1,true)
+			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.3*(1-t)),3*(1-t)+1,true)
 		elif ToonFx.draw(self,e,t):pass
 		elif VfxArt.effect(self,e):pass
 		else:draw_arc(e.point,radius,0,TAU,32,c,2)
@@ -1965,7 +1965,7 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 		# 광란: a pulsing red aura, an anger mark and wild red eyes over the head.
 		var pulse: float=.5+.5*sin(real_age*12)
 		VfxArt.glow(self,p,44*s,Color("ff3a3a"),.3+.15*pulse)
-		draw_arc(p,(32+3*pulse)*s,0,TAU,40,Color(Color("ff4a4a"),.8),2.5,VfxArt.aa)
+		VfxArt.arc(self,p,(32+3*pulse)*s,0,TAU,40,Color(Color("ff4a4a"),.8),2.5,VfxArt.aa)
 		var mark: Vector2=p+Vector2(18,-44)*s
 		for k in range(4):
 			var d: Vector2=Vector2.from_angle(k*PI*.5+PI*.25);draw_line(mark+d*3,mark+d*(9+2*pulse),Color("ff3a3a"),3,VfxArt.aa)
@@ -1977,11 +1977,11 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 		var hot: bool=u.state_value("topBoost")>0;var spin: float=real_age*(26 if hot else 16)
 		if hot:VfxArt.glow(self,p,46*s,Color("ff8a4a"),.35+.1*sin(real_age*20))
 		for k in range(3):
-			var turn: float=spin+k*TAU/3;draw_arc(p,(30+k*5)*s,turn,turn+1.6,14,Color("ffb070" if hot else "e8fff6",.75-.2*k),3-k*.6,VfxArt.aa)
+			var turn: float=spin+k*TAU/3;VfxArt.arc(self,p,(30+k*5)*s,turn,turn+1.6,14,Color("ffb070" if hot else "e8fff6",.75-.2*k),3-k*.6,VfxArt.aa)
 	if u.character_specific_state.has("bountyBy") and u.alive:
 		# 현상금: a gold crosshair with a coin over the bountied unit.
 		var mark: Vector2=p+Vector2(0,-58)*s;var pulse: float=1+.08*sin(real_age*5)
-		draw_arc(mark,11*pulse,0,TAU,24,Color("ffcf6e"),2,VfxArt.aa)
+		VfxArt.arc(self,mark,11*pulse,0,TAU,24,Color("ffcf6e"),2,VfxArt.aa)
 		for k in range(4):
 			var arm: Vector2=Vector2.from_angle(k*PI*.5);draw_line(mark+arm*7,mark+arm*15*pulse,Color("ffcf6e"),2,VfxArt.aa)
 		draw_circle(mark,4.5,Color("ffd65c"));MirrorView.begin(self,mark.x);draw_string(ThemeDB.fallback_font,mark+Vector2(-3,4),"$",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("6b4a10"));draw_set_transform_matrix(parent)
@@ -2004,7 +2004,7 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 	# 말뚝 tether: rope to the stake and the allowed circle.
 	if u.state_value("tetherTime")>0:
 		var stake: Vector2=CharacterPersistence.vector(u.character_specific_state.get("tetherPoint",CharacterPersistence.point(p)))
-		draw_arc(stake,u.state_value("tetherRadius",BindingController.TETHER_RADIUS),0,TAU,40,Color("c9a06b",.35),2,VfxArt.aa)
+		VfxArt.arc(self,stake,u.state_value("tetherRadius",BindingController.TETHER_RADIUS),0,TAU,40,Color("c9a06b",.35),2,VfxArt.aa)
 		draw_line(stake,p,Color("d8b98a",.8),2,VfxArt.aa)
 		draw_rect(Rect2(stake-Vector2(4,14),Vector2(8,18)),Color("8a6440"));draw_rect(Rect2(stake-Vector2(6,16),Vector2(12,4)),Color("e8c48f"))
 	# 자석 link: current between the pair, N/S marks over each head.
@@ -2034,7 +2034,7 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 	if frost>0:
 		for i in range(10):
 			var a: float=-PI*.8+i*PI*.6/9
-			draw_arc(p,34*s,a,a+.05,2,Color("bfeaff") if i<frost else Color("2a3a48"),4,VfxArt.aa)
+			VfxArt.arc(self,p,34*s,a,a+.05,2,Color("bfeaff") if i<frost else Color("2a3a48"),4,VfxArt.aa)
 	if u.state_value("frozenTime")>0:
 		var k: float=clampf(u.state_value("frozenTime")/4.0,0,1)
 		var block:=Rect2(p-Vector2(27,30)*s,Vector2(54,56)*s)
@@ -2078,14 +2078,14 @@ func _hero_state(u: BattleUnit,p: Vector2,s: float) -> void:
 			var a: float=i*TAU/8+real_age*3;var phase: float=fposmod(real_age*2.4+i*.125,1.0)
 			var from: Vector2=fist+Vector2.from_angle(a)*(72*(1-phase)+14)*s
 			draw_line(from,from.lerp(fist,.35),Color("ffe1a0",.85*k*(1-phase)),2,VfxArt.aa)
-		draw_arc(fist+shake,(14+10*k)*s,0,TAU,24,Color("fff4dd",.4+.5*k),2+2*k,VfxArt.aa)
+		VfxArt.arc(self,fist+shake,(14+10*k)*s,0,TAU,24,Color("fff4dd",.4+.5*k),2+2*k,VfxArt.aa)
 		draw_circle(fist+shake,13*s,Color("f2c27a"));draw_circle(fist+shake,13*s*.55,Color("ffe9c0"))
 		for i in range(3):draw_line(fist+shake+dir*6*s+dir.orthogonal()*(i-1)*4*s,fist+shake+dir*10*s+dir.orthogonal()*(i-1)*4*s,Color("8a5a2a"),2,VfxArt.aa)
 		var held=battle.find_actor(str(cast.get("target","")))
 		if held!=null and held.alive and k>0:
 			for i in range(2):
 				var g: Vector2=held.position+(u.position-held.position).normalized()*18*s+dir.orthogonal()*(i*2-1)*14*s
-				draw_arc(g,6*s,0,TAU,12,Color("ffd27a",.9),3,VfxArt.aa)
+				VfxArt.arc(self,g,6*s,0,TAU,12,Color("ffd27a",.9),3,VfxArt.aa)
 ## Rising flames and smoke while burning, dark-green and violet plumes while poisoned, violet smoke
 ## while eroded, frost glints while frostbitten. Emitters run on battle time.
 func _status_emitters(dt: float) -> void:
@@ -2172,7 +2172,7 @@ func _draw_orbs() -> void:
 		VfxArt.glow(self,at,r*4.5,tint,.85)
 		draw_circle(at,r,tint);draw_circle(at,r*.55,core)
 		if not o.dark:VfxArt.star(self,at,r*1.6,Color.WHITE,.9,real_age*4)
-		else:draw_arc(at,r*1.4,real_age*6,real_age*6+2.2,8,Color("e0ccff",.9),1.5,VfxArt.aa)
+		else:VfxArt.arc(self,at,r*1.4,real_age*6,real_age*6+2.2,8,Color("e0ccff",.9),1.5,VfxArt.aa)
 ## Element statuses (ElementEffects): an aura for burning / poison / erosion / frostbite / headwind,
 ## marks over the head, and a row of small counted badges under the unit.
 func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
@@ -2191,17 +2191,17 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	if u.state_value("headwindTime")>0:
 		for i in range(2):
 			var a: float=-real_age*5+i*PI
-			draw_arc(p,(31+i*4)*s,a,a+1.4,10,Color("e8f3f0",.55),2,VfxArt.aa)
+			VfxArt.arc(self,p,(31+i*4)*s,a,a+1.4,10,Color("e8f3f0",.55),2,VfxArt.aa)
 	if u.state_value("windStacks")>0:
 		var n: int=mini(int(u.state_value("windStacks")),5)
 		for i in range(n):
 			var a: float=real_age*4+i*TAU/n
-			draw_arc(p+Vector2.from_angle(a)*30*s,5*s,a,a+2.4,6,Color("9ff0d8",.85),2,VfxArt.aa)
+			VfxArt.arc(self,p+Vector2.from_angle(a)*30*s,5*s,a,a+2.4,6,Color("9ff0d8",.85),2,VfxArt.aa)
 	if u.state_value("erosionTime")>0:
 		VfxArt.glow(self,p,44*s,Color("4a2290"),.38+.12*flicker)
 		for i in range(3):
 			var a: float=-real_age*2.4+i*TAU/3
-			draw_arc(p,34*s,a,a+.9,10,Color("c9a6ff",.75),2.5,VfxArt.aa)
+			VfxArt.arc(self,p,34*s,a,a+.9,10,Color("c9a6ff",.75),2.5,VfxArt.aa)
 	# 둔화: a sluggish lavender ring at the feet.
 	if u.state_value("slowTime")>0:
 		VfxArt.ellipse(self,p+Vector2(0,22*s),26*s,.35,Color("c9b8ff",.8),2.5)
@@ -2209,14 +2209,14 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	if u.state_value("quickenTime")>0:
 		for i in range(3):
 			var a: float=real_age*6+i*TAU/3
-			draw_arc(p,32*s,a,a+.7,8,Color("ffe94a",.85),2.5,VfxArt.aa)
+			VfxArt.arc(self,p,32*s,a,a+.7,8,Color("ffe94a",.85),2.5,VfxArt.aa)
 	# 천둥 방패: while charging 짜릿한 힘!, sparks gather inward and the glow grows.
 	var thunder: float=u.state_value("thunderCharge")
 	if thunder>0:
 		VfxArt.glow(self,p,(40+60*thunder)*s,Color("ffe94a"),.25+.35*thunder)
 		for i in range(6):
 			var a: float=real_age*4+i*TAU/6;var rr: float=(90-60*fmod(real_age*.9+i/6.0,1.0))*s
-			draw_arc(p,rr,a,a+.6,8,Color("fff6b0",.75),2.5,VfxArt.aa)
+			VfxArt.arc(self,p,rr,a,a+.6,8,Color("fff6b0",.75),2.5,VfxArt.aa)
 	# 빙하 골렘: a frosty ring at its feet; while charging, vapour spirals inward and the glow grows.
 	if u.data.type_id==39:
 		# Cold mist at the feet with snowflakes drifting around.
@@ -2231,7 +2231,7 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 			VfxArt.glow(self,p,(40+60*charge)*s,Color("bfe9ff"),.25+.35*charge)
 			for i in range(6):
 				var a: float=real_age*3+i*TAU/6;var rr: float=(90-60*fmod(real_age*.8+i/6.0,1.0))*s
-				draw_arc(p,rr,a,a+.8,8,Color("e8f8ff",.7),2.5,VfxArt.aa)
+				VfxArt.arc(self,p,rr,a,a+.8,8,Color("e8f8ff",.7),2.5,VfxArt.aa)
 	# 실명: a grey band of smoke over the eyes.
 	if u.state_value("blindTime")>0:
 		VfxArt.glow(self,p+Vector2(0,-24*s),22*s,Color("6a7078"),.5)
@@ -2289,13 +2289,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		for i in range(3):
 			var q: Vector2=p+back*(20+i*7)*s+back.orthogonal()*(i-1)*9*s
 			draw_line(q,q+back*(14+4*sin(real_age*20+i))*s,Color("ff5a4a",.8),2.5,VfxArt.aa)
-		draw_arc(p,29*s,0,TAU,28,Color("ff7a5a",.55),2,VfxArt.aa)
+		VfxArt.arc(self,p,29*s,0,TAU,28,Color("ff7a5a",.55),2,VfxArt.aa)
 	# 소실점 (보이드 노바): a dark green vanishing point turning over the head, one dot per stack.
 	var voids: int=int(u.state_value("voidStacks"))
 	if voids>0:
 		var vp: Vector2=p+Vector2(0,-58)*s
 		VfxArt.glow(self,vp,18*s,Color("6fc23a"),.5)
-		draw_circle(vp,6*s,Color("0e1a0a"));draw_arc(vp,8*s,real_age*3,real_age*3+PI*1.4,14,Color("b8f07a"),2,VfxArt.aa)
+		draw_circle(vp,6*s,Color("0e1a0a"));VfxArt.arc(self,vp,8*s,real_age*3,real_age*3+PI*1.4,14,Color("b8f07a"),2,VfxArt.aa)
 		for i in range(mini(voids,6)):
 			draw_circle(vp+Vector2.from_angle(-real_age*2+i*TAU/mini(voids,6))*13*s,2.2*s,Color("d8ff9a"))
 	# 칼날상처 (죄수 사냥꾼): small red slashes over the head, one per stack.
@@ -2304,13 +2304,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	# 죄수 표식: a red shackle ring under the unit while it lasts.
 	if u.state_value("prisonMarkUntil")>u.battle.clock.elapsed:
 		var mr: float=30*s
-		draw_arc(p+Vector2(0,10*s),mr,0,TAU,32,Color("ff5a4a",.8),3,VfxArt.aa)
+		VfxArt.arc(self,p+Vector2(0,10*s),mr,0,TAU,32,Color("ff5a4a",.8),3,VfxArt.aa)
 		for i in range(6):
 			var d:=Vector2.from_angle(real_age*.8+i*TAU/6);draw_circle(p+Vector2(0,10*s)+d*mr,3*s,Color("ffb0a0"))
 	# 목표 (석궁): a red reticle turning over the unit.
 	if u.state_value("targetedTime")>0:
 		var rr: float=31*s;var spin: float=real_age*1.5
-		draw_arc(p,rr,0,TAU,32,Color("ff6a5a",.75),2,VfxArt.aa)
+		VfxArt.arc(self,p,rr,0,TAU,32,Color("ff6a5a",.75),2,VfxArt.aa)
 		for i in range(4):
 			var d:=Vector2.from_angle(spin+i*PI/2);draw_line(p+d*(rr-6*s),p+d*(rr+7*s),Color("ff8a7a"),2.5,VfxArt.aa)
 	# Marks: a turning golden sigil (광휘) / a violet sigil of inward fangs (암흑) over the head.
@@ -2323,15 +2323,15 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		for i in range(4):
 			var v: Vector2=Vector2.from_angle(real_age*2+i*TAU/4)*12*s;var d: float=3.5*s
 			draw_colored_polygon(PackedVector2Array([at+v+Vector2(0,-d),at+v+Vector2(d*.7,0),at+v+Vector2(0,d),at+v+Vector2(-d*.7,0)]),Color("ffe59a",.95))
-		draw_arc(at,12*s,0,TAU,24,Color("ffe59a",.5),1.5,VfxArt.aa)
+		VfxArt.arc(self,at,12*s,0,TAU,24,Color("ffe59a",.5),1.5,VfxArt.aa)
 	if dark_mark:
 		var at: Vector2=p+Vector2(15 if light_mark else 0,-66)*s+Vector2(0,cos(real_age*3)*2)
 		VfxArt.glow(self,at,26*s,Color("6b3fb0"),.55+.15*flicker)
-		draw_circle(at,6*s,Color("1c0f30"));draw_arc(at,6*s,0,TAU,16,Color("c9a6ff"),1.5,VfxArt.aa)
+		draw_circle(at,6*s,Color("1c0f30"));VfxArt.arc(self,at,6*s,0,TAU,16,Color("c9a6ff"),1.5,VfxArt.aa)
 		for i in range(3):
 			var v: Vector2=Vector2.from_angle(-real_age*2.2+i*TAU/3)
 			draw_colored_polygon(PackedVector2Array([at+v*8*s,at+v*15*s+v.orthogonal()*4*s,at+v*15*s-v.orthogonal()*4*s]),Color("b48cff",.95))
-		draw_arc(at,15*s,0,TAU,24,Color("b48cff",.45),1.5,VfxArt.aa)
+		VfxArt.arc(self,at,15*s,0,TAU,24,Color("b48cff",.45),1.5,VfxArt.aa)
 	var badges: Array=[]
 	for row in [["burnStacks","phoenixFeather",Color("ff9a52")],["poisonStacks","verdantStone",Color("8fe36b")],["windStacks","hawkFeather",Color("9ff0d8")]]:
 		var n: int=int(u.state_value(row[0]))
@@ -2340,7 +2340,7 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 	var w: float=30*s;var start: Vector2=p+Vector2(-(badges.size()-1)*w*.5,54*s)
 	for i in range(badges.size()):
 		var at: Vector2=start+Vector2(i*w,0)
-		draw_circle(at,12*s,Color("10141f",.88));draw_arc(at,12*s,0,TAU,20,Color(badges[i][1],.95),2,VfxArt.aa)
+		draw_circle(at,12*s,Color("10141f",.88));VfxArt.arc(self,at,12*s,0,TAU,20,Color(badges[i][1],.95),2,VfxArt.aa)
 		ArenaIcon.draw(self,at,badges[i][0],15*s,badges[i][1])
 		MirrorView.begin(self,at.x+10*s);draw_string(ThemeDB.fallback_font,at+Vector2(7,12)*s,str(badges[i][2]),HORIZONTAL_ALIGNMENT_LEFT,-1,int(13*s)+1,Color.WHITE);MirrorView.end(self)
 ## Shared ultimate cues: gathering motes during the windup, one burst when the ultimate fires.
@@ -2368,7 +2368,7 @@ func _ultimate_charge(u: BattleUnit,at: Vector2,parent: Transform2D) -> void:
 	for i in range(5):
 		var f: float=fmod(real_age*1.5+i*.2,1.0);var a: float=i*2.399
 		VfxArt.star(self,at+Vector2.from_angle(a)*r*1.5*(1-f),2+3*f,ink.lightened(.35),f*.6,a)
-	draw_arc(at,r*.72,-PI/2,-PI/2+TAU*k,48,Color(1,1,1,.55),2,VfxArt.aa)
+	VfxArt.arc(self,at,r*.72,-PI/2,-PI/2+TAU*k,48,Color(1,1,1,.55),2,VfxArt.aa)
 
 ## 기관사: warning lane while the whistle blows, then the locomotive in track space (x along the rails).
 func _train_warning(u: BattleUnit,cast: Dictionary,parent: Transform2D) -> void:
@@ -2468,9 +2468,9 @@ func _ult_zone(z: Dictionary,point: Vector2,radius: float) -> void:
 	if source==null or z.kind=="ring":return
 	var ink: Color=AttackVisuals.ink(source.data.type_id);var pulse: float=.5+.5*sin(real_age*4)
 	VfxArt.glow(self,point,radius*1.05,ink,.06+.05*pulse)
-	draw_arc(point,radius,0,TAU,72,Color(ink,.35+.25*pulse),3,VfxArt.aa)
-	draw_arc(point,radius*(.9-.04*pulse),real_age,real_age+PI*1.3,48,Color(ink.lightened(.4),.4),2,VfxArt.aa)
-	draw_arc(point,radius*(.9-.04*pulse),real_age+PI,real_age+PI*2.3,48,Color(ink.lightened(.4),.4),2,VfxArt.aa)
+	VfxArt.arc(self,point,radius,0,TAU,72,Color(ink,.35+.25*pulse),3,VfxArt.aa)
+	VfxArt.arc(self,point,radius*(.9-.04*pulse),real_age,real_age+PI*1.3,48,Color(ink.lightened(.4),.4),2,VfxArt.aa)
+	VfxArt.arc(self,point,radius*(.9-.04*pulse),real_age+PI,real_age+PI*2.3,48,Color(ink.lightened(.4),.4),2,VfxArt.aa)
 func _ultimate_zone_motes(delta: float) -> void:
 	ult_timers["zones"]=float(ult_timers.get("zones",0))+delta
 	if float(ult_timers["zones"])<.1:return
@@ -2509,7 +2509,7 @@ func _frost_storm(u: BattleUnit) -> void:
 	draw_circle(at,r,Color("cfeeff",.08*fade))
 	for i in range(3):
 		var spin: float=real_age*(2.2+i*.8)*(1 if i%2==0 else -1)
-		draw_arc(at,r*(.45+i*.25),spin,spin+PI*1.2,40,Color("e6f8ff",(.55-i*.12)*fade),3-i*.6,VfxArt.aa)
+		VfxArt.arc(self,at,r*(.45+i*.25),spin,spin+PI*1.2,40,Color("e6f8ff",(.55-i*.12)*fade),3-i*.6,VfxArt.aa)
 	for i in range(26):
 		var a: float=real_age*(1.6+VisualParticles.noise(i)*1.5)+i*2.399;var d: float=r*(.2+VisualParticles.noise(i+7)*.8)
 		VfxArt.star(self,at+Vector2.from_angle(a)*d,3+VisualParticles.noise(i+3)*4,Color("f2fbff"),.85*fade,a)
@@ -2533,19 +2533,19 @@ func _oil_fire(z: Dictionary) -> void:
 			pool.append(at+d*r*wob*grow);inner.append(at+d*r*wob*grow*.62+Vector2(-r*.08,-r*.06))
 		draw_colored_polygon(pool,Color("241a10",.6*fade));draw_colored_polygon(inner,Color("3d2e1a",.45*fade))
 		if lit>=0:draw_colored_polygon(pool,Color("ff5a1f",(.28+.08*sin(real_age*9+i))*clampf(lit/.3,0,1)*fade))
-		else:draw_arc(at+Vector2(-r*.25,-r*.2)*grow,r*.3*grow,PI*1.1,PI*1.7,10,Color("c8b48a",.55*fade),2,VfxArt.aa)
+		else:VfxArt.arc(self,at+Vector2(-r*.25,-r*.2)*grow,r*.3*grow,PI*1.1,PI*1.7,10,Color("c8b48a",.55*fade),2,VfxArt.aa)
 		if since<.35:
 			# Shattering glass and splashing oil.
 			var q: float=since/.35
 			for j in range(8):
 				var d: Vector2=Vector2.from_angle(j*TAU/8+i);var p: Vector2=at+d*r*(.3+.9*Motion.out_quint(q))
 				draw_line(p,p+d*6,Color("cfe7d0",1-q),2,VfxArt.aa);draw_circle(p-d*8,3*(1-q),Color("2a2016",1-q))
-			draw_arc(at,r*(.4+.8*q),0,TAU,24,Color("d8c7a0",.6*(1-q)),2,VfxArt.aa)
+			VfxArt.arc(self,at,r*(.4+.8*q),0,TAU,24,Color("d8c7a0",.6*(1-q)),2,VfxArt.aa)
 		if lit<0:continue
 		# The fire front races across the pool, then the oil keeps burning.
 		var spread: float=clampf(lit/.3,0,1)
 		VfxArt.glow(self,at,r*1.5,Color("ff6b25"),.45*fade*spread)
-		if spread<1:draw_arc(at,r*spread,0,TAU,28,Color("ffe08a",.9),4,VfxArt.aa)
+		if spread<1:VfxArt.arc(self,at,r*spread,0,TAU,28,Color("ffe08a",.9),4,VfxArt.aa)
 		for j in range(13):
 			var t: float=fposmod(real_age*1.2+j*.131+i*.31,1.0);var base: Vector2=at+Vector2.from_angle(j*2.399+i)*Vector2(1,.72)*r*.85*sqrt(VisualParticles.noise(i*11+j+1))*spread
 			var flame: Vector2=base+Vector2(sin(real_age*3+j)*5,-t*42);var alpha: float=sin(t*PI)*fade
@@ -2617,12 +2617,12 @@ func _draw_krampus() -> void:
 				var to: Vector2=t.position if held else from.lerp(t.position,float(p.get("head",0)))
 				_chain(from,to,real_age)
 				if held:_coil(t,float(p.t) if String(p.phase)=="coil" else 1.0,real_age)
-				else:draw_circle(to,4.5,Color("e8eef6"));draw_arc(to,6,0,TAU,12,Color("e84a5a"),1.5,true)
+				else:draw_circle(to,4.5,Color("e8eef6"));VfxArt.arc(self,to,6,0,TAU,12,Color("e84a5a"),1.5,true)
 		if u.state_value("krampusSack")>0:
 			var r: float=26*u.combat_scale();var c: Vector2=u.position+Vector2(0,-r*.1)
 			draw_colored_polygon(PackedVector2Array([c+Vector2(-r*.9,r*.9),c+Vector2(r*.9,r*.9),c+Vector2(r*.75,-r*.5),c+Vector2(r*.25,-r*.95),c+Vector2(-r*.25,-r*.95),c+Vector2(-r*.75,-r*.5)]),Color("b8283a"))
 			draw_line(c+Vector2(-r*.35,-r*.7),c+Vector2(r*.35,-r*.7),Color("f2e6c8"),3,true)
-			draw_arc(u.position,r+8,-PI*.5,-PI*.5+TAU*clampf(u.state_value("krampusSack")/8.0,0,1),40,Color("ff8a96",.9),3,true)
+			VfxArt.arc(self,u.position,r+8,-PI*.5,-PI*.5+TAU*clampf(u.state_value("krampusSack")/8.0,0,1),40,Color("ff8a96",.9),3,true)
 
 ## A Christmas chain from `a` to `b`: oval links, every other one seen edge-on, red and white.
 func _chain(a: Vector2,b: Vector2,age: float) -> void:
@@ -2663,7 +2663,7 @@ func _draw_ski() -> void:
 		var side: Vector2=dir.orthogonal()
 		if phase=="set":
 			var k: float=clampf(float(ski.t)/0.45,0,1)
-			draw_arc(u.position,30*u.combat_scale(),-PI*.5,-PI*.5+TAU*k,32,Color("bfe9ff",.9),3,true)
+			VfxArt.arc(self,u.position,30*u.combat_scale(),-PI*.5,-PI*.5+TAU*k,32,Color("bfe9ff",.9),3,true)
 		if phase=="run":
 			for o in [-10.0,10.0]:draw_line(u.position-dir*110+side*o,u.position+side*o,Color(1,1,1,.55),3,true)
 			if club:draw_line(u.position-dir*90,u.position,Color("bfe9ff",.18),240*u.combat_scale(),true)
@@ -2682,7 +2682,7 @@ func _draw_parasite_bleed() -> void:
 		if u.data.type_id==CharacterCatalog.HOLLYWOOD and u.combat_state==CombatController.State.WINDUP and u.state_value("parasiteOn")<=0:
 			var k: float=clampf(u.combat.phase_time/maxf(.001,u.combat.profile(u).windup),0,1);var rr: float=150*u.combat_scale()
 			draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.5),0,u.position+Vector2(0,14)*u.combat_scale()))
-			draw_circle(Vector2.ZERO,rr,Color("3a2a14",.10+.12*k));draw_arc(Vector2.ZERO,rr,0,TAU,64,Color("7fcf5a",.25+.35*k),2.5,true)
+			draw_circle(Vector2.ZERO,rr,Color("3a2a14",.10+.12*k));VfxArt.arc(self,Vector2.ZERO,rr,0,TAU,64,Color("7fcf5a",.25+.35*k),2.5,true)
 			for i in range(7):
 				var a: float=i*TAU/7+u.battle_id;var reach: float=rr*k
 				draw_line(Vector2.from_angle(a)*14,Vector2.from_angle(a+.25*sin(i*1.7))*reach,Color("4a3018",.75),3,true)
@@ -2690,7 +2690,7 @@ func _draw_parasite_bleed() -> void:
 			for e in u.enemies():
 				if e.alive and not e.unavailable() and e.position.distance_to(u.position)<=rr+20*e.combat_scale():
 					draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.45),0,e.position+Vector2(0,16)*e.combat_scale()))
-					draw_arc(Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
+					VfxArt.arc(self,Vector2.ZERO,18+6*k,0,TAU,24,Color("e8443a",.4+.4*k),2.5,true);draw_circle(Vector2.ZERO,6*k,Color("4a3018",.6))
 					draw_set_transform_matrix(parent_transform)
 
 ## 끝없는 심연: the shader whirlpool (AbyssLayer) under 태초의 고래; without shaders, drawn arms
@@ -2709,7 +2709,7 @@ func _abyss(u: BattleUnit) -> void:
 				pts.append(p+Vector2.from_angle(a)*r*(1-s*.88))
 				cols.append(Color(Color("5fd0ff").lerp(Color("9a6bff"),s),(.55+.3*prime)*(1-s*.5)*minf(1,s*6)))
 			draw_polyline_colors(pts,cols,5.0-arm%2*2.0,VfxArt.aa)
-		draw_arc(p,r,0,TAU,64,Color("8fd8ff",.45+.4*prime),2.5+2*prime,VfxArt.aa)
+		VfxArt.arc(self,p,r,0,TAU,64,Color("8fd8ff",.45+.4*prime),2.5+2*prime,VfxArt.aa)
 	if prime<=0:return
 	for i in range(12):
 		var ph: float=fposmod(time*1.4+i*.083,1.0);var a: float=i*TAU/12+time*.7+ph*1.2
@@ -2719,9 +2719,9 @@ func _abyss(u: BattleUnit) -> void:
 func _primal_nova(e: Dictionary,t: float) -> void:
 	var p: Vector2=e.point;var reach: float=float(e.radius)*(1-pow(1-minf(1,t*1.4),3))
 	VfxArt.glow(self,p,float(e.radius)*.7*(1-t),Color("ffffff"),.9*(1-t)*(1-t))
-	draw_arc(p,reach,0,TAU,96,Color("1a1030",.75*(1-t)),36*(1-t)+2,VfxArt.aa)
-	draw_arc(p,reach,0,TAU,96,Color("cbb8ff",1-t),7*(1-t)+1,VfxArt.aa)
-	draw_arc(p,reach*.8,0,TAU,72,Color("6fd8ff",.6*(1-t)),4*(1-t)+1,VfxArt.aa)
+	VfxArt.arc(self,p,reach,0,TAU,96,Color("1a1030",.75*(1-t)),36*(1-t)+2,VfxArt.aa)
+	VfxArt.arc(self,p,reach,0,TAU,96,Color("cbb8ff",1-t),7*(1-t)+1,VfxArt.aa)
+	VfxArt.arc(self,p,reach*.8,0,TAU,72,Color("6fd8ff",.6*(1-t)),4*(1-t)+1,VfxArt.aa)
 	for i in range(18):
 		var a: float=i*TAU/18+.17;VfxArt.flare(self,p+Vector2.from_angle(a)*reach*.55,a,reach*.5,Color("d8e2ff"),.8*(1-t))
 	for k in range(4):

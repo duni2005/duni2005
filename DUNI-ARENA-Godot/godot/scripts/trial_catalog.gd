@@ -148,11 +148,15 @@ static func info(id: StringName) -> Dictionary:return TRIALS.get(id, {})
 static func kind_of(id: StringName) -> StringName:return TRIALS.get(id, {}).get("kind", &"")
 static func name_of(id: StringName) -> String:return str(TRIALS.get(id, {}).get("name", ""))
 static func color_of(id: StringName) -> Color:return KIND_COLORS.get(kind_of(id), Color.WHITE)
+## Built once per kind (TRIALS is constant); callers only read it.
+static var _by_kind: Dictionary = {}
 static func of_kind(kind: StringName) -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id in TRIALS:
-		if TRIALS[id].kind == kind:out.append(id)
-	return out
+	if not _by_kind.has(kind):
+		var out: Array[StringName] = []
+		for id in TRIALS:
+			if TRIALS[id].kind == kind:out.append(id)
+		_by_kind[kind] = out
+	return _by_kind[kind]
 ## First floor (1-based) a trial can appear on: 카운터 from 4 (강인함 · 해루석 보호막 from 7),
 ## 제약 from 4, 구조물 from 2, the rest from 1.
 static func first_floor(id: StringName) -> int:

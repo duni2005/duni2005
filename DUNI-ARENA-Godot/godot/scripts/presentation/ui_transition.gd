@@ -9,6 +9,7 @@ extends RefCounted
 ## "battle": the old screen splits along a diagonal and flies apart, a light streak fills the
 ##   gap and "BATTLE" is stamped in the middle.
 static var layer: CanvasLayer
+static var _snapshot: ImageTexture
 
 static func play(style: String = "forward", title: String = "") -> void:
 	if not UiMotion.enabled or layer == null or not is_instance_valid(layer) or not layer.is_inside_tree():return
@@ -16,7 +17,10 @@ static func play(style: String = "forward", title: String = "") -> void:
 	var image: Image = viewport.get_texture().get_image()
 	if image == null or image.is_empty():return
 	for child in layer.get_children():child.queue_free()
-	var wipe := Wipe.new();wipe.snapshot = ImageTexture.create_from_image(image);wipe.style = style
+	# One snapshot texture, refilled in place: no new GPU texture for every transition.
+	if _snapshot != null and Vector2i(_snapshot.get_size()) == image.get_size() and _snapshot.get_format() == image.get_format():_snapshot.update(image)
+	else:_snapshot = ImageTexture.create_from_image(image)
+	var wipe := Wipe.new();wipe.snapshot = _snapshot;wipe.style = style
 	wipe.title = title if not title.is_empty() else "BATTLE" if style == "battle" else ""
 	wipe.duration = Motion.SCREEN_BATTLE if style == "battle" else Motion.SCREEN
 	layer.add_child(wipe)

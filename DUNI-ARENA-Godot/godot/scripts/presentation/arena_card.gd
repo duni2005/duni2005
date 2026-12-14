@@ -738,7 +738,11 @@ func _draw_dungeon_room() -> void:
 	# Unexplored rooms keep the button's own "?" face.
 	_dais(at,r,base,ring,boss,active,hidden)
 	if fresh and not active:
-		for i in range(12):draw_arc(at,r*1.07,i*TAU/12,i*TAU/12+TAU/24,6,Color(ArenaUI.GOLD,.9),2,true)
+		# Twelve gold dashes as one batch of short segments (an arc each cost three draw calls).
+		var dashes:=PackedVector2Array()
+		for i in range(12):
+			for j in range(6):dashes.append_array([at+Vector2.from_angle(i*TAU/12+j*TAU/144)*r*1.07,at+Vector2.from_angle(i*TAU/12+(j+1)*TAU/144)*r*1.07])
+		draw_multiline(dashes,Color(ArenaUI.GOLD,.9),2,true)
 	# The room's icon in white on the button's navy face (like the unexplored "?"), with a dark
 	# drop shadow; the face takes a light wash of the room's colour.
 	if locked:

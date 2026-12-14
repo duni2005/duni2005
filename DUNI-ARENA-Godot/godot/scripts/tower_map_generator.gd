@@ -68,8 +68,11 @@ static func tier_odds(depth: int) -> Array[float]:
 	if depth<EARLY_DEPTH and UnitBalance.enabled:out[3]=0.0;out[4]=0.0
 	return out
 func pick(pool: Array,chosen: Array[EnemySpawnEntry],depth: int) -> int:
-	var available: Array=pool.filter(func(t):return chosen.filter(func(e):return e.unit_type_id==t).size()<2)
-	var fresh: Array=available.filter(func(t):return not chosen.any(func(e):return e.unit_type_id==t))
+	# Each type at most twice; "fresh" ones not chosen yet (counted once instead of per type).
+	var counts: Dictionary={}
+	for e in chosen:counts[e.unit_type_id]=int(counts.get(e.unit_type_id,0))+1
+	var available: Array=pool.filter(func(t):return int(counts.get(t,0))<2)
+	var fresh: Array=available.filter(func(t):return not counts.has(t))
 	var options: Array=fresh if not fresh.is_empty() and rng.randf()<.68 else available
 	# A tier by the floor's odds (TIER_ODDS), shared among the options of that tier.
 	var odds: Array[float]=tier_odds(depth);var per_tier: Dictionary={}

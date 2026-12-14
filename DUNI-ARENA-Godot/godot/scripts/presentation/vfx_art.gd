@@ -14,6 +14,16 @@ static var aa: bool = true
 static func glow(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,aspect: float=1) -> void:
 	if r<=0 or alpha<=0:return
 	c.draw_texture_rect(GLOW,Rect2(p-Vector2(r,r*aspect),Vector2(r*2,r*2*aspect)),false,Color(color,alpha*color.a))
+## An arc as in draw_arc. Thin smoothed arcs go out as short segments: consecutive ones batch into
+## one draw call, where each smoothed draw_arc cost three. Wide ones keep draw_arc's joins.
+static func arc(c: CanvasItem,center: Vector2,radius: float,from: float,to: float,count: int,color: Color,width: float=-1.0,smooth: bool=false) -> void:
+	if not smooth or width>3.0 or count<2:c.draw_arc(center,radius,from,to,count,color,width,smooth);return
+	var delta: float=clampf(to-from,-TAU,TAU);var points:=PackedVector2Array();points.resize((count-1)*2)
+	var prev: Vector2=center+Vector2.from_angle(from)*radius
+	for i in range(1,count):
+		var p: Vector2=center+Vector2.from_angle(from+delta*i/(count-1.0))*radius
+		points[i*2-2]=prev;points[i*2-1]=p;prev=p
+	c.draw_multiline(points,color,width,true)
 static var QUAD_UV:=PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)])
 static func quad(c: CanvasItem,texture: Texture2D,p: Vector2,extent: Vector2,angle: float,color: Color) -> void:
 	# A collapsed quad (size or fade run to 0) fails triangulation; nothing to show anyway.

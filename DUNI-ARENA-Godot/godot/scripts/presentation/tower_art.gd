@@ -36,10 +36,11 @@ static func cloud(c: CanvasItem, center: Vector2, r: float, seed_value: int, alp
 	var parts: Array = []
 	for i in range(6):parts.append([Vector2(local.randf_range(-1.3, 1.3), local.randf_range(-.5, 0)) * r, r * local.randf_range(.36, .66)])
 	parts.append([Vector2(local.randf_range(-.3, .3), -.4) * r, r * .72])
-	c.draw_set_transform(center + Vector2(0, r * .12), 0, Vector2(1, .22));c.draw_circle(Vector2.ZERO, r * 1.45, Color("c3d6ec", .95 * alpha));c.draw_set_transform(Vector2.ZERO)
-	for p in parts:c.draw_circle(center + p[0] + Vector2(0, r * .14), p[1], Color("c3d6ec", .95 * alpha))
-	for p in parts:c.draw_circle(center + p[0], p[1], Color("f4f6f2", .97 * alpha))
-	for p in parts.slice(0, 4):c.draw_circle(center + p[0] + Vector2(-p[1] * .2, -p[1] * .22), p[1] * .5, Color("fffbef", alpha))
+	# Puffs from one disc texture: a cloud is a single batch instead of 19 circle draw calls.
+	c.draw_set_transform(center + Vector2(0, r * .12), 0, Vector2(1, .22));UnitMarks.disc(c, Vector2.ZERO, r * 1.45, Color("c3d6ec", .95 * alpha));c.draw_set_transform(Vector2.ZERO)
+	for p in parts:UnitMarks.disc(c, center + p[0] + Vector2(0, r * .14), p[1], Color("c3d6ec", .95 * alpha))
+	for p in parts:UnitMarks.disc(c, center + p[0], p[1], Color("f4f6f2", .97 * alpha))
+	for p in parts.slice(0, 4):UnitMarks.disc(c, center + p[0] + Vector2(-p[1] * .2, -p[1] * .22), p[1] * .5, Color("fffbef", alpha))
 
 ## A round tree crown seen from above: a soft shadow, clustered leaf puffs lit from the upper left,
 ## and for blossom trees a scatter of light flowers.
