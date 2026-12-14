@@ -80,6 +80,8 @@ func run(tree: SceneTree) -> void:
 	view_zoom(tree)
 	royal_warrior(tree)
 	await royal_retreat(tree)
+	await card_drag_deploy(tree)
+	await item_drag_equip(tree)
 	synergy(tree)
 	synergy_more(tree)
 	wild_beast(tree)
@@ -2258,6 +2260,52 @@ func view_zoom(tree: SceneTree) -> void:
 	verify(refused and plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.OK,"a sortie upgrade during deployment lets one more unit go out in this battle")
 
 ## 왕실 전사 (0.99.23): 1챕터 보스 — phase 2 guards and their absorption, alternating strategies.
+## Inventory: long-press an item and slide it onto a unit card equips it on that unit.
+func item_drag_equip(tree: SceneTree) -> void:
+	var s:=MultiScreen.new();tree.root.add_child(s)
+	var c=s.game.players[0]
+	for i in range(2):c.guild.create_member(i*5+3)
+	var inv:=InventoryService.new(c.guild.state);var kind: StringName=CustomBattleSetup.equippable_items()[0];inv.give(kind)
+	for i in 10:await tree.process_frame
+	s.open_guild();var p: GuildManagementPanel=s.guild_panel;p.show_tab("inventory")
+	for i in 10:await tree.process_frame
+	var item: ItemInstance=c.guild.state.inventory.filter(func(x):return x.kind==kind)[0]
+	var slot: ArenaCard=p.inventory_grid.get_node("item_%d"%item.item_id);var target: ArenaCard=p.roster.get_child(1)
+	var mouse:=func(at: Vector2,down: bool) -> InputEventMouseButton:
+		var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down;e.position=at;return e
+	var move:=func(at: Vector2) -> InputEventMouseMotion:
+		var e:=InputEventMouseMotion.new();e.position=at;e.button_mask=MOUSE_BUTTON_MASK_LEFT;return e
+	var from: Vector2=slot.get_global_rect().get_center();var drop: Vector2=target.get_global_rect().get_center()+Vector2(0,50)
+	p._input(mouse.call(from,true));p._input(move.call(from+Vector2(0,40)));p._hold_item(.5);p._input(mouse.call(drop,false))
+	verify(item.equipped_to_member_id.is_empty(),"a quick swipe on an item does not drag it")
+	p._input(mouse.call(from,true));p._hold_item(.35)
+	verify(p.item_ghost!=null and p.item_ghost.visible,"holding an item lifts its icon")
+	p._input(move.call(drop));p._input(mouse.call(drop,false))
+	verify(item.equipped_to_member_id==String(target.name) and not p.item_ghost.visible,"…and letting go on a unit card equips it on that unit")
+	s.queue_free();await tree.process_frame
+## Placing: long-press a unit card and slide it onto the field places that unit where its icon is
+## let go; a quick swipe does not.
+func card_drag_deploy(tree: SceneTree) -> void:
+	var screen: RoomBattleScreen=load("res://scenes/room_battle.tscn").instantiate();tree.root.add_child(screen)
+	screen.card_stage=false
+	for i in 6:await tree.process_frame
+	screen.plan.clear()
+	var card: ArenaCard=screen.roster.get_child(1);var id: String=card.name
+	var mouse:=func(at: Vector2,down: bool) -> InputEventMouseButton:
+		var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down;e.position=at;return e
+	var move:=func(at: Vector2) -> InputEventMouseMotion:
+		var e:=InputEventMouseMotion.new();e.position=at;e.button_mask=MOUSE_BUTTON_MASK_LEFT;return e
+	var from: Vector2=card.get_global_rect().get_center()
+	var zone: Vector2=screen.board.get_global_transform()*(screen.board.board_rect().position+screen.board.board_rect().size*Vector2(.2,.5))
+	# A quick swipe: nothing is placed.
+	screen._input(mouse.call(from,true));screen._input(move.call(from+Vector2(40,0)));screen._hold_card(.5);screen._input(mouse.call(zone,false))
+	verify(screen.roster.is_visible_in_tree() and screen.plan.get_entry(id)==null,"a quick swipe on a unit card does not drag it")
+	screen._input(mouse.call(from,true));screen._hold_card(.35)
+	verify(screen.card_ghost!=null and screen.card_ghost.visible and screen.board.selected_id==id,"holding a unit card lifts its icon and selects the unit")
+	screen._input(move.call(zone));screen._input(mouse.call(zone,false))
+	var entry=screen.plan.get_entry(id)
+	verify(entry!=null and entry.position.distance_to(screen.board.logical_point(screen.board.get_global_transform().affine_inverse()*(zone-Vector2(0,screen.card_ghost.radius+22))))<1 and not screen.card_ghost.visible,"…and letting go on the field places it under the icon")
+	screen.queue_free();await tree.process_frame
 ## 왕실 전사 after a retreat: its second phase does not come again, and the guards it called stay
 ## in the room (saved with it) for the next attempt.
 func royal_retreat(tree: SceneTree) -> void:

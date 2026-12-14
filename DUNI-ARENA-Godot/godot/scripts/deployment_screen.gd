@@ -208,6 +208,56 @@ func _roster_pressed(member_id: String) -> void:
 	if member_id==board.selected_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,guild.member_stats(member),member,member,guild);_refresh_roster();return
 	board.select(member_id)
 
+## Long-press a unit card, then slide it onto the field: the unit is placed (or moved) where its
+## icon is let go. A quick swipe still scrolls the cards; a quick tap still selects.
+const CARD_HOLD: float = .3
+var card_hold: Dictionary = {}
+var card_ghost: CardGhost
+class CardGhost extends Control:
+	var type: int = -1;var radius: float = 24
+	func _draw() -> void:
+		draw_circle(Vector2(2, 4), radius, Color(0, 0, 0, .3))
+		UnitIcon.draw_team(self, Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2), type, CustomBattleSetup.team_color(0), .92)
+func _input(event: InputEvent) -> void:
+	var press: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch
+	if card_hold.is_empty():
+		if press and event.pressed and board.editing and roster.is_visible_in_tree() and roster.get_parent().get_global_rect().has_point(event.position):
+			for card in roster.get_children():
+				if card is ArenaCard and not card.disabled and card.get_global_rect().has_point(event.position):
+					card_hold = {"member": String(card.name), "card": card, "origin": event.position, "point": event.position, "held": 0.0, "active": false}
+		return
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		card_hold.point = event.position
+		if card_hold.active:
+			_place_ghost();get_viewport().set_input_as_handled()
+		elif event.position.distance_to(card_hold.origin) > 14:card_hold.clear()
+	elif press and not event.pressed:
+		if card_hold.active:_drop_card()
+		card_hold.clear()
+		if card_ghost != null:card_ghost.hide()
+func _hold_card(delta: float) -> void:
+	if card_hold.is_empty() or card_hold.active:return
+	card_hold.held += delta
+	if card_hold.held < CARD_HOLD or not board.editing or not is_instance_valid(card_hold.card):return
+	var member: GuildMemberState = guild.get_member(card_hold.member)
+	if member == null or not member.is_alive():card_hold.clear();return
+	card_hold.active = true;card_hold.card.set_meta("drag_canceled", true)
+	if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
+	if card_ghost == null:
+		card_ghost = CardGhost.new();card_ghost.top_level = true;card_ghost.z_index = 50;card_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(card_ghost)
+	card_ghost.type = member.unit_type_id
+	card_ghost.radius = maxf(24, 25 * board.pixels_per_unit()) if board.presentation != null else 24.0
+	board.select(card_hold.member);_place_ghost();card_ghost.show();card_ghost.queue_redraw()
+## The icon floats above the finger so the drop spot stays in sight.
+func _ghost_point() -> Vector2:return card_hold.point - Vector2(0, card_ghost.radius + 22)
+func _place_ghost() -> void:card_ghost.position = _ghost_point()
+func _drop_card() -> void:
+	var local: Vector2 = board.get_global_transform().affine_inverse() * _ghost_point()
+	if not board.editing or not board.board_rect().has_point(local):return
+	var id: String = card_hold.member;var point: Vector2 = board.logical_point(local)
+	board.edit_started.emit()
+	var error: DeploymentRules.Code = plan.move(id, point) if plan.get_entry(id) != null else plan.place(id, point)
+	board.placement_changed.emit(error);board.edit_finished.emit();board.queue_redraw()
 func begin_deployment() -> void:
 	# No leaving active battles; this is next completed battle, not retreat/retry.
 	if is_instance_valid(battle) and not battle.finished:
@@ -295,9 +345,10 @@ func _finished(result: BattleResult) -> void:
 	next_button.disabled = settlement_status != BattleSettlement.Status.APPLIED
 	_refresh_roster()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_tools()
 	_update_synergies()
+	_hold_card(delta)
 ## The tracker follows the placed units and sits at the screen's right edge, from the board's top.
 func _update_synergies() -> void:
 	if synergy_tracker==null:return

@@ -173,10 +173,55 @@ func _fit_dialog() -> void:
   var target: Rect2i=ArenaUI.page_rect(self)
   if window.size!=target.size or window.position!=target.position:window.size=target.size;window.position=target.position
 func _process(_dt: float) -> void:
+ _hold_item(_dt)
  # Columns from the card's minimum width (UI rules 0-2): unit cards 148, item cards 76.
  roster.columns=clampi(int(size.x/156),2,8) if active_tab=="guild" else maxi(1,controller.guild.all_members().size())
  inventory_grid.columns=clampi(int(size.x/86),4,12)
  upgrade_pair.vertical=size.x<900
+## Inventory: long-press an item, then slide it onto a unit card above to equip (or use) it there.
+## A quick swipe still scrolls; a quick tap still opens the item.
+const ITEM_HOLD: float = .3
+var item_hold: Dictionary = {}
+var item_ghost: ItemGhost
+class ItemGhost extends Control:
+ var kind: String = ""
+ func _draw() -> void:
+  draw_circle(Vector2(2, 4), 28, Color(0, 0, 0, .3));draw_circle(Vector2.ZERO, 28, Color("1d2333", .94));draw_arc(Vector2.ZERO, 28, 0, TAU, 32, ArenaUI.GOLD, 2, true)
+  ArenaIcon.draw(self, Vector2.ZERO, kind, 34, Color.WHITE)
+func _input(event: InputEvent) -> void:
+ var press: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch
+ if item_hold.is_empty():
+  if press and event.pressed and active_tab == "inventory" and inventory_scroll.is_visible_in_tree() and inventory_scroll.get_global_rect().has_point(event.position) and controller.content.can_manage():
+   for card in inventory_grid.get_children():
+    if card is ArenaCard and String(card.name).begins_with("item_") and card.slot_kind != "equipped" and card.get_global_rect().has_point(event.position):
+     item_hold = {"item": int(String(card.name).trim_prefix("item_")), "card": card, "origin": event.position, "point": event.position, "held": 0.0, "active": false}
+  return
+ if event is InputEventMouseMotion or event is InputEventScreenDrag:
+  item_hold.point = event.position
+  if item_hold.active:item_ghost.position = _item_ghost_point();get_viewport().set_input_as_handled()
+  elif event.position.distance_to(item_hold.origin) > 14:item_hold.clear()
+ elif press and not event.pressed:
+  if item_hold.active:_drop_item()
+  item_hold.clear()
+  if item_ghost != null:item_ghost.hide()
+func _hold_item(delta: float) -> void:
+ if item_hold.is_empty() or item_hold.active:return
+ item_hold.held += delta
+ if item_hold.held < ITEM_HOLD or not is_instance_valid(item_hold.card):return
+ item_hold.active = true;item_hold.card.set_meta("drag_canceled", true)
+ if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
+ if item_ghost == null:
+  item_ghost = ItemGhost.new();item_ghost.top_level = true;item_ghost.z_index = 50;item_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(item_ghost)
+ item_ghost.kind = String(item_hold.card.kind);item_ghost.position = _item_ghost_point();item_ghost.show();item_ghost.queue_redraw()
+## The icon floats above the finger so the unit under it stays in sight.
+func _item_ghost_point() -> Vector2:return item_hold.point - Vector2(0, 50)
+func _drop_item() -> void:
+ var at: Vector2 = _item_ghost_point()
+ for card in roster.get_children():
+  if card is ArenaCard and card.is_visible_in_tree() and roster.get_parent().get_global_rect().has_point(at) and card.get_global_rect().has_point(at):
+   var result: Dictionary = controller.content_action(&"equip", {"item_id": item_hold.item, "member_id": String(card.name)})
+   status.text = "장비 적용" if result.ok else "장비 적용 불가 · " + {&"slots_full": "장비 칸 가득 참", &"ancient_limit": "고대는 1개만", &"no_equipment": "장착한 장비 없음"}.get(result.code, String(result.code))
+   selected_member_id = String(card.name);modified.emit();call_deferred("render");return
 func clear(node: Node) -> void:
  for child in node.get_children():node.remove_child(child);child.queue_free()
 func render() -> void:

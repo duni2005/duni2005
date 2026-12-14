@@ -468,6 +468,7 @@ func _trans_button_input(event: InputEvent,actor: String,button: Button) -> void
 		var origin: Vector2=button.get_global_rect().get_center()
 		trans_press={"actor":actor,"held":0.0,"origin":origin,"point":origin,"activated":false,"dragged":false}
 func _input(event: InputEvent) -> void:
+	super(event)
 	if trans_press.is_empty() or not is_instance_valid(battle):return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		trans_press.point=event.position
