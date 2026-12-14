@@ -80,6 +80,7 @@ func run(tree: SceneTree) -> void:
 	view_zoom(tree)
 	royal_warrior(tree)
 	await royal_retreat(tree)
+	rps_luck(tree)
 	await card_drag_deploy(tree)
 	await item_drag_equip(tree)
 	banner_skip()
@@ -3617,3 +3618,17 @@ func might(tree: SceneTree) -> void:
 	var phys: Dictionary={"kind":&"physical","tags":[&"melee"]};var mag: Dictionary={"kind":&"magic","tags":[]}
 	verify(is_equal_approx(SynergyCatalog.damage_factor(b.units[0],phys),1.22) and is_equal_approx(SynergyCatalog.damage_factor(b.units[2],phys),1.15) and is_equal_approx(SynergyCatalog.damage_factor(b.units[0],mag),1.0),"무력 (2): physical +10%, 무력 units +15%, magic untouched")
 	b.free()
+## 가위바위보 마스터: 행운 x 60% more round-win chance (enough 행운 wins every round).
+func rps_luck(tree: SceneTree) -> void:
+	var b:=duel(tree,[[8,0,Vector2(300,600)],[0,1,Vector2(300,200)]])
+	var m: BattleUnit=b.units[0];var t: BattleUnit=b.units[1]
+	verify(is_equal_approx(CharacterLifecycle.duel_luck(m),m.combat_stats.luck*.006),"rps luck bonus is 60% of 행운")
+	m.combat_stats.luck=200;var wins:=0
+	for i in range(6):
+		t.current_hp=t.max_hp;m.stun_remaining=0;t.stun_remaining=0
+		if not CharacterLifecycle.begin_duel(m,t):continue
+		var d: Dictionary=m.duel;CharacterLifecycle.advance_duel(m,1.8)
+		if (int(d.ms)-int(d.ts)+3)%3==1:wins+=1
+		CharacterLifecycle.cancel_duel(m)
+	verify(wins==6,"rps master with high 행운 wins every round (%d/6)"%wins)
+	b.queue_free()

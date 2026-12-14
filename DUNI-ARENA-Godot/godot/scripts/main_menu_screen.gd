@@ -59,6 +59,7 @@ func _ready() -> void:
 	tutorial_button=_menu_button(row,"튜토리얼","flag",_tutorial_pressed,false)
 	settings_button=_menu_button(row,"설정","settings",open_settings,false)
 	for button in [codex_button,tutorial_button,settings_button]:button.add_theme_font_size_override("font_size",14);button.add_theme_constant_override("icon_max_width",18)
+	tutorial_button.visible=TutorialManager.is_completed() # a first player meets it through 플레이
 	# The buttons sit a little below the middle, not at the very bottom.
 	var under:=Control.new();under.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(under)
 	_build_play_sheet()
@@ -185,7 +186,7 @@ func _reveal() -> void:
 	if not UiMotion.enabled:menu.modulate.a=1;return
 	menu.modulate.a=0;var t:=create_tween();t.tween_interval(.9);t.tween_property(menu,"modulate:a",1.0,.6)
 func refresh() -> void:
-	continue_button.disabled=true
+	continue_button.disabled=true;tutorial_button.visible=TutorialManager.is_completed()
 	_show_metadata(SaveMenuPreview.read(save_manager.path))
 	call_deferred("_validate_preview")
 func _validate_preview() -> void:

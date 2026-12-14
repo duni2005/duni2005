@@ -77,6 +77,9 @@ static func cancel_duel(u) -> void:
 	for id in [d.master,d.target]:
 		var actor=u.battle.find_actor(id)
 		if actor!=null:actor.duel={};actor.combat.cooldown=maxf(actor.combat.cooldown,.8)
+## The extra round-win chance of a 가위바위보 마스터: 60% of its 행운, as a fraction.
+static func duel_luck(u) -> float:
+	return (u.combat_stats.luck if u.combat_stats!=null else UnitStatTable.BASE_LUCK)*.6/100.0
 static func advance_duel(master,dt: float) -> void:
 	var d: Dictionary=master.duel
 	var target=master.battle.find_actor(d.target)
@@ -90,6 +93,10 @@ static func advance_duel(master,dt: float) -> void:
 		var ms: int=master.battle.rng.randi_range(0,2);var ts: int=master.battle.rng.randi_range(0,2)
 		if fm and not ft:ms=(ts+1)%3
 		if ft and not fm:ts=(ms+1)%3
+		# 가위바위보 마스터: 행운 x 60% (in %) more chance to win the round, taken from the draws and losses.
+		if not fm and not ft:
+			if master.data.type_id==8 and (ms-ts+3)%3!=1 and master.battle.rng.randf()<1.5*duel_luck(master):ms=(ts+1)%3
+			elif target.data.type_id==8 and (ts-ms+3)%3!=1 and master.battle.rng.randf()<1.5*duel_luck(target):ts=(ms+1)%3
 		d["ms"]=ms;d["ts"]=ts # shown over both heads (0 rock, 1 paper, 2 scissors)
 		if fm and ft:CharacterAbility.restore_hp(master,master.max_hp*.05,master);CharacterAbility.restore_hp(target,target.max_hp*.05,target)
 		elif ms!=ts:
