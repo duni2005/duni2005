@@ -151,7 +151,7 @@ func _process(_delta: float) -> void:
 		if not _zoomable():cam.user_relax(_delta)
 		elif cam.user_zoom>cam.user_zoom_max:cam.user_relax(_delta,cam.user_zoom_max)
 		elif not turning and cam.user.idle>ArenaCameraController.USER_HOLD:cam.user_relax(_delta,1,ArenaCameraController.USER_RETURN_RATE)
-	if editing:_sync_edit_view()
+	if editing:_sync_edit_view();_advance_entrance(_delta)
 	# A zoomed placing view stays inside the board (never over the wallet or the toolbar).
 	clip_contents=editing
 	queue_redraw()
@@ -163,6 +163,75 @@ func hit_member(point: Vector2) -> String:
 		if entry.position.distance_to(point) <= 28.0:
 			return entry.member_id
 	return ""
+
+## Room entry: the units on the field drop in one by one (allies, then enemies, 미니보스 after
+## them); the boss comes last under a warning glow and lands with a shockwave and a shake.
+## entrance_at: token key ("m:<member>" / "e:<index>") -> its start time.
+const DROP: float = .42
+const BOSS_DROP: float = .6
+const BOSS_WARN: float = .5
+var entrance_age: float = -1
+var entrance_at: Dictionary = {}
+var entrance_end: float = 0
+var shake: float = 0
+var boss_wave: Array = []
+func play_entrance() -> void:
+	entrance_at.clear();boss_wave.clear()
+	if not UiMotion.enabled or plan == null:entrance_age = -1;return
+	var t: float = .35
+	for entry in plan.entries():entrance_at["m:" + entry.member_id] = t;t += .09
+	t += .12
+	for rank in [&"normal", &"elite"]:
+		for i in range(enemies.size()):
+			if _rank_of(enemies[i]) == rank:entrance_at["e:%d" % i] = t;t += .1 if rank == &"normal" else .18
+	for i in range(enemies.size()):
+		if _rank_of(enemies[i]) == &"boss":t += BOSS_WARN + .15;entrance_at["e:%d" % i] = t;t += .3
+	entrance_end = t + BOSS_DROP + .6;entrance_age = 0
+func _rank_of(enemy: Dictionary) -> StringName:
+	var e = enemy.get("enemy");return e.spawn.rank if e != null and e.spawn != null else &"normal"
+## How far a token's entrance is: < 0 not yet on the field, 1 done (also when none plays).
+func _entrance(key: String) -> float:
+	if entrance_age < 0 or not entrance_at.has(key):return 1.0
+	return (entrance_age - float(entrance_at[key])) / (BOSS_DROP if key.begins_with("e:") and _rank_of(enemies[int(key.trim_prefix("e:"))]) == &"boss" else DROP)
+func _advance_entrance(dt: float) -> void:
+	if entrance_age < 0:return
+	var before: float = entrance_age;entrance_age += dt
+	for key in entrance_at:
+		var boss: bool = key.begins_with("e:") and _rank_of(enemies[int(key.trim_prefix("e:"))]) == &"boss"
+		var land: float = float(entrance_at[key]) + (BOSS_DROP if boss else DROP) * .55
+		if before < land and entrance_age >= land:
+			var at: Vector2 = plan.get_entry(key.trim_prefix("m:")).position if key.begins_with("m:") and plan.get_entry(key.trim_prefix("m:")) != null else enemies[int(key.trim_prefix("e:"))].position if key.begins_with("e:") else Vector2.INF
+			if not at.is_finite():continue
+			UiBurst.on(self, edit_canvas() * at, "place", Color("9cc4ff") if key.begins_with("m:") else Color("ff8a6a") if not boss else Color("ffb15c"))
+			if boss:shake = 1.0;boss_wave.append({"at": at, "age": 0.0})
+	shake = maxf(0, shake - dt * 2.5)
+	for w in boss_wave:w.age = float(w.age) + dt
+	boss_wave = boss_wave.filter(func(w):return float(w.age) < .8)
+	if entrance_age >= entrance_end:entrance_age = -1;shake = 0
+## The field's transform with the boss landing's shake.
+func _shaken() -> Transform2D:
+	if shake <= 0:return edit_canvas()
+	var t: float = Time.get_ticks_msec() * .001
+	return Transform2D(0, Vector2(sin(t * 61), cos(t * 47)) * 6 * shake) * edit_canvas()
+## Draws a token as it drops in: from above and small, overshooting to its size (k in 0..1).
+func _token_entering(key: String, at: Vector2, draw_it: Callable) -> void:
+	var k: float = _entrance(key)
+	if k <= 0:
+		# A boss about to land: a red glow gathering where it will stand.
+		if key.begins_with("e:") and _rank_of(enemies[int(key.trim_prefix("e:"))]) == &"boss" and entrance_age >= 0:
+			var w: float = clampf(1 + k * BOSS_DROP / BOSS_WARN, 0, 1)
+			if w > 0:VfxArt.glow(self, at, 90 * w, Color("ff4a2a"), .45 * w);draw_arc(at, 70 * (1.2 - w * .4), 0, TAU, 40, Color("ff7a3a", .7 * w), 3, true)
+		return
+	if k >= 1:draw_it.call();return
+	var boss: bool = key.begins_with("e:") and _rank_of(enemies[int(key.trim_prefix("e:"))]) == &"boss"
+	var drop: float = (1 - Motion.out_quint(minf(1, k / .55))) * (140.0 if boss else 70.0)
+	var grow: float = lerpf(1.6 if boss else .3, 1.0, Motion.emphasis(k)) if not boss else lerpf(1.6, 1.0, Motion.out_quint(minf(1, k / .55)))
+	draw_set_transform_matrix(_shaken() * Transform2D(0, Vector2.ONE * grow, 0, at + Vector2(0, -drop)) * Transform2D(0, -at))
+	draw_it.call()
+	draw_set_transform_matrix(_shaken())
+
+## A unit set down at `logical`: a burst in the ally colour where it stands.
+func land_fx(logical: Vector2) -> void:UiBurst.on(self, edit_canvas() * logical, "place", Color("9cc4ff"))
 
 func pointer_down(local: Vector2, id: int) -> void:
 	if not editing or plan == null or pointer_id != -2 or not board_rect().has_point(local):
@@ -197,7 +266,9 @@ func pointer_up(local: Vector2, id: int, canceled: bool = false) -> void:
 			var erased: String=hit_member(logical_point(local))
 			if not erased.is_empty():plan.remove(erased);placement_changed.emit(DeploymentRules.Code.OK)
 		elif dragged and not dragging_id.is_empty():
-			placement_changed.emit(plan.move(dragging_id, logical_point(local) - drag_offset))
+			var moved: DeploymentRules.Code = plan.move(dragging_id, logical_point(local) - drag_offset)
+			if moved == DeploymentRules.Code.OK:land_fx(plan.get_entry(dragging_id).position)
+			placement_changed.emit(moved)
 		elif tapped_selected:
 			var member: GuildMemberState = plan.guild.get_member(dragging_id)
 			if member != null:unit_info_requested.emit(member.unit_type_id, dragging_id, null, member)
@@ -208,6 +279,7 @@ func pointer_up(local: Vector2, id: int, canceled: bool = false) -> void:
 			if not foe.is_empty():unit_info_requested.emit(foe.data.type_id, "", foe.get("combat_stats"), foe.get("enemy"))
 			elif not selected_id.is_empty():
 				var error: DeploymentRules.Code = plan.move(selected_id, point) if plan.get_entry(selected_id) != null else plan.place(selected_id, point)
+				if error == DeploymentRules.Code.OK:land_fx(plan.get_entry(selected_id).position)
 				placement_changed.emit(error)
 	pointer_id = -2
 	dragging_id = ""
@@ -318,7 +390,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if not editing or plan == null:
 		return
-	draw_set_transform_matrix(edit_canvas())
+	draw_set_transform_matrix(_shaken())
 	VisualShapes.arena(self)
 	var trial_k: float = clampf(trial_reveal / TRIAL_FADE, 0, 1) if not trials.is_empty() else 0.0
 	var time: float = Time.get_ticks_msec() * .001
@@ -336,7 +408,7 @@ func _draw() -> void:
 		var kinds: Array=spawn.items if spawn != null else []
 		var mark_r: float = maxf(TOKEN_ICON * .5, 14.0 / maxf(.2, edit_canvas().get_scale().x)) * float(RANK_SIZE.get(spawn.rank if spawn != null else &"normal", 1.0))
 		if trial_k > 0:TrialArt.unit_ground(self, enemy.position, mark_r, trials, time, enemies.find(enemy))
-		_draw_token(enemy.position, enemy.data, enemy.data.display_name, float(enemy.get("current_hp", enemy.data.max_hp)), false, false, enemy.combat_stats.max_hp if enemy.get("combat_stats") != null else enemy.data.max_hp, kinds, spawn.rank if spawn != null else &"normal")
+		_token_entering("e:%d" % enemies.find(enemy), enemy.position, func():_draw_token(enemy.position, enemy.data, enemy.data.display_name, float(enemy.get("current_hp", enemy.data.max_hp)), false, false, enemy.combat_stats.max_hp if enemy.get("combat_stats") != null else enemy.data.max_hp, kinds, spawn.rank if spawn != null else &"normal"))
 		if trial_k > 0:
 			TrialArt.unit_over(self, enemy.position, mark_r, trials, time, enemies.find(enemy))
 			if spawn != null and spawn.enemy_id == trial_elite:TrialArt.elite_mark(self, enemy.position, mark_r, time)
@@ -346,7 +418,11 @@ func _draw() -> void:
 		var member: GuildMemberState = plan.guild.get_member(entry.member_id)
 		if member != null:
 			var kinds: Array=plan.guild.state.inventory.filter(func(i):return not i.consumed and i.equipped_to_member_id==member.member_id).map(func(i):return i.kind)
-			_draw_token(entry.position, plan.guild.definition(member.unit_type_id), plan.guild.definition(member.unit_type_id).display_name, member.current_hp, true, entry.member_id == selected_id, plan.guild.member_max_hp(member), kinds)
+			_token_entering("m:" + entry.member_id, entry.position, func():_draw_token(entry.position, plan.guild.definition(member.unit_type_id), plan.guild.definition(member.unit_type_id).display_name, member.current_hp, true, entry.member_id == selected_id, plan.guild.member_max_hp(member), kinds))
+	for w in boss_wave:
+		var k: float = float(w.age) / .8
+		draw_arc(w.at, 40 + 260 * Motion.out_quint(k), 0, TAU, 64, Color("ffb15c", .8 * (1 - k)), 6 * (1 - k) + 1, true)
+		draw_circle(w.at, 120 * (1 - k), Color(1, .85, .6, .25 * (1 - k)))
 	draw_set_transform(Vector2.ZERO)
 
 ## A unit on the deployment field (0.99.7): the icon in a ring of its rarity colour (영웅 · 전설 with

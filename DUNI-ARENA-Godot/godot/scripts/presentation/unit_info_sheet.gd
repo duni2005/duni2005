@@ -42,6 +42,7 @@ func is_enemy() -> bool:
 ## Shows the sheet over `host`'s window. `stats`/`member` add the member's own numbers and
 ## level; without them the unit's base numbers are shown.
 static func open(host: Node, unit_type: int, unit_stats: UnitCombatStats = null, unit_member: GuildMemberState = null, unit_subject = null, unit_guild: GuildManager = null) -> UnitInfoSheet:
+	if TutorialManager.blocks_unit_info():return null
 	# An owned unit (guild member) always gets the 상태 tab, wherever the sheet is opened from.
 	if unit_subject == null and unit_member != null:unit_subject = unit_member
 	var sheet := UnitInfoSheet.new();sheet.type_id = unit_type;sheet.stats = unit_stats;sheet.member = unit_member;sheet.subject = unit_subject;sheet.live = unit_subject is BattleUnit

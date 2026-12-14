@@ -112,12 +112,14 @@ func add(id: int) -> bool:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id)
 	if c == null or not StrategyCardExecutor.availability(c) or id in chosen or chosen.size() >= StrategyCardTuning.LOADOUT_SIZE:return false
 	var from: Rect2 = _owned_rect(id);var slot: CardThumb = slots.get_child(chosen.size())
+	var lifted: CardThumb = _owned_thumb(id)
+	if lifted != null:from.position += lifted.last_drag
 	chosen.append(id);render();TutorialEvents.emit("card_slotted", {"card_id": String(c.kind)})
 	if from.size.x > 0 and is_instance_valid(flights):slot.hidden_until_land = true;slot.queue_redraw();flights.fly(c.kind, from, slot.get_global_rect(), slot)
 	return true
 func remove(id: int) -> void:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id);var i: int = chosen.find(id)
-	var from: Rect2 = slots.get_child(i).get_global_rect() if i >= 0 else Rect2()
+	var from: Rect2 = Rect2(slots.get_child(i).get_global_rect().position + slots.get_child(i).last_drag, slots.get_child(i).size) if i >= 0 else Rect2()
 	chosen.erase(id);render()
 	var to: Rect2 = _owned_rect(id)
 	if c != null and from.size.x > 0 and to.size.x > 0 and is_instance_valid(flights):
@@ -180,7 +182,9 @@ class Flights extends Control:
 	func _process(dt: float) -> void:
 		for f in list:
 			f.age = float(f.age) + dt
-			if float(f.age) >= FLY and is_instance_valid(f.on):f.on.hidden_until_land = false;f.on.pop = 1.0;f.on.queue_redraw()
+			if float(f.age) >= FLY and is_instance_valid(f.on):
+				f.on.hidden_until_land = false;f.on.pop = 1.0;f.on.queue_redraw()
+				UiBurst.on(f.on, f.on.size * .5, "place", StrategyCardCatalog.color_of(f.kind).lightened(.2))
 		list = list.filter(func(f):return float(f.age) < FLY)
 		queue_redraw()
 		if list.is_empty():set_process(false)
@@ -214,6 +218,10 @@ class CardThumb extends Control:
 	## while a card is still flying in.
 	var drag: Vector2 = Vector2.ZERO
 	var drag_vel: Vector2 = Vector2.ZERO
+	## Where the finger wants the card (drag eases toward it), and how far it was lifted when a
+	## swipe let it go (the card flies on from there).
+	var drag_goal: Vector2 = Vector2.ZERO
+	var last_drag: Vector2 = Vector2.ZERO
 	var held: bool = false
 	var pop: float = 0
 	var hidden_until_land: bool = false
@@ -230,21 +238,24 @@ class CardThumb extends Control:
 		if panel != null and is_instance_valid(panel.flights):panel.flights.release(self)
 	func _gui_input(event: InputEvent) -> void:
 		var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
-		if press and event.pressed:down = event.position;held = true
+		if press and event.pressed:down = event.position;held = true;drag_goal = Vector2.ZERO
 		elif press and not event.pressed and down.is_finite():
 			var move: Vector2 = event.position - down
 			held = false;down = Vector2.INF
-			if absf(move.y) >= SWIPE and absf(move.y) > absf(move.x) * 1.2:drag = Vector2.ZERO;swiped.emit(move.y < 0)
+			if absf(move.y) >= SWIPE and absf(move.y) > absf(move.x) * 1.2:last_drag = drag;drag = Vector2.ZERO;drag_vel = Vector2.ZERO;swiped.emit(move.y < 0);last_drag = Vector2.ZERO
 			elif move.length() < 12:pressed.emit()
 			set_process(true);queue_redraw()
 		elif (event is InputEventScreenDrag or event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT) and down.is_finite() and card_kind != &"":
-			# A vertical drag lifts the card with the finger (a little sideways sway, a tilt).
+			# A vertical drag lifts the card with the finger (a little sideways sway, a tilt); past a
+			# swipe it pulls on with growing resistance instead of stopping dead.
 			var move: Vector2 = event.position - down
-			drag = Vector2(clampf(move.x * .25, -10, 10), clampf(move.y, -SWIPE * 2, SWIPE * 2)) if absf(move.y) > absf(move.x) else Vector2.ZERO
+			var over: float = maxf(0, absf(move.y) - SWIPE);var reach: float = SWIPE * 1.5
+			drag_goal = Vector2(12 * tanh(move.x / 48), signf(move.y) * (minf(absf(move.y), SWIPE) + reach * (1 - exp(-over / reach)))) if absf(move.y) > absf(move.x) else Vector2.ZERO
 			set_process(true);queue_redraw()
 	func _process(dt: float) -> void:
 		pop = maxf(0, pop - dt * 4)
-		if not held and drag != Vector2.ZERO:
+		if held:drag = drag.lerp(drag_goal, 1 - exp(-dt * 28)) if UiMotion.enabled else drag_goal
+		elif not held and drag != Vector2.ZERO:
 			# Let go short of a swipe: it springs back with a little overshoot.
 			drag_vel = (drag_vel + (-drag) * 260.0 * dt) * pow(.002, dt);drag += drag_vel * dt
 			if drag.length() < .4 and drag_vel.length() < 4:drag = Vector2.ZERO;drag_vel = Vector2.ZERO

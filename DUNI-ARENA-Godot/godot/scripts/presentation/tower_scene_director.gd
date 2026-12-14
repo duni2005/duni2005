@@ -70,8 +70,10 @@ func enqueue(scene: Dictionary) -> bool:
 	queue.append(item);_next();return true
 func _next() -> void:
 	if active.is_empty() and not queue.is_empty():active=queue.pop_front();shown_count+=1
+## A tap skips the scene playing now (recruit, promotion, floor conquest, chapter banner).
+const SKIPPABLE=["recruit","promotion","conquest","chapter"]
 func skip_recruit() -> bool:
-	if active.get("kind","") not in ["recruit","promotion"] or float(active.age)<0:return false
+	if active.get("kind","") not in SKIPPABLE or float(active.age)<0:return false
 	active.clear();_next();return true
 func clear() -> void:
 	active.clear();queue.clear();played.clear();flights.clear();toasts.clear();sparks.clear();deltas.clear();balances.clear();targets.clear();shown_count=0
@@ -105,5 +107,5 @@ func advance(dt: float) -> void:
 		for i in range(collection.size()-1,-1,-1):
 			if collection[i].age>=float(collection[i].get("duration",2.2)):collection.remove_at(i)
 	if surface!=null:
-		surface.mouse_filter=Control.MOUSE_FILTER_STOP if active.get("kind","") in ["recruit","promotion","conquest"] and float(active.get("age",-1))>=0 else Control.MOUSE_FILTER_IGNORE
+		surface.mouse_filter=Control.MOUSE_FILTER_STOP if active.get("kind","") in SKIPPABLE and float(active.get("age",-1))>=0 else Control.MOUSE_FILTER_IGNORE
 		surface.queue_redraw()

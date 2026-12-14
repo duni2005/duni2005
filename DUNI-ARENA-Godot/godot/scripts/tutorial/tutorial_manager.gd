@@ -21,7 +21,8 @@ extends Node
 ##              products). Each one done gets a check and loses its highlight; the step ends when
 ##              all are done.
 ##              `text` (+ `speaker`): a line shown while pointing (no tap). `hint`: "drag_up" a finger
-##              drags up over the target (hidden while a card is held).
+##              drags up over the target (hidden while a card is held). `chain_text`: the line
+##              while a `chain` target is up (the drag hint gives way to a plain pointer).
 ##   goal       {goal_id, text, goal, event, value?, source?, match?, start?, wait?, allow?}
 ##              goal window counting `event` (`value`: the event field holding the count, else +1
 ##              per event; `match`: fields the event must have). It keeps counting, shown or
@@ -271,8 +272,10 @@ func _restore_pages() -> void:
 		if nav.tab == "upgrade":room.management_panel.show_tab("upgrade")
 	if not shown_goal.is_empty() and goals.has(shown_goal):_open_goal(shown_goal)
 
+## A point step's `chain_text` is showing.
+var chain_line: bool = false
 func _go(i: int) -> void:
-	index = i;timer = 0;phase = "";met = []
+	index = i;timer = 0;phase = "";met = [];chain_line = false
 	if index >= steps.size():_finish();return
 	step = steps[index]
 	if step.get("checkpoint", false):_save(index)
@@ -287,7 +290,7 @@ func _go(i: int) -> void:
 		"goal":
 			overlay.dialogue.close();var id: String = _goal_id(step)
 			goals[id] = {"text": step.get("text", ""), "goal": int(step.get("goal", 1)), "value": int(step.get("start", 0)), "event": step.get("event", ""),
-				"value_key": step.get("value", ""), "source": step.get("source", ""), "match": step.get("match", {}), "done": false}
+				"value_key": step.get("value", ""), "source": step.get("source", ""), "match": step.get("match", {}), "done": false, "no_unit_info": step.get("no_unit_info", false)}
 			if step.has("items"):
 				goals[id].items = step.items.map(func(it):var d: Dictionary = it.duplicate(true);d.done = false;return d)
 				goals[id].goal = step.items.size();goals[id].event = ""
@@ -390,6 +393,10 @@ func _battle_control(s: Dictionary) -> void:
 
 ## While the scenario runs an action that a step waits for happens only as that step wants it;
 ## one no step waits for does not happen.
+## While a goal marked "no_unit_info" (placing units) is on screen, unit info sheets stay shut.
+static func blocks_unit_info() -> bool:
+	if active == null or not active.goals.has(active.shown_goal):return false
+	var g: Dictionary = active.goals[active.shown_goal];return g.get("no_unit_info", false) and not g.done
 func _allows(event: String, data: Dictionary) -> bool:
 	if phase == "end" or step.is_empty():return true
 	var all: Array = _conditions(step)
@@ -567,12 +574,17 @@ func _process(dt: float) -> void:
 		highlight = _rects(_targets(step, false));done = _rects(_targets(step, true))
 		var chained: Array[Rect2] = _rects(step.get("chain", []))
 		if not chained.is_empty():highlight = chained;done = [] # a popup is over the targets
+		if step.has("chain_text") and chain_line != (not chained.is_empty()):
+			chain_line = not chained.is_empty()
+			var line: String = String(step.chain_text if chain_line else step.get("text", ""))
+			if line.is_empty():overlay.dialogue.close()
+			else:overlay.dialogue.show_line(speakers.get(String(step.get("speaker", "")), {}), line, false)
 		dimmed = true;pointer = TutorialTargets.value("card_dragging") <= 0 or step.get("hint") != "drag_up";allow = highlight.duplicate();allow.append_array(_rects(step.get("allow", [])))
 		shut = _rects(step.get("lock", []));locks.append_array(shut)
 	elif type != "point":
 		if step.has("highlight"):highlight = _rects(_ids(step.highlight));dimmed = true
 		allow = _rects(step.get("allow", []))
-	overlay.set_highlight(highlight, dimmed, pointer, String(step.get("hint", "")) if type == "point" else "")
+	overlay.set_highlight(highlight, dimmed, pointer, String(step.get("hint", "")) if type == "point" and not chain_line else "")
 	overlay.set_shut(shut);overlay.set_done(done)
 	var modal: bool = allow.is_empty()
 	allow.append_array(_rects(MENU_IDS)) # the way out is always open

@@ -1,7 +1,7 @@
 class_name TowerContentService
 extends RefCounted
 ## Pure content operations. UI sends IDs; no Nodes stored in content state.
-const REROLL_COST = 200
+const REROLL_COST = 150
 const SHOP_REROLL_COST = 200
 const SHOP_REROLL_STEP = 150
 ## Candidates per recruit room (rooms entered before 0.56.0 keep their three).
@@ -193,10 +193,10 @@ func dismiss(member_id: String) -> Dictionary:
 func reroll() -> Dictionary:
 	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
 	var receipt: String="%s:reroll:%d"%[room().room_id,room().recruit.revision+1]
-	if not ResourceTransaction.can_spend(guild.state,200,0,receipt):return failure(&"funds")
+	if not ResourceTransaction.can_spend(guild.state,REROLL_COST,0,receipt):return failure(&"funds")
 	var offers: Array[RecruitOffer]=create_offers(room(),room().recruit.revision+1)
-	ResourceTransaction.spend(guild.state,200,0,receipt);room().recruit.revision+=1;room().recruit.offers=offers
-	return success({"gold_spent":200})
+	ResourceTransaction.spend(guild.state,REROLL_COST,0,receipt);room().recruit.revision+=1;room().recruit.offers=offers
+	return success({"gold_spent":REROLL_COST})
 ## 상점 리롤: a new shelf for SHOP_REROLL_COST, SHOP_REROLL_STEP more for each reroll in this shop.
 static func shop_reroll_cost(node: RoomState) -> int:return SHOP_REROLL_COST+SHOP_REROLL_STEP*(node.shop.rerolls if node!=null and node.shop!=null else 0)
 func shop_reroll() -> Dictionary:

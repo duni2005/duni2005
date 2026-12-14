@@ -82,6 +82,7 @@ func run(tree: SceneTree) -> void:
 	await royal_retreat(tree)
 	await card_drag_deploy(tree)
 	await item_drag_equip(tree)
+	banner_skip()
 	synergy(tree)
 	synergy_more(tree)
 	wild_beast(tree)
@@ -2260,6 +2261,14 @@ func view_zoom(tree: SceneTree) -> void:
 	verify(refused and plan.place(members[3].member_id,Vector2(80,300))==DeploymentRules.Code.OK,"a sortie upgrade during deployment lets one more unit go out in this battle")
 
 ## 왕실 전사 (0.99.23): 1챕터 보스 — phase 2 guards and their absorption, alternating strategies.
+## Chapter clear / floor conquest banners: a tap skips them.
+func banner_skip() -> void:
+	var d:=TowerSceneDirector.new();d.context("run","","route")
+	for kind in ["chapter","conquest"]:
+		verify(d.enqueue({"kind":kind,"key":kind,"title":"t","kicker":"k","detail":""}),"%s banner plays"%kind)
+		d.advance(.1)
+		verify(d.skip_recruit() and d.active.is_empty(),"a tap skips the %s banner"%kind)
+	d.free()
 ## Inventory: long-press an item and slide it onto a unit card equips it on that unit.
 func item_drag_equip(tree: SceneTree) -> void:
 	var s:=MultiScreen.new();tree.root.add_child(s)
@@ -2281,7 +2290,7 @@ func item_drag_equip(tree: SceneTree) -> void:
 	p._input(mouse.call(from,true));p._hold_item(.35)
 	verify(p.item_ghost!=null and p.item_ghost.visible,"holding an item lifts its icon")
 	p._input(move.call(drop));p._input(mouse.call(drop,false))
-	verify(item.equipped_to_member_id==String(target.name) and not p.item_ghost.visible,"…and letting go on a unit card equips it on that unit")
+	verify(item.equipped_to_member_id==String(target.name) and p.item_ghost.state in ["land",""],"…and letting go on a unit card equips it on that unit (the icon settles into it)")
 	s.queue_free();await tree.process_frame
 ## Placing: long-press a unit card and slide it onto the field places that unit where its icon is
 ## let go; a quick swipe does not.
@@ -2304,7 +2313,7 @@ func card_drag_deploy(tree: SceneTree) -> void:
 	verify(screen.card_ghost!=null and screen.card_ghost.visible and screen.board.selected_id==id,"holding a unit card lifts its icon and selects the unit")
 	screen._input(move.call(zone));screen._input(mouse.call(zone,false))
 	var entry=screen.plan.get_entry(id)
-	verify(entry!=null and entry.position.distance_to(screen.board.logical_point(screen.board.get_global_transform().affine_inverse()*(zone-Vector2(0,screen.card_ghost.radius+22))))<1 and not screen.card_ghost.visible,"…and letting go on the field places it under the icon")
+	verify(entry!=null and entry.position.distance_to(screen.board.logical_point(screen.board.get_global_transform().affine_inverse()*(zone-Vector2(0,screen.card_ghost.radius+22))))<1 and screen.card_ghost.state in ["land",""],"…and letting go on the field places it under the icon (the icon settles there)")
 	screen.queue_free();await tree.process_frame
 ## 왕실 전사 after a retreat: its second phase does not come again, and the guards it called stay
 ## in the room (saved with it) for the next attempt.

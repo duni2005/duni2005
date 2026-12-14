@@ -182,12 +182,7 @@ func _process(_dt: float) -> void:
 ## A quick swipe still scrolls; a quick tap still opens the item.
 const ITEM_HOLD: float = .3
 var item_hold: Dictionary = {}
-var item_ghost: ItemGhost
-class ItemGhost extends Control:
- var kind: String = ""
- func _draw() -> void:
-  draw_circle(Vector2(2, 4), 28, Color(0, 0, 0, .3));draw_circle(Vector2.ZERO, 28, Color("1d2333", .94));draw_arc(Vector2.ZERO, 28, 0, TAU, 32, ArenaUI.GOLD, 2, true)
-  ArenaIcon.draw(self, Vector2.ZERO, kind, 34, Color.WHITE)
+var item_ghost: DragGhost
 func _input(event: InputEvent) -> void:
  var press: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch
  if item_hold.is_empty():
@@ -198,30 +193,41 @@ func _input(event: InputEvent) -> void:
   return
  if event is InputEventMouseMotion or event is InputEventScreenDrag:
   item_hold.point = event.position
-  if item_hold.active:item_ghost.position = _item_ghost_point();get_viewport().set_input_as_handled()
+  if item_hold.active:
+   if event.position.distance_to(item_hold.origin) > 14 and is_instance_valid(item_hold.card):item_hold.card.set_meta("drag_canceled", true)
+   item_ghost.follow(_item_ghost_point());var over: ArenaCard = _unit_under(_item_ghost_point())
+   item_ghost.target = over.get_global_rect() if over != null else Rect2()
+   get_viewport().set_input_as_handled()
   elif event.position.distance_to(item_hold.origin) > 14:item_hold.clear()
  elif press and not event.pressed:
-  if item_hold.active:_drop_item()
+  if item_hold.active:
+   if is_instance_valid(item_hold.card):item_hold.card.modulate.a = 1
+   var over: ArenaCard = _unit_under(_item_ghost_point()) if item_hold.point.distance_to(item_hold.origin) > 14 else null
+   if over != null and _drop_item(over):item_ghost.land(over.get_global_rect().get_center())
+   else:item_ghost.back()
   item_hold.clear()
-  if item_ghost != null:item_ghost.hide()
 func _hold_item(delta: float) -> void:
  if item_hold.is_empty() or item_hold.active:return
  item_hold.held += delta
  if item_hold.held < ITEM_HOLD or not is_instance_valid(item_hold.card):return
- item_hold.active = true;item_hold.card.set_meta("drag_canceled", true)
+ item_hold.active = true;item_hold.card.modulate.a = .45
  if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
- if item_ghost == null:
-  item_ghost = ItemGhost.new();item_ghost.top_level = true;item_ghost.z_index = 50;item_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(item_ghost)
- item_ghost.kind = String(item_hold.card.kind);item_ghost.position = _item_ghost_point();item_ghost.show();item_ghost.queue_redraw()
+ if item_ghost == null:item_ghost = DragGhost.new();item_ghost.radius = 28;add_child(item_ghost)
+ item_ghost.item_kind = String(item_hold.card.kind);item_ghost.pick(item_hold.card.get_global_rect().get_center(), _item_ghost_point())
 ## The icon floats above the finger so the unit under it stays in sight.
 func _item_ghost_point() -> Vector2:return item_hold.point - Vector2(0, 50)
-func _drop_item() -> void:
- var at: Vector2 = _item_ghost_point()
+func _unit_under(at: Vector2) -> ArenaCard:
+ if not roster.get_parent().get_global_rect().has_point(at):return null
  for card in roster.get_children():
-  if card is ArenaCard and card.is_visible_in_tree() and roster.get_parent().get_global_rect().has_point(at) and card.get_global_rect().has_point(at):
-   var result: Dictionary = controller.content_action(&"equip", {"item_id": item_hold.item, "member_id": String(card.name)})
-   status.text = "장비 적용" if result.ok else "장비 적용 불가 · " + {&"slots_full": "장비 칸 가득 참", &"ancient_limit": "고대는 1개만", &"no_equipment": "장착한 장비 없음"}.get(result.code, String(result.code))
-   selected_member_id = String(card.name);modified.emit();call_deferred("render");return
+  if card is ArenaCard and card.is_visible_in_tree() and card.get_global_rect().has_point(at):return card
+ return null
+## Equips (or uses) the held item on that unit; false when it was refused.
+func _drop_item(card: ArenaCard) -> bool:
+ var result: Dictionary = controller.content_action(&"equip", {"item_id": item_hold.item, "member_id": String(card.name)})
+ status.text = "장비 적용" if result.ok else "장비 적용 불가 · " + {&"slots_full": "장비 칸 가득 참", &"ancient_limit": "고대는 1개만", &"no_equipment": "장착한 장비 없음"}.get(result.code, String(result.code))
+ if result.ok:_landed_fx(String(card.name))
+ selected_member_id = String(card.name);modified.emit();call_deferred("render")
+ return result.ok
 func clear(node: Node) -> void:
  for child in node.get_children():node.remove_child(child);child.queue_free()
 func render() -> void:
@@ -335,12 +341,24 @@ func _select(id: String) -> void:
  selected_member_id=id;call_deferred("render")
 func _upgrade() -> void:
  get_tree().root.set_meta("action_point",ArenaUI.control_center(upgrade_button))
+ var before: int=_level_of(selected_member_id)
  var result: Dictionary=controller.content_action(&"upgrade",{"member_id":selected_member_id});status.text="" if result.ok else "강화 불가 · "+String(result.code)
- modified.emit();call_deferred("render")
+ _level_fx(selected_member_id,before);modified.emit();call_deferred("render")
 func _level_up() -> void:
  get_tree().root.set_meta("action_point",ArenaUI.control_center(level_up_button))
+ var before: int=_level_of(selected_member_id)
  var result: Dictionary=controller.content_action(&"level_up",{"member_id":selected_member_id});status.text="" if result.ok else "레벨업 불가 · "+String(result.code)
- modified.emit();call_deferred("render")
+ _level_fx(selected_member_id,before);modified.emit();call_deferred("render")
+func _level_of(id: String) -> int:
+ var member: GuildMemberState=controller.guild.get_member(id);return member.level if member!=null else 0
+## A unit that went up a level: its card glows gold and light rises through it.
+func _level_fx(id: String,before: int) -> void:
+ var card: Control=roster.get_node_or_null(id)
+ if card!=null and _level_of(id)>before:UiBurst.on(card,Vector2.ZERO,"level")
+## Something landed on a unit (an item): a burst on its card.
+func _landed_fx(id: String) -> void:
+ var card: Control=roster.get_node_or_null(id)
+ if card!=null:UiBurst.on(card,card.size*.5,"place")
 ## One growth row: icon, name and caption on the left, the action button on the right; returns
 ## [button, caption].
 ## A growth button: its price as a chip, or 최대 once maxed.
@@ -391,4 +409,5 @@ func _inspect_card(data: StrategyCardData,on_hold: bool=false,wins_left: int=0) 
 func _confirm_item() -> void:
  if pending_item_id==0:return
  var result: Dictionary=controller.content_action(&"equip",{"item_id":pending_item_id,"member_id":pending_member_id});status.text="장비 적용" if result.ok else "장비 적용 불가 · "+String(result.code)
+ if result.ok:_landed_fx(pending_member_id)
  pending_item_id=0;modified.emit();call_deferred("render")

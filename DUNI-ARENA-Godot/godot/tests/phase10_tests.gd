@@ -91,7 +91,7 @@ func recruit_shop() -> void:
 	verify(not t.content_action(&"recruit",{"offer_id":offers[1].offer_id}).ok and t.content_rng.state==seed and t.guild.state.transaction_receipts.size()==receipts and not offers[1].purchased,"failed recruit unchanged")
 	t.return_map();verify(room.cleared and not room.consumed,"recruit clears on leaving but reenterable")
 	t.select_room("0:0");verify(room.recruit.offers==offers and first.purchased,"revisit retains offers/purchase")
-	t.guild.state.gold=1000;verify(t.content_action(&"reroll").ok and t.guild.state.gold==800 and room.recruit.revision==1,"reroll200")
+	t.guild.state.gold=1000;verify(t.content_action(&"reroll").ok and t.guild.state.gold==850 and room.recruit.revision==1,"reroll150")
 	verify(room.recruit.offers[0].offer_id!=first.offer_id and room.recruit.offers.all(func(o):return not o.purchased),"reroll replaces purchase state")
 	t.guild.state.gold=0;seed=t.content_rng.state;var revision: int=room.recruit.revision
 	verify(not t.content_action(&"reroll").ok and t.content_rng.state==seed and room.recruit.revision==revision,"failed reroll RNG unchanged")

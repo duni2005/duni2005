@@ -72,7 +72,7 @@ func flow(touch: bool) -> void:
 	verify(run_state.guild_members.size()==5 and offer.purchased and run_state.tokens==tokens-offer.token_price,"candidate purchase via input")
 	await finish_reveal(screen,touch)
 	var gold: int=run_state.gold;await click(screen.content_screen.content_box.find_child("Reroll",true,false),touch)
-	verify(run_state.gold==gold-200 and t.current_room().recruit.revision==1,"reroll via input")
+	verify(run_state.gold==gold-TowerContentService.REROLL_COST and t.current_room().recruit.revision==1,"reroll via input")
 	await capture("mobile-recruit" if touch else "desktop-recruit")
 	await click(screen.content_screen.map_button,touch)
 	verify(t.guild.state.tower.phase==&"route" and screen.content_screen==null,"recruit completes and returns map")

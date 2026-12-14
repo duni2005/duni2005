@@ -89,8 +89,14 @@ func display_contract():
 	var ally_card: ArenaCard=screen.turning_panel.allies.get_node(member.member_id);var ally_identity: int=ally_card.get_instance_id()
 	var mango: StrategyCardInstance=g.state.give_strategy_card(&"mango");b.turning.current.selected_member_id=member.member_id;screen._process(0);await frames()
 	b.turning.hand.append(mango.card_id);screen.turning_panel.select_actor(b.units[0].actor_id());screen._process(0);await frames()
-	screen.turning_panel._play_requested(mango.card_id,Vector2.ZERO);screen._process(0)
+	# Tapping the card shows it with 사용하기, which plays it on the selected unit.
+	screen.turning_panel._card_tapped(mango.card_id);await frames()
+	verify(screen.turning_panel.detail.visible and screen.turning_panel.detail.action.visible and screen.turning_panel.detail.action.text=="사용하기" and TutorialTargets.rect("card_detail_use").size.x>0,"a tapped hand card offers 사용하기")
+	screen.turning_panel.detail.action.pressed.emit();screen._process(0)
 	verify(b.turning.current.last_card_result.code==StrategyCardExecutor.Code.OK,"real mango UI action works on first touch")
+	for i in 30:
+		if not screen.turning_panel.detail.visible:break
+		await frames()
 	verify(ally_card.hp>83 and ally_card.hp==b.units[0].current_hp,"TP member HP display updates immediately after heal")
 	verify(ally_card.get_instance_id()==ally_identity,"stance/card updates keep the held ally card alive")
 	await tap(screen.turning_panel.resume_button)

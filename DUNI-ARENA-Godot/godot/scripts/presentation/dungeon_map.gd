@@ -6,7 +6,7 @@ extends Control
 ## requirement is met, a stairway room opens in its reserved spot.
 ## A floor shown for the first time builds itself: the camera shows the whole tower, the rooms rise
 ## one by one (boss rooms last, under a pillar of light with a rune circle and a shake), the
-## paths draw between them, then the camera closes in. It cannot be skipped. Drag to move the
+## paths draw between them, then the camera closes in. A tap skips it. Drag to move the
 ## camera, pinch or wheel to zoom.
 signal stairs_pressed
 signal reward_pressed(depth: int)
@@ -196,7 +196,7 @@ func _fits(rect: Rect2) -> bool:
 
 ## The stairs open as a cutscene: the tower rumbles and the camera drifts to the stairs, the stair
 ## room bursts open under a gold pillar, its road draws in, and "N층 개방" (or "챕터 N 개방") is
-## stamped over the map. It cannot be skipped.
+## stamped over the map. A tap skips it.
 func play_unlock(heading: String, kicker: String, detail: String = "") -> void:
 	if not layout_rects.has("stairs"):set_stairs(true);return
 	unlock_title = heading;unlock_kicker = kicker;unlock_detail = detail;unlock_t = 0;unlock_from = cam
@@ -227,6 +227,11 @@ func play_unfold() -> void:
 	# Hidden at once: the map may be drawn this frame before _process runs.
 	if TowerCinematic.auto_play():pending = true;world.modulate.a = 0
 func building() -> bool:return build_t >= 0 or pending
+## Set by a skipping tap until its finger lifts.
+var skip_held: bool = false
+func _hold_after_skip() -> void:
+	skip_held = true
+	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _start_build() -> void:
 	pending = false;appear.clear();path_start.clear()
@@ -340,9 +345,16 @@ func _input(event: InputEvent) -> void:
 # Camera input. Room cards pass their drags up here (ArenaUI.bind cancels the tap once a drag
 # goes past 18 px), so the map pans from anywhere.
 func _gui_input(event: InputEvent) -> void:
-	# The floor build and the stair opening play out in full: taps are held, not skipped.
-	if unlock_t >= 0 or build_t >= 0 or pending:
-		if (event is InputEventMouseButton and event.pressed) or event is InputEventScreenTouch:accept_event()
+	# A tap skips the floor build or the stair opening to its end; the rooms take taps again once
+	# that finger is lifted (so the skipping tap never opens a room).
+	if unlock_t >= 0 or build_t >= 0 or pending or skip_held:
+		if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+			if build_t >= 0:_finish_build();_hold_after_skip()
+			elif unlock_t >= 0:_finish_unlock();shake = 0;_hold_after_skip()
+		if (event is InputEventMouseButton or event is InputEventScreenTouch) and not event.pressed and skip_held:
+			skip_held = false
+			for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_PASS
+		if event is InputEventMouseButton or event is InputEventScreenTouch:accept_event()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_zoom_at(event.position, 1.12 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.12);accept_event()

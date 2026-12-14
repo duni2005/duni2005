@@ -188,7 +188,10 @@ func _process(dt: float) -> void:
 			v *= pow(.0009, dt);l.vel = v;l.pos = Vector2(l.pos) + v * dt
 		l.rot = lerpf(float(l.rot), goal_rot, minf(1, dt * 14));l.scale = lerpf(float(l.scale), goal_scale, minf(1, dt * 14))
 		l.alpha = minf(1, float(l.alpha) + dt * 5)
-	for m in leaving:m.age = float(m.age) + dt
+	for m in leaving:
+		m.age = float(m.age) + dt
+		# Where it lands (a unit, a spot on the field, the middle for an instant card): a burst.
+		if float(m.age) >= StrategyCardTuning.PLAY_TIME and not m.has("burst"):m.burst = true;UiBurst.on(self, m.to, "place", StrategyCardCatalog.color_of(m.row.kind).lightened(.2))
 	leaving = leaving.filter(func(m): return float(m.age) < StrategyCardTuning.PLAY_TIME)
 	queue_redraw()
 

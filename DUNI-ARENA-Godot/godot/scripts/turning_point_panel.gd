@@ -100,7 +100,8 @@ func _ready() -> void:
 	hand.lift_ended.connect(_lift_ended);hand.play_requested.connect(_play_requested)
 	_register_tutorial_targets()
 	detail_layer = CanvasLayer.new();detail_layer.layer = 70;add_child(detail_layer)
-	detail = CardDetail.new();detail_layer.add_child(detail)
+	detail = CardDetail.new();detail_layer.add_child(detail);detail.action_pressed.connect(func(id: int):_play_requested(id, Vector2.INF))
+	TutorialTargets.provide("card_detail_use", func():return TutorialTargets.control_rect(detail.action) if detail.visible and detail.action.visible and not detail.closing else Rect2(), self)
 	visible = false
 
 func refresh(value: TurningPointManager) -> void:
@@ -251,7 +252,10 @@ func _data(id: int) -> StrategyCardData:
 func _card_tapped(id: int) -> void:
 	var card: StrategyCardInstance = _card(id)
 	if card == null:return
-	detail.open(id, card.kind, "", true, card.wins_left)
+	# A card that can go now (no field spot to pick) gets 사용하기 under it.
+	var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
+	var ready: bool = manager != null and manager.is_paused() and StrategyCardExecutor.hand_state(manager, card) == &"ready" and data != null and data.usage != &"position"
+	detail.open(id, card.kind, "사용하기" if ready else "", true, card.wins_left)
 
 func _lift_started(id: int) -> void:
 	held_card = id
