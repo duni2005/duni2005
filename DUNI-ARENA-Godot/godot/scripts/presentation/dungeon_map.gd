@@ -118,27 +118,37 @@ func show_floor_ids(ids: Array) -> void:
 	var keys: Array = ids.duplicate();keys.append("stairs")
 	keys.sort_custom(func(a, b):return _big(a) and not _big(b))
 	var rx: float = meadow_radius();var ry: float = rx * MEADOW_R.y / MEADOW_R.x;var scale: float = 1.0
-	for attempt in range(10):
-		layout_rects.clear();var ok: bool = true
+	# A room's dais and its name ribbon never touch another room's (the last try keeps the roomiest
+	# spot it found rather than giving up).
+	const TRIES := 14
+	var names: Dictionary = {}
+	for key in keys:names[key] = _name_width(key)
+	for attempt in range(TRIES):
+		layout_rects.clear();var ok: bool = true;var last: bool = attempt == TRIES - 1;var feet: Dictionary = {}
 		for key in keys:
 			var big: bool = _big(key)
 			# Round daises: square cards, boss rooms larger.
 			var size := Vector2.ONE * rx * scale * (.42 if big or key == "stairs" else rng.randf_range(.31, .34))
-			size = size.max(Vector2(46, 46))
-			var best := Rect2();var best_gap: float = -1
-			for k in range(40):
+			size = size.max(Vector2.ONE * (46.0 if attempt < TRIES - 4 else 42.0))
+			var best := Rect2();var best_gap: float = -INF
+			# The spacing wanted eases off as the set shrinks; only touching is never allowed.
+			var want: float = rx * .07 * (1.0 - float(attempt) / (TRIES - 1))
+			for k in range(160):
 				var at := Vector2(rng.randf_range(-1, 1) * rx, rng.randf_range(-1, 1) * ry)
 				var rect := Rect2(at - size * .5, size)
 				if not _fits(rect):continue
-				var gap: float = INF
-				for other in layout_rects.values():gap = minf(gap, other.get_center().distance_to(at) - (other.size.x + size.x) * .5)
-				if gap < rx * .07 and attempt < 9:continue
+				var gap: float = INF;var mine: Array = _footprint(rect, names[key])
+				for other in layout_rects:
+					gap = minf(gap, layout_rects[other].get_center().distance_to(at) - (layout_rects[other].size.x + size.x) * .5)
+					var theirs: Array = feet[other]
+					if mine[1].intersects(theirs[0]) or mine[1].intersects(theirs[1]) or mine[0].intersects(theirs[1]):gap = minf(gap, -1)
+					if gap < want and not last:break
+				if gap < want and not last:continue
 				if gap > best_gap:best_gap = gap;best = rect
-			if best_gap < 0 and attempt < 9:ok = false;break
-			if best_gap < 0:best = Rect2(-size * .5, size)
-			layout_rects[key] = best
+			if best_gap == -INF or best_gap < want and not last:ok = false;break
+			layout_rects[key] = best;feet[key] = _footprint(best, names[key])
 		if ok:break
-		scale *= .92
+		scale *= .93
 	# Paths: a spanning tree over the rooms plus one extra loop, each bowed a little. The stairs
 	# hang off their nearest room, so the rooms stay connected while the stairs are closed.
 	var rooms: Array = keys.filter(func(k):return k != "stairs")
@@ -164,6 +174,19 @@ func show_floor_ids(ids: Array) -> void:
 	if clear:edges.append([a, b, rng.randf_range(-.18, .18)])
 	for id in room_cards:room_cards[id].visible = layout_rects.has(id)
 	_place();world.queue_redraw()
+## What a room covers on the map (as ArenaCard draws it): its dais and, 3px wider all round, the
+## name ribbon under it (name_w: the name's width; 0 for none).
+func _footprint(rect: Rect2, name_w: float) -> Array:
+	var at := Vector2(rect.get_center().x, rect.position.y + rect.size.y * .46);var r: float = minf(rect.size.x, rect.size.y * .92) * .46
+	var w: float = minf(rect.size.x * 1.7, name_w + 16) if name_w > 0 else 0.0
+	return [Rect2(at - Vector2(r, r), Vector2(r, r) * 2), Rect2(Vector2(at.x - w * .5, at.y + r * .86 - 8), Vector2(w, 16)).grow(3 if w > 0 else 0)]
+## The width of a room's name ribbon text, with room for a longer name than "미탐험" (a room
+## shows its kind once explored). Sized for the larger of the two ribbon fonts.
+func _name_width(key: String) -> float:
+	var card: ArenaCard = stairs if key == "stairs" else room_cards.get(key)
+	if card == null:return 0.0
+	var font: Font = card.get_theme_default_font()
+	return maxf(font.get_string_size(ArenaUI.plain(card.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, font.get_string_size("길드원 모집", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
 func _big(key: String) -> bool:return room_cards.has(key) and room_cards[key].kind in ["boss", "miniboss"]
 ## Inside the meadow ellipse, clear of the wall.
 func _fits(rect: Rect2) -> bool:

@@ -327,7 +327,7 @@ func _inspect(id: int) -> void:
  if not item.equipped_to_member_id.is_empty():
   pending_item_id=0
   var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id)
-  card_detail.open_item(id,item.kind,data,color,"%s 장착 중"%_member_name(owner) if owner!=null else "장착 중",false);return
+  card_detail.open_item(id,item.kind,data,color,"%s 장착 중"%_member_name(owner) if owner!=null else "장착 중",false,0,owner.unit_type_id if owner!=null else -1);return
  pending_item_id=id;pending_member_id=selected_member_id
  var member: GuildMemberState=controller.guild.get_member(selected_member_id)
  if member==null:card_detail.open_item(id,item.kind,data,color);return
@@ -336,7 +336,7 @@ func _inspect(id: int) -> void:
  var ancient_full: bool=data.grade==&"ancient" and controller.content.inventory.equipped(selected_member_id).filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=ItemTuning.ANCIENT_PER_UNIT
  var full: bool=not data.consumable and used>=limit
  var label: String="%s · 장비 칸 가득 참"%_member_name(member) if full else "%s · 고대는 1개만"%_member_name(member) if ancient_full else "%s에게 %s"%[_member_name(member),"사용" if data.consumable else "장착 %d/%d"%[used+1,limit]]
- card_detail.open_item(id,item.kind,data,color,label,controller.content.can_manage() and not full and not ancient_full)
+ card_detail.open_item(id,item.kind,data,color,label,controller.content.can_manage() and not full and not ancient_full,0,member.unit_type_id)
 func _member_name(member: GuildMemberState) -> String:
  return "%s %s"%[controller.guild.definition(member.unit_type_id).display_name,ArenaUI.member_label(member.member_id)]
 ## A strategy card opens as the large card (no button: cards are chosen before a battle).
