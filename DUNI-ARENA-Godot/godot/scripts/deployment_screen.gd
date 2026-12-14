@@ -208,8 +208,8 @@ func _roster_pressed(member_id: String) -> void:
 	if member_id==board.selected_id and member!=null:UnitInfoSheet.open(self,member.unit_type_id,guild.member_stats(member),member,member,guild);_refresh_roster();return
 	board.select(member_id)
 
-## Long-press a unit card, then slide it onto the field: the unit is placed (or moved) where its
-## icon is let go. A quick swipe still scrolls the cards; a quick tap still selects.
+## Slide a unit card up onto the field (or long-press it first): the unit is placed (or moved)
+## where its icon is let go. A sideways swipe still scrolls the cards; a quick tap still selects.
 const CARD_HOLD: float = .3
 var card_hold: Dictionary = {}
 var card_ghost: DragGhost
@@ -227,7 +227,11 @@ func _input(event: InputEvent) -> void:
 			# Moved once lifted: no longer a tap on the card.
 			if event.position.distance_to(card_hold.origin) > 14 and is_instance_valid(card_hold.card):card_hold.card.set_meta("drag_canceled", true)
 			card_ghost.follow(_ghost_point());get_viewport().set_input_as_handled()
-		elif event.position.distance_to(card_hold.origin) > 14:card_hold.clear()
+		elif event.position.distance_to(card_hold.origin) > 14:
+			var moved: Vector2 = event.position - card_hold.origin
+			if moved.y < 0 and -moved.y > absf(moved.x) and _pick_card():
+				card_hold.card.set_meta("drag_canceled", true);card_ghost.follow(_ghost_point());get_viewport().set_input_as_handled()
+			else:card_hold.clear()
 	elif press and not event.pressed:
 		if card_hold.active:
 			if is_instance_valid(card_hold.card):card_hold.card.modulate.a = 1
@@ -239,15 +243,19 @@ func _input(event: InputEvent) -> void:
 func _hold_card(delta: float) -> void:
 	if card_hold.is_empty() or card_hold.active:return
 	card_hold.held += delta
-	if card_hold.held < CARD_HOLD or not board.editing or not is_instance_valid(card_hold.card):return
+	if card_hold.held >= CARD_HOLD:_pick_card()
+## Lifts the held card's unit into the ghost; false (and let go) when it cannot be placed.
+func _pick_card() -> bool:
+	if not board.editing or not is_instance_valid(card_hold.card):return false
 	var member: GuildMemberState = guild.get_member(card_hold.member)
-	if member == null or not member.is_alive():card_hold.clear();return
+	if member == null or not member.is_alive():card_hold.clear();return false
 	card_hold.active = true;card_hold.card.modulate.a = .45
 	if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
 	if card_ghost == null:card_ghost = DragGhost.new();add_child(card_ghost)
 	card_ghost.unit_type = member.unit_type_id
 	card_ghost.radius = maxf(24, 25 * board.pixels_per_unit()) if board.presentation != null else 24.0
 	board.select(card_hold.member);card_ghost.pick(card_hold.card.get_global_rect().get_center(), _ghost_point())
+	return true
 ## The icon floats above the finger so the drop spot stays in sight.
 func _ghost_point() -> Vector2:return card_hold.point - Vector2(0, card_ghost.radius + 22)
 ## Places (or moves) the held unit under the icon; false when it was let go off the field or the
@@ -286,7 +294,11 @@ func begin_deployment() -> void:
 		button.disabled = false
 	next_button.disabled = true
 	_refresh_roster()
-	board.play_entrance()
+	board.play_entrance();_delay_entrance()
+## The units come onto the field once the screen change and the room's entry banner have cleared.
+func _delay_entrance() -> void:
+	var left: float = await TowerSceneDirector.entry_wait(self)
+	if left > 0 and is_instance_valid(board):board.delay_entrance(left)
 
 func _selection_changed(member_id: String) -> void:
 	status.text = "%s %s 선택 · 이동할 위치를 터치하세요." % [guild.definition(guild.get_member(member_id).unit_type_id).display_name,ArenaUI.member_label(member_id)]

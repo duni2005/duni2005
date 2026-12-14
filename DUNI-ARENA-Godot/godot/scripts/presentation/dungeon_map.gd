@@ -80,6 +80,8 @@ var unlock_from := Vector2.ZERO
 var touches: Dictionary = {} # touch index -> position, kept for every touch (cards swallow some releases)
 var touch_prev: Dictionary = {} # touch index -> position before its latest drag
 
+## The smallest meadow (radius, px) rooms are laid out on.
+const MIN_MEADOW: float = 90
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS;texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	clip = Control.new();clip.name = "Clip";clip.clip_contents = true;clip.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(clip)
@@ -113,6 +115,12 @@ func show_floor_ids(ids: Array) -> void:
 	var rng := RandomNumberGenerator.new();rng.seed = hash("%s:%d" % [run_id, shown_depth])
 	# The whole island fits the resting view, cliff included.
 	isle_scale = minf(v.size.x * .96 / ISLAND.get_width(), v.size.y * .94 / ISLAND.get_height())
+	# A view too small to hold the rooms (a screen still settling its size) waits for a real size:
+	# a floor laid out cramped there would keep its piled-up rooms.
+	if meadow_radius() < MIN_MEADOW:
+		layout_size = Vector2.ZERO
+		for id in room_cards:room_cards[id].visible = false
+		return
 	# Rooms fill the meadow. Bigger rooms go first; each takes the best of a few random spots
 	# (furthest from the others), and the set shrinks a little until everything fits.
 	var keys: Array = ids.duplicate();keys.append("stairs")
@@ -145,6 +153,8 @@ func show_floor_ids(ids: Array) -> void:
 					if gap < want and not last:break
 				if gap < want and not last:continue
 				if gap > best_gap:best_gap = gap;best = rect
+			# (No spot inside the wall at all on the last try: the centre, so every room still shows.)
+			if best_gap == -INF and last:best = Rect2(-size * .5, size);best_gap = 0
 			if best_gap == -INF or best_gap < want and not last:ok = false;break
 			layout_rects[key] = best;feet[key] = _footprint(best, names[key])
 		if ok:break
@@ -173,7 +183,16 @@ func show_floor_ids(ids: Array) -> void:
 			clear = c.distance_to(Geometry2D.get_closest_point_to_segment(c, p, q)) > layout_rects[id].size.x * .5 + 14
 	if clear:edges.append([a, b, rng.randf_range(-.18, .18)])
 	for id in room_cards:room_cards[id].visible = layout_rects.has(id)
+	# A new layout mid-build or mid-opening leaves no room half drawn.
+	if build_t < 0 and not pending:_reset_cards()
 	_place();world.queue_redraw()
+## Every room of the floor and the stairs fully shown (after a build or a stair opening, whichever
+## rooms the layout held when it began).
+func _reset_cards() -> void:
+	for id in floor_ids:
+		var card: Control = room_cards.get(id)
+		if card != null:card.modulate.a = 1;card.scale = Vector2.ONE
+	if unlock_t < 0:stairs.modulate.a = 1;stairs.scale = Vector2.ONE
 ## What a room covers on the map (as ArenaCard draws it): its dais and, 3px wider all round, the
 ## name ribbon under it (name_w: the name's width; 0 for none).
 func _footprint(rect: Rect2, name_w: float) -> Array:
@@ -204,7 +223,7 @@ func play_unlock(heading: String, kicker: String, detail: String = "") -> void:
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 func unlocking() -> bool:return unlock_t >= 0
 func _finish_unlock() -> void:
-	unlock_t = -1;stairs.modulate.a = 1;stairs.scale = Vector2.ONE
+	unlock_t = -1;_reset_cards()
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_PASS
 func _animate_unlock() -> void:
 	var t: float = unlock_t
@@ -255,13 +274,13 @@ func _start_build() -> void:
 
 func _finish_build() -> void:
 	build_t = -1;zoom = 1;cam = rest_cam()
-	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_PASS;card.modulate.a = 1;card.scale = Vector2.ONE
-	_place()
+	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_PASS
+	_reset_cards();_place()
+## The floor's room cards and the stairs (laid out or not).
 func _cards() -> Array:
-	var out: Array = []
-	for id in layout_rects:
-		var card: Control = stairs if id == "stairs" else room_cards.get(id)
-		if card != null:out.append(card)
+	var out: Array = [stairs]
+	for id in floor_ids:
+		if room_cards.has(id):out.append(room_cards[id])
 	return out
 
 func _process(dt: float) -> void:

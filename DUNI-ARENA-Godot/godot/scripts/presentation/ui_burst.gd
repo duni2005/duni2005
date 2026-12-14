@@ -10,21 +10,30 @@ var color: Color = ArenaUI.GOLD
 var age: float = 0
 var life: float = .5
 var sparks: Array = []
+var host: Control
+var spot: Vector2
 
-## On `host` (local `at`; "level" covers the whole host).
+## On `host` (local `at`; "level" covers the whole host). It is drawn in a layer of its own over
+## everything else on screen (never clipped by a scrolling list or hidden by a window over it),
+## following the host while it plays.
 static func on(host: Control, at: Vector2, effect: String = "place", tint: Color = ArenaUI.GOLD) -> void:
 	if host == null or not is_instance_valid(host) or not host.is_inside_tree() or not UiMotion.enabled:return
 	var fx := UiBurst.new();fx.kind = effect;fx.color = tint;fx.mouse_filter = Control.MOUSE_FILTER_IGNORE;fx.z_index = 20
-	fx.position = at if effect == "place" else Vector2.ZERO;fx.size = host.size if effect == "level" else Vector2.ZERO
+	fx.host = host;fx.spot = at if effect == "place" else Vector2.ZERO;fx.size = host.size if effect == "level" else Vector2.ZERO
 	fx.life = .5 if effect == "place" else .95
 	for i in 12 if effect == "place" else 14:
 		if effect == "place":fx.sparks.append({"dir": Vector2.from_angle(i * TAU / 12 + randf_range(-.2, .2)), "speed": randf_range(38, 70), "size": randf_range(2, 3.6)})
 		else:fx.sparks.append({"x": randf(), "delay": randf_range(0, .35), "speed": randf_range(50, 90), "size": randf_range(1.8, 3.2)})
-	host.add_child(fx)
+	var layer := CanvasLayer.new();layer.layer = 120;host.add_child(layer);layer.add_child(fx);fx._follow()
+
+func _follow() -> void:
+	var xf: Transform2D = host.get_global_transform_with_canvas()
+	position = xf * spot;scale = xf.get_scale()
 
 func _process(dt: float) -> void:
 	age += dt;queue_redraw()
-	if age >= life:queue_free()
+	if age >= life or not is_instance_valid(host) or not host.is_visible_in_tree():get_parent().queue_free();return
+	_follow()
 
 func _draw() -> void:
 	var k: float = clampf(age / life, 0, 1)

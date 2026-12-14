@@ -198,7 +198,12 @@ func _input(event: InputEvent) -> void:
    item_ghost.follow(_item_ghost_point());var over: ArenaCard = _unit_under(_item_ghost_point())
    item_ghost.target = over.get_global_rect() if over != null else Rect2()
    get_viewport().set_input_as_handled()
-  elif event.position.distance_to(item_hold.origin) > 14:item_hold.clear()
+  elif event.position.distance_to(item_hold.origin) > 14:
+   # Up towards the units picks the item at once; any other way scrolls the list.
+   var moved: Vector2 = event.position - item_hold.origin
+   if moved.y < 0 and -moved.y > absf(moved.x) and _pick_item():
+    item_hold.card.set_meta("drag_canceled", true);item_ghost.follow(_item_ghost_point());get_viewport().set_input_as_handled()
+   else:item_hold.clear()
  elif press and not event.pressed:
   if item_hold.active:
    if is_instance_valid(item_hold.card):item_hold.card.modulate.a = 1
@@ -209,11 +214,14 @@ func _input(event: InputEvent) -> void:
 func _hold_item(delta: float) -> void:
  if item_hold.is_empty() or item_hold.active:return
  item_hold.held += delta
- if item_hold.held < ITEM_HOLD or not is_instance_valid(item_hold.card):return
+ if item_hold.held >= ITEM_HOLD:_pick_item()
+func _pick_item() -> bool:
+ if not is_instance_valid(item_hold.card):return false
  item_hold.active = true;item_hold.card.modulate.a = .45
  if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
  if item_ghost == null:item_ghost = DragGhost.new();item_ghost.radius = 28;add_child(item_ghost)
  item_ghost.item_kind = String(item_hold.card.kind);item_ghost.pick(item_hold.card.get_global_rect().get_center(), _item_ghost_point())
+ return true
 ## The icon floats above the finger so the unit under it stays in sight.
 func _item_ghost_point() -> Vector2:return item_hold.point - Vector2(0, 50)
 func _unit_under(at: Vector2) -> ArenaCard:

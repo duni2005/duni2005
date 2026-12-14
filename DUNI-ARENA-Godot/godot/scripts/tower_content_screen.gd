@@ -152,7 +152,10 @@ func _open_menu() -> void:
 	elif not _watch_running():content_menu.popup_centered(Vector2i(280,0))
 func _watch_running() -> bool:
 	return is_instance_valid(battle) and (not battle.finished or not rendered_prediction_finished)
+## A reward that closes the room plays its effect first; the room waits (and takes no taps) until then.
+var leaving: bool=false
 func _action(action: StringName,options: Dictionary={}) -> void:
+	if leaving:return
 	var result: Dictionary=controller.content_action(action,options)
 	status.text=outcome_text(result.get("outcome",{})) if result.ok else "사용 불가 · "+ArenaUI.reason(String(result.code).to_upper())
 	if result.ok:
@@ -164,7 +167,13 @@ func _action(action: StringName,options: Dictionary={}) -> void:
 	if not result.ok and result.code==&"guild_full":
 		status.text="길드를 확장해 길드 인원을 늘리세요"
 		presentation_requested.emit({"title":"길드 인원이 가득 찼습니다","icon":"guild","detail":"길드를 확장해 길드 인원을 늘리세요"})
-	if result.ok and controller.guild.state.tower.phase==&"route":map_requested.emit()
+	if result.ok and controller.guild.state.tower.phase==&"route":
+		var wait: float=RewardBurst.play(get_tree(),RewardBurst.kinds_of(result.get("outcome",{})),get_tree().root.get_meta("action_point",get_viewport_rect().size*.5))
+		if wait>0:
+			leaving=true;map_button.disabled=true
+			await get_tree().create_timer(wait).timeout
+			if not is_instance_valid(self):return
+		map_requested.emit()
 	else:call_deferred("render")
 static func outcome_text(outcome: Dictionary) -> String:
 	var parts: Array[String]=[]
@@ -211,7 +220,20 @@ func render() -> void:
 	else:render_event(node)
 	if entering and not (node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]):
 		var style: String="flip" if node.room_type==RoomType.RECRUIT and content_tab!="dismiss" else "slide" if content_tab=="dismiss" else "drop" if node.room_type==RoomType.SHOP else "grow" if node.room_type==RoomType.REST or node.room_type==RoomType.EVENT and node.event_type!=TowerController.BLACKSMITH else "rise"
-		UiMotion.entrance(UiMotion.cells(content_box),style)
+		_enter(style)
+## The window's entrance, once the screen change and the room's entry banner no longer cover it
+## (the window stays hidden until then).
+func _enter(style: String) -> void:
+	var page: String=motion_tab
+	var left: float=await TowerSceneDirector.entry_wait(self)
+	if not is_instance_valid(self) or motion_tab!=page:return
+	if left>0:
+		content_box.modulate.a=0
+		await get_tree().create_timer(left).timeout
+		if not is_instance_valid(self):return
+		content_box.modulate.a=1
+		if motion_tab!=page:return
+	UiMotion.entrance(UiMotion.cells(content_box),style)
 ## Candidates in one row of four that fits without scrolling. Tapping a card opens the unit's info
 ## sheet; only its 영입 button buys. The guild's head count sits by the reroll.
 func render_recruit(node: RoomState) -> void:
@@ -554,6 +576,7 @@ func _process(_delta: float) -> void:
 		if is_instance_valid(fail_row):fail_row.queue_free();fail_row=null
 		call_deferred("render")
 func _return_map() -> void:
+	if leaving:return
 	var node: RoomState=controller.current_room()
 	if node!=null and node.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"] and not node.cleared and controller.guild.state.tower.phase==&"event_active":
 		# A refused leave (already finished this visit) must not keep the player in the room.

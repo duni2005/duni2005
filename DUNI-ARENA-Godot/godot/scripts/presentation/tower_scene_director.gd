@@ -68,6 +68,25 @@ func enqueue(scene: Dictionary) -> bool:
 	if not key.is_empty():played[key]=true
 	item["duration"]=DURATIONS.get(item.kind,2.1);item["age"]=-float(item.get("delay",0))
 	queue.append(item);_next();return true
+## Seconds until a room's entry banner (playing or about to) starts to leave; 0 when none.
+func entry_left() -> float:
+	if active.get("kind","")=="entry":return maxf(0,float(active.duration)*.75-float(active.age))
+	for scene in queue:
+		if scene.kind=="entry":return float(scene.duration)*.75-float(scene.age)
+	return 0.0
+## For a window that has just opened: waits a frame (the room's entry banner is queued right after
+## the room opens), then returns how long until the screen change and that banner stop covering
+## it, so the window's own entrance can start once it can be seen.
+static func entry_wait(node: Node) -> float:
+	await node.get_tree().process_frame
+	if not is_instance_valid(node):return 0.0
+	var left: float=UiTransition.left()
+	var p: Node=node.get_parent()
+	while p!=null:
+		var fx=p.get("fx")
+		if fx is TowerSceneDirector:left=maxf(left,fx.entry_left());break
+		p=p.get_parent()
+	return left
 func _next() -> void:
 	if active.is_empty() and not queue.is_empty():active=queue.pop_front();shown_count+=1
 ## A tap skips the scene playing now (recruit, promotion, floor conquest, chapter banner).

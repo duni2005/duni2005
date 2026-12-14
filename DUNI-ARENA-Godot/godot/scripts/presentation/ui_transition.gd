@@ -11,6 +11,13 @@ extends RefCounted
 static var layer: CanvasLayer
 static var _snapshot: ImageTexture
 
+## Seconds until the wipe playing now has mostly cleared the screen; 0 when none plays.
+static func left() -> float:
+	if layer == null or not is_instance_valid(layer):return 0.0
+	for child in layer.get_children():
+		if child is Wipe and not child.is_queued_for_deletion():return maxf(0, child.duration * .6 - child.t)
+	return 0.0
+
 static func play(style: String = "forward", title: String = "") -> void:
 	if not UiMotion.enabled or layer == null or not is_instance_valid(layer) or not layer.is_inside_tree():return
 	var viewport: Viewport = layer.get_viewport()

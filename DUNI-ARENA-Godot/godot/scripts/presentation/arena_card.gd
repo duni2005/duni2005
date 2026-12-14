@@ -215,24 +215,23 @@ func _process(dt: float) -> void:
 	elif (Engine.get_process_frames()+get_instance_id())%2==0 and _on_screen():queue_redraw()
 	# Keep running only for the entrance and for the selected card's or a 전설 unit's travelling light.
 	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers() and _lift_now==_lift_goal:set_process(false)
-## In a row of unit cards the selected one stands a little larger and the others step back a
-## little (so the larger card never overlaps them), each easing to its size. The size lives in
-## `_lift_now` and is put back right after the row re-lays its cards (a container resets their
-## scale), and it waits while another motion (press, a growing entrance) is scaling the card.
+## In a row of unit cards the selected one stands a little larger, easing to its size, and the
+## cards beside it (same row) and above/below it (same column) step aside by just what it grew, so
+## every gap stays the same. The size lives in `_lift_now` and is put back right after the row
+## re-lays its cards (a container resets their scale and spot), and it waits while another motion
+## (press, a growing entrance) is scaling the card.
 var _lift_now: float=1.0
 var _lift_goal: float=1.0
+var _shift: Vector2=Vector2.ZERO
+var _placed: Vector2=Vector2.INF
 func _lift_target() -> float:
 	if not UiMotion.enabled:return 1.0
 	if selected or button_pressed:return 1.0 if dead else 1.05
-	var row: Node=get_parent()
-	if row!=null:
-		for c in row.get_children():
-			if c!=self and c is ArenaCard and c.card_type in RARITY_TYPES and c.visible and (c.selected or c.button_pressed):return .95
 	return 1.0
 func _lift(dt: float) -> void:
 	if not (card_type in RARITY_TYPES):return
 	var row: Node=get_parent()
-	if row is Container and not row.sort_children.is_connected(_apply_lift):row.sort_children.connect(_apply_lift)
+	if row is Container and not row.sort_children.is_connected(_relaid):row.sort_children.connect(_relaid)
 	var goal: float=_lift_target()
 	if goal!=_lift_goal:
 		# The selection moved: every card of the row eases to its new size.
@@ -244,13 +243,36 @@ func _lift(dt: float) -> void:
 	if _lift_now==goal and scale.x==goal:return
 	var s: float=lerpf(_lift_now,goal,1-exp(-dt*14))
 	_lift_now=goal if absf(s-goal)<.002 else s
-	_apply_lift()
+	_apply_lift();_layout_row()
 ## Another motion is scaling the card (press, release, a growing or flipping entrance). A sliding
 ## entrance (motion_home) only moves it, so the size keeps going.
 func _lift_busy() -> bool:
 	if not has_meta("motion_tween") or has_meta("motion_home"):return false
 	var t=get_meta("motion_tween")
 	return t is Tween and t.is_valid() and t.is_running()
+func _relaid() -> void:
+	_apply_lift();_layout_row()
+## The spot the row's container gave the card (its step-aside taken off, unless the container has
+## placed it again since).
+func _base() -> Vector2:return position-_shift if position==_placed else position
+func _layout_row() -> void:
+	var row: Node=get_parent()
+	if not (row is Container):return
+	var cards: Array=row.get_children().filter(func(c):return c is ArenaCard and c.card_type in RARITY_TYPES and c.visible)
+	var bases: Dictionary={}
+	for c in cards:bases[c]=c._base()
+	var grown: Array=cards.filter(func(c):return c._lift_now>1.0005)
+	for c in cards:
+		# A sliding entrance owns the spot while it plays.
+		if c.has_meta("motion_home"):continue
+		var by:=Vector2.ZERO
+		for g in grown:
+			if g==c:continue
+			var at: Vector2=bases[c];var from: Vector2=bases[g];var e: float=g._lift_now-1
+			if absf(at.y-from.y)<1:by.x+=-g.pivot_offset.x*e if at.x<from.x else (g.size.x-g.pivot_offset.x)*e
+			elif absf(at.x-from.x)<1:by.y+=-g.pivot_offset.y*e if at.y<from.y else (g.size.y-g.pivot_offset.y)*e
+		if by==c._shift and c.position==c._placed:continue
+		c._shift=by;c.position=bases[c]+by;c._placed=c.position
 func _apply_lift() -> void:
 	if not (card_type in RARITY_TYPES) or not is_inside_tree() or _lift_busy():return
 	pivot_offset=_lift_pivot(1.05) if _lift_now>1 else size*.5

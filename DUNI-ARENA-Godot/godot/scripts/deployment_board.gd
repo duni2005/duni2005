@@ -187,6 +187,11 @@ func play_entrance() -> void:
 	for i in range(enemies.size()):
 		if _rank_of(enemies[i]) == &"boss":t += BOSS_WARN + .15;entrance_at["e:%d" % i] = t;t += .3
 	entrance_end = t + BOSS_DROP + .6;entrance_age = 0
+## Holds the entrance back `by` seconds (called before any unit has come on).
+func delay_entrance(by: float) -> void:
+	if entrance_age < 0:return
+	for key in entrance_at:entrance_at[key] = float(entrance_at[key]) + by
+	entrance_end += by
 func _rank_of(enemy: Dictionary) -> StringName:
 	var e = enemy.get("enemy");return e.spawn.rank if e != null and e.spawn != null else &"normal"
 ## How far a token's entrance is: < 0 not yet on the field, 1 done (also when none plays).

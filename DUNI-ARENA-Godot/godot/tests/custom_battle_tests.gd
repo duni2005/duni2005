@@ -144,6 +144,7 @@ func run(tree: SceneTree) -> void:
 	stances(tree)
 	tactical_mind(tree)
 	await map_wallet_return(tree)
+	await map_resize_build(tree)
 	ai_health(tree)
 	print("CUSTOM BATTLE RESULT: ",checks," checks; ",failures," failures")
 func duel(tree: SceneTree,rows: Array,seed: int=5) -> BattleManager:
@@ -2292,6 +2293,13 @@ func item_drag_equip(tree: SceneTree) -> void:
 	verify(p.item_ghost!=null and p.item_ghost.visible,"holding an item lifts its icon")
 	p._input(move.call(drop));p._input(mouse.call(drop,false))
 	verify(item.equipped_to_member_id==String(target.name) and p.item_ghost.state in ["land",""],"…and letting go on a unit card equips it on that unit (the icon settles into it)")
+	# Sliding an item up towards the units picks it at once (no hold).
+	var second: ItemInstance=inv.give(kind);for i in 5:await tree.process_frame
+	slot=p.inventory_grid.get_node("item_%d"%second.item_id);from=slot.get_global_rect().get_center();target=p.roster.get_child(0);drop=target.get_global_rect().get_center()+Vector2(0,50)
+	p._input(mouse.call(from,true));p._input(move.call(from+Vector2(0,-30)))
+	verify(p.item_hold.get("active",false),"sliding an item up picks it at once")
+	p._input(move.call(drop));p._input(mouse.call(drop,false))
+	verify(second.equipped_to_member_id==String(target.name),"…and it equips where it is let go")
 	s.queue_free();await tree.process_frame
 ## Placing: long-press a unit card and slide it onto the field places that unit where its icon is
 ## let go; a quick swipe does not.
@@ -2315,6 +2323,13 @@ func card_drag_deploy(tree: SceneTree) -> void:
 	screen._input(move.call(zone));screen._input(mouse.call(zone,false))
 	var entry=screen.plan.get_entry(id)
 	verify(entry!=null and entry.position.distance_to(screen.board.logical_point(screen.board.get_global_transform().affine_inverse()*(zone-Vector2(0,screen.card_ghost.radius+22))))<1 and screen.card_ghost.state in ["land",""],"…and letting go on the field places it under the icon (the icon settles there)")
+	# Sliding a card up towards the field drags it at once (no hold).
+	card=screen.roster.get_child(2);id=card.name;from=card.get_global_rect().get_center()
+	zone=screen.board.get_global_transform()*(screen.board.board_rect().position+screen.board.board_rect().size*Vector2(.3,.6))
+	screen._input(mouse.call(from,true));screen._input(move.call(from+Vector2(4,-30)))
+	verify(screen.card_hold.get("active",false) and screen.board.selected_id==id,"sliding a unit card up lifts it at once")
+	screen._input(move.call(zone));screen._input(mouse.call(zone,false))
+	verify(screen.plan.get_entry(id)!=null,"…and places it where it is let go")
 	screen.queue_free();await tree.process_frame
 ## 왕실 전사 after a retreat: its second phase does not come again, and the guards it called stay
 ## in the room (saved with it) for the next attempt.
@@ -3632,3 +3647,20 @@ func rps_luck(tree: SceneTree) -> void:
 		CharacterLifecycle.cancel_duel(m)
 	verify(wins==6,"rps master with high 행운 wins every round (%d/6)"%wins)
 	b.queue_free()
+## The map squeezed to a tiny size while its floor builds (rooms still see-through) must not
+## leave any room or the stairs invisible or untappable once it is back to its real size.
+func map_resize_build(tree: SceneTree) -> void:
+	var ui:=TowerScreen.new();tree.root.add_child(ui);ui.controller.new_run(23,73);ui.show_map()
+	for i in range(5):await tree.process_frame
+	var m: DungeonMap=ui.map_scroll;var real: Vector2=m.size
+	m.set_stairs(true);m._start_build()
+	for i in range(3):await tree.process_frame
+	for h in [m.HEADER+90,m.HEADER+140,m.HEADER+200]:
+		m.size=Vector2(real.x,h);m._place()
+		m._finish_build()
+		m.size=real;m._place()
+		var cards: Array=m.floor_ids.map(func(id):return m.room_cards[id])
+		verify(m.floor_ids.all(func(id):return m.layout_rects.has(id)) and m.layout_rects.has("stairs"),"every room laid out again at its real size (squeezed to %d)"%h)
+		verify(cards.all(func(c):return c.visible and c.modulate.a==1 and c.mouse_filter==Control.MOUSE_FILTER_PASS) and m.stairs.visible and m.stairs.modulate.a==1,"every room and the stairs shown and tappable after a squeezed build (%d)"%h)
+		m._start_build();for i in range(3):await tree.process_frame
+	m._finish_build();ui.queue_free()
