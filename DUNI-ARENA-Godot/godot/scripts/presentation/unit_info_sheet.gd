@@ -84,7 +84,7 @@ func _exit_tree() -> void:_report_closed()
 
 func _layout() -> void:
 	var view: Vector2 = get_viewport_rect().size
-	var w: float = minf(560, view.x);var h: float = minf(view.y * .84, 760)
+	var w: float = minf(560, view.x);var h: float = minf(view.y * .9, 760)
 	var y: float = panel.position.y if panel.position.y > view.y - h + 1 else view.y - h # keep a running slide-up
 	panel.size = Vector2(w, h);panel.position = Vector2((view.x - w) * .5, y)
 
@@ -391,7 +391,11 @@ const TRAIT_ICONS = {"근접형": &"melee", "대치형": &"range", "후열": &"p
 var skill_tabs: Dictionary = {}
 var skill_pages: Dictionary = {}
 func _ability_page(body: VBoxContainer) -> void:
-	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 6);body.add_child(trait_row)
+	# 행동성향 in a rounded well of the skill card's tone.
+	var trait_well := PanelContainer.new();var trait_style: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, .28), Color(1, 1, 1, .08));trait_style.set_corner_radius_all(ArenaUI.RADIUS_CARD)
+	trait_style.content_margin_left = 4;trait_style.content_margin_right = 8;trait_style.content_margin_top = 4;trait_style.content_margin_bottom = 2
+	trait_well.add_theme_stylebox_override("panel", trait_style);body.add_child(trait_well)
+	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 6);trait_well.add_child(trait_row)
 	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 60;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
 	var badges := HFlowContainer.new();badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL;badges.add_theme_constant_override("h_separation", 4);badges.add_theme_constant_override("v_separation", 4);trait_row.add_child(badges)
 	for t in TacticalMind.trait_names(CharacterCatalog.all()[type_id]).filter(func(t):return UnitLore.TRAITS.has(t)):
@@ -498,16 +502,18 @@ func _trait_popup(title: String, text: String, icon: StringName, tint: Color) ->
 	fit.call();fit.call_deferred()
 ## A skill on the left edge: its tile and kind; the chosen one is larger and lit, the others dim.
 func _skill_tab(skill: Array) -> Button:
-	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(80, 66);b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new();b.toggle_mode = true;b.flat = true;b.custom_minimum_size = Vector2(80, 70);b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	var tint: Color = skill[3]
-	var tile := SkillTile.new(skill, 50);tile.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(tile);b.set_meta("tile", tile)
+	var tile := SkillTile.new(skill, 56);tile.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(tile);b.set_meta("tile", tile)
 	var label := Label.new();label.text = skill[1];label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size", 11);label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);label.offset_top = -16;label.offset_bottom = -1;b.add_child(label)
-	# The tile grows (36 → 50 px) and brightens as `grow` runs to 1; the name takes the skill's colour.
+	b.add_child(label)
+	# The tile grows (42 → 56 px) and brightens as `grow` runs to 1; the name takes the skill's colour.
 	var place := func():
-		var side: float = lerpf(36, 50, tile.grow)
-		tile.size = Vector2(side, side);tile._fit();tile.position = Vector2((b.size.x - side) * .5, 26 - side * .5);tile.modulate = Color(1, 1, 1, lerpf(.6, 1, clampf(tile.grow, 0, 1)))
+		# The name sits right under the tile; tile and name stay centred in the button together.
+		var side: float = lerpf(42, 56, tile.grow);var top: float = maxf(0, (b.size.y - side - 13) * .5)
+		label.position = Vector2(0, top + side - 3);label.size = Vector2(b.size.x, 15)
+		tile.size = Vector2(side, side);tile._fit();tile.position = Vector2((b.size.x - side) * .5, top);tile.modulate = Color(1, 1, 1, lerpf(.6, 1, clampf(tile.grow, 0, 1)))
 		label.add_theme_color_override("font_color", ArenaUI.MUTED.lerp(tint, clampf(tile.grow, 0, 1)))
 	tile.grown.connect(place);b.resized.connect(place)
 	b.pressed.connect(_pick_skill.bind(skill[0]))
@@ -542,7 +548,7 @@ class SkillTile extends Control:
 		var face := Rect2(Vector2.ONE, size - Vector2(2, 2 + _lip()))
 		var rim: Array = ArenaUI.rim_line(face, _radius(), 2, Color(skill[3]).lightened(.15))
 		draw_polyline_colors(rim[0], rim[1], 2, true)
-		var c: Vector2 = face.get_center();var icon: float = face.size.x * .6
+		var c: Vector2 = face.get_center();var icon: float = face.size.x * .72
 		StatGlyph.draw(self, c + Vector2(0, icon * .05), skill[2], icon, Color(0, 0, 0, .4))
 		StatGlyph.draw(self, c, skill[2], icon, Color.WHITE)
 ## The chosen skill: emblem, its name and kind on top, then the description and (자세히 보기) its
