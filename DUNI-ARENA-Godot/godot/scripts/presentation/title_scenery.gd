@@ -1,48 +1,63 @@
 class_name TitleScenery
 extends Control
-## Main menu scenery: the painted title landscape (assets/ui/title/title_bg.jpg: sky, the DUNI
-## tower with its glowing mango, hills and meadow) with two moving layers on top of it:
-##   clouds — the sky's clouds cut out as their own sprites (cloud_N.png), drifting slowly
-##            across the sky and wrapping round, each at its own pace with a slight bob;
-##   light  — sunlight: a pulsing glow, slow-turning rays and a twinkling flare on the mango at
-##            the tower's top, and soft sun shafts sweeping down from the upper right (additive).
+## Main menu scenery: the painted title landscape (assets/ui/title/title_bg.jpg: a clear sky with
+## wind streaks, the DUNI tower with its glowing mango on a hill, ruins, the meadow and its path)
+## brought to life in layers:
+##   ground — the painting under a breeze shader (assets/vfx/title_meadow.gdshader): the grass
+##            and flowers sway, gusts sweep a sheen across the meadow, a glint drifts on the sky;
+##   petals — white petals blown across the meadow, fluttering as they turn;
+##   light  — (additive) sun shafts from the upper right, wind streaks sliding along the sky's
+##            painted ones and over the grass, pollen motes floating up, and on the mango a
+##            breathing halo, turning rays and a twinkling flare.
 ## The picture covers the screen, centred on the tower.
 ##   play_entry(): the view settles back from a slight zoom while the light comes up.
 ##   play_dive(done): the camera pushes into the tower, then `done` runs.
 signal dive_finished
 ## The painting's size and where things are on it.
 const VIEW := Vector2(941, 1672)
-const SUN := Vector2(566, 556)
-const TOWER := Vector2(566, 700)
+const SUN := Vector2(565, 560)
+const TOWER := Vector2(565, 700)
+const HORIZON: float = 900
 ## On wide screens the band around this height stays in view.
 const FOCUS_Y: float = 640
 const ENTRY_TIME: float = 2.4
 const DIVE_TIME: float = 1.5
-## Cloud sprites: file, top-left on the painting, drift speed (px/s) and bob.
-const CLOUDS = [["cloud_0.png", Vector2(488, 37), 7.0, 5.0], ["cloud_1.png", Vector2(0, 417), 4.5, 7.0], ["cloud_2.png", Vector2(657, 574), 2.5, 3.0]]
+const MEADOW_SHADER = preload("res://assets/vfx/title_meadow.gdshader")
+const PETALS: int = 18
+const MOTES: int = 40
+## The sky's painted wind streaks run up to the right at this slope.
+const WIND := Vector2(1, -.46)
 var time: float = 0
 var entry: float = 1
 var dive: float = 0
 var tween: Tween
 var background: Texture2D
-var cloud_tex: Array = []
 var glow: GradientTexture2D
+var ground: Control
+var petals: Control
 var light: Control
+var veil: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background = load("res://assets/ui/title/title_bg.jpg")
-	for c in CLOUDS:cloud_tex.append(load("res://assets/ui/title/" + c[0]))
 	var g := Gradient.new();g.set_color(0, Color(1, .95, .75, .9));g.set_color(1, Color(1, .95, .75, 0))
 	glow = GradientTexture2D.new();glow.gradient = g;glow.fill = GradientTexture2D.FILL_RADIAL;glow.fill_from = Vector2(.5, .5);glow.fill_to = Vector2(1, .5);glow.width = 128;glow.height = 128
-	# The sunlight is a layer of its own, added onto the picture.
-	light = Control.new();light.mouse_filter = Control.MOUSE_FILTER_IGNORE;light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;light.material = add
-	light.draw.connect(_draw_light);add_child(light)
-	resized.connect(queue_redraw)
+	ground = _layer(_draw_ground);var meadow := ShaderMaterial.new();meadow.shader = MEADOW_SHADER;meadow.set_shader_parameter("horizon", HORIZON / VIEW.y);ground.material = meadow
+	petals = _layer(_draw_petals)
+	# The light is a layer of its own, added onto the picture.
+	light = _layer(_draw_light);var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;light.material = add
+	veil = _layer(_draw_veil)
+	resized.connect(func():for c in [ground, petals, light, veil]:c.queue_redraw())
+func _layer(draw_fn: Callable) -> Control:
+	var c := Control.new();c.mouse_filter = Control.MOUSE_FILTER_IGNORE;c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.draw.connect(draw_fn);add_child(c);return c
 
 func _process(dt: float) -> void:
-	if is_visible_in_tree():time += dt;queue_redraw();light.queue_redraw()
+	if not is_visible_in_tree():return
+	time += dt
+	(ground.material as ShaderMaterial).set_shader_parameter("on", clampf(entry * 1.4 - .2, 0, 1) * (1 - dive))
+	for c in [ground, petals, light, veil]:c.queue_redraw()
 
 func play_entry() -> void:
 	if tween != null:tween.kill()
@@ -69,27 +84,40 @@ func _view(canvas: CanvasItem, depth: float) -> void:
 	var s: float = 1 + dive * dive * (1.2 + depth * 1.6) + settle * (.06 + depth * .04)
 	canvas.draw_set_transform(off + k * (TOWER - TOWER * s), 0, Vector2.ONE * k * s)
 static func _ease_out(t: float) -> float:return 1 - pow(1 - t, 3)
+## How much the moving layers show (they come up with the entry and go with the dive).
+func _on() -> float:return clampf(entry * 1.4 - .2, 0, 1) * (1 - dive)
+## A steady pseudo-random number per particle and channel.
+static func _rand(i: int, k: int) -> float:return fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
 
-func _draw() -> void:
+func _draw_ground() -> void:
 	if background == null:return
-	_view(self, 0)
-	draw_texture_rect(background, Rect2(Vector2.ZERO, VIEW), false)
-	# Clouds drift right and come back in from the left.
-	_view(self, .3)
-	for i in range(CLOUDS.size()):
-		var tex: Texture2D = cloud_tex[i]
-		if tex == null:continue
-		var c: Array = CLOUDS[i];var w: float = tex.get_width()
-		var x: float = fposmod(c[1].x + w + time * float(c[2]), VIEW.x + w) - w
-		var y: float = c[1].y + sin(time * .35 + i * 2.1) * float(c[3])
-		draw_texture(tex, Vector2(x, y), Color(1, 1, 1, clampf(entry * 1.5, 0, 1)))
+	_view(ground, 0)
+	ground.draw_texture_rect(background, Rect2(Vector2.ZERO, VIEW), false)
+
+## Petals blown left to right over the meadow (a few higher, over the hills), each turning and
+## fluttering (its width beats as it spins).
+func _draw_petals() -> void:
+	var on: float = _on()
+	if on <= 0:return
+	_view(petals, .15)
+	for i in range(PETALS):
+		var speed: float = 38 + 40 * _rand(i, 1);var span: float = VIEW.x + 120
+		var x: float = fposmod(_rand(i, 2) * span + time * speed, span) - 60
+		var y: float = HORIZON + 40 + _rand(i, 3) * (VIEW.y - HORIZON - 80) - (x / VIEW.x) * 90 + sin(time * (.8 + _rand(i, 4)) + i) * 18
+		var spin: float = time * (1.5 + 2 * _rand(i, 5)) + i;var flutter: float = absf(cos(time * (2.4 + _rand(i, 6) * 2) + i * 1.7))
+		var r: float = 6 + 4 * _rand(i, 7)
+		var col: Color = Color(1, 1, .97, .9 * on) if i % 4 else Color(1, .93, .62, .9 * on)
+		var pts := PackedVector2Array()
+		for k in range(8):
+			var a: float = k * TAU / 8;pts.append(Vector2(x, y) + Vector2(cos(a) * r * (.35 + .65 * flutter), sin(a) * r * .55).rotated(spin))
+		petals.draw_colored_polygon(pts, col)
+
+func _draw_veil() -> void:
 	# Fades to white as the camera enters the tower.
-	if dive > .6:
-		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (dive - .6) / .4))
+	if dive > .6:veil.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (dive - .6) / .4))
 
 func _draw_light() -> void:
-	var on: float = clampf(entry * 1.4 - .2, 0, 1) * (1 - dive)
+	var on: float = _on()
 	if on <= 0:return
 	# Sun shafts from the upper right, slowly shifting.
 	light.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
@@ -98,8 +126,19 @@ func _draw_light() -> void:
 		var a: float = deg_to_rad(118 + i * 9 + sin(time * .17 + i * 1.7) * 2.5);var spread: float = deg_to_rad(2.2 + i % 2 * 1.6)
 		var alpha: float = (.045 + .03 * sin(time * .5 + i * 2.3)) * on
 		light.draw_polygon(PackedVector2Array([corner, corner + Vector2.from_angle(a - spread) * reach, corner + Vector2.from_angle(a + spread) * reach]), PackedColorArray([Color(1, .97, .85, alpha), Color(1, .97, .85, 0), Color(1, .97, .85, 0)]))
-	# The mango's glow: a breathing halo, turning rays and a twinkling flare.
 	_view(light, 0)
+	_draw_wind(on)
+	# Pollen motes rising slowly on the breeze, twinkling.
+	for i in range(MOTES):
+		var span: float = VIEW.x + 60
+		var x: float = fposmod(_rand(i, 11) * span + time * (10 + 14 * _rand(i, 12)), span) - 30
+		var rise: float = VIEW.y - HORIZON + 200
+		var y: float = VIEW.y - fposmod(_rand(i, 13) * rise + time * (8 + 10 * _rand(i, 14)), rise) + sin(time * .9 + i) * 6
+		var tw: float = .5 + .5 * sin(time * (1.5 + _rand(i, 15) * 2) + i * 2.1)
+		var r: float = 1.4 + 1.8 * _rand(i, 16)
+		light.draw_circle(Vector2(x, y), r * 2.4, Color(1, .92, .6, .06 * tw * on))
+		light.draw_circle(Vector2(x, y), r, Color(1, .96, .8, .32 * tw * on))
+	# The mango's glow: a breathing halo, turning rays and a twinkling flare.
 	var pulse: float = .5 + .5 * sin(time * 1.6)
 	var r: float = 52 + 10 * pulse
 	light.draw_texture_rect(glow, Rect2(SUN - Vector2.ONE * r, Vector2.ONE * r * 2), false, Color(1, 1, 1, (.16 + .12 * pulse) * on))
@@ -111,3 +150,28 @@ func _draw_light() -> void:
 	for d in [Vector2(1, 0), Vector2(0, 1)]:
 		var arm: float = 26 * twinkle + 8
 		light.draw_colored_polygon(PackedVector2Array([SUN - d * arm, SUN + Vector2(-d.y, d.x) * 2.2, SUN + d * arm, SUN - Vector2(-d.y, d.x) * 2.2]), Color(1, 1, .9, .35 * twinkle * on))
+
+## Wind: bright strokes sliding up the sky along its painted streaks, and lower, curling
+## gusts running across the meadow. Each lives a few seconds: it grows, glides and fades.
+func _draw_wind(on: float) -> void:
+	var dir: Vector2 = WIND.normalized()
+	for i in range(5):
+		var life: float = 5.5 + 2 * _rand(i, 21);var t: float = fposmod(time + _rand(i, 22) * life, life) / life
+		var start := Vector2(-120 + _rand(i, 23) * 700, 260 + _rand(i, 24) * 520) + dir * t * 520
+		var length: float = 220 + 160 * _rand(i, 25);var fade: float = sin(t * PI)
+		_stroke(start, dir, length, 0.0, 4.0, Color(1, 1, 1, .4 * fade * on))
+	for i in range(4):
+		var life: float = 4.0 + 1.5 * _rand(i, 31);var t: float = fposmod(time + _rand(i, 32) * life, life) / life
+		var start := Vector2(-200 + t * 900 + _rand(i, 33) * 300, HORIZON + 120 + _rand(i, 34) * 520)
+		_stroke(start, Vector2(1, -.12), 180 + 90 * _rand(i, 35), 22 + 14 * _rand(i, 36), 3.0, Color(1, 1, .92, .3 * sin(t * PI) * on))
+## One wind stroke: a line along `dir`, bent by `curl` (a gentle S), thickest and brightest in
+## the middle.
+func _stroke(from: Vector2, dir: Vector2, length: float, curl: float, width: float, col: Color) -> void:
+	if col.a <= .003:return
+	var n := Vector2(-dir.y, dir.x)
+	var pts := PackedVector2Array();var cols := PackedColorArray()
+	for k in range(13):
+		var u: float = k / 12.0
+		pts.append(from + dir * length * u + n * sin(u * TAU) * curl * .5)
+		cols.append(Color(col, col.a * sin(u * PI)))
+	light.draw_polyline_colors(pts, cols, width, true)
