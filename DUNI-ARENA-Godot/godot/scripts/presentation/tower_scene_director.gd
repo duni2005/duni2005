@@ -68,11 +68,14 @@ func enqueue(scene: Dictionary) -> bool:
 	if not key.is_empty():played[key]=true
 	item["duration"]=DURATIONS.get(item.kind,2.1);item["age"]=-float(item.get("delay",0))
 	queue.append(item);_next();return true
-## Seconds until a room's entry banner (playing or about to) starts to leave; 0 when none.
+## The part of the room's entry banner a window's own entrance waits out (the rest plays over it).
+const ENTRY_COVER: float = .4
+## Seconds until a window's entrance may start under a room's entry banner (playing or about to);
+## 0 when none.
 func entry_left() -> float:
-	if active.get("kind","")=="entry":return maxf(0,float(active.duration)*.75-float(active.age))
+	if active.get("kind","")=="entry":return maxf(0,float(active.duration)*ENTRY_COVER-float(active.age))
 	for scene in queue:
-		if scene.kind=="entry":return float(scene.duration)*.75-float(scene.age)
+		if scene.kind=="entry":return float(scene.duration)*ENTRY_COVER-float(scene.age)
 	return 0.0
 ## For a window that has just opened: waits a frame (the room's entry banner is queued right after
 ## the room opens), then returns how long until the screen change and that banner stop covering
