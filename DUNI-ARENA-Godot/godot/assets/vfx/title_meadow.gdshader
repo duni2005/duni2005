@@ -5,6 +5,11 @@ shader_type canvas_item;
 uniform float horizon = 0.54;
 uniform float sway = 0.0022;
 uniform float on = 1.0;
+// The vertex colour (the draw's modulate); COLOR in fragment() already holds texture * modulate.
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 void fragment() {
 	vec2 uv = UV;
 	float grass = smoothstep(horizon, horizon + 0.12, uv.y);
@@ -21,5 +26,5 @@ void fragment() {
 	float sky = 1.0 - smoothstep(horizon - 0.08, horizon, uv.y);
 	float glint = pow(0.5 + 0.5 * sin((uv.x * 0.8 + uv.y) * 6.0 - TIME * 0.35), 10.0);
 	c.rgb += vec3(0.05, 0.06, 0.08) * sky * glint * on;
-	COLOR = c * COLOR;
+	COLOR = c * tint;
 }

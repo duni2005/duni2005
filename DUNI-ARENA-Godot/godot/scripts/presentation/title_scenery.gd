@@ -6,9 +6,10 @@ extends Control
 ##   ground — the painting under a breeze shader (assets/vfx/title_meadow.gdshader): the grass
 ##            and flowers sway, gusts sweep a sheen across the meadow, a glint drifts on the sky;
 ##   petals — white petals blown across the meadow, fluttering as they turn;
-##   light  — (additive) sun shafts from the upper right, wind streaks sliding along the sky's
-##            painted ones and over the grass, pollen motes floating up, and on the mango a
-##            breathing halo, turning rays and a twinkling flare.
+##   shine  — (additive shader, assets/vfx/title_shine.gdshader) warm sunlight and soft god rays
+##            from the upper right, and the mango's radiance: core, breathing bloom, corona, streak;
+##   light  — (additive) wind streaks sliding along the sky's painted ones and over the grass,
+##            and pollen motes floating up.
 ## The picture covers the screen, centred on the tower.
 ##   play_entry(): the view settles back from a slight zoom while the light comes up.
 ##   play_dive(done): the camera pushes into the tower, then `done` runs.
@@ -23,6 +24,7 @@ const FOCUS_Y: float = 640
 const ENTRY_TIME: float = 2.4
 const DIVE_TIME: float = 1.5
 const MEADOW_SHADER = preload("res://assets/vfx/title_meadow.gdshader")
+const SHINE_SHADER = preload("res://assets/vfx/title_shine.gdshader")
 const PETALS: int = 18
 const MOTES: int = 40
 ## The sky's painted wind streaks run up to the right at this slope.
@@ -32,23 +34,24 @@ var entry: float = 1
 var dive: float = 0
 var tween: Tween
 var background: Texture2D
-var glow: GradientTexture2D
+var white: ImageTexture
 var ground: Control
 var petals: Control
+var shine: Control
 var light: Control
 var veil: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background = load("res://assets/ui/title/title_bg.jpg")
-	var g := Gradient.new();g.set_color(0, Color(1, .95, .75, .9));g.set_color(1, Color(1, .95, .75, 0))
-	glow = GradientTexture2D.new();glow.gradient = g;glow.fill = GradientTexture2D.FILL_RADIAL;glow.fill_from = Vector2(.5, .5);glow.fill_to = Vector2(1, .5);glow.width = 128;glow.height = 128
+	var dot := Image.create(1, 1, false, Image.FORMAT_RGBA8);dot.fill(Color.WHITE);white = ImageTexture.create_from_image(dot)
 	ground = _layer(_draw_ground);var meadow := ShaderMaterial.new();meadow.shader = MEADOW_SHADER;meadow.set_shader_parameter("horizon", HORIZON / VIEW.y);ground.material = meadow
 	petals = _layer(_draw_petals)
+	shine = _layer(_draw_shine);var glow := ShaderMaterial.new();glow.shader = SHINE_SHADER;glow.set_shader_parameter("view", VIEW);glow.set_shader_parameter("sun", SUN);shine.material = glow
 	# The light is a layer of its own, added onto the picture.
 	light = _layer(_draw_light);var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;light.material = add
 	veil = _layer(_draw_veil)
-	resized.connect(func():for c in [ground, petals, light, veil]:c.queue_redraw())
+	resized.connect(func():for c in [ground, petals, shine, light, veil]:c.queue_redraw())
 func _layer(draw_fn: Callable) -> Control:
 	var c := Control.new();c.mouse_filter = Control.MOUSE_FILTER_IGNORE;c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.draw.connect(draw_fn);add_child(c);return c
@@ -56,8 +59,9 @@ func _layer(draw_fn: Callable) -> Control:
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():return
 	time += dt
-	(ground.material as ShaderMaterial).set_shader_parameter("on", clampf(entry * 1.4 - .2, 0, 1) * (1 - dive))
-	for c in [ground, petals, light, veil]:c.queue_redraw()
+	(ground.material as ShaderMaterial).set_shader_parameter("on", _on())
+	(shine.material as ShaderMaterial).set_shader_parameter("on", _on())
+	for c in [ground, petals, shine, light, veil]:c.queue_redraw()
 
 func play_entry() -> void:
 	if tween != null:tween.kill()
@@ -112,6 +116,11 @@ func _draw_petals() -> void:
 			var a: float = k * TAU / 8;pts.append(Vector2(x, y) + Vector2(cos(a) * r * (.35 + .65 * flutter), sin(a) * r * .55).rotated(spin))
 		petals.draw_colored_polygon(pts, col)
 
+## One rect over the painting (UV 0..1 across it); the shader paints the light.
+func _draw_shine() -> void:
+	_view(shine, 0)
+	shine.draw_texture_rect(white, Rect2(Vector2.ZERO, VIEW), false)
+
 func _draw_veil() -> void:
 	# Fades to white as the camera enters the tower.
 	if dive > .6:veil.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (dive - .6) / .4))
@@ -119,13 +128,6 @@ func _draw_veil() -> void:
 func _draw_light() -> void:
 	var on: float = _on()
 	if on <= 0:return
-	# Sun shafts from the upper right, slowly shifting.
-	light.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	var corner := Vector2(size.x * 1.05, -size.y * .05);var reach: float = size.length() * 1.1
-	for i in range(4):
-		var a: float = deg_to_rad(118 + i * 9 + sin(time * .17 + i * 1.7) * 2.5);var spread: float = deg_to_rad(2.2 + i % 2 * 1.6)
-		var alpha: float = (.045 + .03 * sin(time * .5 + i * 2.3)) * on
-		light.draw_polygon(PackedVector2Array([corner, corner + Vector2.from_angle(a - spread) * reach, corner + Vector2.from_angle(a + spread) * reach]), PackedColorArray([Color(1, .97, .85, alpha), Color(1, .97, .85, 0), Color(1, .97, .85, 0)]))
 	_view(light, 0)
 	_draw_wind(on)
 	# Pollen motes rising slowly on the breeze, twinkling.
@@ -138,18 +140,6 @@ func _draw_light() -> void:
 		var r: float = 1.4 + 1.8 * _rand(i, 16)
 		light.draw_circle(Vector2(x, y), r * 2.4, Color(1, .92, .6, .06 * tw * on))
 		light.draw_circle(Vector2(x, y), r, Color(1, .96, .8, .32 * tw * on))
-	# The mango's glow: a breathing halo, turning rays and a twinkling flare.
-	var pulse: float = .5 + .5 * sin(time * 1.6)
-	var r: float = 52 + 10 * pulse
-	light.draw_texture_rect(glow, Rect2(SUN - Vector2.ONE * r, Vector2.ONE * r * 2), false, Color(1, 1, 1, (.16 + .12 * pulse) * on))
-	for i in range(12):
-		var a: float = time * .12 + i * TAU / 12;var ray: float = (80 + 30 * sin(time * .9 + i * 1.3)) * (1 if i % 2 == 0 else .6)
-		var side := Vector2.from_angle(a + PI * .5) * 3.5
-		light.draw_polygon(PackedVector2Array([SUN + side, SUN - side, SUN + Vector2.from_angle(a) * ray]), PackedColorArray([Color(1, .9, .6, .1 * on), Color(1, .9, .6, .1 * on), Color(1, .9, .6, 0)]))
-	var twinkle: float = .55 + .45 * sin(time * 2.7)
-	for d in [Vector2(1, 0), Vector2(0, 1)]:
-		var arm: float = 26 * twinkle + 8
-		light.draw_colored_polygon(PackedVector2Array([SUN - d * arm, SUN + Vector2(-d.y, d.x) * 2.2, SUN + d * arm, SUN - Vector2(-d.y, d.x) * 2.2]), Color(1, 1, .9, .35 * twinkle * on))
 
 ## Wind: bright strokes sliding up the sky along its painted streaks, and lower, curling
 ## gusts running across the meadow. Each lives a few seconds: it grows, glides and fades.
