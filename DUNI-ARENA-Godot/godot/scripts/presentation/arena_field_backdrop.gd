@@ -14,10 +14,6 @@ func _ready() -> void:
 	shade = Control.new();shade.mouse_filter = Control.MOUSE_FILTER_IGNORE;shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(shade)
 	shade.draw.connect(_draw_shade)
 	var background: Node = get_parent().get_node_or_null("PresentationBackground")
-	# The placing board draws one step down (under the panels); the scenery and the screen
-	# background go down with it so they stay behind it.
-	z_index = -1
-	if background is CanvasItem:background.z_index = -1
 	get_parent().move_child.call_deferred(self, background.get_index() + 1 if background != null else 0)
 
 func _process(_dt: float) -> void:

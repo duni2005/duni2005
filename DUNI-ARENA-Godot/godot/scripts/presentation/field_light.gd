@@ -7,6 +7,9 @@ const SHADER = preload("res://assets/vfx/field_light.gdshader")
 const CANOPY = preload("res://assets/vfx/canopy_noise.png")
 var view: Transform2D = Transform2D.IDENTITY
 var side: float = 800.0
+## How far past the garden it reaches (the placing board's copy stops at the garden: the scenery's
+## own copy lights what lies beyond).
+var reach: float = ArenaFloor.MARGIN
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,7 +45,6 @@ func _wrap(v: Vector2) -> Vector2:return Vector2(fposmod(v.x, 1.0), fposmod(v.y,
 func _draw() -> void:
 	material.set_shader_parameter("arena", side / ArenaMap.BOARD)
 	draw_set_transform_matrix(view)
-	var reach: float = ArenaFloor.MARGIN
 	var a := Vector2.ONE * -reach;var b := Vector2.ONE * (side + reach)
 	var points := PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
 	var uvs := PackedVector2Array()

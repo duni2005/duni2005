@@ -96,9 +96,8 @@ class GroundLayer extends Control:
 	func _process(_dt: float) -> void:
 		queue_redraw()
 		var in_battle: bool=host!=null and is_instance_valid(host.battle) and host.board!=null
-		# Placing: the sunlight follows the zoomable board view and, like the board, is not cut
-		# to the board's box.
-		clip_contents=in_battle
+		# Placing: the sunlight follows the zoomable board view, lined up with the scenery's.
+		light.reach=ArenaFloor.MARGIN if in_battle else 0.0
 		if in_battle:light.set_view(host.ground_transform(),host.map_side)
 		elif host!=null and host.board!=null and host.board.editing:
 			var b=host.board;var rect: Rect2=b.board_rect();var side: float=b.floor_side()

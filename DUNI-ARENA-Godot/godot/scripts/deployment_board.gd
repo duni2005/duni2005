@@ -89,14 +89,16 @@ func edit_zoom_by(factor: float, screen_point: Vector2) -> void:
 func edit_pan_by(screen_delta: Vector2) -> void:
 	_sync_edit_view();edit_view.pan_by(screen_delta);queue_redraw()
 ## Placing: the screen shows the board control (taller than its square on a phone); the garden is
-## 0..BOARD with a little fringe.
+## 0..BOARD with a little fringe (more above and below, so the units at the top and bottom edges
+## can be brought fully into view when zoomed).
 const EDIT_FRINGE: float = 40
+const EDIT_FRINGE_Y: float = 90
 func _sync_edit_view() -> void:
 	var rect: Rect2 = board_rect()
 	if rect.size.x < 1:return
 	var units: float = ArenaMap.BOARD / rect.size.x
 	edit_view.visible = Rect2(-rect.position * units, size * units)
-	edit_view.content = Rect2(-Vector2.ONE * EDIT_FRINGE, Vector2.ONE * (ArenaMap.BOARD + EDIT_FRINGE * 2))
+	edit_view.content = Rect2(-Vector2(EDIT_FRINGE, EDIT_FRINGE_Y), Vector2(ArenaMap.BOARD + EDIT_FRINGE * 2, ArenaMap.BOARD + EDIT_FRINGE_Y * 2))
 	edit_view.clamp_center()
 ## The battle camera's player zoom: what part of the view the screen shows.
 func _sync_user_view() -> void:
@@ -152,9 +154,8 @@ func _process(_delta: float) -> void:
 		elif cam.user_zoom>cam.user_zoom_max:cam.user_relax(_delta,cam.user_zoom_max)
 		elif not turning and cam.user.idle>ArenaCameraController.USER_HOLD:cam.user_relax(_delta,1,ArenaCameraController.USER_RETURN_RATE)
 	if editing:_sync_edit_view();_advance_entrance(_delta)
-	# A zoomed placing view runs on under the screen's panels (drawn below them, not clipped to
-	# the board), so the field, its zones and the units at the edges are not cut off.
-	z_index=-1 if editing else 0
+	# A zoomed placing view stays inside the board (never over the wallet or the toolbar).
+	clip_contents=editing
 	queue_redraw()
 
 func hit_member(point: Vector2) -> String:
