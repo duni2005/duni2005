@@ -77,6 +77,9 @@ const GRADE_SPARKLE: Dictionary={3:.35,4:.6,5:1.0,&"rare":.35,&"epic":.6,&"legen
 const GRADE_TONES: Dictionary={1:Color("34445e"),2:Color("1c4462"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
 	&"common":Color("34445e"),&"rare":Color("24346e"),&"epic":Color("4a2a66"),&"legendary":Color("5c4318"),&"ancient":Color("5a1e2c"),&"special":Color("521e5e"),&"legacy":Color("383b4a")}
 const RARITY_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit"]
+## Cards that answer a tap or a selection by easing a little larger (the lift): the unit cards
+## (RARITY_TYPES), item slots and reward / product cards.
+const LIFT_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit","slot","product"]
 ## `max_hp`: the unit's max HP when the caller already has its stats (assembling them again is
 ## the costly part of a long roster).
 func show_member(guild: GuildManager,member: GuildMemberState,max_hp: float=-1) -> void:
@@ -230,13 +233,13 @@ var _placed: Vector2=Vector2.INF
 var _squeeze: float=1.0
 var _squeeze_pivot: Vector2=Vector2.ZERO
 ## Unit cards answer a tap by easing larger at once (the lift), not by the press sink and bounce.
-func lifts() -> bool:return card_type in RARITY_TYPES and UiMotion.enabled
+func lifts() -> bool:return card_type in LIFT_TYPES and UiMotion.enabled
 func _lift_target() -> float:
 	if not UiMotion.enabled:return 1.0
 	if selected or button_pressed:return 1.0 if dead else 1.05
 	return 1.0
 func _lift(dt: float) -> void:
-	if not (card_type in RARITY_TYPES):return
+	if not (card_type in LIFT_TYPES):return
 	var row: Node=get_parent()
 	if row is Container and not row.sort_children.is_connected(_relaid):row.sort_children.connect(_relaid)
 	var goal: float=_lift_target()
@@ -265,7 +268,7 @@ func _base() -> Vector2:return position-_shift if position==_placed else positio
 func _layout_row() -> void:
 	var row: Node=get_parent()
 	if not (row is Container):return
-	var cards: Array=row.get_children().filter(func(c):return c is ArenaCard and c.card_type in RARITY_TYPES and c.visible)
+	var cards: Array=row.get_children().filter(func(c):return c is ArenaCard and c.card_type in LIFT_TYPES and c.visible)
 	var bases: Dictionary={}
 	var lines: Dictionary={}
 	for c in cards:bases[c]=c._base();lines[roundi(bases[c].y)]=true
@@ -309,7 +312,7 @@ func _layout_row() -> void:
 		if by==c._shift and c.position==c._placed:continue
 		c._shift=by;c.position=bases[c]+by;c._placed=c.position
 func _apply_lift() -> void:
-	if not (card_type in RARITY_TYPES) or not is_inside_tree() or _lift_busy():return
+	if not (card_type in LIFT_TYPES) or not is_inside_tree() or _lift_busy():return
 	pivot_offset=_squeeze_pivot if _squeeze<1 else _lift_pivot(1.05) if _lift_now>1 else size*.5
 	scale=Vector2.ONE*_lift_now*_squeeze
 ## Grows from the centre, or towards the side with room when the list's edge is close (the first
