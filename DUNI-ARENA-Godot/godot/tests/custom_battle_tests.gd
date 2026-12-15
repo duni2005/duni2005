@@ -2647,7 +2647,10 @@ func city_jet_magic(tree: SceneTree) -> void:
 	var m:=duel(tree,[[2,0,Vector2(150,300)],[20,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	m.synergy_tiers[0]={SynergyCatalog.MAGIC:1}
 	SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.DEFEAT,room,rng);SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,room,rng)
-	verify(SynergyCatalog.magic_tokens(run)==17 and not SynergyCatalog.magic_shop(run).get("open",false),"마법 토큰: defeat +9, win +3; no shop after an ordinary room")
+	verify(SynergyCatalog.magic_tokens(run)==17 and SynergyCatalog.magic_shop(run).get("open",false),"마법 토큰: defeat +9, win +3; any battle with 학회 on opens the shop")
+	run.synergy_state["magic_shop"]={};m.synergy_tiers[0]={}
+	SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,boss,rng)
+	verify(not SynergyCatalog.magic_shop(run).get("open",false),"…not without 학회");m.synergy_tiers[0]={SynergyCatalog.MAGIC:1}
 	run.synergy_state["magic_tokens"]=40
 	var out: Dictionary=SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,boss,rng)
 	var offers: Array=SynergyCatalog.magic_shop(run).offers

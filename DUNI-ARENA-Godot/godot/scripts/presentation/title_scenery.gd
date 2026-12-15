@@ -155,15 +155,15 @@ func _draw_sparks() -> void:
 	if on <= 0:return
 	_view(veil, 0)
 	for i in range(SPARKS):
-		var life: float = 2.6 + 1.6 * _rand(i, 41);var u: float = fposmod(time / life + _rand(i, 42), 1.0)
+		var life: float = 6.0 + 3.0 * _rand(i, 41);var u: float = fposmod(time / life + _rand(i, 42), 1.0)
 		var dir := Vector2.from_angle(_rand(i, 43) * TAU);var reach: float = 70 + 120 * _rand(i, 44)
 		var out: float = 1 - pow(1 - u, 2.2)
-		var pos: Vector2 = SUN + dir * (14 + reach * out) + Vector2(sin(time * 1.3 + i) * 5, 40 * u * u)
+		var pos: Vector2 = SUN + dir * (14 + reach * out) + Vector2(sin(time * .6 + i) * 5, 40 * u * u)
 		var alpha: float = minf(u * 8, 1) * pow(1 - u, 1.4) * on
 		var r: float = (5.5 + 5 * _rand(i, 45)) * (1 - .5 * u)
-		_glow(veil, pos, r * 2.4, Color(1, .72, .15, .45 * alpha))
-		_glow(veil, pos, r, Color(1, .88, .45, .95 * alpha))
-		_glow(veil, pos, r * .45, Color(1, .98, .85, alpha))
+		_glow(veil, pos, r * 2.4, Color(1, .9, .5, .18 * alpha))
+		_glow(veil, pos, r, Color(1, .93, .6, .4 * alpha))
+		_glow(veil, pos, r * .45, Color(1, .97, .8, .5 * alpha))
 
 ## A soft round glow of radius r.
 func _glow(canvas: CanvasItem, at: Vector2, r: float, col: Color) -> void:

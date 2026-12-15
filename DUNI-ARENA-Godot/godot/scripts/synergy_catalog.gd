@@ -118,7 +118,7 @@ const DEFS = {
 	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "offering": [.08, .15, .30],
 		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
-		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻습니다(승리보다 패배에 더 많이). 미니보스 · 챕터 보스를 이기면 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
+		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
@@ -654,8 +654,8 @@ static func _salary_item(run: RunState, grade: StringName, rng: RandomNumberGene
 	var picked: Array[StringName] = ItemRewards.roll(rng, odds, 1, ItemRewards.owned_legendaries(run))
 	return picked[0] if not picked.is_empty() else &""
 
-## 마법 토큰: earned when a battle with 마법길드 on ends; after a won 미니보스 or 보스 room the 마법 토큰
-## 상점 opens (until the next battle). 1 마법 토큰 ≈ 50 G, 5 ≈ 1 토큰.
+## 마법 토큰: earned when a battle with 마법길드 on ends; after any battle with it on (won or lost) the
+## 마법 토큰 상점 opens (until the next battle). 1 마법 토큰 ≈ 50 G, 5 ≈ 1 토큰.
 const MAGIC_GOLD: float = 50.0
 const MAGIC_PER_TOKEN: int = 5
 ## 마나 가디언's 마나 압축: max HP every 마법 토큰 spent adds to each 마나 가디언 in the guild, for good
@@ -681,7 +681,7 @@ static func settle_magic(guild: GuildManager, battle, end_reason: int, room: Roo
 		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1])
 		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
 		out.text = "마법 토큰 +%d (%d)" % [add, magic_tokens(run)]
-	if end_reason == BattleEndReason.Value.VICTORY and room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS] and magic_tokens(run) > 0:
+	if step > 0 and magic_tokens(run) > 0:
 		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, room.floor_index, rng)}
 		out.shop = true
 	return out
@@ -691,14 +691,25 @@ static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGene
 		n += 1;offers.append({"id": "m%d" % n, "category": "item", "kind": String(kind), "price": maxi(1, ceili(ItemCatalog.price(kind) / MAGIC_GOLD)), "bought": false})
 	for i in range(2):
 		n += 1;var card: StringName = StrategyCardCatalog.roll(rng, StrategyCardCatalog.banned(run))
-		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 5, "bought": false})
+		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 0, "bought": false})
 	var units: Array = CharacterCatalog.playable()
 	for i in range(2):
 		n += 1;var t: int = units[rng.randi_range(0, units.size() - 1)]
 		offers.append({"id": "m%d" % n, "category": "unit", "kind": str(t), "price": UnitRarity.price(t) * MAGIC_PER_TOKEN, "bought": false})
 	offers.append({"id": "m%d" % (n + 1), "category": "heal", "kind": "heal", "price": 6, "bought": false})
 	offers.append({"id": "m%d" % (n + 2), "category": "exp", "kind": "exp", "price": 8, "bought": false})
+	for o in offers:o.price = magic_price(o)
 	return offers
+## An offer's price in 마법 토큰 from today's prices (a saved shop follows price changes): items and
+## strategy cards their gold price / MAGIC_GOLD, units their recruit tokens × MAGIC_PER_TOKEN.
+static func magic_price(o: Dictionary) -> int:
+	match String(o.category):
+		"item":return maxi(1, ceili(ItemCatalog.price(StringName(o.kind)) / MAGIC_GOLD))
+		"card":
+			var card: StrategyCardData = StrategyCardCatalog.get_card(StringName(o.kind))
+			return maxi(1, ceili(card.gold_price / MAGIC_GOLD)) if card != null else int(o.price)
+		"unit":return UnitRarity.price(int(o.kind)) * MAGIC_PER_TOKEN
+	return int(o.price)
 ## Buys one offer of the open shop. Returns {ok, code, text}.
 static func magic_buy(guild: GuildManager, offer_id: String, content: TowerContentService) -> Dictionary:
 	var run: RunState = guild.state;var shop: Dictionary = magic_shop(run)
@@ -707,6 +718,7 @@ static func magic_buy(guild: GuildManager, offer_id: String, content: TowerConte
 	for o in shop.offers:
 		if o.id == offer_id:offer = o
 	if offer.is_empty() or offer.bought:return {"ok": false, "code": "invalid"}
+	offer.price = magic_price(offer)
 	if magic_tokens(run) < int(offer.price):return {"ok": false, "code": "funds"}
 	var text: String = ""
 	match String(offer.category):

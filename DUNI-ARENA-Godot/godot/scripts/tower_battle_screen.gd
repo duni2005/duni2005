@@ -257,11 +257,11 @@ func _format_result(result: BattleResult) -> void:
 	if not syn_parts.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+" · ".join(syn_parts);result_rewards.visible=true
 	var magic_open: bool=SynergyCatalog.magic_shop(guild.state).get("open",false)
-	var shop_button: Button=result_actions.get_node_or_null("MagicShop")
+	# The 마법 토큰 상점 gets its own row under 통계 · 탐험 지도로, so that row keeps its width.
 	if magic_open and shop_button==null:
-		shop_button=Button.new();shop_button.name="MagicShop";shop_button.text="마법 토큰 상점";shop_button.custom_minimum_size=Vector2(128,48);ArenaUI.with_icon(shop_button,"star",16)
-		ArenaUI.bind(shop_button,func():MagicShop.open(self,tower_controller).bought.connect(func():_update_wallet_after_shop()));result_actions.add_child(shop_button);result_actions.move_child(shop_button,0)
-	if shop_button!=null:shop_button.visible=magic_open
+		shop_button=Button.new();shop_button.name="MagicShop";shop_button.text="마법 토큰 상점";shop_button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;ArenaUI.with_icon(shop_button,"magic_token",18)
+		ArenaUI.bind(shop_button,func():MagicShop.open(self,tower_controller).bought.connect(func():_update_wallet_after_shop()));result_column.add_child(shop_button)
+	if shop_button!=null:shop_button.custom_minimum_size=Vector2(minf(420,get_viewport_rect().size.x-56),48);result_column.move_child(shop_button,result_actions.get_index()+1)
 	# The heading only over a won room's rewards.
 	# No heading over the rewards: "골드 +N · 토큰 +N" reads on its own.
 	result_reward_head.visible=false
@@ -271,6 +271,12 @@ func _format_result(result: BattleResult) -> void:
 	if tower_controller.tutorial:
 		result_rewards.hide();result_reward_head.hide()
 		for child in result_actions.get_children():child.visible=child==next_button
+	_sync_shop_button()
+## The 마법 토큰 상점 button shows with the result buttons while the shop is open (never in the tutorial).
+var shop_button: Button
+func _sync_shop_button() -> void:
+	if shop_button==null:return
+	shop_button.visible=result_actions.visible and SynergyCatalog.magic_shop(guild.state).get("open",false) and not tower_controller.tutorial
 ## Tutorial: no 시너지, so no tracker either.
 func _update_synergies() -> void:
 	if tower_controller!=null and tower_controller.tutorial:
@@ -283,7 +289,7 @@ func _update_synergies() -> void:
 func _show_item_reward() -> void:
 	if is_instance_valid(reward_row):reward_row.queue_free();reward_row=null
 	var pending: bool=room.cleared and not room.item_choices.is_empty() and room.item_choice==&""
-	result_actions.visible=not pending
+	result_actions.visible=not pending;_sync_shop_button()
 	if not pending:return
 	reward_row=ItemRewardRow.new();reward_row.custom_minimum_size.x=minf(420,get_viewport_rect().size.x-56)
 	result_column.add_child(reward_row);result_column.move_child(reward_row,result_actions.get_index())
