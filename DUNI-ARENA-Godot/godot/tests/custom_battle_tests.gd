@@ -2489,7 +2489,7 @@ func synergy_more(tree: SceneTree) -> void:
 	for u in q.units:u.combat.cooldown=999
 	verify(is_equal_approx(SynergyCatalog.crit_chance(q.units[3]),.08) and is_equal_approx(SynergyCatalog.ult_charge(q.units[3]),0.0),"집행자 2: 치명타 확률 +5% · 특수부대: 궁극기 충전 없음")
 	q.emit_combat_event(&"ultimate",q.units[3].position,{"actor":q.units[3].actor_id(),"type":0})
-	verify(int(q.combat_event_counts.get(&"synergy_shot",0))==4,"일제사격: each of the two 특수부대 units shoots once")
+	verify(int(q.combat_event_counts.get(&"synergy_shot",0))==2,"일제사격: each of the two 특수부대 units shoots once")
 	q.free()
 	# 강인한 결의 2 (수호자 + 성기사): max HP +15% / +10%, taken off again when the battle is saved.
 	var r:=duel(tree,[[4,0,Vector2(150,300)],[16,0,Vector2(150,450)],[1,0,Vector2(150,600)],[0,1,Vector2(600,400)]]);side.call(r)
@@ -2699,14 +2699,14 @@ func king_storm_bombs(tree: SceneTree) -> void:
 	SynergyCatalog.apply(r,t.guild)
 	verify(not r.units[2].has_meta("sword_king"),"a retried room brings no 검의 왕 (nor 재물)")
 	r.free();room.battle_attempt_count=0
-	# 폭탄 투하: losing 12% of the side's HP drops two bombs; they land and blast.
+	# 폭탄 투하: losing 12% of the side's HP drops a bomb (step 1); it lands and blasts.
 	var m: BattleManager=make.call([[13,0,Vector2(150,300)],[68,0,Vector2(150,500)],[0,1,Vector2(650,350)]])
 	SynergyCatalog.apply(m,t.guild)
 	var pool: float=m.units[0].max_hp+m.units[1].max_hp
 	SynergyCatalog.on_damage_taken(m,m.units[0],pool*.13)
-	verify(m.synergy_bombs.size()==2 and int(m.combat_event_counts.get(&"bomb_drop",0))==2,"12%% of the side's HP lost: two bombs fall")
+	verify(m.synergy_bombs.size()==1 and int(m.combat_event_counts.get(&"bomb_drop",0))==1,"12%% of the side's HP lost: a bomb falls")
 	SynergyCatalog.tick(m,2.0)
-	verify(m.synergy_bombs.is_empty() and int(m.combat_event_counts.get(&"bomb_blast",0))==2,"…and blast")
+	verify(m.synergy_bombs.is_empty() and int(m.combat_event_counts.get(&"bomb_blast",0))==1,"…and blasts")
 	m.free()
 
 

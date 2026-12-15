@@ -216,14 +216,19 @@ func _process(dt: float) -> void:
 	# Keep running only for the entrance and for the selected card's or a 전설 unit's travelling light.
 	if not _skipped and not _revealing() and not ((selected or button_pressed) and UiMotion.enabled) and not _shimmers() and _lift_now==_lift_goal:set_process(false)
 ## In a row of unit cards the selected one stands a little larger, easing to its size, and the
-## cards beside it (same row) and above/below it (same column) step aside by just what it grew, so
-## every gap stays the same. The size lives in `_lift_now` and is put back right after the row
+## cards beside it step aside by just what it grew, so every gap stays the same. In a grid (rows
+## that fill the list's width) the cards beside it shrink a little instead, so the row keeps its
+## width and nothing is pushed off the list, and the rows above / below move as whole rows.
+## The size lives in `_lift_now` and is put back right after the row
 ## re-lays its cards (a container resets their scale and spot), and it waits while another motion
 ## (press, a growing entrance) is scaling the card.
 var _lift_now: float=1.0
 var _lift_goal: float=1.0
 var _shift: Vector2=Vector2.ZERO
 var _placed: Vector2=Vector2.INF
+## A grid neighbour's shrink (1: none) and the point it shrinks towards.
+var _squeeze: float=1.0
+var _squeeze_pivot: Vector2=Vector2.ZERO
 func _lift_target() -> float:
 	if not UiMotion.enabled:return 1.0
 	if selected or button_pressed:return 1.0 if dead else 1.05
@@ -239,8 +244,8 @@ func _lift(dt: float) -> void:
 		if row!=null:
 			for c in row.get_children():
 				if c is ArenaCard and not c.is_processing():c.set_process(true)
-	if _lift_busy():_lift_now=scale.x;return
-	if _lift_now==goal and scale.x==goal:return
+	if _lift_busy():_lift_now=scale.x/_squeeze;return
+	if _lift_now==goal and scale.x==goal*_squeeze:return
 	var s: float=lerpf(_lift_now,goal,1-exp(-dt*14))
 	_lift_now=goal if absf(s-goal)<.002 else s
 	_apply_lift();_layout_row()
@@ -260,23 +265,51 @@ func _layout_row() -> void:
 	if not (row is Container):return
 	var cards: Array=row.get_children().filter(func(c):return c is ArenaCard and c.card_type in RARITY_TYPES and c.visible)
 	var bases: Dictionary={}
-	for c in cards:bases[c]=c._base()
+	var lines: Dictionary={}
+	for c in cards:bases[c]=c._base();lines[roundi(bases[c].y)]=true
+	var grid: bool=lines.size()>1
 	var grown: Array=cards.filter(func(c):return c._lift_now>1.0005)
+	var shifts: Dictionary={};var squeezes: Dictionary={}
+	for c in cards:shifts[c]=Vector2.ZERO;squeezes[c]=1.0
+	for g in grown:
+		var from: Vector2=bases[g];var e: float=g._lift_now-1;var p: Vector2=g.pivot_offset
+		if not grid:
+			# A single row: the cards beside it step aside.
+			for c in cards:
+				if c!=g and absf(bases[c].y-from.y)<1:shifts[c].x+=-p.x*e if bases[c].x<from.x else (g.size.x-p.x)*e
+			continue
+		# A grid: its row keeps its width (the others in it shrink to make room), the other rows
+		# move as a whole.
+		var line: Array=cards.filter(func(c):return absf(bases[c].y-from.y)<1)
+		line.sort_custom(func(a,b):return bases[a].x<bases[b].x)
+		var others: float=0;var widths: float=0
+		for c in line:widths+=c.size.x;others+=0.0 if c==g else c.size.x
+		if others>0:
+			var left: float=bases[line[0]].x;var span: float=bases[line[-1]].x+line[-1].size.x-left
+			var gap: float=(span-widths)/maxf(1,line.size()-1)
+			var shrink: float=clampf((span-gap*(line.size()-1)-g.size.x*g._lift_now)/others,.8,1)
+			var x: float=left
+			for c in line:
+				var k: float=g._lift_now if c==g else shrink
+				var pivot: Vector2=p if c==g else Vector2(c.size.x*.5,p.y)
+				if c!=g:squeezes[c]=shrink;c._squeeze_pivot=pivot
+				shifts[c].x+=x-pivot.x*(1-k)-bases[c].x
+				# The smaller ones sit in the middle of the grown card's height.
+				if c!=g:shifts[c].y+=from.y+p.y*(1-g._lift_now)+(g.size.y*g._lift_now-c.size.y*k)*.5-(bases[c].y+pivot.y*(1-k))
+				x+=c.size.x*k+gap
+		for c in cards:
+			if absf(bases[c].y-from.y)>=1:shifts[c].y+=-p.y*e if bases[c].y<from.y else (g.size.y-p.y)*e
 	for c in cards:
 		# A sliding entrance owns the spot while it plays.
 		if c.has_meta("motion_home"):continue
-		var by:=Vector2.ZERO
-		for g in grown:
-			if g==c:continue
-			var at: Vector2=bases[c];var from: Vector2=bases[g];var e: float=g._lift_now-1
-			if absf(at.y-from.y)<1:by.x+=-g.pivot_offset.x*e if at.x<from.x else (g.size.x-g.pivot_offset.x)*e
-			elif absf(at.x-from.x)<1:by.y+=-g.pivot_offset.y*e if at.y<from.y else (g.size.y-g.pivot_offset.y)*e
+		if squeezes[c]!=c._squeeze:c._squeeze=squeezes[c];c._apply_lift()
+		var by: Vector2=shifts[c]
 		if by==c._shift and c.position==c._placed:continue
 		c._shift=by;c.position=bases[c]+by;c._placed=c.position
 func _apply_lift() -> void:
 	if not (card_type in RARITY_TYPES) or not is_inside_tree() or _lift_busy():return
-	pivot_offset=_lift_pivot(1.05) if _lift_now>1 else size*.5
-	scale=Vector2.ONE*_lift_now
+	pivot_offset=_squeeze_pivot if _squeeze<1 else _lift_pivot(1.05) if _lift_now>1 else size*.5
+	scale=Vector2.ONE*_lift_now*_squeeze
 ## Grows from the centre, or towards the side with room when the list's edge is close (the first
 ## and last cards of a scrolling row), so the larger card is not cut off.
 func _lift_pivot(goal: float) -> Vector2:
@@ -289,6 +322,8 @@ func _lift_pivot(goal: float) -> Vector2:
 		if extra<=0:continue
 		var grow: float=clampf(extra*.5,extra-after,before) if before+after>=extra else extra*clampf(before/maxf(before+after,.001),0,1)
 		pivot[k]=size[k]*clampf(grow/extra,0,1)
+	# A grid list grows downwards: the rows above stay put, the ones below move down.
+	if get_parent() is GridContainer:pivot.y=0
 	return pivot
 ## 전설 units keep a light running round the border.
 func _shimmers() -> bool:

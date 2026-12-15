@@ -110,6 +110,10 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	if not state.is_empty():
 		var chip := PanelContainer.new();var chip_style: StyleBoxFlat = ArenaUI.box(Color(col, .14), Color(col, .6));chip_style.content_margin_left = 8;chip_style.content_margin_right = 8;chip_style.content_margin_top = 3;chip_style.content_margin_bottom = 3;chip.add_theme_stylebox_override("panel", chip_style);box.add_child(chip)
 		var now := Label.new();now.text = state;now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;now.add_theme_font_size_override("font_size", 12);now.add_theme_color_override("font_color", col.lightened(.35));chip.add_child(now)
+	if key in [SynergyCatalog.CITY, SynergyCatalog.LIGHT]:
+		var more := Button.new();more.name = "ListButton";more.text = "도시 보상 보기" if key == SynergyCatalog.CITY else "빛의 시련 목록";more.focus_mode = Control.FOCUS_NONE
+		more.custom_minimum_size = Vector2(0, 48);more.add_theme_font_size_override("font_size", 14);ArenaUI.secondary(more);box.add_child(more)
+		more.pressed.connect(func():_open_list(sheet, key))
 	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
 	if not later.is_empty():
 		var soon := Label.new();soon.text = "준비 중 · " + later;soon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;soon.add_theme_font_size_override("font_size", 11);soon.add_theme_color_override("font_color", Color(ArenaUI.MUTED, .8));box.add_child(soon)
@@ -128,6 +132,49 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
 	if UiMotion.enabled:panel.modulate.a = 0;sheet.create_tween().tween_property(panel, "modulate:a", 1.0, .16)
 	return sheet
+## 도시 보상 (the 월급 table) or 빛의 시련 (this floor's trials and every kind) over the sheet.
+static func _open_list(sheet: Control, key: StringName) -> void:
+	if sheet.get_node_or_null("List") != null:return
+	var col: Color = SynergyCatalog.color_of(key)
+	var layer := Control.new();layer.name = "List";layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layer.mouse_filter = Control.MOUSE_FILTER_STOP;sheet.add_child(layer)
+	var dim := ColorRect.new();dim.color = Color(0, 0, .02, .5);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layer.add_child(dim)
+	dim.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:layer.queue_free())
+	var panel := PanelContainer.new();var style: StyleBoxFlat = ArenaUI.window_style();style.border_color = col.darkened(.2);panel.add_theme_stylebox_override("panel", style);layer.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:margin.add_theme_constant_override("margin_" + side, 14)
+	panel.add_child(margin)
+	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 5);margin.add_child(box)
+	var head := HBoxContainer.new();box.add_child(head)
+	var title := Label.new();title.text = "도시 보상" if key == SynergyCatalog.CITY else "빛의 시련";title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.add_theme_color_override("font_color", col.lightened(.3));head.add_child(title)
+	var close := ArenaUI.nav_button("close", layer.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
+	var row := func(left: String, right: String, lit: bool = false, dim_row: bool = false):
+		var line := HBoxContainer.new();line.add_theme_constant_override("separation", 8);box.add_child(line)
+		var a := Label.new();a.text = left;a.custom_minimum_size.x = 64 if key == SynergyCatalog.CITY else 0;a.add_theme_font_override("font", ArenaUI.heading_font());a.add_theme_font_size_override("font_size", 12);a.add_theme_color_override("font_color", col.lightened(.35) if lit else Color(col, .85));line.add_child(a)
+		var b := Label.new();b.text = right;b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", 12);b.add_theme_color_override("font_color", col.lightened(.45) if lit else (ArenaUI.MUTED if dim_row else Color("dfe5f5")));line.add_child(b)
+	if key == SynergyCatalog.CITY:
+		_note(box, "패배하거나 후퇴하면 모인 월급만큼 받습니다.")
+		var stack: int = SynergyCatalog.salary(run) if run != null else 0
+		var reached: int = SynergyCatalog.SALARY_PAY.find(SynergyCatalog.SALARY_PAY.filter(func(r):return stack >= int(r[0])).front()) if stack > 0 else -1
+		for i in range(SynergyCatalog.SALARY_PAY.size()):
+			var r: Array = SynergyCatalog.SALARY_PAY[i];var parts: Array = ["%s G" % ArenaUI.grouped(int(r[1]))]
+			if int(r[2]) > 0:parts.append("토큰 %d" % int(r[2]))
+			for pair in r[3]:parts.append("%s %d" % ["일반~영웅" if pair[0] == &"mixed" else ItemTuning.GRADE_NAMES[pair[0]], int(pair[1])])
+			row.call("월급 %d+" % int(r[0]), " · ".join(parts), i == reached)
+	else:
+		_note(box, "층마다 시련이 주어집니다. 완수하면 신성 (쉬움 +1 · 어려움 +2 · 매우 어려움 +3)")
+		if run != null and run.tower != null:
+			_section(box, "이번 층", col)
+			for trial in SynergyCatalog.light_trials(run).trials:
+				row.call(SynergyCatalog.LIGHT_LEVELS[int(trial.level)], SynergyCatalog.light_text(trial) + (" 완료" if trial.done else ""), trial.done)
+		_section(box, "시련 종류", col)
+		for kind in SynergyCatalog.LIGHT_TRIALS:row.call("·", SynergyCatalog.LIGHT_TRIALS[kind][0], false, true)
+	var place := func():
+		var view: Vector2 = layer.get_viewport_rect().size;var w: float = minf(400, view.x - 32)
+		panel.size = Vector2(w, 0);panel.reset_size();panel.size.x = w;panel.position = (view - panel.size) * .5
+	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
+static func _note(box: VBoxContainer, text: String) -> void:
+	var note := Label.new();note.text = text;note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;note.add_theme_font_size_override("font_size", 11);note.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(note)
 ## The description: the first paragraph as the summary, each "이름: 설명" paragraph as a tinted
 ## block with its name in the synergy colour, any other paragraph as a plain line.
 static func describe(key: StringName, font_size: int = 13) -> VBoxContainer:

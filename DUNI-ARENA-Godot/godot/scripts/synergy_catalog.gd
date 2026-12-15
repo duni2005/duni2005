@@ -70,7 +70,7 @@ const RESONANCE: StringName = &"resonance"
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
-const VOLLEY_SHARE: float = .35
+const VOLLEY_SHARE: float = .25
 const SUPPORT_SHARE: float = .22
 ## 사수 보조사격 at each step: [attack speed % per extra shot group, shots per group]; at most
 ## SUPPORT_MAX shots.
@@ -109,7 +109,7 @@ const DEFS = {
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [24, 38, 52, 74], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 68, 69], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
-		"bombs": [2, 3, 6], "bomb_radius": [100, 130, 170], "bomb_damage": [70, 120, 220],
+		"bombs": [1, 2, 4], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 75, 130],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
 	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "win": [2, 5, 12], "boss": [4, 8, 16],
 		"text": "도시 유닛의 공격력이 증가합니다.\n월급: 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
@@ -123,7 +123,7 @@ const DEFS = {
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
 		"text": "아군이 지속 피해량을 얻습니다.", "later": ""},
-	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [2, 3, 6],
+	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [1, 2, 3],
 		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [11, 31, 41, 51], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},

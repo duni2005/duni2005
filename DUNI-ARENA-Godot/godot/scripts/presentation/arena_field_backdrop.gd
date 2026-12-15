@@ -14,6 +14,10 @@ func _ready() -> void:
 	shade = Control.new();shade.mouse_filter = Control.MOUSE_FILTER_IGNORE;shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(shade)
 	shade.draw.connect(_draw_shade)
 	var background: Node = get_parent().get_node_or_null("PresentationBackground")
+	# The placing board draws one step down (under the panels); the scenery and the screen
+	# background go down with it so they stay behind it.
+	z_index = -1
+	if background is CanvasItem:background.z_index = -1
 	get_parent().move_child.call_deferred(self, background.get_index() + 1 if background != null else 0)
 
 func _process(_dt: float) -> void:
@@ -44,6 +48,9 @@ func _draw() -> void:
 func _draw_shade() -> void:
 	if not is_instance_valid(board) or not board.is_visible_in_tree():return
 	var field := Rect2(board.global_position - global_position, board.size)
-	var dark := Color(.03, .05, .1, .85);var clear := Color(dark, 0)
+	# A zoomed placing view fills the screen past the board: the edges stop darkening with it.
+	var zoomed: float = clampf((board.edit_zoom - 1) * 3, 0, 1) if board.editing and board.has_method("edit_transform") else 0.0
+	if zoomed >= 1:return
+	var dark := Color(.03, .05, .1, .85 * (1 - zoomed));var clear := Color(dark, 0)
 	if field.position.y > 0:shade.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, field.position.y), Vector2(0, field.position.y)]), PackedColorArray([dark, dark, clear, clear]))
 	if field.end.y < size.y:shade.draw_polygon(PackedVector2Array([Vector2(0, field.end.y), Vector2(size.x, field.end.y), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
