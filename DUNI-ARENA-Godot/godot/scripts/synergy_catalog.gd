@@ -123,7 +123,7 @@ const DEFS = {
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
 		"text": "아군이 지속 피해량을 얻습니다.", "later": ""},
-	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [1, 2, 3],
+	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [1, 2, 2],
 		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [11, 31, 41, 51], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
