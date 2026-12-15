@@ -27,14 +27,14 @@ void fragment() {
 	float d = length(m);
 	float breathe = 0.5 + 0.5 * sin(t * 1.6);
 	float twinkle = 0.6 + 0.4 * sin(t * 2.7) * sin(t * 1.3 + 0.8);
-	float core = exp(-(d - 24.0) * (d - 24.0) / 120.0) * 0.35;
-	float bloom = exp(-d / (55.0 + 12.0 * breathe)) * (0.22 + 0.1 * breathe);
-	float wide = exp(-d / 200.0) * 0.1;
+	float core = exp(-(d - 24.0) * (d - 24.0) / 120.0) * 0.1;
+	float bloom = exp(-d / (55.0 + 12.0 * breathe)) * (0.1 + 0.04 * breathe);
+	float wide = exp(-d / 200.0) * 0.06;
 	float a = atan(m.y, m.x);
 	float corona = pow(0.5 + 0.5 * cos(a * 8.0 + t * 0.15), 6.0) * 0.6 + pow(0.5 + 0.5 * cos(a * 13.0 - t * 0.22 + 1.0), 10.0) * 0.4;
-	corona *= exp(-d / (110.0 + 30.0 * breathe)) * smoothstep(20.0, 45.0, d) * 0.4;
-	float streak = exp(-abs(m.y) / 2.5) * exp(-abs(m.x) / (150.0 + 60.0 * twinkle)) * 0.6 * twinkle
-		+ exp(-abs(m.x) / 2.5) * exp(-abs(m.y) / (70.0 + 30.0 * twinkle)) * 0.4 * twinkle;
+	corona *= exp(-d / (110.0 + 30.0 * breathe)) * smoothstep(20.0, 45.0, d) * 0.22;
+	float streak = exp(-abs(m.y) / 2.5) * exp(-abs(m.x) / (150.0 + 60.0 * twinkle)) * 0.2 * twinkle
+		+ exp(-abs(m.x) / 2.5) * exp(-abs(m.y) / (70.0 + 30.0 * twinkle)) * 0.12 * twinkle;
 	// The fruit itself stays clear: the light rings it.
 	float clear = smoothstep(12.0, 34.0, d);
 	core *= clear;bloom *= mix(0.25, 1.0, clear);streak *= clear;

@@ -9,7 +9,8 @@ extends Control
 ##   shine  — (additive shader, assets/vfx/title_shine.gdshader) warm sunlight and soft god rays
 ##            from the upper right, and the mango's radiance: core, breathing bloom, corona, streak;
 ##   light  — (additive) wind streaks sliding along the sky's painted ones and over the grass,
-##            and pollen motes floating up.
+##            pollen motes floating up, and golden sparks bursting from the mango that spread
+##            and slowly fade.
 ## The picture covers the screen, centred on the tower.
 ##   play_entry(): the view settles back from a slight zoom while the light comes up.
 ##   play_dive(done): the camera pushes into the tower, then `done` runs.
@@ -27,6 +28,7 @@ const MEADOW_SHADER = preload("res://assets/vfx/title_meadow.gdshader")
 const SHINE_SHADER = preload("res://assets/vfx/title_shine.gdshader")
 const PETALS: int = 18
 const MOTES: int = 40
+const SPARKS: int = 30
 ## The sky's painted wind streaks run up to the right at this slope.
 const WIND := Vector2(1, -.46)
 var time: float = 0
@@ -35,6 +37,8 @@ var dive: float = 0
 var tween: Tween
 var background: Texture2D
 var white: ImageTexture
+## A soft round glow for the light particles.
+var soft: GradientTexture2D
 var ground: Control
 var petals: Control
 var shine: Control
@@ -45,6 +49,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background = load("res://assets/ui/title/title_bg.jpg")
 	var dot := Image.create(1, 1, false, Image.FORMAT_RGBA8);dot.fill(Color.WHITE);white = ImageTexture.create_from_image(dot)
+	var g := Gradient.new();g.set_color(0, Color(1, 1, 1, 1));g.set_color(1, Color(1, 1, 1, 0));g.add_point(.35, Color(1, 1, 1, .45))
+	soft = GradientTexture2D.new();soft.gradient = g;soft.fill = GradientTexture2D.FILL_RADIAL;soft.fill_from = Vector2(.5, .5);soft.fill_to = Vector2(1, .5);soft.width = 64;soft.height = 64
 	ground = _layer(_draw_ground);var meadow := ShaderMaterial.new();meadow.shader = MEADOW_SHADER;meadow.set_shader_parameter("horizon", HORIZON / VIEW.y);ground.material = meadow
 	petals = _layer(_draw_petals)
 	shine = _layer(_draw_shine);var glow := ShaderMaterial.new();glow.shader = SHINE_SHADER;glow.set_shader_parameter("view", VIEW);glow.set_shader_parameter("sun", SUN);shine.material = glow
@@ -122,6 +128,8 @@ func _draw_shine() -> void:
 	shine.draw_texture_rect(white, Rect2(Vector2.ZERO, VIEW), false)
 
 func _draw_veil() -> void:
+	_draw_sparks()
+	veil.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# Fades to white as the camera enters the tower.
 	if dive > .6:veil.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (dive - .6) / .4))
 
@@ -138,8 +146,28 @@ func _draw_light() -> void:
 		var y: float = VIEW.y - fposmod(_rand(i, 13) * rise + time * (8 + 10 * _rand(i, 14)), rise) + sin(time * .9 + i) * 6
 		var tw: float = .5 + .5 * sin(time * (1.5 + _rand(i, 15) * 2) + i * 2.1)
 		var r: float = 1.4 + 1.8 * _rand(i, 16)
-		light.draw_circle(Vector2(x, y), r * 2.4, Color(1, .92, .6, .06 * tw * on))
-		light.draw_circle(Vector2(x, y), r, Color(1, .96, .8, .32 * tw * on))
+		_glow(light, Vector2(x, y), r * 2.4, Color(1, .94, .7, .35 * tw * on))
+
+## Golden sparks (drawn over the light, so they stay gold on the bright sky): each leaves the
+## mango, drifts out (sinking a little) and fades as it goes.
+func _draw_sparks() -> void:
+	var on: float = _on()
+	if on <= 0:return
+	_view(veil, 0)
+	for i in range(SPARKS):
+		var life: float = 2.6 + 1.6 * _rand(i, 41);var u: float = fposmod(time / life + _rand(i, 42), 1.0)
+		var dir := Vector2.from_angle(_rand(i, 43) * TAU);var reach: float = 70 + 120 * _rand(i, 44)
+		var out: float = 1 - pow(1 - u, 2.2)
+		var pos: Vector2 = SUN + dir * (14 + reach * out) + Vector2(sin(time * 1.3 + i) * 5, 40 * u * u)
+		var alpha: float = minf(u * 8, 1) * pow(1 - u, 1.4) * on
+		var r: float = (5.5 + 5 * _rand(i, 45)) * (1 - .5 * u)
+		_glow(veil, pos, r * 2.4, Color(1, .72, .15, .45 * alpha))
+		_glow(veil, pos, r, Color(1, .88, .45, .95 * alpha))
+		_glow(veil, pos, r * .45, Color(1, .98, .85, alpha))
+
+## A soft round glow of radius r.
+func _glow(canvas: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	canvas.draw_texture_rect(soft, Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2), false, col)
 
 ## Wind: bright strokes sliding up the sky along its painted streaks, and lower, curling
 ## gusts running across the meadow. Each lives a few seconds: it grows, glides and fades.
