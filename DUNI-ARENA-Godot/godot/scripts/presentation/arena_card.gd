@@ -231,6 +231,13 @@ var _shift: Vector2=Vector2.ZERO
 var _placed: Vector2=Vector2.INF
 ## A grid neighbour's shrink (1: none) and the point it shrinks towards.
 var _squeeze: float=1.0
+## A page rebuilt for a new pick (대장간, 판매): its new cards start at the size the old ones of
+## the same name had, so the old pick eases back and the new one eases up instead of snapping.
+static var _carried: Dictionary={}
+static func carry_lifts(root: Node) -> void:
+	for c in root.find_children("*","Button",true,false):
+		if c is ArenaCard and c._lift_now!=1.0:_carried[String(c.name)]=c._lift_now
+	if not _carried.is_empty() and root.is_inside_tree():root.get_tree().create_timer(.25).timeout.connect(func():_carried.clear())
 var _squeeze_pivot: Vector2=Vector2.ZERO
 ## Unit cards answer a tap by easing larger at once (the lift), not by the press sink and bounce.
 func lifts() -> bool:return card_type in LIFT_TYPES and UiMotion.enabled
@@ -240,6 +247,7 @@ func _lift_target() -> float:
 	return 1.0
 func _lift(dt: float) -> void:
 	if not (card_type in LIFT_TYPES):return
+	if _carried.has(String(name)):_lift_now=float(_carried[String(name)]);_carried.erase(String(name))
 	var row: Node=get_parent()
 	if row is Container and not row.sort_children.is_connected(_relaid):row.sort_children.connect(_relaid)
 	var goal: float=_lift_target()

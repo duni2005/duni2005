@@ -186,7 +186,7 @@ static func outcome_text(outcome: Dictionary) -> String:
 	if outcome.has("card_id"):parts.append("전략카드 획득")
 	return " · ".join(parts) if not parts.is_empty() else "완료"
 func render() -> void:
-	refresh_wallet();clear(content_box)
+	ArenaCard.carry_lifts(content_box);refresh_wallet();clear(content_box)
 	event_grid=null
 	var current: RoomState=controller.current_room()
 	room_title.text=ArenaUI.EVENT_NAMES.get(current.event_type,RoomType.LABELS[current.room_type])
