@@ -905,9 +905,12 @@ func advance(delta: float) -> void:
 				"hole_execute":
 					add_effect("hero_shock",e.point,Color("6f36cb"),60,.4);particles.burst(e.point,Color("ceb2ff"),14,200,0,"mote",true)
 				"ruin_hand":
-					# 파멸의 손: a violet hand bursts out of the ground under the enemy.
-					add_effect("hero_shock",e.point,Color("b05acf"),56,.4);add_effect("slime_ring",e.point,Color("e0a8ff"),44,.35)
-					particles.burst(e.point,Color("c98aff"),14,240,-PI*.5,"shard",true);particles.burst(e.point,Color("4a1a5a"),8,90,0,"smoke",true)
+					# 파멸의 손: violet dark spikes burst out of the ground under the enemy (like a 파멸자's own
+					# claw, larger so it reads in a crowded fight).
+					add_effect("hero_shock",e.point,Color("b05acf"),70,.45);add_effect("slime_ring",e.point,Color("e0a8ff"),60,.4)
+					add_effect("dark_spikes",e.point,Color("c9a3ff"),54,.95);effects[-1]["seed"]=randf()*100;effects[-1]["tint"]=Color("c060ff")
+					particles.burst(e.point,Color("0c0310"),12,220,-PI*.5,"shard",true);particles.burst(e.point,Color("d79aff"),12,260,-PI*.5,"spark",true);particles.burst(e.point,Color("2a0a3a"),8,90,0,"smoke",true)
+					camera.impact(3,e.point)
 				"beast_fade":
 					add_effect("slime_ring",e.point,Color("c8f5a8"),60,.8);particles.burst(e.point,Color("b9f08f"),16,120,-PI*.5,"mote",true)
 				"synergy_shot":
@@ -2785,12 +2788,14 @@ func _gale() -> void:
 ## smaller thorns shooting up around it at random, in a swirl of red strokes; they sink back down.
 func _dark_spikes(e: Dictionary,t: float) -> void:
 	var p: Vector2=e.point;var r: float=e.radius;var seed: float=float(e.get("seed",0))
+	# 군주 red by default; 파멸의 손 passes its violet.
+	var tint: Color=e.get("tint",Color("ff2a3a"))
 	var fade: float=1-smoothstep(.8,1.0,t)
 	var out: float=1-pow(1-minf(1,t*2.5),3)
 	for k in range(3):
 		var a: float=seed+k*TAU/3+out*1.4
-		ToonFx.stroke(self,ToonFx.arc(p,r*(.7+.6*out),a,a+1.6),10*fade+1,Color("ff2a3a"),fade,.3)
-	ToonFx.speed_lines(self,p,r*.4,r*(.7+1.1*out),10,seed,Color("ff4a3a"),1-smoothstep(.15,.45,t))
+		ToonFx.stroke(self,ToonFx.arc(p,r*(.7+.6*out),a,a+1.6),10*fade+1,tint,fade,.3)
+	ToonFx.speed_lines(self,p,r*.4,r*(.7+1.1*out),10,seed,tint.lightened(.1),1-smoothstep(.15,.45,t))
 	var spikes: Array=[[Vector2.ZERO,r*2.6,r*.62,0.0]]
 	for k in range(6):
 		var a: float=VisualParticles.noise(seed+k*7.1)*TAU;var d: float=.45+.55*VisualParticles.noise(seed+k*3.7)
@@ -2806,6 +2811,6 @@ func _dark_spikes(e: Dictionary,t: float) -> void:
 		var lean: float=(VisualParticles.noise(seed+foot.x)-.5)*w*.8
 		var tip: Vector2=foot+Vector2(lean,-h)
 		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0)
-		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),Color("ff1a28"),.4*fade)
+		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),tint,.4*fade)
 		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("080204",fade))
-		draw_polyline(PackedVector2Array([l,tip,rr]),Color("ff3a3a",fade),2,VfxArt.aa)
+		draw_polyline(PackedVector2Array([l,tip,rr]),Color(tint.lightened(.15),fade),2,VfxArt.aa)

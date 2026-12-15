@@ -196,7 +196,7 @@ const DAMAGE = {
 	"stake":{
 		&"open":[&"passive", &"physical", 10, 0.4, [], "말뚝 박기"],
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "망치"],
-		&"ult":[&"ultimate", &"physical", 30, 1.25, [&"melee"], "도약 내려찍기"]},
+		&"ult":[&"ultimate", &"physical", 30, 1.25, [&"melee", &"targeting"], "도약 내려찍기"]},
 	"conductor":{
 		&"ult":[&"ultimate", &"physical", 94, 7.8, [&"area"], "기관차"]},
 	"refraction":{
@@ -278,7 +278,7 @@ const DAMAGE = {
 		&"club":[&"ultimate", &"physical", 10, 2.6, [&"ice", &"area"], "스키 클럽!"]},
 	"giant_slayer":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"melee"], "독창술"],
-		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"poison", &"projectile"], "적혈독"]},
+		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"poison", &"projectile", &"targeting"], "적혈독"]},
 	"hollywood":{
 		&"basic":[&"basic", &"physical", 0, 0.9, [&"bleed", &"targeting"], "썩은 덩쿨"],
 		&"ult":[&"ultimate", &"physical", 10, 2.0, [&"bleed", &"targeting"], "뒤얽힌 선물"]},

@@ -2441,16 +2441,16 @@ func synergy(tree: SceneTree) -> void:
 	SynergyCatalog.apply(b)
 	var warrior: BattleUnit=b.units[0];var archer: BattleUnit=b.units[2];var foe: BattleUnit=b.units[4]
 	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
-	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.damage_factor(warrior,melee),1.22) and is_equal_approx(SynergyCatalog.damage_factor(archer,melee),1.15),"검술 2: melee +15% on its units, +10% on other allies")
+	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.damage_factor(warrior,melee),1.30) and is_equal_approx(SynergyCatalog.damage_factor(archer,melee),1.22),"검술 2: melee +15% on its units, +10% on other allies")
 	verify(is_equal_approx(SynergyCatalog.damage_factor(archer,{"tags":[&"projectile"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.damage_factor(foe,melee),1.0),"…other hits and the enemies unchanged")
-	verify(int(b.combat_event_counts.get(&"synergy",0))==2 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.2) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 검술); shown in the unit's status; 용병단 공격력 +10% on its units")
+	verify(int(b.combat_event_counts.get(&"synergy",0))==2 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.3) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 검술); shown in the unit's status; 용병단 공격력 +10% on its units")
 	b.free()
 	# 활력 2 (힐러 + 슬라임): healing received +12% on them, +8% on the others.
 	var w:=duel(tree,[[5,0,Vector2(200,300)],[35,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
 	for u in w.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	var before: Array=w.units.map(func(u):return u.healing_received)
 	SynergyCatalog.apply(w)
-	verify(is_equal_approx(w.units[0].healing_received,before[0]*1.18) and is_equal_approx(w.units[2].healing_received,before[2]*1.12) and is_equal_approx(w.units[3].healing_received,before[3]),"활력 2: healing received +12% / +8%")
+	verify(is_equal_approx(w.units[0].healing_received,before[0]*1.35) and is_equal_approx(w.units[2].healing_received,before[2]*1.25) and is_equal_approx(w.units[3].healing_received,before[3]),"활력 2: healing received +12% / +8%")
 	w.free()
 	# 금단의 기술 and 장비 work from the guild (player HP, worn items).
 	var t:=TowerController.new();t.new_run(19,73);t.guild.state.player_hp=60
@@ -2462,7 +2462,7 @@ func synergy(tree: SceneTree) -> void:
 	var common: ItemInstance=t.content.inventory.give(&"staff");common.equipped_to_member_id=ids[1];common.enhance=1
 	SynergyCatalog.apply(g,t.guild)
 	verify(is_equal_approx(g.synergy_attack[0],(1+.03+.015+.015)*(1+40*.004)),"장비 2 (전설 +2%, 일반 +1%, 강화 +1%) × 금단의 기술 1단계 (HP 40 잃음 → +8%)")
-	verify(is_equal_approx(SynergyCatalog.attack_factor(g.units[0]),g.synergy_attack[0]*1.2) and is_equal_approx(SynergyCatalog.attack_factor(g.units[4]),1.0),"the side's attack only")
+	verify(is_equal_approx(SynergyCatalog.attack_factor(g.units[0]),g.synergy_attack[0]*1.3) and is_equal_approx(SynergyCatalog.attack_factor(g.units[4]),1.0),"the side's attack only")
 	g.free()
 	# 타오르는 힘 연쇄발화: a fire kill burns the nearest enemy (step 1).
 	var f:=duel(tree,[[40,0,Vector2(150,400)],[32,0,Vector2(150,500)],[0,1,Vector2(500,400)],[1,1,Vector2(560,420)],[2,1,Vector2(700,700)]])
@@ -2495,7 +2495,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var r:=duel(tree,[[4,0,Vector2(150,300)],[16,0,Vector2(150,450)],[1,0,Vector2(150,600)],[0,1,Vector2(600,400)]]);side.call(r)
 	var hp: Array=r.units.map(func(u):return u.max_hp)
 	SynergyCatalog.apply(r)
-	verify(is_equal_approx(r.units[0].max_hp,hp[0]+roundf(hp[0]*.22)) and is_equal_approx(r.units[2].max_hp,hp[2]+roundf(hp[2]*.15)) and r.units[0].current_hp==r.units[0].max_hp and is_equal_approx(r.units[3].max_hp,hp[3]),"강인한 결의 2: 최대 HP +15% / +10%, filled")
+	verify(is_equal_approx(r.units[0].max_hp,hp[0]+roundf(hp[0]*.35)) and is_equal_approx(r.units[2].max_hp,hp[2]+roundf(hp[2]*.25)) and r.units[0].current_hp==r.units[0].max_hp and is_equal_approx(r.units[3].max_hp,hp[3]),"강인한 결의 2: 최대 HP +15% / +10%, filled")
 	var result:=BattleResult.new();result.capture_member(r.units[0])
 	verify(is_equal_approx(r.units[0].max_hp,hp[0]) and float(result.final_hp_by_member_id[r.units[0].source_member_id])<=hp[0],"…and it comes off when the battle is saved")
 	r.free()
@@ -2603,7 +2603,7 @@ func light_trials(tree: SceneTree) -> void:
 	var b:=duel(tree,[[5,0,Vector2(150,300)],[28,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
 	SynergyCatalog.apply(b,t.guild)
-	verify(SynergyCatalog.light_open(run) and is_equal_approx(b.units[0].synergy_attack,1.2*(1+.03*5)),"환상 battle opens; 공격력 +10% · 신성 5: attack +15%")
+	verify(SynergyCatalog.light_open(run) and is_equal_approx(b.units[0].synergy_attack,1.3*(1+.03*5)),"환상 battle opens; 공격력 +10% · 신성 5: attack +15%")
 	var result:=BattleResult.new();result.end_reason=BattleEndReason.Value.RETREAT
 	verify(SynergyCatalog.settle_light(t.guild,b,result)==3 and st.trials[2].done,"후퇴 1회: 매우 어려움 +3")
 	b.free()
@@ -2640,7 +2640,7 @@ func city_jet_magic(tree: SceneTree) -> void:
 	run.synergy_state["offerings"]=0
 	SynergyCatalog.apply(j,t.guild);step(j,.05)
 	verify(not j.units[1].alive and j.units[0].alive and int(run.synergy_state.offerings)==1 and int(j.combat_event_counts.get(&"jet_offering",0))==1,"the ally on the circle is offered; 재물 1")
-	verify(is_equal_approx(SynergyCatalog.attack_factor(j.units[0]),1.08*1.2),"재물 1 at step 1: attack +5% (× 신도 공격력 +10%)")
+	verify(is_equal_approx(SynergyCatalog.attack_factor(j.units[0]),1.08*1.3),"재물 1 at step 1: attack +5% (× 신도 공격력 +10%)")
 	j.free()
 	# 마법 토큰: more for a loss; a won boss room opens the shop; buying spends tokens; the next battle closes it.
 	run.synergy_state["magic_tokens"]=0
@@ -2669,7 +2669,7 @@ func custom_synergies(tree: SceneTree) -> void:
 	verify(b.synergy_tiers.get(0,{}).get(SynergyCatalog.GLADIATOR,0)==1 and not b.synergy_tiers.get(0,{}).has(SynergyCatalog.WILD),"블루: 검투사 from its own 전사 + 두비두밤")
 	verify(b.synergy_tiers.get(1,{}).get(SynergyCatalog.WILD,0)==1 and b.units.any(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST and u.team==1),"레드: 야생, and its 신수 joins red")
 	verify(b.synergy_tiers.get(2,{}).is_empty(),"a lone unit turns nothing on")
-	verify(is_equal_approx(b.units[0].synergy_attack,1.2) and is_equal_approx(b.units[4].synergy_attack,1.0),"each team only its own bonuses")
+	verify(is_equal_approx(b.units[0].synergy_attack,1.3) and is_equal_approx(b.units[4].synergy_attack,1.0),"each team only its own bonuses")
 	b.free()
 	var g:=duel(tree,[[43,0,Vector2(150,300)],[30,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	for u in g.units.filter(func(v):return v.team==0):ItemEffects._own(u).items.assign([&"sovereignSword"])
@@ -2688,7 +2688,7 @@ func king_storm_bombs(tree: SceneTree) -> void:
 	var b: BattleManager=make.call([[0,0,Vector2(120,250)],[3,0,Vector2(120,550)],[14,0,SynergyCatalog.KING_POINT],[0,1,Vector2(650,400)]])
 	var king: BattleUnit=b.units[2];var hp: float=king.max_hp
 	SynergyCatalog.apply(b,t.guild)
-	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*1.0)) and is_equal_approx(king.synergy_attack,1.8*1.2) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 30 s")
+	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*1.0)) and is_equal_approx(king.synergy_attack,1.8*1.3) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 20 s")
 	var at: Vector2=king.position;step(b,1.0)
 	verify(king.position.distance_to(at)<1,"…it does not move while it waits")
 	king.synergy_hold_until=b.clock.elapsed+.01;step(b,.1)
@@ -2712,7 +2712,7 @@ func king_storm_bombs(tree: SceneTree) -> void:
 
 ## 금단의 기술 (0.99.36): steps 2 / 4 / 7, damage per missing player HP, 금단의 장비.
 func forbidden_gear(tree: SceneTree) -> void:
-	verify(SynergyCatalog.steps(SynergyCatalog.FORBIDDEN)==[2,4,7] and SynergyCatalog.step_text(SynergyCatalog.FORBIDDEN,1)=="금단의 기술 공격력 +20% · 잃은 플레이어 HP 1당 피해 +0.4% · 금단의 장비 1개","금단의 기술 steps and text")
+	verify(SynergyCatalog.steps(SynergyCatalog.FORBIDDEN)==[2,4,7] and SynergyCatalog.step_text(SynergyCatalog.FORBIDDEN,1)=="금단의 기술 공격력 +30% · 잃은 플레이어 HP 1당 피해 +0.4% · 금단의 장비 1개","금단의 기술 steps and text")
 	verify(ItemCatalog.SPECIAL.all(func(k):return ItemCatalog.grade_of(k)==&"special" and ItemCatalog.sell_price(k)==0 and not ItemCatalog.POOLS.values().any(func(pool):return k in pool)),"특수 items: never rewarded, not sold")
 	verify(ItemCatalog.get_item(&"verdantSerum").description=="최대 HP +60% · 피해량 -30%" and ItemCatalog.cost_text(&"voidBow").begins_with("대가:"),"특수 item texts")
 	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
@@ -2785,7 +2785,7 @@ func luck_focus_endure(tree: SceneTree) -> void:
 	f.free()
 	# 인내 1단계: defense +15 own / +10 ally.
 	var e: BattleManager=make.call([[10,0,Vector2(150,250)],[29,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
-	verify(is_equal_approx(e.units[0].additional_defense,22) and is_equal_approx(e.units[2].additional_defense,15) and is_equal_approx(e.units[3].additional_defense,0),"인내 (2): defense +15 own / +10 ally, enemies none")
+	verify(is_equal_approx(e.units[0].additional_defense,35) and is_equal_approx(e.units[2].additional_defense,25) and is_equal_approx(e.units[3].additional_defense,0),"인내 (2): defense +15 own / +10 ally, enemies none")
 	e.free()
 	# 신속 1단계: attack speed +20% own / +15% ally.
 	var q: BattleManager=make.call([[59,0,Vector2(150,250)],[43,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
@@ -3168,8 +3168,8 @@ func ruin_synergy(tree: SceneTree) -> void:
 	SynergyCatalog.apply(b)
 	var a: BattleUnit=b.units[0];var w: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3]
 	verify(SynergyCatalog.step_of(a,SynergyCatalog.RUIN)==1,"two 파멸자 units: step 1")
-	verify(is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"targeting"]}),1.22) and is_equal_approx(SynergyCatalog.damage_factor(a,{"tags":[&"targeting"]}),1.15),"정밀 (말뚝 + 거인 척결자): 타겟팅 피해 +15% own / +10% ally")
-	verify(is_equal_approx(a.synergy_attack,1.2) and is_equal_approx(w.synergy_attack,1.0),"파멸자 공격력 +10%")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"targeting"]}),1.30) and is_equal_approx(SynergyCatalog.damage_factor(a,{"tags":[&"targeting"]}),1.22),"정밀 (말뚝 + 거인 척결자): 타겟팅 피해 +15% own / +10% ally")
+	verify(is_equal_approx(a.synergy_attack,1.3) and is_equal_approx(w.synergy_attack,1.0),"파멸자 공격력 +10%")
 	a.combat_stats.physical_damage=130
 	verify(SynergyCatalog.ruin_hands(a)==3,"physical damage 130: 3 hands")
 	b.started=true;var hp: float=foe.current_hp;var before: int=int(b.combat_event_counts.get(&"ruin_hand",0))
@@ -3184,7 +3184,7 @@ func singularity_synergy(tree: SceneTree) -> void:
 	var b: BattleManager=duel(tree,[[22,0,Vector2(120,200)],[2,0,Vector2(120,600)],[0,0,Vector2(120,400)],[18,1,Vector2(700,400)],[18,1,Vector2(700,700)],[15,0,Vector2(260,750)]])
 	SynergyCatalog.apply(b)
 	var g: BattleUnit=b.units[0];var w: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];var low: BattleUnit=b.units[4]
-	verify(is_equal_approx(SynergyCatalog.damage_factor(g,{"tags":[&"vortex"]}),1.22) and is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"vortex"]}),1.15) and is_equal_approx(g.synergy_attack,1.2),"폭풍: 소용돌이 +15% own / +10% ally; 특이점 공격력 +10%")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(g,{"tags":[&"vortex"]}),1.30) and is_equal_approx(SynergyCatalog.damage_factor(w,{"tags":[&"vortex"]}),1.22) and is_equal_approx(g.synergy_attack,1.3),"폭풍: 소용돌이 +15% own / +10% ally; 특이점 공격력 +10%")
 	verify(b.black_holes.size()==1 and UnitStatTable.spec(22,&"black_hole").tags==[&"dot",&"vortex"],"one black hole; 지속 · 소용돌이")
 	var hole: Dictionary=b.black_holes[0];b.started=true
 	hole.point=foe.position;hole.dir=Vector2.ZERO;hole.turn=99.0
@@ -3232,11 +3232,11 @@ func commander_synergy(tree: SceneTree) -> void:
 	var b: BattleManager=duel(tree,[[61,0,Vector2(200,300)],[61,0,Vector2(200,500)],[57,0,Vector2(120,400)],[18,1,Vector2(650,400)]])
 	b.synergy_tiers[0]={SynergyCatalog.COMMANDER:1}
 	var lord: BattleUnit=b.units[0];var mana: BattleUnit=b.units[2]
-	verify(SynergyCatalog.step_of(lord,SynergyCatalog.COMMANDER)==1 and is_equal_approx(SynergyCatalog.summon_factor(lord),1.18) and is_equal_approx(SynergyCatalog.summon_factor(mana),1.18),"지휘자 step 1: 지휘자 units +12%")
+	verify(SynergyCatalog.step_of(lord,SynergyCatalog.COMMANDER)==1 and is_equal_approx(SynergyCatalog.summon_factor(lord),1.35) and is_equal_approx(SynergyCatalog.summon_factor(mana),1.35),"지휘자 step 1: 지휘자 units +12%")
 	var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
 	var s: UnitCombatStats=CharacterCombat.summon_stats(mana,roar,.35)
-	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.18) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.18)),"마나 가디언 (지휘자)'s 마나로어: damage and HP +12%")
-	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +110% / 지휘자 +160%","step 3 text")
+	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.35) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.35)),"마나 가디언 (지휘자)'s 마나로어: damage and HP +12%")
+	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +140% / 지휘자 +200%","step 3 text")
 	b.free()
 
 ## 0.99.98: 망령 — 영혼 구체 (targeting · dark), 어두운 폭풍 flies ahead hurting and blinding.
@@ -3627,11 +3627,11 @@ func multi_turning(tree: SceneTree) -> void:
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]
-	verify(d.steps==[2,4,6] and d.ally==[.15,.35,1.1] and d.own==[.22,.55,1.9] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.BLADE],"무력: 2/4/6 · 10/25/80% · 무력 15/40/140%")
+	verify(d.steps==[2,4,6] and d.ally==[.22,.45,1.3] and d.own==[.30,.70,2.1] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.BLADE],"무력: 2/4/6 · 10/25/80% · 무력 15/40/140%")
 	var b: BattleManager=duel(tree,[[0,0,Vector2(150,300)],[7,0,Vector2(150,500)],[2,0,Vector2(150,650)],[1,1,Vector2(650,400)]])
 	b.synergy_tiers[0]={SynergyCatalog.MIGHT:1}
 	var phys: Dictionary={"kind":&"physical","tags":[&"melee"]};var mag: Dictionary={"kind":&"magic","tags":[]}
-	verify(is_equal_approx(SynergyCatalog.damage_factor(b.units[0],phys),1.22) and is_equal_approx(SynergyCatalog.damage_factor(b.units[2],phys),1.15) and is_equal_approx(SynergyCatalog.damage_factor(b.units[0],mag),1.0),"무력 (2): physical +10%, 무력 units +15%, magic untouched")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(b.units[0],phys),1.30) and is_equal_approx(SynergyCatalog.damage_factor(b.units[2],phys),1.22) and is_equal_approx(SynergyCatalog.damage_factor(b.units[0],mag),1.0),"무력 (2): physical +10%, 무력 units +15%, magic untouched")
 	b.free()
 ## 가위바위보 마스터: 행운 x 60% more round-win chance (enough 행운 wins every round).
 func rps_luck(tree: SceneTree) -> void:
