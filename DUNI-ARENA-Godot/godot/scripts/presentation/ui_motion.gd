@@ -161,12 +161,12 @@ static func cells(root: Node) -> Array:
 
 ## Press: a quick sink; release: back with a light bounce.
 static func press(b: BaseButton) -> void:
-	if not enabled or b.disabled or not b.is_inside_tree():return
+	if not enabled or b.disabled or not b.is_inside_tree() or (b is ArenaCard and b.lifts()):return
 	b.pivot_offset = b.size * .5
 	Motion.enter_curve(_tween(b).tween_property(b, "scale", Vector2.ONE * .95, Motion.TAP))
 
 static func release(b: BaseButton) -> void:
-	if not enabled or not b.is_inside_tree():return
+	if not enabled or not b.is_inside_tree() or (b is ArenaCard and b.lifts()):return
 	Motion.emphasize(_tween(b), b, ^"scale", b.scale, Vector2.ONE, Motion.REACT * 1.6)
 
 static func hover(b: BaseButton, inside: bool) -> void:
@@ -216,7 +216,7 @@ static func deal(cards: Array) -> void:
 
 ## Selected cards and tabs give a small bounce.
 static func bump(c: Control) -> void:
-	if not enabled or not c.is_inside_tree():return
+	if not enabled or not c.is_inside_tree() or (c is ArenaCard and c.lifts()):return
 	c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * 1.06
 	Motion.emphasize(_tween(c), c, ^"scale", Vector2.ONE * 1.06, Vector2.ONE, Motion.REACT * 1.5)
 

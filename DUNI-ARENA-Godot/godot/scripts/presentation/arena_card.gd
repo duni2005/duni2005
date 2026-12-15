@@ -229,6 +229,8 @@ var _placed: Vector2=Vector2.INF
 ## A grid neighbour's shrink (1: none) and the point it shrinks towards.
 var _squeeze: float=1.0
 var _squeeze_pivot: Vector2=Vector2.ZERO
+## Unit cards answer a tap by easing larger at once (the lift), not by the press sink and bounce.
+func lifts() -> bool:return card_type in RARITY_TYPES and UiMotion.enabled
 func _lift_target() -> float:
 	if not UiMotion.enabled:return 1.0
 	if selected or button_pressed:return 1.0 if dead else 1.05
@@ -246,7 +248,7 @@ func _lift(dt: float) -> void:
 				if c is ArenaCard and not c.is_processing():c.set_process(true)
 	if _lift_busy():_lift_now=scale.x/_squeeze;return
 	if _lift_now==goal and scale.x==goal*_squeeze:return
-	var s: float=lerpf(_lift_now,goal,1-exp(-dt*14))
+	var s: float=lerpf(_lift_now,goal,1-exp(-dt*20))
 	_lift_now=goal if absf(s-goal)<.002 else s
 	_apply_lift();_layout_row()
 ## Another motion is scaling the card (press, release, a growing or flipping entrance). A sliding
@@ -323,7 +325,8 @@ func _lift_pivot(goal: float) -> Vector2:
 		var grow: float=clampf(extra*.5,extra-after,before) if before+after>=extra else extra*clampf(before/maxf(before+after,.001),0,1)
 		pivot[k]=size[k]*clampf(grow/extra,0,1)
 	# A grid list grows downwards: the rows above stay put, the ones below move down.
-	if get_parent() is GridContainer:pivot.y=0
+	var grid: GridContainer=get_parent() as GridContainer
+	if grid!=null and grid.columns<grid.get_children().filter(func(c):return c is Control and c.visible).size():pivot.y=0
 	return pivot
 ## 전설 units keep a light running round the border.
 func _shimmers() -> bool:
