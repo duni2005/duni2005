@@ -118,6 +118,10 @@ static func entrance(items: Array, style: String) -> void:
 		if style == "grow":
 			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3
 			Motion.emphasize(t, c, ^"scale", Vector2.ONE * .3, Vector2.ONE, Motion.ENTER, delay)
+		elif c is ArenaCard and c.lifts():
+			# Cards that ease larger when picked only fade in: they keep their spots, so the
+			# picked one's neighbours step aside smoothly from the first frame.
+			c.set_meta("motion_fade", true)
 		else:
 			# The resting spot is kept while it moves, so an entrance played again mid-way (a tab and
 			# its window opening together) still ends where the layout put it.
@@ -134,7 +138,7 @@ static func entrance(items: Array, style: String) -> void:
 			_shift(c, off)
 			t.tween_method(func(k: float):if is_instance_valid(c):_shift(c, off * (1 - Motion.emphasis(k))), 0.0, 1.0, Motion.ENTER).set_delay(delay)
 		t.chain().tween_callback(func():
-			c.remove_meta("motion_alpha")
+			c.remove_meta("motion_alpha");c.remove_meta("motion_fade")
 			if c.has_meta("motion_home"):_settle(c))
 
 static func _shift(c: Control, by: Vector2) -> void:

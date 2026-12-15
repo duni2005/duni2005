@@ -265,7 +265,7 @@ func _lift(dt: float) -> void:
 ## Another motion is scaling the card (press, release, a growing or flipping entrance). A sliding
 ## entrance (motion_home) only moves it, so the size keeps going.
 func _lift_busy() -> bool:
-	if not has_meta("motion_tween") or has_meta("motion_home"):return false
+	if not has_meta("motion_tween") or has_meta("motion_home") or has_meta("motion_fade"):return false
 	var t=get_meta("motion_tween")
 	return t is Tween and t.is_valid() and t.is_running()
 func _relaid() -> void:
