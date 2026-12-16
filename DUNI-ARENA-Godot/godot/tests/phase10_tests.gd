@@ -64,7 +64,7 @@ func golden() -> void:
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
 	var one: GuildMemberState=g.create_member(0);one.level=4;one.stars=1
 	var p_stats: UnitCombatStats=g.member_stats(plain);var s_stats: UnitCombatStats=g.member_stats(starred);var o_stats: UnitCombatStats=g.member_stats(one)
-	verify(absf(s_stats.max_hp-p_stats.max_hp*3)<=1.5 and is_equal_approx(s_stats.physical_damage,p_stats.physical_damage*3) and is_equal_approx(s_stats.defense,p_stats.defense*3) and is_equal_approx(s_stats.speed,p_stats.speed) and s_stats.attack==p_stats.attack,"★2: HP · damage · defense +200%, speed and attack % unchanged")
+	verify(absf(s_stats.max_hp-p_stats.max_hp*3)<=1.5 and is_equal_approx(s_stats.physical_damage,p_stats.physical_damage*3) and is_equal_approx(s_stats.defense,p_stats.defense*3) and is_equal_approx(s_stats.speed,p_stats.speed) and s_stats.attack==p_stats.attack and is_equal_approx(s_stats.attack_speed,p_stats.attack_speed+.25) and is_equal_approx(o_stats.attack_speed,p_stats.attack_speed+.1),"★2: HP · damage · defense +200%, attack speed +25% (★1 +10%), move speed and attack % unchanged")
 	verify(absf(o_stats.max_hp-p_stats.max_hp*1.6)<=1.5 and is_equal_approx(o_stats.physical_damage,p_stats.physical_damage*1.6),"★1: +60%")
 	for type in range(26):verify(base[type]==[g.definition(type).max_hp,g.definition(type).attack,g.definition(type).defense_power,g.definition(type).move_speed],"shared UnitData immutable")
 func recruit_shop() -> void:

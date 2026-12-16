@@ -14,6 +14,9 @@ const MAX_STARS: int = 2
 ## Extra HP, damage and defense by star rank (★1 +60%, ★2 +200%), on top of level growth.
 const STAR_BONUS: Array[float] = [0.0, .6, 2.0]
 static func star_bonus(stars: int) -> float:return STAR_BONUS[clampi(stars, 0, MAX_STARS)]
+## Extra attack speed by star rank (★1 +10%, ★2 +25%); move speed is not touched.
+const STAR_ATTACK_SPEED: Array[float] = [0.0, .1, .25]
+static func star_attack_speed(stars: int) -> float:return STAR_ATTACK_SPEED[clampi(stars, 0, MAX_STARS)]
 ## Units that may sortie into a tower battle, before any upgrade.
 const SORTIE_BASE: int = 3
 ## Gold for each sortie upgrade, in order (+1 unit each; at most SORTIE_BASE + 11 = 14).

@@ -2,10 +2,11 @@ class_name GuildMemberCombatStats
 extends RefCounted
 ## Linear level growth (HP +12%, physical/magic damage +8%, defense +8%, move speed +2% per
 ## level), multiplicative gear, attack % growth from fang kills. Stars multiply HP, damage and
-## defense (GrowthRules.STAR_BONUS) and add equipment slots.
+## defense (GrowthRules.STAR_BONUS), raise attack speed (STAR_ATTACK_SPEED) and add equipment slots.
 static func assemble(data: UnitData,member: GuildMemberState,inventory: InventoryService) -> UnitCombatStats:
 	var level: int=member.level;var star: float=1+GrowthRules.star_bonus(member.stars)
 	var stats:=UnitCombatStats.from_table(data,(1+level*.12)*star,(1+level*.08)*star,(1+level*.08)*star,1+level*.02)
+	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars)
 	for instance in inventory.equipped(member.member_id):
 		var item: ItemData=ItemCatalog.of(instance)
 		if item==null:continue
