@@ -188,8 +188,8 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 0.35, [&"projectile"], "총알"]},
 	"frog":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"projectile"], "혀"],
-		&"spit":[&"ultimate", &"physical", 0, 1.0, [&"poison", &"projectile"], "삼킨 적 발사 (무거울수록 +)"],
-		&"spit_landing":[&"ultimate", &"physical", 0, 0.7, [&"poison"], "발사된 적 착지"]},
+		&"spit":[&"basic", &"physical", 0, 1.0, [&"poison", &"projectile"], "뱉어 던지기 (무거울수록 +)"],
+		&"spit_landing":[&"basic", &"physical", 0, 0.7, [&"poison"], "던져진 적 착지"]},
 	"puppet":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"projectile"], "날카로운 실"],
 		&"control_dot":[&"ultimate", &"magic", 2, 0.12, [&"dot"], "조종 실 (조종 중 0.5초마다)"]},
