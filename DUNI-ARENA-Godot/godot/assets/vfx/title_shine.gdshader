@@ -5,7 +5,7 @@ render_mode blend_add;
 // mango's radiance: a hot core, a breathing bloom, a slowly turning corona of soft rays and a
 // twinkling lens streak.
 uniform vec2 view = vec2(941.0, 1672.0);
-uniform vec2 sun = vec2(565.0, 560.0);
+uniform vec2 sun = vec2(575.0, 643.0);
 uniform vec2 source = vec2(1080.0, -260.0);
 uniform float on = 1.0;
 

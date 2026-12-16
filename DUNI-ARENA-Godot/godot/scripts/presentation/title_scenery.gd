@@ -1,6 +1,6 @@
 class_name TitleScenery
 extends Control
-## Main menu scenery: the painted title landscape (assets/ui/title/title_bg.jpg: a clear sky with
+## Main menu scenery: the painted title landscape (assets/ui/title/title_bg.jpg: a sky with clouds and
 ## wind streaks, the DUNI tower with its glowing mango on a hill, ruins, the meadow and its path)
 ## brought to life in layers:
 ##   ground — the painting under a breeze shader (assets/vfx/title_meadow.gdshader): the grass
@@ -17,11 +17,11 @@ extends Control
 signal dive_finished
 ## The painting's size and where things are on it.
 const VIEW := Vector2(941, 1672)
-const SUN := Vector2(565, 560)
-const TOWER := Vector2(565, 700)
-const HORIZON: float = 900
+const SUN := Vector2(575, 643)
+const TOWER := Vector2(575, 780)
+const HORIZON: float = 1010
 ## On wide screens the band around this height stays in view.
-const FOCUS_Y: float = 640
+const FOCUS_Y: float = 720
 const ENTRY_TIME: float = 2.4
 const DIVE_TIME: float = 1.5
 const MEADOW_SHADER = preload("res://assets/vfx/title_meadow.gdshader")
