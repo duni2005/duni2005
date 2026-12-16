@@ -2,14 +2,16 @@ extends CharacterAbility
 ## 배달부: does not fight. A parcel lands somewhere on the map (one per courier). The courier
 ## walks to it, picks it up and carries it to a random fighting ally, granting one of: heal,
 ## damage up, ultimate charge or a shield. Taking damage while carrying has a 25% chance to
-## knock the parcel far away. Ultimate: pull a dropped parcel in, or throw a held one at once.
+## knock the parcel far away. The first parcel is in its hands from the start. Attack speed speeds
+## up its walk instead (it never attacks). Ultimate: pull a dropped parcel in, or throw a held one at once.
 ## The courier dies when no fighting ally is left.
-const RESPAWN: float = 6
+const RESPAWN: float = 3
 const DROP_CHANCE: float = .25
 const PICKUP_RANGE: float = 26
 const DELIVER_RANGE: float = 54
 const BUFFS: Array = ["heal","power","charge","shield"]
 func can_attack(_u,_t) -> bool:return false
+func movement_rate(u) -> float:return EquipmentCombatEffects.attack_speed(u)
 func fighters(u) -> Array:return u.friends().filter(func(f):return f.alive and f.data.type_id!=29)
 func parcel(u) -> Dictionary:return u.character_specific_state.get("parcel",{})
 func tick(u,dt: float) -> void:
@@ -25,6 +27,9 @@ func tick(u,dt: float) -> void:
 		if to==null or not to.alive:p["to"]=_pick_recipient(u)
 func _spawn(u) -> void:
 	var rng: RandomNumberGenerator=u.battle.rng
+	# The first parcel of the battle starts in its hands.
+	if not u.character_specific_state.has("parcelCount"):
+		u.set_state("parcelCount",1);u.character_specific_state["parcel"]={"x":u.position.x,"y":u.position.y,"held":true,"to":_pick_recipient(u)};return
 	u.character_specific_state["parcel"]={"x":rng.randf_range(120,680),"y":rng.randf_range(120,680),"held":false,"to":""}
 func _pick_recipient(u) -> String:
 	var list: Array=fighters(u)

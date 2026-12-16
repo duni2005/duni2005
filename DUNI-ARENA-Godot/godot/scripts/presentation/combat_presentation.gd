@@ -764,8 +764,11 @@ func advance(delta: float) -> void:
 					impact_pause(70);camera.impact(9,e.point)
 				"curse_strike":
 					var from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
-					add_effect("curse_lash",from,Color("b46aff"),0,.4,(e.point-from).angle());effects[-1]["to"]=e.point
-					particles.burst(e.point,Color("b46aff"),8,150,0,"shard",true);particles.burst(e.point,Color("2a0f3a"),4,60,-PI*.5,"plume",false)
+					add_effect("curse_lash",from,Color("b46aff"),0,.6,(e.point-from).angle());effects[-1]["to"]=e.point
+					particles.burst(e.point,Color("b46aff"),12,170,0,"shard",true);particles.burst(e.point,Color("2a0f3a"),6,70,-PI*.5,"plume",false)
+				"curse_cast":
+					add_effect("curse_burst",e.point,Color("b46aff"),70,.45)
+					particles.burst(e.point,Color("d59aff"),10,160,-PI*.5,"mote",true);particles.burst(e.point,Color("3a1050"),6,80,-PI*.5,"smoke",false)
 				"cursed_power":
 					add_effect("curse_burst",e.point,Color("b46aff"),110,.6)
 					particles.burst(e.point,Color("3a1050"),14,120,-PI*.5,"smoke",true);particles.burst(e.point,Color("d59aff"),18,220,-PI*.5,"mote",true)
@@ -2817,10 +2820,15 @@ func _curse_lash(e: Dictionary,t: float) -> void:
 		var w: float=(7*(1-s)+1.5)*fade
 		left.append(at+n*w);right.append(at-n*w)
 	right.reverse()
+	var tip: Vector2=a+span*reach+n*bend*sin(reach*PI)
+	VfxArt.glow(self,a,30,Color("b46aff"),.5*fade);VfxArt.glow(self,tip,34*fade+10,Color("c98aff"),.7*fade)
 	draw_colored_polygon(left+right,Color("6a1f9a",.85*fade))
 	var core:=PackedVector2Array()
 	for i in range(17):var s: float=i/16.0*reach;core.append(a+span*s+n*bend*sin(s*PI)+n*sin(s*18+real_age*20)*3)
-	draw_polyline(core,Color("e8c8ff",.9*fade),2,VfxArt.aa)
+	draw_polyline(core,Color("b46aff",.35*fade),9*fade+2,VfxArt.aa)
+	draw_polyline(core,Color("e8c8ff",.9*fade),2.5,VfxArt.aa)
+	if reach>=1:
+		for i in range(6):draw_line(tip,tip+Vector2.from_angle(i*TAU/6+float(e.angle))*(12+26*t),Color("e8c8ff",.8*fade),2,VfxArt.aa)
 	if reach>=1:VfxArt.glow(self,b,34,Color("b46aff"),.8*fade);VfxArt.star(self,b,16*fade+4,Color("ffffff"),fade,float(e.angle))
 ## 거센 바람: pale wind streaks sweeping over the arena.
 func _gale() -> void:

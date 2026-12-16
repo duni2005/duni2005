@@ -183,13 +183,15 @@ func new_characters(tree: SceneTree) -> void:
 	var courier: BattleUnit=b.units[0]
 	courier.set_state("parcelRespawn",0)
 	step(b,.1)
-	verify(not courier.character_specific_state.get("parcel",{}).is_empty(),"a parcel lands on the map")
+	verify(courier.character_specific_state.get("parcel",{}).get("held",false),"the first parcel starts in the courier's hands")
 	var delivered: bool=false
 	for i in range(60*20):
 		step(b,1.0/60)
 		if b.units[1].state_value("deliveryFx")>0:delivered=true;break
 	verify(delivered,"courier picks up the parcel and delivers a buff to its fighter")
-	verify(courier.character_specific_state.get("parcel",{}).is_empty() and courier.state_value("parcelRespawn")>5,"next parcel arrives a few seconds later")
+	verify(courier.character_specific_state.get("parcel",{}).is_empty() and courier.state_value("parcelRespawn")>2,"next parcel arrives a few seconds later")
+	var fast: float=courier.ability.movement_rate(courier);courier.combat_stats.attack_speed+=.5
+	verify(courier.ability.movement_rate(courier)>fast,"courier: attack speed speeds up its walk")
 	b.units[1].receive_damage(9999,b.units[2]);step(b,.1)
 	verify(not courier.alive,"courier dies when no fighting ally remains")
 	b.queue_free()
@@ -3349,15 +3351,15 @@ func cursed_one(tree: SceneTree) -> void:
 	var c: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var near: BattleUnit=b.units[2];var far: BattleUnit=b.units[3];b.started=true
 	c.current_hp=c.max_hp-300;var hp: float=c.current_hp;var near_hp: float=near.current_hp;var far_hp: float=far.current_hp
 	var got: float=CharacterAbility.restore_hp(c,100,ally)
-	verify(is_equal_approx(got,50*ally.healing_power) and near.current_hp<near_hp and is_equal_approx(far.current_hp,far_hp),"저주: an ally's healing is halved and hurts the enemies nearby, not the far ones")
+	verify(is_equal_approx(got,70*ally.healing_power) and near.current_hp<near_hp and far.current_hp<far_hp,"저주: an ally's healing is cut by 30% and hurts every enemy, however far")
 	near_hp=near.current_hp
 	verify(is_equal_approx(CharacterAbility.restore_hp(c,40,c),40*c.healing_power) and near.current_hp<near_hp,"its own healing is whole and hurts the enemies nearby too")
 	hp=c.current_hp;var regen: int=int(b.combat_event_counts.get(&"cursed_regen",0))
 	c.ability.release_ultimate(c,{},0)
 	verify(StatusCatalog.collect(c).any(func(r):return r.key==&"cursed_power"),"저주받은 힘 shows in 상태이상")
 	for i in range(61):c.ability.tick(c,1.0/60)
-	var want: float=(10+.05*c.combat_stats.magic_damage)*c.healing_power
-	verify(int(b.combat_event_counts.get(&"cursed_regen",0))==regen+1 and is_equal_approx(c.current_hp-hp,want),"저주받은 힘: HP 10 + 5% of magic damage a second")
+	var want: float=(15+.08*c.combat_stats.magic_damage)*c.healing_power
+	verify(int(b.combat_event_counts.get(&"cursed_regen",0))==regen+1 and is_equal_approx(c.current_hp-hp,want),"저주받은 힘: HP 15 + 8% of magic damage a second")
 	for i in range(6*60):c.ability.tick(c,1.0/60)
 	verify(c.state_value("cursedPowerTime")==0 and int(b.combat_event_counts.get(&"cursed_regen",0))==regen+6,"it lasts 6 s")
 	b.free()

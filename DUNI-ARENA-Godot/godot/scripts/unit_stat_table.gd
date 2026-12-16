@@ -284,7 +284,7 @@ const DAMAGE = {
 		&"ult":[&"ultimate", &"physical", 10, 2.0, [&"bleed", &"targeting"], "뒤얽힌 선물"]},
 	"red_hunter":{
 		&"basic":[&"basic", &"physical", 0, 1.1, [&"projectile", &"bleed"], "붉은 매그넘 (6발 · 장전)"],
-		&"ult":[&"ultimate", &"physical", 5, 0.8, [&"projectile", &"bleed"], "사냥 (기본 2발 + 치명타 확률 10%당 1발)"]},
+		&"ult":[&"ultimate", &"physical", 5, 1.0, [&"projectile", &"bleed"], "사냥 (기본 4발 + 치명타 확률 10%당 1발)"]},
 	"monk":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"projectile", &"fire", &"targeting"], "불의 구 (화상 +1)"],
 		&"ult":[&"ultimate", &"physical", 10, 1.6, [&"fire", &"area"], "업화의 가호 (밀쳐냄)"]},

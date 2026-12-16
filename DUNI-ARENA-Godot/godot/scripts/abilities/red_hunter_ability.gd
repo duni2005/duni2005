@@ -2,14 +2,15 @@ extends CharacterAbility
 ## 붉은 사냥꾼 (희귀, 신속 · 붉은 힘). Basic 붉은 매그넘: a magnum round (physical · projectile ·
 ## bleed); a critical hit adds CRIT_BLEED more bleed stacks. After SHOTS rounds it reloads for
 ## RELOAD seconds (faster with attack speed), moving at RELOAD_MOVE speed.
-## Ultimate 사냥: sprays 2 rounds plus one per 10% critical chance at the nearest enemies.
+## Ultimate 사냥: sprays HUNT_BASE rounds plus one per 10% critical chance at the nearest enemies,
+## then the magnum is reloaded at once.
 const SHOTS: int = 6
 const RELOAD: float = 3.0
 const RELOAD_MOVE: float = .5
 const CRIT_BLEED: int = 2
 const SHOT_GAP: float = .06
 const SPREAD: float = .12
-const HUNT_BASE: int = 2
+const HUNT_BASE: int = 4
 const HUNT_GAP: float = .07
 const HUNT_SPREAD: float = .22
 
@@ -52,6 +53,8 @@ func release_ultimate(u,a: Dictionary,dt: float) -> bool:
 		shoot(u,angle,UnitStatTable.raw(u,&"ult"),{"dmg":&"ult","kind":"redMagnum","speed":1250,"radius":14,"life":.55,"impulse":80})
 		u.battle.emit_combat_event(&"deagle_shot",u.position+Vector2.from_angle(angle)*40*u.combat_scale(),{"actor_id":u.battle_id,"angle":angle,"red":true})
 		a["fired"]=int(a.fired)+1;a["clock"]=float(a.clock)+HUNT_GAP
-	return int(a.fired)>=int(a.rounds)
+	if int(a.fired)<int(a.rounds):return false
+	u.set_state("rounds",SHOTS);u.set_state("reloadRemaining",0.0)
+	return true
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false
 func debug_state(u) -> String:return "rounds:%d reload:%.2f"%[int(u.state_value("rounds")),u.state_value("reloadRemaining")]
