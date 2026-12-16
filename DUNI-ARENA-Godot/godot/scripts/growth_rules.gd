@@ -11,6 +11,9 @@ const EXP_PACK: int = 100
 ## Experience added on top of the three units' combined experience when they promote.
 const PROMOTION_BONUS_EXP: int = 300
 const MAX_STARS: int = 2
+## Extra HP, damage and defense by star rank (★1 +60%, ★2 +200%), on top of level growth.
+const STAR_BONUS: Array[float] = [0.0, .6, 2.0]
+static func star_bonus(stars: int) -> float:return STAR_BONUS[clampi(stars, 0, MAX_STARS)]
 ## Units that may sortie into a tower battle, before any upgrade.
 const SORTIE_BASE: int = 3
 ## Gold for each sortie upgrade, in order (+1 unit each; at most SORTIE_BASE + 11 = 14).

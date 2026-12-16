@@ -162,8 +162,14 @@ func enable_turning_points(guild: GuildManager) -> void:
 	if turning == null and started and not finished and not room_id.is_empty():
 		turning = TurningPointManager.new(self, guild)
 
+## 멀티 대전 (guest): how many physics steps to run this tick (MultiMatch.pace_steps), so its
+## battle keeps step with the host's. Whole steps only: the replay stays the same as the host's.
+var pacer: Callable
 func _physics_process(delta: float) -> void:
-	simulate(delta)
+	var steps: int = pacer.call() if pacer.is_valid() else 1
+	for i in range(steps):
+		simulate(delta)
+		if clock.state != BattleClock.State.NORMAL:break
 
 func simulate(real_delta: float) -> void:
 	if not started or finished:

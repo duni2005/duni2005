@@ -62,7 +62,10 @@ func golden() -> void:
 		verify(is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(row.type)*grow*stats.physical_power) and is_equal_approx(stats.defense,UnitStatTable.base_defense(row.type)*grow),"table damage/defense with level growth")
 		for pair in [["max_hp","hp"],["speed","speed"],["healing_power","healingPower"],["victory_gold","victoryGold"],["vigor_totem_count","totemCount"],["charge_totem_count","chargeTotemCount"],["fang_count","fangCount"],["opening_awl_count","openingAwlCount"]]:verify(is_equal_approx(stats.get(pair[0]),row.stats[pair[1]]),"executed JS growth/gear golden")
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
-	verify(g.member_stats(plain).max_hp==g.member_stats(starred).max_hp and g.member_stats(plain).attack==g.member_stats(starred).attack,"stars add no stat bonus")
+	var one: GuildMemberState=g.create_member(0);one.level=4;one.stars=1
+	var p_stats: UnitCombatStats=g.member_stats(plain);var s_stats: UnitCombatStats=g.member_stats(starred);var o_stats: UnitCombatStats=g.member_stats(one)
+	verify(absf(s_stats.max_hp-p_stats.max_hp*3)<=1.5 and is_equal_approx(s_stats.physical_damage,p_stats.physical_damage*3) and is_equal_approx(s_stats.defense,p_stats.defense*3) and is_equal_approx(s_stats.speed,p_stats.speed) and s_stats.attack==p_stats.attack,"★2: HP · damage · defense +200%, speed and attack % unchanged")
+	verify(absf(o_stats.max_hp-p_stats.max_hp*1.6)<=1.5 and is_equal_approx(o_stats.physical_damage,p_stats.physical_damage*1.6),"★1: +60%")
 	for type in range(26):verify(base[type]==[g.definition(type).max_hp,g.definition(type).attack,g.definition(type).defense_power,g.definition(type).move_speed],"shared UnitData immutable")
 func recruit_shop() -> void:
 	groups+=1

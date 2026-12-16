@@ -223,6 +223,7 @@ func launch(on: BattleManager, seed_value: int) -> bool:
 	battle.synergy_guilds = {0: players[0].guild, 1: players[1].guild}
 	if not battle.start_battle(placements, seed_value):return false
 	_enable_turning()
+	if follower:battle.pacer = pace_steps
 	# The next 전투 준비 starts from this deployment, as in the tower.
 	for i in range(2):
 		var kept := FormationState.new()
@@ -245,6 +246,22 @@ func _enable_turning() -> void:
 	battle.turning = mine
 	for m in turning_inbox.filter(func(v):return int(v.get("round", 0)) == round_no):mine.receive(m)
 	turning_inbox.clear()
+
+## Guest: the host's battle clock [round, elapsed, running, received at (usec)], from its ticks.
+var host_clock: Array = []
+## The host's battle clock (MultiNet sends it a few times a second during the battle).
+func clock_message(message: Dictionary) -> void:
+	if follower:host_clock = [int(message.get("round", 0)), float(message.get("e", 0)), bool(message.get("run", false)), Time.get_ticks_usec()]
+## Guest: physics steps for this tick, catching up (up to 4) when its battle is behind the host's
+## and holding (0) when it is ahead; 1 otherwise.
+const PACE_SLACK: float = .12
+func pace_steps() -> int:
+	if not follower or host_clock.size() < 4 or int(host_clock[0]) != round_no or not is_instance_valid(battle) or battle.clock.state != BattleClock.State.NORMAL:return 1
+	var since: float = minf((Time.get_ticks_usec() - int(host_clock[3])) / 1e6, .3) if host_clock[2] else 0.0
+	var gap: float = float(host_clock[1]) + since - battle.clock.elapsed
+	if gap > PACE_SLACK:return mini(1 + int(gap * Engine.physics_ticks_per_second), 4)
+	if gap < -PACE_SLACK:return 0
+	return 1
 
 ## A turning point message from the other phone.
 func turning_message(message: Dictionary) -> void:
@@ -354,7 +371,7 @@ func follow(message: Dictionary) -> void:
 			for i in range(2):ready[i] = bool(message.ready[i])
 			changed.emit()
 		"battle":
-			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE
+			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE;host_clock = []
 			changed.emit()
 		"result":
 			if phase == Phase.BATTLE:_settle(int(message.winner), message.get("units", [{}, {}]))

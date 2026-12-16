@@ -3610,6 +3610,11 @@ func multi_turning(tree: SceneTree) -> void:
 			to_host.clear()
 			for msg in to_guest:guest.turning_message(msg)
 			to_guest.clear()
+	# The guest's replay keeps step with the host's clock: whole extra steps when behind, none when ahead.
+	var paced: Array=[]
+	for ahead in [1.0,-1.0,0.0]:guest.host_clock=[guest.round_no,gb.clock.elapsed+ahead,false,Time.get_ticks_usec()];paced.append(guest.pace_steps())
+	guest.host_clock=[]
+	verify(paced==[4,0,1] and gb.pacer.is_valid() and not hb.pacer.is_valid(),"the guest catches up (4 steps) / waits (0) / runs on (1)")
 	both.call(60*40,func():return hb.turning.is_paused() and gb.turning.is_paused())
 	verify(hb.turning.is_paused() and gb.turning.is_paused() and hb.clock.elapsed==gb.clock.elapsed,"both phones stop at the same moment")
 	var g_unit=gb.units.filter(func(u):return u.alive and u.team==1)[0];var h_unit=hb.units.filter(func(u):return u.alive and u.team==0)[0]

@@ -17,6 +17,9 @@ signal ended(reason: String)
 const DEFAULT_SERVER: String = "duni-arena-multi.ted894ted.workers.dev"
 const SETTINGS: String = "user://multi.cfg"
 const PING_EVERY: float = 20
+## Host: its battle clock goes to the guest this often (s), so the guest's replay keeps step.
+const TICK_EVERY: float = .25
+var tick: float = 0
 const BUFFER: int = 1 << 23
 var ws: WebSocketPeer
 var server: String = ""
@@ -95,6 +98,9 @@ func _process(dt: float) -> void:
 	if now == WebSocketPeer.STATE_OPEN:
 		ping += dt
 		if seat >= 0 and ping >= PING_EVERY:ping = 0;send({"t": "ping"})
+		if seat == 0 and game != null and game.phase == MultiMatch.Phase.BATTLE and is_instance_valid(game.battle) and game.battle.started and not game.battle.finished:
+			tick += dt
+			if tick >= TICK_EVERY:tick = 0;send({"t": "tick", "round": game.round_no, "e": game.battle.clock.elapsed, "run": game.battle.clock.state == BattleClock.State.NORMAL})
 	elif now == WebSocketPeer.STATE_CLOSED:
 		var was: int = open_state;ws = null;open_state = now
 		# Never opened: no server there. Closed in the match: the other phone is gone (the
@@ -119,6 +125,7 @@ func _received(m: Dictionary) -> void:
 		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
 		"profile":if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
 		"ping":pass
+		"tick":if game != null:game.clock_message(m)
 		"tp_play", "tp_stance", "tp_ready", "tp_resolve":if game != null:game.turning_message(m)
 		_:_play(m)
 
