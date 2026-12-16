@@ -208,6 +208,14 @@ func new_characters(tree: SceneTree) -> void:
 	var hit: DamageOutcome=b.damage_resolver.resolve(magnet,b.units[1],100,{"dmg":&"transcend","critical":false,"impulse":0})
 	verify(hit.hp_damage>0 and is_equal_approx(partner_hp-b.units[2].current_hp,CombatRules.js_round(CombatRules.js_round(hit.hp_damage*.1)*CombatRules.mitigation(b.units[2],&"magic"))),"linked partner takes 10% of the damage, after its own defense")
 	b.queue_free()
+	# The pair is the two enemies farthest apart from each other, not the two farthest from the magnet.
+	b=duel(tree,[[30,0,Vector2(100,400)],[4,1,Vector2(700,400)],[4,1,Vector2(650,450)],[4,1,Vector2(150,700)]])
+	b.units[0].ultimate_gauge=100
+	for i in range(60*4):
+		step(b,1.0/60)
+		if b.units[1].state_value("magnetTime")>0 or b.units[2].state_value("magnetTime")>0:break
+	verify(b.units[1].state_value("magnetTime")>0 and b.units[3].state_value("magnetTime")>0 and b.units[2].state_value("magnetTime")<=0,"magnet links the two enemies farthest apart")
+	b.queue_free()
 	# 기관사: the train hits enemies on the line hard and shoves allies lightly.
 	b=duel(tree,[[27,0,Vector2(100,400)],[4,0,Vector2(250,400)],[1,1,Vector2(500,400)],[1,1,Vector2(650,400)]])
 	var conductor: BattleUnit=b.units[0];conductor.ultimate_gauge=100

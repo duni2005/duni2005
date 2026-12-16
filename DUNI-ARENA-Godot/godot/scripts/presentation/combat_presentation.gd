@@ -2012,6 +2012,8 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 	_ult_empowered(u,p,s)
 	item_fx.draw_unit(self,u,p,s)
 
+const MAGNET_N:=Color("ff5a6a")
+const MAGNET_S:=Color("5aa8ff")
 func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 	# 말뚝 tether: rope to the stake and the allowed circle.
 	if u.state_value("tetherTime")>0:
@@ -2019,15 +2021,53 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 		VfxArt.arc(self,stake,u.state_value("tetherRadius",BindingController.TETHER_RADIUS),0,TAU,40,Color("c9a06b",.35),2,VfxArt.aa)
 		draw_line(stake,p,Color("d8b98a",.8),2,VfxArt.aa)
 		draw_rect(Rect2(stake-Vector2(4,14),Vector2(8,18)),Color("8a6440"));draw_rect(Rect2(stake-Vector2(6,16),Vector2(12,4)),Color("e8c48f"))
-	# 자석 link: current between the pair, N/S marks over each head.
+	# 자석 cast: a spinning red/blue ring on the magnet and current to both targets.
+	if u.state_value("magnetCastFx")>0:
+		var k: float=1-u.state_value("magnetCastFx")/.7;var r: float=(26+70*k)*s;var spin: float=real_age*7
+		VfxArt.arc(self,p,r,spin,spin+PI,24,Color(MAGNET_N,1-k),5*(1-k)+1,VfxArt.aa)
+		VfxArt.arc(self,p,r,spin+PI,spin+TAU,24,Color(MAGNET_S,1-k),5*(1-k)+1,VfxArt.aa)
+		draw_circle(p,(30+30*k)*s,Color(1,.9,1,.25*(1-k)))
+		for id in u.character_specific_state.get("magnetTargets",[]):
+			var t=battle.find_actor(str(id))
+			if t!=null and k<.6:VisualShapes.bolt(self,p,t.position,Color("ffe6ff",1-k/.6),real_age*25,3)
+	# 자석 link: bowed field lines from N to S with sparks running along them, a bright current,
+	# glowing N/S marks over each head and a pole ring at the feet.
 	if u.state_value("magnetTime")>0:
 		var pole: String=str(u.character_specific_state.get("magnetPole",""))
-		var tint:=Color("ff6f7a") if pole=="N" else Color("7fb6ff")
+		var tint:=MAGNET_N if pole=="N" else MAGNET_S
 		var partner=battle.find_actor(str(u.character_specific_state.get("magnetPartner","")))
-		if pole=="N" and partner!=null:VisualShapes.bolt(self,p,partner.position,Color("ffd0d6"),real_age*20,2)
-		draw_circle(p+Vector2(0,-50)*s,9,Color(tint,.9));MirrorView.begin(self,p.x);draw_string(ThemeDB.fallback_font,p+Vector2(-5,-45)*s,pole,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE);MirrorView.end(self)
+		var pulse: float=.5+.5*sin(real_age*8)
+		if pole=="N" and partner!=null:
+			var q: Vector2=partner.position;var axis: Vector2=q-p
+			var side: Vector2=axis.orthogonal().normalized() if axis.length()>1 else Vector2.UP
+			var pulling: bool=u.state_value("magnetPull")>0
+			for k in [-1.0,-.45,.45,1.0]:
+				var bow: float=k*clampf(axis.length()*.22,16,80)*(1.0 if pulling else .5)
+				var pts:=PackedVector2Array();var cols:=PackedColorArray()
+				for i in range(17):
+					var f: float=i/16.0
+					pts.append(p.lerp(q,f)+side*bow*sin(f*PI));cols.append(Color(MAGNET_N.lerp(MAGNET_S,f),.5))
+				draw_polyline_colors(pts,cols,2.0,true)
+				for j in range(2):
+					var f: float=fposmod(real_age*(1.6 if pulling else .7)+k*.37+j*.5,1.0)
+					draw_circle(p.lerp(q,f)+side*bow*sin(f*PI),2.5+pulse,Color(1,1,1,.85))
+			VisualShapes.bolt(self,p,q,Color("fff0f4"),real_age*20,3.5 if pulling else 2)
+		VfxArt.arc(self,p,(30+3*pulse)*s,real_age*3,real_age*3+TAU,32,Color(tint,.7),2.5,VfxArt.aa)
+		draw_circle(p+Vector2(0,-50)*s,15+4*pulse,Color(tint,.25))
+		draw_circle(p+Vector2(0,-50)*s,10,Color(tint,.95));VfxArt.arc(self,p+Vector2(0,-50)*s,10,0,TAU,20,Color(1,1,1,.8),1.5,VfxArt.aa)
+		MirrorView.begin(self,p.x);draw_string(ThemeDB.fallback_font,p+Vector2(-5,-45)*s,pole,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE);MirrorView.end(self)
 	if u.state_value("magnetShockFx")>0:
-		for i in range(3):VisualShapes.bolt(self,p+Vector2.from_angle(i*TAU/3+real_age*9)*30*s,p,Color("ffb3bb"),real_age*30+i,2)
+		for i in range(4):VisualShapes.bolt(self,p+Vector2.from_angle(i*TAU/4+real_age*9)*38*s,p,MAGNET_N.lerp(MAGNET_S,i%2),real_age*30+i,2.5)
+		draw_circle(p,26*s,Color(1,.95,1,.3*u.state_value("magnetShockFx")/.6))
+	# 자석 slam: a white flash, a red/blue shock ring and sparks bursting out.
+	if u.state_value("magnetSlamFx")>0:
+		var k: float=1-u.state_value("magnetSlamFx")/.45
+		draw_circle(p,(22+40*k)*s,Color(1,1,1,.45*(1-k)))
+		VfxArt.arc(self,p,(26+90*k)*s,0,PI,24,Color(MAGNET_N,1-k),5*(1-k)+1,VfxArt.aa)
+		VfxArt.arc(self,p,(26+90*k)*s,PI,TAU,24,Color(MAGNET_S,1-k),5*(1-k)+1,VfxArt.aa)
+		for i in range(8):
+			var dir:=Vector2.from_angle(i*TAU/8+.3)
+			draw_line(p+dir*(20+60*k)*s,p+dir*(34+90*k)*s,Color(1,.95,.8,1-k),3*(1-k)+1,VfxArt.aa)
 	# 굴절 swap: light beam between the old and new spot.
 	if u.state_value("refractFx")>0:
 		var from: Vector2=CharacterPersistence.vector(u.character_specific_state.get("refractFrom",CharacterPersistence.point(p)))

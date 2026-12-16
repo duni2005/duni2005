@@ -31,7 +31,7 @@ static func advance(battle, dt: float) -> void:
 
 static func _advance_fx(u, dt: float) -> void:
 	if u.state_value("deliveryFx") > 0:u.set_state("deliveryFx", maxf(0, u.state_value("deliveryFx") - dt))
-	for key in ["refractFx", "magnetShockFx", "magnetCastFx"]:
+	for key in ["refractFx", "magnetShockFx", "magnetCastFx", "magnetSlamFx"]:
 		if u.state_value(key) > 0:u.set_state(key, maxf(0, u.state_value(key) - dt))
 	# Frost stacks melt away when no new frost lands for a while.
 	if u.state_value("frostDecay") > 0:
@@ -68,6 +68,7 @@ static func _advance_magnet(battle, u, dt: float) -> void:
 			if source != null:
 				# The slam: both magnetised units take a heavy hit.
 				for v in [u, partner]:battle.damage_resolver.resolve(source, v, UnitStatTable.raw(source, &"slam"), {"dmg": &"slam", "critical": false, "impulse": 0, "visible_hazard": true})
+			for v in [u, partner]:v.set_state("magnetSlamFx", .45)
 		else:
 			for v in [[u, axis.normalized()], [partner, -axis.normalized()]]:
 				var mover = v[0]
