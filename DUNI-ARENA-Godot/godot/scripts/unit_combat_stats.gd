@@ -24,9 +24,8 @@ var summon_hp: float = 1
 ## 회피: a chance to ignore an attack (UnitStatTable.ignore_chance).
 var luck: float = UnitStatTable.BASE_LUCK
 var evasion: float = 0
-var element_bonus: Dictionary = {}
-var tag_bonus: Dictionary = {}
-## 정수 스텟: flat points per damage tag, element and &"ultimate" (UnitStatTable.flat_damage).
+## 정수 스텟: flat points per damage tag, element, &"element" (모든 속성) and &"ultimate"
+## (UnitStatTable.flat_factor).
 var flat: Dictionary = {}
 
 var healing_power: float = 1
@@ -36,8 +35,9 @@ var charge_totem_count: int = 0
 var fang_count: int = 0
 var opening_awl_count: int = 0
 var equipment_attack_without_growth: float = 0
-## Item stat lines (see ItemCatalog). Powers multiply; armor/crit add. element_power is the
-## "element damage %" special stat, ultimate_power the "ultimate charge %" one.
+## Item stat lines (see ItemCatalog). physical / magic_power record the items' damage lines (the
+## stats grow by them in flat points, finish_items); armor/crit add; ultimate_power is "ultimate
+## charge %". element_power is only read by the legacy (full characters off) damage path.
 var physical_power: float = 1
 var magic_power: float = 1
 var element_power: float = 1
@@ -96,7 +96,7 @@ func apply_item(item: ItemData) -> void:
 	if item.charge_totem:charge_totem_power+=item.ability_power
 	if item.kill_growth:fang_power+=item.ability_power
 	if item.opening_awl:awl_power+=item.ability_power
-	physical_power+=item.physical_bonus;magic_power+=item.magic_bonus;element_power+=item.element_bonus
+	physical_power+=item.physical_bonus;magic_power+=item.magic_bonus;add_flat(UnitStatTable.ELEMENT_STAT,item.element_bonus)
 	ultimate_power+=item.ultimate_bonus;armor+=item.armor_bonus;attack_speed+=item.attack_speed_bonus;crit+=item.crit_bonus
 	phoenix_count+=int(item.phoenix);hourglass_count+=int(item.hourglass);dragon_heart_count+=int(item.dragon_heart)
 	physical_defense+=item.physical_defense_bonus;magic_defense+=item.magic_defense_bonus
@@ -106,23 +106,25 @@ func apply_item(item: ItemData) -> void:
 	sovereign=sovereign or item.sovereign;immovable=immovable or item.immovable;sanctuary=sanctuary or item.sanctuary
 	all_stats+=item.all_stats;healing_power*=1+item.heal_power_bonus;healing_received*=1+item.heal_taken_bonus
 	if item.effect!=&"":effects[item.effect]=int(effects.get(item.effect,0))+1
-	for tag in item.tag_bonuses:
-		var field: Dictionary=element_bonus if tag in UnitStatTable.ELEMENTS else tag_bonus
-		field[tag]=float(field.get(tag,0))+float(item.tag_bonuses[tag])
-	ult_damage+=item.ult_damage_bonus;crit_damage+=item.crit_damage_bonus
+	for tag in item.tag_bonuses:add_flat(tag,float(item.tag_bonuses[tag]))
+	add_flat(UnitStatTable.ULTIMATE_STAT,item.ult_damage_bonus);crit_damage+=item.crit_damage_bonus
 	items.append(item)
 ## A worn item's effect (0.95 items).
 func has(effect: StringName) -> bool:return effects.has(effect)
+## A former "+X%" damage line as flat points (1% = 1 point).
+func add_flat(key: StringName,share: float) -> void:
+	if share!=0:flat[key]=float(flat.get(key,0))+roundf(share*100)
+## Flat physical / magic damage of a damage line "+X%" (X% of UnitStatTable.REF_DAMAGE).
+static func flat_damage_of(share: float) -> float:return roundf(share*UnitStatTable.REF_DAMAGE)
 ## 빈 액자: an item added for one battle after finish_items (its damage powers scale the damage
 ## stats right away).
 func add_item_live(item: ItemData) -> void:
-	var physical: float=physical_power;var magic: float=magic_power
 	apply_item(item)
-	physical_damage*=physical_power/physical;magic_damage*=magic_power/magic
-## Item damage powers scale the physical / magic damage stats; call once after all items.
+	physical_damage+=flat_damage_of(item.physical_bonus);magic_damage+=flat_damage_of(item.magic_bonus)
+## Item damage lines add flat physical / magic damage; call once after all items.
 ## "모든 스탯 +N%" (왕의 왕관, 쌍둥이의 거울, 행운의 주사위) then raises every stat.
 func finish_items() -> void:
-	physical_damage*=physical_power;magic_damage*=magic_power
+	physical_damage+=flat_damage_of(physical_power-1);magic_damage+=flat_damage_of(magic_power-1)
 	if all_stats>0:scale_all(1+all_stats)
 ## Max HP, damage, defenses and speeds times k.
 func scale_all(k: float) -> void:

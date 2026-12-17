@@ -73,7 +73,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	var transcend: bool=options.get("transcendent",false) or status
 	var duel_result: bool=options.get("duel_result",false)
 	var full: bool=battle.full_characters_enabled
-	var spec: Dictionary=UnitStatTable.spec(int(options.get("dmg_type",UnitStatTable.spec_type(source,StringName(options.get("dmg",&"basic"))) if is_instance_valid(source) else -1)),StringName(options.get("dmg",&"basic"))) if full else {}
+	var spec_type: int=int(options.get("dmg_type",UnitStatTable.spec_type(source,StringName(options.get("dmg",&"basic"))) if is_instance_valid(source) else -1))
+	var spec: Dictionary=UnitStatTable.spec(spec_type,StringName(options.get("dmg",&"basic"))) if full else {}
 	if full and is_instance_valid(source):spec=CharacterCombat.saint_spec(source,ItemEffects.adjust_spec(source,spec,target,options))
 	if full and is_instance_valid(source) and not status and &"melee" in spec.get("tags",[]):CharacterCombat.melee_used(source,options)
 	var kind: StringName=spec.get("kind",&"physical")
@@ -85,8 +86,10 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		if not full:damage *= (CRITICAL_MULTIPLIER if out.critical else 1.0)*EquipmentCombatEffects.damage_factor(source,options)
 		elif not plain:
 			var stats: UnitCombatStats=source.combat_stats
-			damage*=CombatRules.attack_factor(source)*(1+UnitStatTable.tag_bonus(stats,spec.tags))*SynergyCatalog.damage_factor(source,spec)
-			if UnitStatTable.has_element(spec.tags):damage*=stats.element_power if stats!=null else 1.0
+			# 정수 스텟: the unit's own points plus its side's synergies and trait cards.
+			var side: Vector2=SynergyCatalog.flat_points(source,spec)
+			damage*=UnitStatTable.flat_factor(stats,spec_type,spec,UnitStatTable.flat_points(stats,spec)+side.x,side.y)
+			damage*=CombatRules.attack_factor(source)*SynergyCatalog.damage_factor(source,spec)
 			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0
 			if not status:damage*=StanceRules.spend_counter(source)

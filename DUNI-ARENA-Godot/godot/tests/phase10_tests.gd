@@ -59,7 +59,7 @@ func golden() -> void:
 		# The web grew 1.5% per kill; 0.99.68 grows UnitCombatStats.FANG_RATE, so its kill share is rescaled.
 		var rate: float=stats.fang_rate();var web_rate: float=rate*.015/UnitCombatStats.FANG_RATE
 		verify(is_equal_approx(stats.attack,row.stats.dmg/(g.definition(row.type).attack*grow)/(1+row.kills*web_rate)*(1+row.kills*rate)),"executed JS gear/fang attack golden as attack %")
-		verify(is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(row.type)*grow*stats.physical_power) and is_equal_approx(stats.defense,UnitStatTable.base_defense(row.type)*grow),"table damage/defense with level growth")
+		verify(is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(row.type)*grow+UnitCombatStats.flat_damage_of(stats.physical_power-1)) and is_equal_approx(stats.defense,UnitStatTable.base_defense(row.type)*grow),"table damage/defense with level growth")
 		for pair in [["max_hp","hp"],["speed","speed"],["healing_power","healingPower"],["victory_gold","victoryGold"],["vigor_totem_count","totemCount"],["charge_totem_count","chargeTotemCount"],["fang_count","fangCount"],["opening_awl_count","openingAwlCount"]]:verify(is_equal_approx(stats.get(pair[0]),row.stats[pair[1]]),"executed JS growth/gear golden")
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
 	var one: GuildMemberState=g.create_member(0);one.level=4;one.stars=1

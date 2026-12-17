@@ -328,12 +328,13 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 		body.add_child(_heading(groups[i][0], more if i == 0 else null, groups[i][1]))
 		body.add_child(_grid(groups[i][2]))
 	body.add_child(extra)
-	var special: Array = [["heal_out", "주는 치유량", _pct(stats.healing_power)], ["heal_in", "받는 치유량", _pct(stats.healing_received)], ["ult_dmg", "궁극기 피해량", _pct(stats.ult_damage)], ["ult_charge", "궁극기 충전률", _pct(stats.ultimate_power)], ["element", "속성 피해", _pct(stats.element_power)], ["summon", "소환수 피해", _pct(stats.summon_damage)], ["summon", "소환수 HP", _pct(stats.summon_hp)]]
+	var special: Array = [["heal_out", "주는 치유량", _pct(stats.healing_power)], ["heal_in", "받는 치유량", _pct(stats.healing_received)], ["ult_dmg", "궁극기", "+%d" % roundi(float(stats.flat.get(UnitStatTable.ULTIMATE_STAT, 0)))], ["ult_charge", "궁극기 충전률", _pct(stats.ultimate_power)], ["element", "모든 속성", "+%d" % roundi(float(stats.flat.get(UnitStatTable.ELEMENT_STAT, 0)))], ["summon", "소환수 피해", _pct(stats.summon_damage)], ["summon", "소환수 HP", _pct(stats.summon_hp)]]
 	var folded: Array = []
 	for tag in UnitStatTable.ELEMENTS + UnitStatTable.DAMAGE_TAGS:
 		if tag == &"summon":continue
-		var value: float = float(stats.element_bonus.get(tag, 0)) + float(stats.tag_bonus.get(tag, 0))
-		(special if not is_zero_approx(value) else folded).append([String(tag), UnitStatTable.TAG_NAMES[tag] + " 피해", "+" + _pct(value)])
+		# 정수 스텟: flat points per tag and element.
+		var value: float = float(stats.flat.get(tag, 0))
+		(special if not is_zero_approx(value) else folded).append([String(tag), UnitStatTable.TAG_NAMES[tag], "+%d" % roundi(value)])
 	# Special stats (all of them, bonuses at 0% included) only after 전체 보기.
 	extra.add_child(_heading("특수 스탯", null, Color("c59bff")))
 	extra.add_child(_grid(special + folded))

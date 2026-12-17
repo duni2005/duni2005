@@ -518,7 +518,7 @@ static func _bleed(u,dt: float) -> void:
 	if u.state_value("bleedTick")<=0:
 		u.set_state("bleedTick",u.state_value("bleedTick")+ItemTuning.BLEED_EVERY)
 		var by=u.battle.find_actor(str(u.character_specific_state.get("bleedSource","")))
-		if by!=null:_hit(by,u,&"bleed",&"bleed",u.state_value("bleedPer")*(1+UnitStatTable.tag_bonus(_stats(by),[&"dot"])),{"fixed":true})
+		if by!=null:_hit(by,u,&"bleed",&"bleed",u.state_value("bleedPer")*(1+(float(_stats(by).flat.get(&"dot",0))/100.0 if _stats(by)!=null else 0.0)),{"fixed":true})
 	if u.state_value("bleedTime")<=0:u.set_state("bleedPer",0.0)
 ## 메아리 지팡이: queued repeats land after ECHO_DELAY.
 static func _echoes(u,dt: float) -> void:

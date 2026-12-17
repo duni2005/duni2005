@@ -315,13 +315,16 @@ static func _make(kind: StringName,title: String,grade: StringName,fields: Dicti
 static func describe(item: ItemData) -> String:
 	var lines: Array[String]=[]
 	var pct:=func(v: float) -> String:return "+%s%%"%_num(v*100)
+	# 정수 스텟: damage lines read as flat points (1% = 1 point; physical / magic per REF_DAMAGE).
+	var pts:=func(v: float) -> String:return "+%d"%roundi(v*100)
+	var dmg:=func(v: float) -> String:return "+%d"%roundi(UnitCombatStats.flat_damage_of(v))
 	if item.all_stats>0:lines.append("모든 스탯 "+pct.call(item.all_stats))
 	if item.max_hp_multiplier>1:lines.append("최대 HP "+pct.call(item.max_hp_multiplier-1))
-	if item.physical_bonus>0 and is_equal_approx(item.physical_bonus,item.magic_bonus):lines.append("물리·마법 피해 "+pct.call(item.physical_bonus))
+	if item.physical_bonus>0 and is_equal_approx(item.physical_bonus,item.magic_bonus):lines.append("물리·마법 피해 "+dmg.call(item.physical_bonus))
 	else:
-		if item.physical_bonus>0:lines.append("물리 피해 "+pct.call(item.physical_bonus))
-		if item.magic_bonus>0:lines.append("마법 피해 "+pct.call(item.magic_bonus))
-	if item.element_bonus>0:lines.append("속성 피해 "+pct.call(item.element_bonus))
+		if item.physical_bonus>0:lines.append("물리 피해 "+dmg.call(item.physical_bonus))
+		if item.magic_bonus>0:lines.append("마법 피해 "+dmg.call(item.magic_bonus))
+	if item.element_bonus>0:lines.append("모든 속성 "+pts.call(item.element_bonus))
 	if item.attack_multiplier>1:lines.append("공격력 "+pct.call(item.attack_multiplier-1))
 	if item.armor_bonus>0:lines.append("방어력 +%s"%_num(item.armor_bonus))
 	if item.physical_defense_bonus>0:lines.append("물리 방어력 +%s"%_num(item.physical_defense_bonus))
@@ -333,12 +336,12 @@ static func describe(item: ItemData) -> String:
 	if item.crit_bonus>0:lines.append("치명타 확률 +%s%%p"%_num(item.crit_bonus*100))
 	if item.crit_damage_bonus>0:lines.append("치명타 피해량 "+pct.call(item.crit_damage_bonus))
 	if item.ultimate_bonus>0:lines.append("궁극기 충전 "+pct.call(item.ultimate_bonus))
-	if item.ult_damage_bonus>0:lines.append("궁극기 피해량 "+pct.call(item.ult_damage_bonus))
+	if item.ult_damage_bonus>0:lines.append("궁극기 "+pts.call(item.ult_damage_bonus))
 	if item.healing_multiplier>1:lines.append("주는 · 받는 치유 "+pct.call(item.healing_multiplier-1))
 	if item.heal_power_bonus>0:lines.append("주는 치유 "+pct.call(item.heal_power_bonus))
 	if item.heal_taken_bonus>0:lines.append("받는 치유 "+pct.call(item.heal_taken_bonus))
-	for tag in item.tag_bonuses:lines.append("%s 피해 %s"%[UnitStatTable.TAG_NAMES.get(tag,String(tag)),pct.call(float(item.tag_bonuses[tag]))])
-	if item.kind==&"prismShard" and item.element_choice==&"":lines.append("얻을 때 7속성 중 하나가 정해지고 그 속성 피해 "+pct.call(ItemTuning.PRISM_BONUS))
+	for tag in item.tag_bonuses:lines.append("%s %s"%[UnitStatTable.TAG_NAMES.get(tag,String(tag)),pts.call(float(item.tag_bonuses[tag]))])
+	if item.kind==&"prismShard" and item.element_choice==&"":lines.append("얻을 때 7속성 중 하나가 정해지고 그 속성 "+pts.call(ItemTuning.PRISM_BONUS))
 	# Effects (one sentence each).
 	if item.vigor_totem:lines.append("5초마다 주변 아군 HP %d 회복"%roundi(6*item.ability_power))
 	if item.charge_totem:lines.append("4초마다 주변 아군 궁극기 +%d%%"%roundi(4*item.ability_power))

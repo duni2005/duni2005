@@ -1,6 +1,6 @@
 extends CharacterAbility
 ## 폭풍의 기사 (전설, 태풍 · 집중). Passive 거센 바람: while it stands the enemies move GALE_SLOW slower
-## (ElementEffects.move_speed); it moves faster by its wind damage % (WIND_SPEED per 1.0); its hits
+## (ElementEffects.move_speed); it moves faster by its 바람 points (WIND_SPEED per 100); its hits
 ## deal more the faster it is than the enemy hit (+ the speed ratio over 1, at most SPEED_BONUS_CAP).
 ## Basic 북풍의 검: a sword swing (physical · melee · wind). Ultimate 잔혹한 바람: a storm on the
 ## thickest enemy cluster (magic · vortex · wind · ice · area) pulls them to its centre and stuns
@@ -13,7 +13,7 @@ const PULL: float = .3
 const STUN_TIME: float = 1.0
 const SLASH_DELAY: float = .6
 
-func movement_rate(u) -> float:return 1+WIND_SPEED*float(u.combat_stats.element_bonus.get(&"wind",0)) if u.combat_stats!=null else 1.0
+func movement_rate(u) -> float:return 1+WIND_SPEED*float(u.combat_stats.flat.get(&"wind",0))/100.0 if u.combat_stats!=null else 1.0
 static func speed_of(v) -> float:return v.move_speed*v.ability.movement_rate(v)
 ## 거센 바람: the bonus for being faster than `target`.
 func outgoing_factor(u,target,_options: Dictionary) -> float:

@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"the_sun"
 display_name = "더 선"
-description = "아군의 빛 속성 피해 +20%. 빛의 시련 시너지 +1."
+description = "아군의 빛 +20. 빛의 시련 시너지 +1."
 amount = 0.2
 duration = 0
 gold_price = 1600

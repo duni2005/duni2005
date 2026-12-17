@@ -233,15 +233,17 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
 			return text
 		&"tag":
-			var what: String = {&"melee": "근접공격 피해", &"fire": "화염 속성 피해", &"light": "빛 속성 피해", &"poison": "맹독 속성 피해", &"explosion": "폭발 피해", &"wind": "바람 속성 피해", &"dark": "어둠 속성 피해", &"magic": "마법 피해", &"physical": "물리 피해", &"bleed": "출혈 속성 피해", &"targeting": "타겟팅 피해", &"vortex": "소용돌이 피해", &"projectile": "투사체 피해", &"ice": "얼음 속성 피해", &"lightning": "번개 속성 피해"}.get(d.tag, "피해")
-			var text: String = "%s +%d%% / %s +%d%%" % [what, roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+			# 정수 스텟: tag / element points (1% = 1), physical / magic damage per REF_DAMAGE.
+			var what: String = UnitStatTable.KIND_NAMES[d.tag] + " 피해" if UnitStatTable.KIND_NAMES.has(d.tag) else UnitStatTable.TAG_NAMES.get(d.tag, "피해")
+			var scale: float = UnitStatTable.REF_DAMAGE if d.tag in [&"magic", &"physical"] else 100.0
+			var text: String = "%s +%d / %s +%d" % [what, roundi(d.ally[i] * scale), d.name, roundi(d.own[i] * scale)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
 			if d.has("bombs"):text += " · 폭탄 %d개 (범위 %d · 피해 %d)" % [int(d.bombs[i]), int(d.bomb_radius[i]), int(d.bomb_damage[i])]
 			return text
-		&"element":return "속성 피해 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"element":return "모든 속성 +%d / %s +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"crit":return "치명타 확률 +%d%%" % roundi(d.crit[i] * 100)
-		&"area":return "범위 피해 +%d%%" % roundi(d.area[i] * 100)
-		&"pressure":return "지속 피해 +%d%%" % roundi(d.dot[i] * 100)
+		&"area":return "범위 +%d" % roundi(d.area[i] * 100)
+		&"pressure":return "지속 +%d" % roundi(d.dot[i] * 100)
 		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
 		&"heal":return "받는 치유량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"gear":
@@ -383,30 +385,41 @@ static func _share(key: StringName, step: int, u) -> float:
 ## Attack % from the side's synergies (장비 · 금단의 기술).
 static func attack_factor(unit) -> float:
 	return (float(unit.battle.synergy_attack.get(unit.team, 1.0)) if is_instance_valid(unit.battle) else 1.0) * unit.synergy_attack
-## Damage % of one hit from the side's damage synergies (its tags, or magic).
+## Damage % of one hit from the side's synergies that stay multipliers (몬스터: waiting units and
+## lost HP). The tag, element, 압박 and 파괴 synergies and the trait cards give flat points instead
+## (flat_points).
 static func damage_factor(source, spec: Dictionary) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle):return 1.0
-	var tags: Array = spec.get("tags", [])
 	var active: Dictionary = source.battle.synergy_tiers.get(source.team, {})
-	if active.is_empty():return trait_factor(source, tags)
-	var magic: bool = spec.get("kind", &"physical") == &"magic";var factor: float = trait_factor(source, tags)
-	for key in active:
-		var d: Dictionary = DEFS[key];var i: int = int(active[key]) - 1
-		match d.effect:
-			&"tag":
-				if (d.tag == &"magic" and magic) or (d.tag == &"physical" and spec.get("kind", &"physical") == &"physical") or d.tag in tags:factor *= 1 + _share(key, int(active[key]), source)
-			&"element":
-				if UnitStatTable.has_element(tags):factor *= 1 + _share(key, int(active[key]), source)
-			&"pressure":
-				if &"dot" in tags:factor *= 1 + float(d.dot[i])
-			&"area":
-				if &"area" in tags:factor *= 1 + float(d.area[i])
+	var factor: float = 1
 	# 몬스터: its own units, per guild unit left waiting and by the HP they have lost.
 	if active.has(MONSTER) and MONSTER in of(source.data.type_id):
 		var d: Dictionary = DEFS[MONSTER];var i: int = int(active[MONSTER]) - 1
 		factor *= 1 + float(d.per_wait[i]) * int(source.battle.synergy_waiting.get(source.team, 0))
 		factor *= 1 + float(d.lost[i]) * 100 * clampf(1 - source.current_hp / maxf(1, source.max_hp), 0, 1)
 	return factor
+## 정수 스텟 from the side's synergies and trait cards for one hit: x = tag / element points
+## (former "+X%" as X points), y = extra physical or magic damage (무력 · 비전, X% of REF_DAMAGE).
+static func flat_points(source, spec: Dictionary) -> Vector2:
+	if not is_instance_valid(source) or not is_instance_valid(source.battle):return Vector2.ZERO
+	var tags: Array = spec.get("tags", [])
+	var points: float = trait_points(source, tags);var kind_add: float = 0
+	var kind: StringName = spec.get("kind", &"physical")
+	var active: Dictionary = source.battle.synergy_tiers.get(source.team, {})
+	for key in active:
+		var d: Dictionary = DEFS[key];var i: int = int(active[key]) - 1
+		match d.effect:
+			&"tag":
+				if d.tag in [&"magic", &"physical"]:
+					if d.tag == kind:kind_add += roundf(_share(key, int(active[key]), source) * UnitStatTable.REF_DAMAGE)
+				elif d.tag in tags:points += roundf(_share(key, int(active[key]), source) * 100)
+			&"element":
+				if UnitStatTable.has_element(tags):points += roundf(_share(key, int(active[key]), source) * 100)
+			&"pressure":
+				if &"dot" in tags:points += roundf(float(d.dot[i]) * 100)
+			&"area":
+				if &"area" in tags:points += roundf(float(d.area[i]) * 100)
+	return Vector2(points, kind_add)
 ## The side's step of `key` for `unit` (0: none).
 static func step_of(unit, key: StringName) -> int:
 	if not is_instance_valid(unit) or not is_instance_valid(unit.battle):return 0
@@ -964,9 +977,9 @@ static func trait_counts(run: RunState) -> Dictionary:
 		var key: StringName = StrategyCardCatalog.TRAITS[card.kind][0];out[key] = int(out.get(key, 0)) + 1
 	return out
 ## 특성 strategy cards: their damage tag +`amount` for the player's units.
-static func trait_factor(source, tags: Array) -> float:
-	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != source.original_team or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 1.0
-	var factor: float = 1
+static func trait_points(source, tags: Array) -> float:
+	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != source.original_team or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 0.0
+	var points: float = 0
 	for kind in BattlePassives.active(source.battle, source.team):
-		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:factor *= 1 + StrategyCardCatalog.get_card(kind).amount
-	return factor
+		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:points += roundf(StrategyCardCatalog.get_card(kind).amount * 100)
+	return points
