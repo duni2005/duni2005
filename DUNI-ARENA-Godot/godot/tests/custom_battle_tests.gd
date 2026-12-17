@@ -114,6 +114,7 @@ func run(tree: SceneTree) -> void:
 	fire_spirit(tree)
 	primal_whale(tree)
 	cursed_one(tree)
+	flat_stats(tree)
 	stargazer(tree)
 	lightning_rod(tree)
 	storm_knight(tree)
@@ -3343,6 +3344,22 @@ func primal_whale(tree: SceneTree) -> void:
 
 ## 0.103.0: 저주받은 자 — allies heal it half; healing from its side (itself too) hurts the enemies
 ## around it by that much; 저주받은 힘 heals it every second for 6 s.
+## 스텟 개편 3단계: flat points per tag add 1% of the skill's Lv.1 damage each.
+func flat_stats(tree: SceneTree) -> void:
+	var b: BattleManager=duel(tree,[[0,0,Vector2(300,400)],[1,1,Vector2(600,400)]])
+	var w: BattleUnit=b.units[0];var sp: Dictionary=UnitStatTable.spec(0,&"basic")
+	var plain: float=UnitStatTable.raw(w,&"basic")
+	verify(is_equal_approx(plain,sp.base+w.combat_stats.physical_damage*sp.ratio),"no flat stats: the old raw damage")
+	var lv1: float=sp.base+UnitStatTable.lv1_damage(0,sp.kind)*sp.ratio
+	w.combat_stats.flat={&"melee":15.0,&"fire":40.0,&"ultimate":30.0}
+	verify(is_equal_approx(UnitStatTable.raw(w,&"basic"),plain+15*lv1/100),"근접 +15 adds 15% of the Lv.1 hit (no fire tag, not an ultimate)")
+	var ult: Dictionary=UnitStatTable.spec(0,&"ult_slash")
+	var ult_plain: float=ult.base+w.combat_stats.physical_damage*ult.ratio
+	var ult_lv1: float=ult.base+UnitStatTable.lv1_damage(0,ult.kind)*ult.ratio
+	verify(is_equal_approx(UnitStatTable.raw(w,&"ult_slash"),ult_plain+(15+30)*ult_lv1/100),"an ultimate with 범위 · 근접 gets 근접 and 궁극기 points")
+	verify(is_equal_approx(UnitStatTable.estimate(sp,w.combat_stats,w.combat_stats.physical_damage,w.combat_stats.magic_damage,0)-UnitStatTable.estimate(sp,w.combat_stats,w.combat_stats.physical_damage,w.combat_stats.magic_damage),15*lv1/100*w.combat_stats.attack),"the info sheet estimate counts the flat points")
+	b.queue_free()
+
 func cursed_one(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.CURSED_ONE;var syn: Array=SynergyCatalog.of(k)
 	verify(UnitRarity.label(k)=="고급" and syn==[SynergyCatalog.FORBIDDEN,SynergyCatalog.VITALITY],"저주받은 자: 고급 · 금단의 기술 · 활력")

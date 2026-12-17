@@ -26,6 +26,8 @@ var luck: float = UnitStatTable.BASE_LUCK
 var evasion: float = 0
 var element_bonus: Dictionary = {}
 var tag_bonus: Dictionary = {}
+## 정수 스텟: flat points per damage tag, element and &"ultimate" (UnitStatTable.flat_damage).
+var flat: Dictionary = {}
 
 var healing_power: float = 1
 var victory_gold: int = 0

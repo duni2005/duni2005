@@ -416,11 +416,44 @@ static func damage_stat(u, kind: StringName) -> float:
 	var stats = u.combat_stats if u is BattleUnit else u
 	if stats != null and stats is UnitCombatStats:return stats.physical_damage if kind == &"physical" else stats.magic_damage
 	return base_physical(u.data.type_id) if kind == &"physical" else base_magic(u.data.type_id)
-## Raw damage of one instance before any multiplier or mitigation.
+## 정수 스텟 (스텟 개편): flat points per damage tag, element and &"ultimate" (UnitCombatStats.flat).
+## One point adds 1% of the skill's Lv.1 damage (coef), so a skill's formula reads
+## "기본 10 + 물리 100% + 근접 23%": every tag it carries, and 궁극기 on ultimate skills.
+const ULTIMATE_STAT: StringName = &"ultimate"
+static var _lv1: Dictionary = {}
+## Lv.1 physical and magic damage of a unit type (UnitBalance included), cached.
+static func lv1_damage(type_id: int, kind: StringName) -> float:
+	if not _lv1.has(type_id):
+		var s := UnitCombatStats.from_table(CharacterCatalog.all()[type_id])
+		_lv1[type_id] = [s.physical_damage, s.magic_damage]
+	return _lv1[type_id][0 if kind == &"physical" else 1]
+## Damage one flat point of a matching stat adds to `sp` of unit type `type_id` (its Lv.1 damage / 100).
+static func coef(type_id: int, sp: Dictionary) -> float:
+	if float(sp.get("ratio", 0)) <= 0 or type_id < 0 or type_id >= CharacterCatalog.NAMES.size():return 0.0
+	return (float(sp.base) + lv1_damage(type_id, sp.kind) * float(sp.ratio)) / 100.0
+## The stats a skill's coefficient applies to: its tags, and 궁극기 on an ultimate.
+static func flat_keys(sp: Dictionary) -> Array:
+	var keys: Array = sp.get("tags", []).duplicate()
+	if sp.get("skill", &"") == &"ultimate":keys.append(ULTIMATE_STAT)
+	return keys
+## Flat points `stats` holds for `sp`, summed.
+static func flat_points(stats: UnitCombatStats, sp: Dictionary) -> float:
+	var total: float = 0
+	if stats == null or stats.flat.is_empty():return 0.0
+	for k in flat_keys(sp):total += float(stats.flat.get(k, 0))
+	return total
+## Damage the flat stats add to one instance.
+static func flat_damage(stats: UnitCombatStats, type_id: int, sp: Dictionary) -> float:
+	var points: float = flat_points(stats, sp)
+	return points * coef(type_id, sp) if points != 0 else 0.0
+## Raw damage of one instance before any multiplier or mitigation:
+## base + physical or magic damage x ratio + flat stats x coefficient.
 static func raw(u, key: StringName) -> float:
-	var s: Dictionary = spec(spec_type(u, key), key)
+	var t: int = spec_type(u, key)
+	var s: Dictionary = spec(t, key)
 	var kind: StringName = s.kind
-	return s.base + damage_stat(u, kind) * s.ratio
+	var stats = u.combat_stats if u is BattleUnit else u
+	return s.base + damage_stat(u, kind) * s.ratio + (flat_damage(stats, t, s) if stats is UnitCombatStats else 0.0)
 static func has_element(tags: Array) -> bool:
 	return tags.any(func(t):return t in ELEMENTS)
 ## Sum of the attacker's matching element and tag bonuses (added together, multiplied once).
@@ -430,9 +463,10 @@ static func tag_bonus(stats: UnitCombatStats, tags: Array) -> float:
 	for t in tags:total += float(stats.element_bonus.get(t, 0)) + float(stats.tag_bonus.get(t, 0))
 	return total
 ## Damage before mitigation and critical hits: raw x attack % x (1 + bonuses) x element % x ultimate %.
-static func estimate(spec_row: Dictionary, stats: UnitCombatStats, physical: float, magic: float) -> float:
+static func estimate(spec_row: Dictionary, stats: UnitCombatStats, physical: float, magic: float, type_id: int = -1) -> float:
 	var value: float = spec_row.base + (physical if spec_row.kind == &"physical" else magic) * spec_row.ratio
 	if stats == null:return value
+	value += flat_damage(stats, type_id, spec_row)
 	value *= stats.attack * (1 + tag_bonus(stats, spec_row.tags))
 	if has_element(spec_row.tags):value *= stats.element_power
 	if spec_row.skill == &"ultimate":value *= stats.ult_damage

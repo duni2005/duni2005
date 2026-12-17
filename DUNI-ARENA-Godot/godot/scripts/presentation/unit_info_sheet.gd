@@ -610,7 +610,7 @@ func _instance_row(d: Dictionary) -> Control:
 	if d.base > 0:parts.append(ArenaUI.number(d.base))
 	if d.ratio > 0:parts.append("%s의 %d%%" % [stat_name, roundi(d.ratio * 100)])
 	var formula := Label.new();formula.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;formula.add_theme_font_size_override("font_size", 11);formula.add_theme_color_override("font_color", ArenaUI.MUTED)
-	formula.text = "%s  →  예상 %d" % [" + ".join(parts), roundi(UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage))]
+	formula.text = "%s  →  예상 %d" % [" + ".join(parts), roundi(UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage, type_id))]
 	box.add_child(formula)
 	return box
 ## One heal / shield / buff / debuff / control effect: its name, a kind chip and the numbers.
