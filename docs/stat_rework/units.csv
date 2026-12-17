@@ -1,0 +1,154 @@
+id,name,tier,main,hp,defense,phys_def,magic_def,physical,magic,key,skill,kind,base,ratio,tags,raw,label
+0,전사,1,physical,121.8,50.0,0.0,0.0,23.2,8.3,basic,basic,physical,0.0,1.0,melee,23.2,검 베기
+0,전사,1,physical,121.8,50.0,0.0,0.0,23.2,8.3,counter,passive,physical,0.0,1.25,melee,29.1,패링 반격
+0,전사,1,physical,121.8,50.0,0.0,0.0,23.2,8.3,ult_slash,ultimate,physical,10.0,2.8,area melee,75.1,넓게 베기
+0,전사,1,physical,121.8,50.0,0.0,0.0,23.2,8.3,ult_wave,ultimate,physical,0.0,2.3,projectile,53.5,검기 발사
+1,궁수,1,physical,94.8,30.0,0.0,0.0,27.1,9.0,basic,basic,physical,0.0,1.0,wind projectile,27.1,화살 (3발째 부채꼴 · 튕김)
+1,궁수,1,physical,94.8,30.0,0.0,0.0,27.1,9.0,ult,ultimate,physical,20.0,7.0,wind projectile,209.5,거대한 화살
+2,마법사,1,magic,99.3,35.0,0.0,10.0,8.3,31.6,basic,basic,magic,0.0,1.0,projectile explosion,31.6,마법탄
+2,마법사,1,magic,99.3,35.0,0.0,10.0,8.3,31.6,splash,basic,magic,0.0,0.5,explosion area,15.8,폭발 여파
+2,마법사,1,magic,99.3,35.0,0.0,10.0,8.3,31.6,ult,ultimate,magic,4.0,0.04,dark area dot vortex,5.3,블랙홀 (0.5초마다)
+3,암살자,1,physical,130.9,35.0,0.0,0.0,35.7,7.9,basic,basic,physical,0.0,1.0,bleed melee,35.7,단검 찌르기
+4,수호자,1,physical,171.5,85.0,0.0,15.0,21.7,9.0,basic,basic,physical,0.0,1.0,melee,21.7,방패 내려치기
+5,힐러,1,magic,109.0,30.0,0.0,10.0,10.4,22.8,basic,basic,magic,0.0,1.0,light projectile,22.8,빛 화살
+6,대구경 저격수,2,physical,125.0,40.0,0.0,0.0,160.0,10.0,basic,basic,physical,0.0,1.0,projectile,160.0,저격탄
+6,대구경 저격수,2,physical,125.0,40.0,0.0,0.0,160.0,10.0,ult,ultimate,physical,0.0,1.0,projectile,160.0,연속 저격 (3발)
+7,샷건,1,physical,153.4,45.0,0.0,0.0,63.2,9.0,basic,basic,physical,0.0,0.25,projectile,15.8,산탄 1발 (7발 · 거리 감쇠)
+8,가위바위보 마스터,2,physical,168.0,45.0,0.0,0.0,47.0,16.8,basic,basic,physical,30.0,1.2,,86.4,가위바위보 승리
+8,가위바위보 마스터,2,physical,168.0,45.0,0.0,0.0,47.0,16.8,ult,ultimate,physical,50.0,1.6,,125.3,강화 승부 승리
+9,UFC 선수,2,physical,185.0,55.0,10.0,0.0,18.0,10.0,basic,basic,physical,0.0,1.0,melee,18.0,펀치 (1·2타)
+9,UFC 선수,2,physical,185.0,55.0,10.0,0.0,18.0,10.0,basic_last,basic,physical,0.0,1.35,melee,24.3,펀치 (3타)
+9,UFC 선수,2,physical,185.0,55.0,10.0,0.0,18.0,10.0,ult,ultimate,physical,15.0,0.9,area melee,31.2,돌진 충돌
+9,UFC 선수,2,physical,185.0,55.0,10.0,0.0,18.0,10.0,ring,ultimate,physical,7.0,0.49,area,15.8,링 줄 충돌
+10,두비두밤,2,physical,240.0,80.0,10.0,0.0,70.0,15.0,basic,basic,physical,0.0,1.0,melee,70.0,특대검 내려치기
+10,두비두밤,2,physical,240.0,80.0,10.0,0.0,70.0,15.0,ult_slash,ultimate,physical,0.0,1.5,area melee,105.0,강타
+10,두비두밤,2,physical,240.0,80.0,10.0,0.0,70.0,15.0,ult_wave,ultimate,physical,0.0,2.7,projectile,189.0,충격파
+11,챌런,2,physical,155.0,35.0,0.0,0.0,40.0,10.0,basic,basic,physical,0.0,1.0,ice melee,40.0,몸통 박치기
+11,챌런,2,physical,155.0,35.0,0.0,0.0,40.0,10.0,ult,ultimate,physical,0.0,1.15,ice melee,46.0,연속 박치기
+12,포식자,5,physical,703.7,95.0,15.0,0.0,168.3,35.1,basic,basic,physical,0.0,1.0,area melee,168.3,물기 (최대 3명)
+12,포식자,5,physical,703.7,95.0,15.0,0.0,168.3,35.1,ult,ultimate,physical,0.0,1.8,area melee,303.0,강한 물기
+13,폭탄,2,physical,145.0,40.0,0.0,0.0,52.8,13.2,basic,basic,physical,0.0,1.0,fire explosion area,52.8,폭탄
+13,폭탄,2,physical,145.0,40.0,0.0,0.0,52.8,13.2,ult,ultimate,physical,0.0,2.6,fire explosion area,137.3,대형 폭탄
+13,폭탄,2,physical,145.0,40.0,0.0,0.0,52.8,13.2,self_destruct,passive,physical,0.0,2.5,fire explosion area,132.0,자폭
+14,검객,2,physical,175.0,50.0,0.0,0.0,25.0,10.0,basic,basic,physical,0.0,1.0,melee,25.0,베기 (1타)
+14,검객,2,physical,175.0,50.0,0.0,0.0,25.0,10.0,basic_2,basic,physical,0.0,1.1,melee,27.5,베기 (2타)
+14,검객,2,physical,175.0,50.0,0.0,0.0,25.0,10.0,basic_3,basic,physical,0.0,3.0,melee vortex,75.0,베기 (3타)
+14,검객,2,physical,175.0,50.0,0.0,0.0,25.0,10.0,ult,ultimate,physical,0.0,3.6,melee,90.0,일섬
+15,소형 위성,4,physical,110.5,35.0,0.0,0.0,26.1,14.0,basic,basic,physical,0.0,1.0,lightning projectile,26.1,추적 미사일 (제어된 적 +40%/초)
+15,소형 위성,4,physical,110.5,35.0,0.0,0.0,26.1,14.0,counter,passive,physical,0.0,0.2,lightning projectile,5.2,반격 미사일
+15,소형 위성,4,physical,110.5,35.0,0.0,0.0,26.1,14.0,ult,ultimate,physical,0.0,1.8,lightning projectile,46.9,미사일 일제 발사
+16,성기사,3,physical,248.6,70.0,0.0,20.0,36.4,24.3,basic,basic,physical,0.0,1.25,light melee,45.5,강타
+16,성기사,3,physical,248.6,70.0,0.0,20.0,36.4,24.3,bash,basic,physical,0.0,0.65,melee,23.6,방패 밀치기
+17,히어로,4,physical,274.7,60.0,0.0,0.0,52.3,19.6,basic,basic,physical,0.0,1.0,melee lightning,52.3,펀치
+17,히어로,4,physical,274.7,60.0,0.0,0.0,52.3,19.6,rescue,passive,physical,0.0,1.6,area lightning,83.7,구조 일격
+17,히어로,4,physical,274.7,60.0,0.0,0.0,52.3,19.6,ult,ultimate,physical,0.0,3.0,melee lightning,157.0,강펀치
+18,탱크,5,physical,591.2,100.0,10.0,-10.0,146.1,70.7,basic,basic,physical,0.0,1.0,fire explosion area,146.1,포탄
+18,탱크,5,physical,591.2,100.0,10.0,-10.0,146.1,70.7,enhanced,ultimate,physical,0.0,2.2,fire explosion area,321.5,화염 포탄
+18,탱크,5,physical,591.2,100.0,10.0,-10.0,146.1,70.7,fire_zone,ultimate,magic,4.0,0.26,fire area dot,22.4,화염 지대 (0.5초마다)
+19,광신도,1,physical,192.3,40.0,0.0,0.0,37.2,18.6,basic,basic,physical,0.0,1.0,bleed melee,37.2,광신의 일격
+20,번개 마법사,4,magic,183.7,40.0,0.0,10.0,16.7,50.1,basic,basic,magic,0.0,1.0,lightning projectile,50.1,연쇄 번개 (튈 때마다 -10%)
+20,번개 마법사,4,magic,183.7,40.0,0.0,10.0,16.7,50.1,ult,ultimate,magic,10.0,2.6,lightning area,140.2,대방전
+21,금간 거울,3,magic,159.9,45.0,0.0,30.0,11.0,33.1,basic,basic,magic,0.0,1.0,light projectile,33.1,반사광 (튕길 때마다 +20%)
+22,은하,4,magic,194.8,40.0,0.0,10.0,15.6,31.2,basic,basic,magic,0.0,1.0,dark projectile,31.2,별 (5발)
+22,은하,4,magic,194.8,40.0,0.0,10.0,15.6,31.2,ult,ultimate,magic,3.0,0.15,dark dot vortex,7.7,은하수 (0.5초마다)
+23,기관총,2,physical,156.6,40.0,0.0,0.0,48.6,10.8,basic,basic,physical,0.0,0.35,projectile,17.0,총알
+24,개구리,3,physical,188.5,50.0,0.0,0.0,59.5,14.9,basic,basic,physical,0.0,1.0,poison projectile,59.5,혀
+24,개구리,3,physical,188.5,50.0,0.0,0.0,59.5,14.9,spit,basic,physical,0.0,1.0,poison projectile,59.5,뱉어 던지기 (무거울수록 +)
+24,개구리,3,physical,188.5,50.0,0.0,0.0,59.5,14.9,spit_landing,basic,physical,0.0,0.7,poison,41.7,던져진 적 착지
+25,인형술사,4,magic,250.5,40.0,0.0,10.0,18.1,41.6,basic,basic,magic,0.0,1.0,projectile,41.6,날카로운 실
+25,인형술사,4,magic,250.5,40.0,0.0,10.0,18.1,41.6,control_dot,ultimate,magic,2.0,0.12,dot,7.0,조종 실 (조종 중 0.5초마다)
+26,말뚝,2,physical,210.0,45.0,0.0,0.0,50.0,10.0,open,passive,physical,10.0,0.4,,30.0,말뚝 박기
+26,말뚝,2,physical,210.0,45.0,0.0,0.0,50.0,10.0,basic,basic,physical,0.0,1.0,melee,50.0,망치
+26,말뚝,2,physical,210.0,45.0,0.0,0.0,50.0,10.0,ult,ultimate,physical,30.0,1.25,melee targeting,92.5,도약 내려찍기
+27,기관사,5,physical,714.1,35.0,0.0,0.0,100.6,33.5,ult,ultimate,physical,94.0,7.8,area,878.8,기관차
+28,굴절,3,magic,77.2,20.0,0.0,0.0,11.0,159.9,basic,basic,magic,0.0,1.0,light projectile,159.9,광선
+29,배달부,1,physical,108.3,30.0,0.0,0.0,0.0,0.0,,,,,,,,
+30,자석,4,magic,180.9,35.0,0.0,10.0,13.9,33.4,basic,basic,magic,0.0,1.0,lightning projectile,33.4,전류구
+30,자석,4,magic,180.9,35.0,0.0,10.0,13.9,33.4,ult,ultimate,magic,10.0,0.85,lightning targeting,38.4,극 부착
+30,자석,4,magic,180.9,35.0,0.0,10.0,13.9,33.4,slam,ultimate,magic,20.0,1.3,lightning targeting,63.4,자석 충돌
+30,자석,4,magic,180.9,35.0,0.0,10.0,13.9,33.4,sweep,ultimate,magic,10.0,1.0,lightning targeting,43.4,끌려가며 부딪힘
+31,빙결술사,3,magic,126.8,25.0,0.0,10.0,12.3,37.0,basic,basic,magic,0.0,0.5,ice projectile,18.5,얼음 수정 (3발)
+31,빙결술사,3,magic,126.8,25.0,0.0,10.0,12.3,37.0,ult,ultimate,magic,0.0,0.6,ice area dot vortex,22.2,얼음 폭풍 (0.5초마다)
+32,화염방사기,3,magic,165.4,30.0,5.0,10.0,11.0,28.7,basic,basic,magic,0.0,0.22,fire projectile,6.3,화염 분사 (관통  0.1초마다)
+32,화염방사기,3,magic,165.4,30.0,5.0,10.0,11.0,28.7,fire_zone,ultimate,magic,4.0,0.35,fire area dot,14.0,기름 불장판 (0.5초마다)
+33,그리핀,4,magic,440.8,50.0,0.0,10.0,18.4,39.2,basic,basic,magic,2.0,0.42,wind area dot vortex,18.5,폭풍 (2초  0.5초마다)
+33,그리핀,4,magic,440.8,50.0,0.0,10.0,18.4,39.2,ult,ultimate,magic,15.0,2.2,wind area,101.2,돌풍 (넉백 · 충돌 시 2초 기절)
+34,석궁,3,physical,154.3,30.0,0.0,0.0,30.0,9.4,basic,basic,physical,0.0,0.32,wind projectile,9.6,화살 1발 (탄창 7발)
+34,석궁,3,physical,154.3,30.0,0.0,0.0,30.0,9.4,ult,ultimate,physical,15.0,1.8,explosion wind projectile,69.0,목표지정 탄 폭발 (10초 목표 상태)
+35,슬라임,3,physical,182.6,40.0,0.0,0.0,24.3,8.1,basic,basic,physical,0.0,1.0,poison melee,24.3,몸통 박치기 (넉백 · 2초 둔화)
+35,슬라임,3,physical,182.6,40.0,0.0,0.0,24.3,8.1,ult,ultimate,physical,10.0,0.9,area poison,31.9,다 함께 낙하 착지
+36,앵무새,4,physical,304.0,30.0,0.0,10.0,48.0,41.6,basic,basic,physical,0.0,0.5,wind projectile,24.0,깃털 세례 (부채꼴 5발)
+36,앵무새,4,physical,304.0,30.0,0.0,10.0,48.0,41.6,ult,ultimate,physical,0.0,1.0,,48.0,흉내 (가까운 적 궁극기 게이지 -50  그 궁극기 사용)
+37,속삭이는 자,3,physical,204.0,30.0,0.0,10.0,30.9,28.7,basic,basic,physical,0.0,1.15,projectile dark,35.5,바늘 (속삭임 스택)
+37,속삭이는 자,3,physical,204.0,30.0,0.0,10.0,30.9,28.7,burst,passive,magic,0.0,0.0,dark,0.0,속삭임 폭발 (3스택: 최대 HP 5%)
+37,속삭이는 자,3,physical,204.0,30.0,0.0,10.0,30.9,28.7,ult,ultimate,magic,10.0,2.0,projectile dark,67.3,하트 (관통 · 5초 매혹)
+38,역병,5,physical,734.1,55.0,0.0,10.0,114.4,97.2,basic,basic,physical,0.0,1.0,melee,114.4,지팡이 찌르기
+38,역병,5,physical,734.1,55.0,0.0,10.0,114.4,97.2,plague,passive,physical,0.0,0.0,,0.0,역병 추가 피해 (맹독 스택당 기본공격의 8%)
+38,역병,5,physical,734.1,55.0,0.0,10.0,114.4,97.2,ult,ultimate,magic,2.0,0.22,dot area poison dark,23.4,역병 안개 (맵 전체  5초  0.5초마다)
+39,빙하 골렘,4,physical,445.3,75.0,10.0,10.0,47.3,33.4,basic,basic,physical,0.0,1.0,ice area melee,47.3,지면 강타 (2초 둔화)
+39,빙하 골렘,4,physical,445.3,75.0,10.0,10.0,47.3,33.4,aura,passive,magic,2.0,0.18,ice area,8.0,냉기 (1초마다  빙결 스택 1 확정)
+39,빙하 골렘,4,physical,445.3,75.0,10.0,10.0,47.3,33.4,ult,ultimate,physical,20.0,2.4,ice area explosion,133.5,증기 폭발 (4초 차징 · 즉시 빙결)
+40,불의 검사,4,physical,334.0,45.0,0.0,10.0,52.9,36.2,basic,basic,physical,0.0,1.0,melee fire,52.9,불의 검 베기 (화염 5스택)
+40,불의 검사,4,physical,334.0,45.0,0.0,10.0,52.9,36.2,ult,ultimate,physical,15.0,2.2,melee area fire vortex,131.3,화염 회전 베기
+40,불의 검사,4,physical,334.0,45.0,0.0,10.0,52.9,36.2,ignite,ultimate,magic,4.0,0.3,fire,14.9,점화 (화염 스택당)
+41,눈사람,3,magic,329.1,55.0,0.0,15.0,17.2,48.7,basic,basic,magic,0.0,1.0,melee ice,48.7,얼음 몽둥이
+41,눈사람,3,magic,329.1,55.0,0.0,15.0,17.2,48.7,ult,ultimate,magic,10.0,1.4,ice area,78.1,거대 눈덩이 (관통 · 끌고 감)
+41,눈사람,3,magic,329.1,55.0,0.0,15.0,17.2,48.7,burst,ultimate,magic,20.0,1.8,ice area explosion,107.6,눈덩이 폭발 (빙결 3스택)
+42,산타,5,physical,684.3,60.0,10.0,10.0,61.9,71.4,basic,basic,physical,0.0,0.6,melee,37.1,밀치기
+42,산타,5,physical,684.3,60.0,10.0,10.0,61.9,71.4,gift_mid,ultimate,magic,20.0,2.4,ice,191.4,선물: 얼음 피해
+42,산타,5,physical,684.3,60.0,10.0,10.0,61.9,71.4,gift_high,ultimate,magic,39.0,4.65,ice,371.0,선물: 큰 얼음 피해
+43,팽이,3,physical,253.9,45.0,10.0,5.0,35.7,11.9,basic,basic,physical,0.0,0.5,melee dot wind vortex,17.9,회전 돌진 (닿을 때마다)
+43,팽이,3,physical,253.9,45.0,10.0,5.0,35.7,11.9,ult,ultimate,physical,0.0,0.8,melee dot wind vortex,28.6,폭주 회전 (5초  닿을 때마다)
+44,바운티 헌터,4,physical,236.6,30.0,0.0,5.0,55.7,13.9,basic,basic,physical,0.0,1.25,projectile,69.6,데저트 이글 (6발 · 장전)
+44,바운티 헌터,4,physical,236.6,30.0,0.0,5.0,55.7,13.9,ult,ultimate,physical,10.0,2.2,projectile targeting,132.5,현상금 집행 (5초 속박)
+45,금단의 연구원,4,magic,229.6,30.0,0.0,10.0,13.9,47.3,basic,basic,magic,0.0,0.8,projectile,37.8,억제 약물
+45,금단의 연구원,4,magic,229.6,30.0,0.0,10.0,13.9,47.3,ult,ultimate,magic,6.0,1.1,explosion area,58.0,인지 각성 폭탄 (광란 6초)
+50,크람푸스,4,physical,261.6,45.0,5.0,10.0,47.3,36.2,basic,basic,physical,0.0,1.0,ice dark melee,47.3,죄인의 사슬
+50,크람푸스,4,physical,261.6,45.0,5.0,10.0,47.3,36.2,sack,ultimate,magic,6.0,0.55,ice dark dot,25.9,붉은 포대 (매초)
+51,스키 마스터,2,physical,150.0,30.0,5.0,5.0,38.0,10.0,basic,basic,physical,0.0,1.6,ice area,60.8,스키!
+51,스키 마스터,2,physical,150.0,30.0,5.0,5.0,38.0,10.0,club,ultimate,physical,10.0,2.6,ice area,108.8,스키 클럽!
+52,거인 척결자,4,physical,292.2,35.0,5.0,5.0,55.7,13.9,basic,basic,physical,0.0,1.0,poison melee,55.7,독창술
+52,거인 척결자,4,physical,292.2,35.0,5.0,5.0,55.7,13.9,ult,ultimate,physical,15.0,2.2,poison projectile targeting,137.5,적혈독
+53,홀리우드,3,physical,275.6,45.0,10.0,5.0,33.1,11.0,basic,basic,physical,0.0,0.9,bleed targeting,29.8,썩은 덩쿨
+53,홀리우드,3,physical,275.6,45.0,10.0,5.0,33.1,11.0,ult,ultimate,physical,10.0,2.0,bleed targeting,76.2,뒤얽힌 선물
+54,붉은 사냥꾼,3,physical,176.4,25.0,0.0,5.0,39.7,11.0,basic,basic,physical,0.0,1.1,projectile bleed,43.7,붉은 매그넘 (6발 · 장전)
+54,붉은 사냥꾼,3,physical,176.4,25.0,0.0,5.0,39.7,11.0,ult,ultimate,physical,5.0,1.0,projectile bleed,44.7,사냥 (기본 4발 + 치명타 확률 10%당 1발)
+55,승려,2,physical,193.2,40.0,5.0,10.0,23.9,9.2,basic,basic,physical,0.0,1.0,projectile fire targeting,23.9,불의 구 (화상 +1)
+55,승려,2,physical,193.2,40.0,5.0,10.0,23.9,9.2,ult,ultimate,physical,10.0,1.6,fire area,48.3,업화의 가호 (밀쳐냄)
+56,천둥 방패,3,physical,356.5,70.0,10.0,10.0,35.7,30.6,basic,basic,physical,0.0,1.0,lightning melee,35.7,방패검
+56,천둥 방패,3,physical,356.5,70.0,10.0,10.0,35.7,30.6,slam,basic,physical,0.0,1.3,lightning area,46.4,방패 내려치기 (4번째 공격 · 감전 +1)
+56,천둥 방패,3,physical,356.5,70.0,10.0,10.0,35.7,30.6,ult,ultimate,magic,10.0,2.2,lightning area,77.2,짜릿한 힘! (3초 차징 · 촉진)
+57,마나 가디언,5,physical,809.3,80.0,15.0,15.0,76.2,23.8,basic,basic,physical,0.0,1.0,targeting,76.2,솟아나는 마나 (가까운 적 2명)
+59,돌파병,1,physical,144.4,30.0,0.0,0.0,23.5,0.0,basic,basic,physical,0.0,1.0,melee,23.5,단검
+59,돌파병,1,physical,144.4,30.0,0.0,0.0,23.5,0.0,ult,ultimate,physical,10.0,1.4,explosion area,42.9,연막 (실명 5초)
+60,엑시온 칼리버,5,physical,579.6,60.0,10.0,10.0,65.7,58.0,basic,basic,physical,0.0,1.1,melee,72.3,빛의 검
+60,엑시온 칼리버,5,physical,579.6,60.0,10.0,10.0,65.7,58.0,ult,ultimate,physical,10.0,1.6,vortex melee light,115.1,여명 (대시 후 원형 베기 · 빛의 투지 20당 1회 더)
+61,파멸의 군주,5,magic,579.6,45.0,10.0,15.0,19.3,77.3,basic,basic,magic,0.0,0.9,targeting dark,69.6,군주의 손아귀 (가까운 적 3명)
+61,파멸의 군주,5,magic,579.6,45.0,10.0,15.0,19.3,77.3,ult,ultimate,magic,10.0,1.8,dark area explosion,149.1,군단강림 (침식 흡수 · 25스택당 군단 +1)
+63,망령,2,magic,170.0,25.0,0.0,10.0,0.0,30.0,basic,basic,magic,0.0,1.0,targeting dark,30.0,영혼 구체
+63,망령,2,magic,170.0,25.0,0.0,10.0,0.0,30.0,ult,ultimate,magic,3.0,0.35,dot vortex dark,13.5,어두운 폭풍 (0.25초마다 · 실명 2.5초)
+64,암흑기사,3,physical,297.7,50.0,10.0,5.0,33.1,0.0,basic,basic,physical,0.0,1.0,melee,33.1,암흑검술 (1타)
+64,암흑기사,3,physical,297.7,50.0,10.0,5.0,33.1,0.0,basic_2,basic,physical,0.0,1.5,melee,49.6,암흑검술 (2타 · 크게 휘두르기)
+64,암흑기사,3,physical,297.7,50.0,10.0,5.0,33.1,0.0,ult,ultimate,physical,10.0,2.4,targeting melee,89.4,저지 (도약 찌르기 · 놓침)
+65,화염 정령,1,magic,180.5,30.0,0.0,10.0,0.0,23.5,orb,passive,magic,0.0,0.6,vortex fire,14.1,화염 구체 (구체마다 한 바퀴에 1회)
+65,화염 정령,1,magic,180.5,30.0,0.0,10.0,0.0,23.5,ult,ultimate,magic,0.0,0.9,vortex fire,21.1,뜨거운 힘 (커진 화염 구체 · 화상 +1)
+66,태초의 고래,5,magic,1004.6,55.0,10.0,20.0,0.0,69.6,abyss,passive,magic,0.0,0.35,area vortex dot dark,24.3,끝없는 심연 (0.5초마다)
+66,태초의 고래,5,magic,1004.6,55.0,10.0,20.0,0.0,69.6,ult,ultimate,magic,20.0,1.5,explosion dark,124.3,태초의 폭발 (스택 1당 피해 +10%)
+67,저주받은 자,2,physical,320.0,40.0,5.0,10.0,28.0,20.0,basic,basic,physical,0.0,1.0,melee,28.0,후려치기
+67,저주받은 자,2,physical,320.0,40.0,5.0,10.0,28.0,20.0,curse,passive,magic,0.0,0.0,targeting,0.0,저주 (받은 치유량만큼)
+68,별바라기,2,magic,151.6,35.0,0.0,10.0,11.7,37.3,basic,basic,magic,0.0,1.0,explosion projectile light,37.3,별빛
+68,별바라기,2,magic,151.6,35.0,0.0,10.0,11.7,37.3,ult,ultimate,magic,10.0,1.2,area explosion light,54.8,혜성 (낙하 지점마다)
+68,별바라기,2,magic,151.6,35.0,0.0,10.0,11.7,37.3,shard,ultimate,magic,0.0,0.4,projectile light,14.9,혜성 조각 (6발)
+69,피뢰침 골렘,3,physical,324.1,60.0,10.0,10.0,19.8,24.8,basic,basic,physical,0.0,1.0,targeting lightning,19.8,전선 (가까운 적 3명)
+69,피뢰침 골렘,3,physical,324.1,60.0,10.0,10.0,19.8,24.8,wire,basic,magic,0.0,0.2,dot lightning,5.0,전선 (매초)
+69,피뢰침 골렘,3,physical,324.1,60.0,10.0,10.0,19.8,24.8,shock,passive,magic,0.0,0.0,lightning,0.0,충격전파 (받은 피해의 15% 분배)
+69,피뢰침 골렘,3,physical,324.1,60.0,10.0,10.0,19.8,24.8,ult,ultimate,magic,20.0,1.4,lightning explosion,54.7,과부하
+70,폭풍의 기사,5,physical,581.1,55.0,10.0,10.0,65.4,54.5,basic,basic,physical,0.0,1.0,melee wind,65.4,북풍의 검
+70,폭풍의 기사,5,physical,581.1,55.0,10.0,10.0,65.4,54.5,ult,ultimate,magic,20.0,1.2,vortex wind ice area,85.4,잔혹한 바람 (폭풍)
+70,폭풍의 기사,5,physical,581.1,55.0,10.0,10.0,65.4,54.5,slash,ultimate,physical,30.0,2.4,ice wind area,186.9,잔혹한 바람 (얼어붙은 검기)
+71,죄수 사냥꾼,4,physical,264.4,35.0,0.0,0.0,47.3,13.9,basic,basic,physical,0.0,0.55,vortex area projectile bleed,26.0,칼날 부메랑 (갈 때 · 올 때 1회씩)
+71,죄수 사냥꾼,4,physical,264.4,35.0,0.0,0.0,47.3,13.9,wound,basic,physical,10.0,0.8,bleed,47.8,칼날상처 (4스택 소모 · 출혈 4)
+71,죄수 사냥꾼,4,physical,264.4,35.0,0.0,0.0,47.3,13.9,mark,ultimate,physical,5.0,0.3,,19.2,죄수 표식 (칼날상처를 받을 때마다)
+72,하운드 로드,5,physical,510.0,55.0,10.0,5.0,64.6,17.0,basic,basic,physical,0.0,1.2,melee,77.5,도끼
+74,보이드 노바,5,magic,425.0,25.0,0.0,10.0,0.0,69.6,basic,basic,magic,0.0,1.1,targeting projectile,76.5,솟구침
+74,보이드 노바,5,magic,425.0,25.0,0.0,10.0,0.0,69.6,wave,passive,magic,5.0,0.6,poison area,46.7,치명적인 파동 (맹독 1 · 소실점 보유자는 50%)
