@@ -114,7 +114,7 @@ func stats_for(entry: Dictionary) -> UnitCombatStats:
 	# The guild's level growth and multiplicative item rules.
 	var data: UnitData = CharacterCatalog.all()[int(entry.type)]
 	var level: int = level_of(entry)
-	var stats := UnitCombatStats.from_table(data, 1 + level * .12, 1 + level * .08, 1 + level * .08, 1 + level * .02)
+	var stats := UnitCombatStats.leveled(data, level)
 	for slot in range(entry.items.size()):
 		var kind: StringName = entry.items[slot]
 		var item: ItemData = ItemCatalog.prism(ItemCatalog.custom_prism(int(entry.id), slot)) if kind == &"prismShard" else ItemCatalog.get_item(kind)

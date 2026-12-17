@@ -482,12 +482,12 @@ func unit_sheet(tree: SceneTree) -> void:
 	# 능력: one skill at a time (패시브 first); 기본공격 is the second.
 	verify(sheet.skill_pages[&"passive"].visible and not sheet.skill_pages[&"basic"].visible,"the ability page opens on 패시브 alone")
 	sheet._show_tab("ability");sheet.skill_tabs[&"basic"].pressed.emit()
-	verify(sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 피해의 100%  →  예상 ")),"basic attack detail lists base + ratio and the estimate")
+	verify(sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 100% + ")),"basic attack detail lists the formula and its value")
 	sheet.queue_free()
 	# Without a member the sheet shows the table's base numbers.
 	sheet=UnitInfoSheet.open(host,30);await tree.process_frame
 	var pole_magic: float=UnitStatTable.base_magic(30)*UnitBalance.damage(CharacterCatalog.all()[30])
-	verify(is_equal_approx(sheet.stats.magic_damage,pole_magic) and sheet.find_children("*","Label",true,false).any(func(l):return l.text=="10 + 마법 피해의 85%%  →  예상 %d"%roundi(10+.85*pole_magic)),"base sheet: magnet's pole hit is 10 + 85% of its (balanced) magic damage")
+	verify(is_equal_approx(sheet.stats.magic_damage,roundf(pole_magic)) and sheet.find_children("*","Label",true,false).any(func(l):return l.text.begins_with("기본 10 + 마법 85% + 번개 ") and l.text.ends_with("= %d"%roundi(10+.85*roundf(pole_magic)))),"base sheet: magnet's pole hit is 기본 10 + 마법 85% + tags of its (balanced) magic damage")
 	sheet.queue_free();host.queue_free()
 ## Player stances (StanceRules): numbers, the cautious counter, and effects the situational
 ## mind must never switch on.
@@ -586,7 +586,8 @@ func stat_damage(tree: SceneTree) -> void:
 	# 정수 스텟: 폭발 20 + 범위 10 + 화염 30 + 모든 속성 50 = 110 points on 폭탄 (얼음 is not its tag).
 	st.flat={&"explosion":20.0,&"area":10.0,&"fire":30.0,&"ice":500.0,&"element":50.0};st.crit_damage=2;st.ult_damage=3
 	var lv1: float=UnitStatTable.flat_factor(st,13,UnitStatTable.spec(13,&"basic"),110)
-	verify(is_equal_approx(lv1,2.1),"at Lv.1, 110 points = +110%% (got %.3f)"%lv1)
+	var bsp: Dictionary=UnitStatTable.spec(13,&"basic")
+	verify(is_equal_approx(lv1,1+110*UnitStatTable.coef(13,bsp)/(bsp.base+st.physical_damage*bsp.ratio)) and absf(lv1-2.1)<.1,"at Lv.1, 110 points = about +110%% (got %.3f)"%lv1)
 	var expect:=func(raw: float,factor: float,kind: StringName) -> float:return CombatRules.js_round(raw*CombatRules.attack_factor(src)*factor*CombatRules.taken(tgt)*CombatRules.mitigation(tgt,kind))
 	var hp: float=tgt.current_hp
 	var out: DamageOutcome=b.damage_resolver.resolve(src,tgt,100,{"dmg":&"basic","critical":false,"impulse":0})
@@ -606,14 +607,14 @@ func stat_damage(tree: SceneTree) -> void:
 	tgt.combat_stats.physical_defense=0
 	verify(is_equal_approx(UnitStatTable.raw(src,&"self_destruct"),st.physical_damage*2.5) and is_equal_approx(UnitStatTable.raw(b.units[1],&"basic"),tgt.combat_stats.magic_damage),"raw = base + kind damage x ratio")
 	b.queue_free()
-	# Level growth: HP 12%, damage and defense 8% per level; elites scale attack %.
+	# Level growth: HP +25, damage and defense +3, defenses +1 per level; elites scale attack %.
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var m: GuildMemberState=g.create_member(2);m.total_exp=GrowthRules.exp_for_level(5)
 	var grown: UnitCombatStats=g.member_stats(m)
 	var mage_bal: float=UnitBalance.damage(CharacterCatalog.all()[2])
-	verify(is_equal_approx(grown.magic_damage,UnitStatTable.base_magic(2)*1.4*mage_bal) and is_equal_approx(grown.defense,35*1.4) and grown.magic_defense==10 and grown.attack==1,"growth raises damage stats and defense, attack % stays 100%")
+	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,50) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
 	var entry:=EnemySpawnEntry.new();entry.level=0;entry.set_rank(&"elite")
 	var elite: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[2],entry)
-	verify(is_equal_approx(elite.attack,entry.damage_multiplier*TowerEnemyStatsAssembler.RANK_DAMAGE[&"elite"]) and elite.attack>1 and is_equal_approx(elite.magic_damage,UnitStatTable.base_magic(2)*.8*mage_bal),"elite damage multiplier becomes attack %")
+	verify(is_equal_approx(elite.attack,entry.damage_multiplier*TowerEnemyStatsAssembler.RANK_DAMAGE[&"elite"]) and elite.attack>1 and is_equal_approx(elite.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal*.8)),"elite damage multiplier becomes attack %")
 func tactical_mind(tree: SceneTree) -> void:
 	# Every unit has a base role, shown first among its traits.
 	var roles: bool=true
@@ -3354,11 +3355,11 @@ func flat_stats(tree: SceneTree) -> void:
 	var now: float=sp.base+st.physical_damage*sp.ratio;var lv1: float=sp.base+UnitStatTable.lv1_damage(0,sp.kind)*sp.ratio
 	verify(is_equal_approx(UnitStatTable.flat_factor(st,0,sp,0),1.0),"no points: no change")
 	st.flat={&"melee":15.0,&"fire":40.0,&"ultimate":30.0}
-	verify(is_equal_approx(UnitStatTable.flat_points(st,sp),15) and is_equal_approx(UnitStatTable.flat_factor(st,0,sp,15),1+15*lv1/100/now),"근접 +15 adds 15% of the Lv.1 hit (no fire tag, not an ultimate)")
+	verify(is_equal_approx(UnitStatTable.flat_points(st,sp),15) and is_equal_approx(UnitStatTable.flat_factor(st,0,sp,15),1+15*UnitStatTable.coef(0,sp)/now) and is_equal_approx(UnitStatTable.coef(0,sp),.25) and lv1>22,"근접 +15 adds 15 x 25% (전사 Lv.1 23 rounded) (no fire tag, not an ultimate)")
 	var ult: Dictionary=UnitStatTable.spec(0,&"ult_slash")
 	verify(is_equal_approx(UnitStatTable.flat_points(st,ult),45),"an ultimate with 범위 · 근접 gets 근접 and 궁극기 points")
 	st.physical_damage*=2
-	verify(UnitStatTable.flat_factor(st,0,sp,15)<1.15 and is_equal_approx(UnitStatTable.flat_factor(st,0,sp,15)-1,15*lv1/100/(sp.base+st.physical_damage*sp.ratio)),"higher damage stats: the same points are a smaller share")
+	verify(UnitStatTable.flat_factor(st,0,sp,15)<1.15 and is_equal_approx(UnitStatTable.flat_factor(st,0,sp,15)-1,15*UnitStatTable.coef(0,sp)/(sp.base+st.physical_damage*sp.ratio)),"higher damage stats: the same points are a smaller share")
 	var arrow: Dictionary=UnitStatTable.spec(1,&"basic");st.flat={&"wind":5.0,&"element":10.0,&"projectile":3.0}
 	verify(is_equal_approx(UnitStatTable.flat_points(st,arrow),18),"모든 속성 counts once on an elemental hit")
 	st.flat={&"melee":15.0}
@@ -3596,6 +3597,14 @@ func multi_match(tree: SceneTree) -> void:
 ## plays its cards; over the network the host's log of both players' plays is what the guest repeats.
 ## Each side's synergies come from its own guild and pay after the battle.
 func multi_turning(tree: SceneTree) -> void:
+	# Different game versions do not play together (each phone runs the battle itself).
+	var net:=MultiNet.new();var why: Array=[]
+	net.ended.connect(func(r):why.append(r))
+	net._received({"t":"profile","icon":-1,"name":"a","v":MultiNet.version()})
+	net._received({"t":"profile","icon":-1,"name":"b","v":"0.0.1"})
+	net._received({"t":"profile","icon":-1,"name":"c"})
+	verify(why.size()==2 and why[0].contains("버전"),"멀티: a profile from another (or an older) version ends the match")
+	net.free()
 	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
 	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==3 and StrategyCardCatalog.banned(RunState.new()).is_empty(),"멀티: no plan-removal card (start cards, and none can be rolled)")

@@ -23,7 +23,7 @@ static func chapter_of(entry: EnemySpawnEntry) -> int:
 static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	# Level growth scales the damage stats; elite/boss damage multipliers scale attack % (the
 	# whole hit), defense multipliers every defense.
-	var stats := UnitCombatStats.from_table(data, .8 * (1 + entry.level * .12) * entry.hp_multiplier, .8 * (1 + entry.level * .08), .8 * (1 + entry.level * .08) * entry.defense_multiplier, .8 * (1 + entry.level * .02) * entry.speed_multiplier)
+	var stats := UnitCombatStats.leveled(data, entry.level, .8 * entry.hp_multiplier, .8, .8 * entry.defense_multiplier, .8 * entry.speed_multiplier)
 	for kind in entry.items:
 		var item: ItemData = ItemCatalog.get_item(kind)
 		if item != null:stats.apply_item(item)

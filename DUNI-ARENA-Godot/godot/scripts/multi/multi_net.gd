@@ -8,7 +8,7 @@ extends Node
 ## Messages are JSON. Guest → host: rooms_ready / submit (with the guest's run) / next.
 ## Host → guest: round / prep / ready / battle (seed, deployments and the host's run) / result /
 ## over. Turning points: tp_play / tp_stance / tp_ready (guest → host), tp_resolve (host → guest,
-## the log of both players' plays). Either way: profile (icon and name, at the start) and chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
+## the log of both players' plays). Either way: profile (icon, name and game version, at the start) and chat (a MultiMatch.CHAT line). The server tells either phone when the other has left.
 signal status(text: String)
 ## The match is on: `game` is set up for this phone's seat.
 signal started
@@ -123,7 +123,12 @@ func _received(m: Dictionary) -> void:
 		"start":_start(int(m.seat), int(m.seed))
 		"left":_lost()
 		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
-		"profile":if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
+		"profile":
+			# Both phones run the same battle, so they must be on the same version (the battle rules
+			# change between versions); a phone without one is older.
+			if String(m.get("v", "")) != version():
+				close();ended.emit("상대와 게임 버전이 다릅니다. 같은 버전으로 업데이트하세요.");return
+			if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
 		"ping":pass
 		"tick":if game != null:game.clock_message(m)
 		"tp_play", "tp_stance", "tp_ready", "tp_resolve":if game != null:game.turning_message(m)
@@ -134,11 +139,12 @@ func _start(at: int, seed_value: int) -> void:
 	game = MultiMatch.new(seed_value);game.local = seat
 	game.said.connect(func(i, line):if i == seat:send({"t": "chat", "line": line}))
 	game.turning_sent.connect(send)
-	var mine: Dictionary = saved_profile();send({"t": "profile", "icon": mine.icon, "name": mine.name})
+	var mine: Dictionary = saved_profile();send({"t": "profile", "icon": mine.icon, "name": mine.name, "v": version()})
 	if seat == 0:game.remote = 1;game.changed.connect(_host_changed)
 	else:game.follower = true;game.sent.connect(_guest_sent)
 	started.emit()
 
+static func version() -> String:return str(ProjectSettings.get_setting("application/config/version", "dev"))
 ## The other phone has gone: the match is won.
 func _lost() -> void:
 	close()

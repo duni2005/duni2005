@@ -431,10 +431,12 @@ static func lv1_damage(type_id: int, kind: StringName) -> float:
 		var s := UnitCombatStats.from_table(CharacterCatalog.all()[type_id])
 		_lv1[type_id] = [s.physical_damage, s.magic_damage]
 	return _lv1[type_id][0 if kind == &"physical" else 1]
-## Damage one flat point of a matching stat adds to `sp` of unit type `type_id` (its Lv.1 damage / 100).
+## Damage one flat point of a matching stat adds to `sp` of unit type `type_id`: its Lv.1 damage / 100,
+## as a percentage rounded for the formula (5단계): under 10% to 1%, under 100% to 5%, else to 10%.
 static func coef(type_id: int, sp: Dictionary) -> float:
 	if float(sp.get("ratio", 0)) <= 0 or type_id < 0 or type_id >= CharacterCatalog.NAMES.size():return 0.0
-	return (float(sp.base) + lv1_damage(type_id, sp.kind) * float(sp.ratio)) / 100.0
+	var pct: float = float(sp.base) + lv1_damage(type_id, sp.kind) * float(sp.ratio)
+	return maxf(1.0, snappedf(pct, 1.0 if pct < 10 else (5.0 if pct < 100 else 10.0))) / 100.0
 ## The stats a skill's coefficient applies to: its tags, and 궁극기 on an ultimate.
 static func flat_keys(sp: Dictionary) -> Array:
 	var keys: Array = sp.get("tags", []).duplicate()
@@ -458,6 +460,28 @@ static func flat_factor(stats: UnitCombatStats, type_id: int, sp: Dictionary, po
 		var nominal: float = float(sp.base) + damage_stat(stats, sp.kind) * ratio
 		if nominal > 0:return maxf(0, 1 + (points * c + kind_add * ratio) / nominal)
 	return maxf(0, 1 + points / 100.0 + kind_add / REF_DAMAGE)
+## The skill formula as shown in 자세히 보기 (6단계): "기본 10 + 물리 100% + 근접공격 25%" and its
+## value with `stats` (base + damage stat x ratio + flat points x coefficient, before 공격력 %).
+## 모든 속성 points go into the element tag's term.
+static func formula(type_id: int, sp: Dictionary, stats: UnitCombatStats) -> Array:
+	var parts: Array = []
+	if float(sp.base) > 0:parts.append("기본 %s" % _short(float(sp.base)))
+	if float(sp.ratio) > 0:parts.append("%s %d%%" % [KIND_NAMES[sp.kind], roundi(float(sp.ratio) * 100)])
+	var c: float = coef(type_id, sp)
+	if c > 0:
+		for k in flat_keys(sp):
+			if k != ELEMENT_STAT:parts.append("%s %d%%" % [SKILL_NAMES[&"ultimate"] if k == ULTIMATE_STAT else TAG_NAMES[k], roundi(c * 100)])
+	var value: float = float(sp.base) + damage_stat(stats, sp.kind) * float(sp.ratio) + flat_points(stats, sp) * c
+	return [" + ".join(parts), value]
+static func _short(v: float) -> String:return str(roundi(v)) if is_equal_approx(v, roundf(v)) else String.num(v, 1)
+## Every tag on the unit's own damage instances (they grow by level, 7단계).
+static func own_tags(type_id: int) -> Array:
+	var tags: Array = []
+	for d in instances(type_id):
+		if d.key == &"transcend":continue
+		for t in d.tags:
+			if not t in tags:tags.append(t)
+	return tags
 ## Raw damage of one instance before any multiplier or mitigation.
 static func raw(u, key: StringName) -> float:
 	var s: Dictionary = spec(spec_type(u, key), key)

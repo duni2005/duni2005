@@ -86,6 +86,31 @@ static func from_table(data: UnitData,hp_factor: float=1,damage_factor: float=1,
 	stats.defense=UnitStatTable.base_defense(t)*defense_factor
 	stats.physical_defense=UnitStatTable.base_physical_defense(t);stats.magic_defense=UnitStatTable.base_magic_defense(t)
 	return stats
+## 정수 레벨업 (스텟 개편 7단계): every level adds the same integers to every unit, so units with
+## big base values (전설) no longer grow the most. 공격력 % does not grow; item slots are unchanged.
+const LEVEL_HP: float = 20.0
+const LEVEL_DAMAGE: float = 3.0
+const LEVEL_DEFENSE: float = 3.0
+const LEVEL_RESIST: float = 1.0
+const LEVEL_POINTS: float = 1.0
+const LEVEL_SPEED: float = 1.0
+const LEVEL_ATTACK_SPEED: float = .005
+## A unit at `level` (0 = recruited): table values plus the level integers, then times the
+## factors (stars, tower enemies), rounded to whole numbers. Its own skill tags and 궁극기 get
+## LEVEL_POINTS a level.
+static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_factor: float = 1, defense_factor: float = 1, speed_factor: float = 1) -> UnitCombatStats:
+	var stats := from_table(data);var n: float = maxf(0, level)
+	stats.max_hp = floorf((stats.max_hp + LEVEL_HP * n) * hp_factor + .5)
+	stats.physical_damage = floorf((stats.physical_damage + LEVEL_DAMAGE * n) * damage_factor + .5)
+	stats.magic_damage = floorf((stats.magic_damage + LEVEL_DAMAGE * n) * damage_factor + .5)
+	stats.defense = floorf((stats.defense + LEVEL_DEFENSE * n) * defense_factor + .5)
+	stats.physical_defense += LEVEL_RESIST * n;stats.magic_defense += LEVEL_RESIST * n
+	stats.speed = (stats.speed + LEVEL_SPEED * n) * speed_factor
+	stats.attack_speed += LEVEL_ATTACK_SPEED * n
+	if n > 0:
+		for tag in UnitStatTable.own_tags(data.type_id):stats.flat[tag] = float(stats.flat.get(tag, 0)) + LEVEL_POINTS * n
+		stats.flat[UnitStatTable.ULTIMATE_STAT] = float(stats.flat.get(UnitStatTable.ULTIMATE_STAT, 0)) + LEVEL_POINTS * n
+	return stats
 ## Gear rules shared by guild members and custom battle entries.
 func apply_item(item: ItemData) -> void:
 	max_hp*=item.max_hp_multiplier;attack*=item.attack_multiplier;speed*=item.speed_multiplier

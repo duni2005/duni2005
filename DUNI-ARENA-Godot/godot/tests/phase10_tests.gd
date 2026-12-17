@@ -59,8 +59,11 @@ func golden() -> void:
 		# The web grew 1.5% per kill; 0.99.68 grows UnitCombatStats.FANG_RATE, so its kill share is rescaled.
 		var rate: float=stats.fang_rate();var web_rate: float=rate*.015/UnitCombatStats.FANG_RATE
 		verify(is_equal_approx(stats.attack,row.stats.dmg/(g.definition(row.type).attack*grow)/(1+row.kills*web_rate)*(1+row.kills*rate)),"executed JS gear/fang attack golden as attack %")
-		verify(is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(row.type)*grow+UnitCombatStats.flat_damage_of(stats.physical_power-1)) and is_equal_approx(stats.defense,UnitStatTable.base_defense(row.type)*grow),"table damage/defense with level growth")
-		for pair in [["max_hp","hp"],["speed","speed"],["healing_power","healingPower"],["victory_gold","victoryGold"],["vigor_totem_count","totemCount"],["charge_totem_count","chargeTotemCount"],["fang_count","fangCount"],["opening_awl_count","openingAwlCount"]]:verify(is_equal_approx(stats.get(pair[0]),row.stats[pair[1]]),"executed JS growth/gear golden")
+		# 정수 레벨업 (스텟 개편 7단계): +3 physical / magic / defense, +25 HP, +1 speed a level.
+		var lv: UnitCombatStats=UnitCombatStats.leveled(g.definition(row.type),row.level)
+		verify(is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(row.type)+3*row.level)+UnitCombatStats.flat_damage_of(stats.physical_power-1)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(row.type)+3*row.level)),"table damage/defense with integer level growth")
+		verify(absf(stats.max_hp-lv.max_hp*row.stats.hp/(g.definition(row.type).max_hp*(1+row.level*.12)))<=1 and absf(stats.speed-lv.speed*row.stats.speed/(g.definition(row.type).move_speed*(1+row.level*.02)))<.01,"web gear multipliers on top of the integer level growth")
+		for pair in [["healing_power","healingPower"],["victory_gold","victoryGold"],["vigor_totem_count","totemCount"],["charge_totem_count","chargeTotemCount"],["fang_count","fangCount"],["opening_awl_count","openingAwlCount"]]:verify(is_equal_approx(stats.get(pair[0]),row.stats[pair[1]]),"executed JS growth/gear golden")
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
 	var one: GuildMemberState=g.create_member(0);one.level=4;one.stars=1
 	var p_stats: UnitCombatStats=g.member_stats(plain);var s_stats: UnitCombatStats=g.member_stats(starred);var o_stats: UnitCombatStats=g.member_stats(one)
@@ -168,10 +171,10 @@ func equipment_growth() -> void:
 	while member.level<10:verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok,"level-up repeats")
 	verify(member.level==10 and 10000-t.guild.state.gold==member.total_exp and member.total_exp>=1700 and member.total_exp<1800,"gold buys EXP 1:1 in 100 packs; overshoot stays as progress")
 	var stats: UnitCombatStats=t.guild.member_stats(member)
-	verify(stats.max_hp==330 and is_equal_approx(stats.attack,1) and is_equal_approx(stats.physical_damage,UnitStatTable.base_physical(0)*1.8) and is_equal_approx(stats.magic_damage,UnitStatTable.base_magic(0)*1.8) and is_equal_approx(stats.defense,UnitStatTable.base_defense(0)*1.8) and is_equal_approx(stats.speed,base.move_speed*1.2),"linear growth hp12/atk8/def8/speed2")
+	verify(stats.max_hp==350 and is_equal_approx(stats.attack,1) and is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(0)+30)) and is_equal_approx(stats.magic_damage,roundf(UnitStatTable.base_magic(0)+30)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(0)+30)) and is_equal_approx(stats.speed,base.move_speed+10) and stats.physical_defense==10 and stats.flat.get(&"melee",0)==10 and stats.flat.get(&"ultimate",0)==10,"integer growth: hp +20, damage / defense +3, defenses / tags / 궁극기 +1, speed +1")
 	var gold: int=t.guild.state.gold;var packs: int=GrowthRules.packs_to_level(member.total_exp)
 	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==11 and gold-t.guild.state.gold==packs*100,"no level cap; level-up spends packs x 100 G")
-	verify(t.guild.member_stats(member).max_hp==348,"growth keeps scaling past 10 (hp +12%/level)")
+	verify(t.guild.member_stats(member).max_hp==370,"growth keeps going past 10 (hp +20/level)")
 	var other: GuildMemberState=t.guild.all_members()[1];t.guild.state.gold=0;var hp: float=other.current_hp
 	verify(not t.content_action(&"upgrade",{"member_id":other.member_id}).ok and other.current_hp==hp and other.level==0,"failed upgrade unchanged")
 	var bomber: GuildMemberState=t.guild.create_member(13);bomber.current_hp=0;bomber.character_specific_state={"bomberRush":true,"bomberRushTime":4,"bomberFuse":1};t.guild.state.gold=100

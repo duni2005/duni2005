@@ -110,7 +110,7 @@ func _rarity_chip() -> Control:
 
 func _build(column: VBoxContainer) -> void:
 	var data: UnitData = CharacterCatalog.all()[type_id]
-	if stats == null:stats = UnitCombatStats.from_table(data)
+	if stats == null:stats = UnitCombatStats.leveled(data, 0)
 	# Header (UI rules 6, like every window): the unit's name and rarity on the left, 닫기 on the
 	# right, a line under them.
 	var top := HBoxContainer.new();top.add_theme_constant_override("separation", 8);column.add_child(top)
@@ -318,7 +318,7 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	# Grouped: 생존, 공격, 기타.
 	var groups: Array = [
 		["생존", Color("7fe0a0"), [["hp", "최대 HP", ArenaUI.number(stats.max_hp)], ["defense", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["armor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["magic_def", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
-		["공격", Color("ff9f68"), [["attack", "공격력", _pct(stats.attack)], ["physical", "물리 피해", ArenaUI.number(stats.physical_damage)], ["magic", "마법 피해", ArenaUI.number(stats.magic_damage)], ["atk_speed", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["range", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["crit", "치명타 확률", _pct(stats.crit)], ["crit_dmg", "치명타 피해량", _pct(stats.crit_damage)]]],
+		["공격", Color("ff9f68"), [["attack", "공격력", _pct(stats.attack)], ["physical", "물리 피해", str(roundi(stats.physical_damage))], ["magic", "마법 피해", str(roundi(stats.magic_damage))], ["atk_speed", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["range", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["crit", "치명타 확률", _pct(stats.crit)], ["crit_dmg", "치명타 피해량", _pct(stats.crit_damage)]]],
 		["기타", Color("8fd0ff"), [["move", "이동속도", ArenaUI.number(stats.speed)], ["luck", "행운", String.num(stats.luck, 1)]]],
 	]
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false
@@ -343,7 +343,7 @@ func _pct(value: float) -> String:return "%d%%" % roundi(value * 100)
 ## outline and its colour.
 func _key_numbers(_data: UnitData) -> Control:
 	var items: Array = [["hp", "HP", ArenaUI.number(stats.max_hp), Color("7fe0a0")], ["attack", "공격력", _pct(stats.attack), Color("ffd36b")],
-		["magic", "마법", ArenaUI.number(stats.magic_damage), Color("8fb8ff")], ["physical", "물리", ArenaUI.number(stats.physical_damage), Color("ff9f68")]]
+		["magic", "마법", str(roundi(stats.magic_damage)), Color("8fb8ff")], ["physical", "물리", str(roundi(stats.physical_damage)), Color("ff9f68")]]
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6)
 	for it in items:
 		var cell := Control.new();cell.custom_minimum_size = Vector2(0, 44);cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL;row.add_child(cell)
@@ -606,12 +606,14 @@ func _instance_row(d: Dictionary) -> Control:
 	var title := Label.new();title.text = d.label;title.add_theme_font_size_override("font_size", 13);title.add_theme_color_override("font_color", Color("eef1fa"));line.add_child(title)
 	line.add_child(_chip(UnitStatTable.KIND_NAMES[d.kind], Color("ff9f68") if d.kind == &"physical" else Color("7fb2ff")))
 	for tag in d.tags:line.add_child(_chip(UnitStatTable.TAG_NAMES[tag], Color("ffd36b") if tag in UnitStatTable.ELEMENTS else Color("a9b6d6")))
-	var stat_name: String = UnitStatTable.KIND_NAMES[d.kind] + " 피해"
-	var parts: Array = []
-	if d.base > 0:parts.append(ArenaUI.number(d.base))
-	if d.ratio > 0:parts.append("%s의 %d%%" % [stat_name, roundi(d.ratio * 100)])
+	# 정수 스텟 계산식: 기본 + 물리(마법) % + 태그 %, then 공격력 % when it is not 100%.
+	var f: Array = UnitStatTable.formula(type_id, d, stats)
 	var formula := Label.new();formula.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;formula.add_theme_font_size_override("font_size", 11);formula.add_theme_color_override("font_color", ArenaUI.MUTED)
-	formula.text = "%s  →  예상 %d" % [" + ".join(parts), roundi(UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage, type_id))]
+	if str(f[0]).is_empty():formula.text = "특수 피해"
+	else:
+		formula.text = "%s = %d" % [f[0], roundi(f[1])]
+		var final: float = UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage, type_id)
+		if absf(final - float(f[1])) >= .5:formula.text += "  →  공격력 적용 %d" % roundi(final)
 	box.add_child(formula)
 	return box
 ## One heal / shield / buff / debuff / control effect: its name, a kind chip and the numbers.
