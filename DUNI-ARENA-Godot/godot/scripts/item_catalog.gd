@@ -358,7 +358,7 @@ static func describe(item: ItemData) -> String:
 	if item.immovable:lines.append("몸집이 커지고 넉백·끌림에 면역")
 	if item.sanctuary:lines.append("주변 아군(자신 포함)이 받는 피해 -%s%%"%_num((1-ItemTuning.SANCTUARY_TAKEN)*100))
 	if item.phoenix:lines.append("전투당 1회, 쓰러지면 HP 40%로 부활하고 2초 무적")
-	if item.hourglass:lines.append("궁극기를 쓴 직후 게이지 35% 회복")
+	if item.hourglass:lines.append("궁극기를 쓴 직후 궁극기 게이지 35% 회복")
 	if item.dragon_heart:lines.append("4초마다 주변 적에게 화염 피해")
 	if item.effect!=&"" and effect_text(item.effect)!="":lines.append(effect_text(item.effect))
 	if item.attack_multiplier<1:lines.append("피해량 -%s%%"%_num((1-item.attack_multiplier)*100))
@@ -376,7 +376,7 @@ static func effect_text(effect: StringName) -> String:
 		&"sniperScope":return "멀리 있는 적(%d 이상)에게 피해 +%s"%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]
 		&"vampireFang":return "준 피해의 %s만큼 회복"%p.call(ItemTuning.VAMPIRE_LEECH)
 		&"hunterShuriken":return "처치하면 %d초간 공격속도 +%s"%[int(ItemTuning.HUNTER_TIME),p.call(ItemTuning.HUNTER_ATTACK_SPEED)]
-		&"thornArmor":return "근접 공격을 받으면 피해의 %s를 되돌려 줌"%p.call(ItemTuning.THORN_REFLECT)
+		&"thornArmor":return "근접공격을 받으면 피해의 %s를 되돌려 줌"%p.call(ItemTuning.THORN_REFLECT)
 		&"bleedBlade":return "치명타를 맞은 적은 %d초간 상처(그 피해의 %s 추가)"%[int(ItemTuning.BLEED_TIME),p.call(ItemTuning.BLEED_SHARE)]
 		&"lifeChalice":return "넘치는 치유는 대상의 보호막이 됨(최대 HP %s까지)"%p.call(ItemTuning.CHALICE_SHIELD_CAP)
 		&"firstStrikeRing":return "%d초마다 다음 기본공격 피해 +%s"%[int(ItemTuning.FIRST_STRIKE_EVERY),p.call(ItemTuning.FIRST_STRIKE)]

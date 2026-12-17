@@ -73,3 +73,5 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **UI rules (ArenaUI v2).** Follow `docs/UI_RULES.md` for every new or changed screen. The no-scroll rule above wins over it.
 
 - **Design document.** `docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md` is the reference design doc. Do not update it while making game changes; update it only when the user asks for a design-doc update.
+
+- **Description rules.** Every item, strategy card, unit and status description follows `docs/DESCRIPTION_RULES.md`: game terms written exactly as listed there (their colour and icon come from `scripts/presentation/keywords.gd`), the number right after the term ("보호막 20"). Add a new stat or status to `Keywords.TERMS`.

@@ -115,6 +115,7 @@ func run(tree: SceneTree) -> void:
 	primal_whale(tree)
 	cursed_one(tree)
 	flat_stats(tree)
+	description_rules()
 	stargazer(tree)
 	lightning_rod(tree)
 	storm_knight(tree)
@@ -482,12 +483,12 @@ func unit_sheet(tree: SceneTree) -> void:
 	# 능력: one skill at a time (패시브 first); 기본공격 is the second.
 	verify(sheet.skill_pages[&"passive"].visible and not sheet.skill_pages[&"basic"].visible,"the ability page opens on 패시브 alone")
 	sheet._show_tab("ability");sheet.skill_tabs[&"basic"].pressed.emit()
-	verify(sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.begins_with("물리 100% + ")),"basic attack detail lists the formula and its value")
+	verify(sheet.find_children("*","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text=="물리 100%") and sheet.find_children("Formula","Label",true,false).any(func(l):return l.is_visible_in_tree() and l.text.is_valid_int()),"basic attack detail: chips with their shares (물리 100%) and the expected damage")
 	sheet.queue_free()
 	# Without a member the sheet shows the table's base numbers.
 	sheet=UnitInfoSheet.open(host,30);await tree.process_frame
 	var pole_magic: float=UnitStatTable.base_magic(30)*UnitBalance.damage(CharacterCatalog.all()[30])
-	verify(is_equal_approx(sheet.stats.magic_damage,roundf(pole_magic)) and sheet.find_children("*","Label",true,false).any(func(l):return l.text.begins_with("기본 10 + 마법 85% + 번개 ") and l.text.ends_with("= %d"%roundi(10+.85*roundf(pole_magic)))),"base sheet: magnet's pole hit is 기본 10 + 마법 85% + tags of its (balanced) magic damage")
+	verify(is_equal_approx(sheet.stats.magic_damage,roundf(pole_magic)) and sheet.find_children("*","Label",true,false).any(func(l):return l.text=="기본 10") and sheet.find_children("*","Label",true,false).any(func(l):return l.text=="마법 85%") and sheet.find_children("Formula","Label",true,false).any(func(l):return l.text.is_valid_int()),"base sheet: magnet's pole hit is 기본 10 + 마법 85% + tags of its (balanced) magic damage")
 	sheet.queue_free();host.queue_free()
 ## Player stances (StanceRules): numbers, the cautious counter, and effects the situational
 ## mind must never switch on.
@@ -587,7 +588,7 @@ func stat_damage(tree: SceneTree) -> void:
 	st.flat={&"explosion":20.0,&"area":10.0,&"fire":30.0,&"ice":500.0,&"element":50.0};st.crit_damage=2;st.ult_damage=3
 	var lv1: float=UnitStatTable.flat_factor(st,13,UnitStatTable.spec(13,&"basic"),110)
 	var bsp: Dictionary=UnitStatTable.spec(13,&"basic")
-	verify(is_equal_approx(lv1,1+110*UnitStatTable.coef(13,bsp)/(bsp.base+st.physical_damage*bsp.ratio)) and absf(lv1-2.1)<.1,"at Lv.1, 110 points = about +110%% (got %.3f)"%lv1)
+	verify(is_equal_approx(lv1,1+110*UnitStatTable.coef(13,bsp)/(bsp.base+st.physical_damage*bsp.ratio)) and absf(lv1-(1+1.1*UnitStatTable.AREA_SCALE))<.1,"at Lv.1, 110 points = about +110%% x 범위 0.8 (got %.3f)"%lv1)
 	var expect:=func(raw: float,factor: float,kind: StringName) -> float:return CombatRules.js_round(raw*CombatRules.attack_factor(src)*factor*CombatRules.taken(tgt)*CombatRules.mitigation(tgt,kind))
 	var hp: float=tgt.current_hp
 	var out: DamageOutcome=b.damage_resolver.resolve(src,tgt,100,{"dmg":&"basic","critical":false,"impulse":0})
@@ -3349,6 +3350,27 @@ func primal_whale(tree: SceneTree) -> void:
 ## 0.103.0: 저주받은 자 — allies heal it half; healing from its side (itself too) hurts the enemies
 ## around it by that much; 저주받은 힘 heals it every second for 6 s.
 ## 스텟 개편: flat points per tag add 1% of the skill's Lv.1 damage each (a multiplier on the hit).
+## 설명 규칙 (docs/DESCRIPTION_RULES.md): every description uses the listed term names, and the
+## terms come out coloured with their icons.
+const BANNED_WORDS = ["공격 속도", "이동 속도", "물리피해", "마법피해", "실드", "쉴드", "체력", "데미지", "근접 공격"]
+func description_rules() -> void:
+	# LoL-style tag shares: 지속 x.5, many hits x.7, 범위 x.8 on top.
+	verify(is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(0,&"basic")),1) and is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(2,&"ult")),.4) and is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(6,&"ult")),.7) and is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(0,&"ult_slash")),.8) and is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(1,&"basic")),.7) and is_equal_approx(UnitStatTable.coef_scale(UnitStatTable.spec(3,&"basic")),1),"tag shares: 블랙홀 (지속 · 범위) .4, 연속 저격 .7, 넓게 베기 (범위) .8, 화살 (튕김) .7, 단검 1")
+	var texts: Dictionary = {}
+	for kind in ItemCatalog.all():texts["item "+String(kind)]=ItemCatalog.all()[kind].description
+	for kind in StrategyCardCatalog.DEFINITIONS:texts["card "+String(kind)]=StrategyCardCatalog.get_card(kind).description
+	for t in CharacterCatalog.playable():
+		texts["unit %d"%t]="\n".join([UnitLore.attack(t),UnitLore.passive(t),UnitLore.ultimate(t)]+UnitLore.EFFECTS.get(t,[]).map(func(e):return e[3]))
+	for key in StatusCatalog.ENTRIES:texts["status "+String(key)]=StatusCatalog.ENTRIES[key][3]
+	var bad: Array=[]
+	for k in texts:
+		for w in BANNED_WORDS:
+			if w in str(texts[k]):bad.append("%s: %s"%[k,w])
+	verify(bad.is_empty(),"설명 규칙: no banned words (%s)"%", ".join(bad.slice(0,6)))
+	var parts: Array=Keywords.spans("사용 시 보호막 20을 얻고 물리 피해 +5, 빛깔 고운 기절 1.5초")
+	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
+	verify(Keywords.TERMS.all(func(t):return Keywords.icon(Keywords.TERMS.find(t))!=null),"every term has an icon")
+	verify(Keywords.bbcode("보호막 20").contains("[img") and Keywords.bbcode("보호막 20").replace("\u2060","").replace("\u00a0"," ").contains("보호막 20[/color]"),"unit sheet text: icon image, then the coloured term")
 func flat_stats(tree: SceneTree) -> void:
 	var b: BattleManager=duel(tree,[[0,0,Vector2(300,400)],[1,1,Vector2(600,400)]])
 	var w: BattleUnit=b.units[0];var st: UnitCombatStats=w.combat_stats;var sp: Dictionary=UnitStatTable.spec(0,&"basic")

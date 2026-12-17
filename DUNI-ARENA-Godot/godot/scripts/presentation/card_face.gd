@@ -78,9 +78,12 @@ static func band(c: CanvasItem, r: Rect2, text: String, col: Color, dim: bool) -
 	c.draw_string(font, Vector2(r.position.x, y + size * .36), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, Color(col.lightened(.25), a))
 
 ## Wrapped, centred text in rect. lines: [text, color] (a line's colour; numbers in the plain
-## lines take `acc`). The size steps down from `size` until every line fits (never cut).
+## lines take `acc`, game terms their own colour and icon: Keywords). The size steps down from
+## `size` until every line fits (never cut).
 static func text(c: CanvasItem, rect: Rect2, lines: Array, size: int, base: Color, acc: Color, min_size: int = 7) -> void:
 	var font: Font = ArenaUI.get_theme().default_font
+	# A term and its value stay on one line (no-break spaces inside them).
+	lines = lines.map(func(l):return [_glue(str(l[0])) if l[1].a == 0 else str(l[0]), l[1]])
 	var s: int = size;var rows: Array = []
 	while true:
 		rows = _wrap(font, lines, rect.size.x, s)
@@ -95,12 +98,24 @@ static func text(c: CanvasItem, rect: Rect2, lines: Array, size: int, base: Colo
 		if col.a > 0:
 			c.draw_string(font, Vector2(x, y), row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, col)
 		else:
-			var at: int = 0;var t: String = row.text
-			for m in re.search_all(t):
-				if m.get_start() > at:x = _piece(c, font, x, y, t.substr(at, m.get_start() - at), s, base)
-				x = _piece(c, font, x, y, m.get_string(), s, acc);at = m.get_end()
-			if at < t.length():_piece(c, font, x, y, t.substr(at), s, base)
+			for part in Keywords.spans(row.text):
+				var t: String = part.text
+				if int(part.term) >= 0:
+					Keywords.draw_icon(c, Vector2(x + s * .5, y - s * .36), int(part.term), s, base.a)
+					x = _piece(c, font, x + s * ICON_W, y, t, s, Color(Keywords.color(int(part.term)), base.a));continue
+				var at: int = 0
+				for m in re.search_all(t):
+					if m.get_start() > at:x = _piece(c, font, x, y, t.substr(at, m.get_start() - at), s, base)
+					x = _piece(c, font, x, y, m.get_string(), s, acc);at = m.get_end()
+				if at < t.length():x = _piece(c, font, x, y, t.substr(at), s, base)
 		y += line_h
+## Room an inline term icon takes, in font sizes.
+const ICON_W: float = 1.1
+const NBSP: String = "\u00a0"
+static func _glue(t: String) -> String:
+	var out: String = ""
+	for part in Keywords.spans(t):out += str(part.text).replace(" ", NBSP) if int(part.term) >= 0 else str(part.text)
+	return out
 ## Rows {text, width, color}: words joined by spaces, a word too wide broken by characters.
 static func _wrap(font: Font, lines: Array, width: float, s: int) -> Array:
 	var rows: Array = []
@@ -108,7 +123,7 @@ static func _wrap(font: Font, lines: Array, width: float, s: int) -> Array:
 		var row: String = ""
 		for word in str(line[0]).split(" ", false):
 			var next: String = word if row.is_empty() else row + " " + word
-			if font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= width:row = next;continue
+			if _width(font, next, s, line[1]) <= width:row = next;continue
 			if not row.is_empty():rows.append(_row(font, row, s, line[1]));row = ""
 			while font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width and word.length() > 1:
 				var n: int = word.length() - 1
@@ -118,7 +133,12 @@ static func _wrap(font: Font, lines: Array, width: float, s: int) -> Array:
 		if not row.is_empty():rows.append(_row(font, row, s, line[1]))
 	return rows
 static func _row(font: Font, t: String, s: int, col: Color) -> Dictionary:
-	return {"text": t, "width": font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x, "color": col}
+	return {"text": t, "width": _width(font, t, s, col), "color": col}
+## Text width plus the inline icons of its terms (plain lines only).
+static func _width(font: Font, t: String, s: int, col: Color) -> float:
+	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+	if col.a == 0:w += Keywords.spans(t).filter(func(p):return int(p.term) >= 0).size() * s * ICON_W
+	return w
 static func _piece(c: CanvasItem, font: Font, x: float, y: float, t: String, s: int, col: Color) -> float:
 	c.draw_string(font, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, col)
 	return x + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x

@@ -431,12 +431,28 @@ static func lv1_damage(type_id: int, kind: StringName) -> float:
 		var s := UnitCombatStats.from_table(CharacterCatalog.all()[type_id])
 		_lv1[type_id] = [s.physical_damage, s.magic_damage]
 	return _lv1[type_id][0 if kind == &"physical" else 1]
-## Damage one flat point of a matching stat adds to `sp` of unit type `type_id`: its Lv.1 damage / 100,
-## as a percentage rounded for the formula (5단계): under 10% to 1%, under 100% to 5%, else to 10%.
+## Damage one flat point of a matching stat adds to `sp` of unit type `type_id`: its Lv.1 damage / 100
+## times coef_scale, as a percentage rounded for the formula (5단계): under 10% to 1%, under 100% to
+## 5%, else to 10%.
 static func coef(type_id: int, sp: Dictionary) -> float:
 	if float(sp.get("ratio", 0)) <= 0 or type_id < 0 or type_id >= CharacterCatalog.NAMES.size():return 0.0
-	var pct: float = float(sp.base) + lv1_damage(type_id, sp.kind) * float(sp.ratio)
+	var pct: float = (float(sp.base) + lv1_damage(type_id, sp.kind) * float(sp.ratio)) * coef_scale(sp)
 	return maxf(1.0, snappedf(pct, 1.0 if pct < 10 else (5.0 if pct < 100 else 10.0))) / 100.0
+## Tag points count for less on hits that come often (as in LoL, where damage over time, many-hit
+## and area skills get lower ratios): 지속 (a dot tag or "초마다" / "매초") x DOT_SCALE, else many
+## hits (N발, 연속, 마다, 튕김, 관통, 탄창) x MULTI_SCALE; and 범위 x AREA_SCALE on top.
+const DOT_SCALE: float = .5
+const MULTI_SCALE: float = .7
+const AREA_SCALE: float = .8
+static var _multi: RegEx
+static func coef_scale(sp: Dictionary) -> float:
+	if _multi == null:_multi = RegEx.create_from_string("[0-9]+발(?!째)|연속|일제|마다|튈|튕|관통|탄창")
+	var tags: Array = sp.get("tags", []);var label: String = str(sp.get("label", ""))
+	var k: float = 1.0
+	if &"dot" in tags or "초마다" in label or "매초" in label:k = DOT_SCALE
+	elif _multi.search(label) != null:k = MULTI_SCALE
+	if &"area" in tags:k *= AREA_SCALE
+	return k
 ## The stats a skill's coefficient applies to: its tags, and 궁극기 on an ultimate.
 static func flat_keys(sp: Dictionary) -> Array:
 	var keys: Array = sp.get("tags", []).duplicate()

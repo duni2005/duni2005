@@ -305,7 +305,7 @@ func _status_row(key: StringName, value: String) -> PanelContainer:
 		var v := Label.new();v.text = value;v.add_theme_font_override("font", ArenaUI.numbers_font());v.add_theme_font_size_override("font_size", 13 if wide else 15);v.add_theme_color_override("font_color", tint.lightened(.2))
 		if wide:v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;column.add_child(v)
 		else:row.add_child(v)
-	var text := Label.new();text.text = e[3];text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;text.add_theme_font_size_override("font_size", 12);text.add_theme_color_override("font_color", ArenaUI.MUTED);column.add_child(text)
+	column.add_child(Keywords.label(e[3], 12, ArenaUI.MUTED))
 	return card
 func _instances(skill: StringName) -> Array:
 	return UnitStatTable.instances(type_id).filter(func(d):return d.skill == skill)
@@ -578,8 +578,8 @@ func _skill_page(skill: Array) -> VBoxContainer:
 	# "· " lines are one effect each, a little smaller and indented.
 	for line in lines:
 		var bullet: bool = line.begins_with("· ")
-		var label := Label.new();label.text = line;label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_font_size_override("font_size", 12 if bullet else 13);label.add_theme_color_override("font_color", ArenaUI.MUTED if bullet or line == "없음" else Color("eef1fa"))
+		# 설명 규칙: game terms in their colour with their icon (Keywords).
+		var label: RichTextLabel = Keywords.label(line, 12 if bullet else 13, ArenaUI.MUTED if bullet or line == "없음" else Color("eef1fa"))
 		if bullet:
 			var indent := MarginContainer.new();indent.add_theme_constant_override("margin_left", 6);indent.add_child(label);page.add_child(indent)
 		else:page.add_child(label)
@@ -602,19 +602,21 @@ func _band(c: CanvasItem, rect: Rect2, radius: float, left: Color, right: Color)
 ## expected from the current stats before the target's defense.
 func _instance_row(d: Dictionary) -> Control:
 	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 3)
+	# Name on the left, the expected damage (current stats, 공격력 included) on the right.
+	var head := HBoxContainer.new();box.add_child(head)
+	var title := Label.new();title.text = d.label;title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 13);title.add_theme_color_override("font_color", Color("eef1fa"));head.add_child(title)
+	var formula := Label.new();formula.name = "Formula";formula.add_theme_font_override("font", ArenaUI.numbers_font());formula.add_theme_font_size_override("font_size", 15);formula.add_theme_color_override("font_color", ArenaUI.GOLD)
+	formula.text = "특수" if float(d.ratio) <= 0 else "%d" % roundi(UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage, type_id))
+	formula.size_flags_vertical = Control.SIZE_SHRINK_CENTER;head.add_child(formula)
+	# 정수 스텟: the chips on their own line, each with the share it counts for
+	# ("기본 20", "물리 280%", "범위 60%", "궁극기 60%").
 	var line := HFlowContainer.new();line.add_theme_constant_override("h_separation", 4);line.add_theme_constant_override("v_separation", 4);box.add_child(line)
-	var title := Label.new();title.text = d.label;title.add_theme_font_size_override("font_size", 13);title.add_theme_color_override("font_color", Color("eef1fa"));line.add_child(title)
-	line.add_child(_chip(UnitStatTable.KIND_NAMES[d.kind], Color("ff9f68") if d.kind == &"physical" else Color("7fb2ff")))
-	for tag in d.tags:line.add_child(_chip(UnitStatTable.TAG_NAMES[tag], Color("ffd36b") if tag in UnitStatTable.ELEMENTS else Color("a9b6d6")))
-	# 정수 스텟 계산식: 기본 + 물리(마법) % + 태그 %, then 공격력 % when it is not 100%.
-	var f: Array = UnitStatTable.formula(type_id, d, stats)
-	var formula := Label.new();formula.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;formula.add_theme_font_size_override("font_size", 11);formula.add_theme_color_override("font_color", ArenaUI.MUTED)
-	if str(f[0]).is_empty():formula.text = "특수 피해"
-	else:
-		formula.text = "%s = %d" % [f[0], roundi(f[1])]
-		var final: float = UnitStatTable.estimate(d, stats, stats.physical_damage, stats.magic_damage, type_id)
-		if absf(final - float(f[1])) >= .5:formula.text += "  →  공격력 적용 %d" % roundi(final)
-	box.add_child(formula)
+	var c: float = UnitStatTable.coef(type_id, d);var share: String = " %d%%" % roundi(c * 100) if c > 0 else ""
+	if float(d.base) > 0:line.add_child(_chip("기본 %d" % roundi(float(d.base)), Color("d8dde8")))
+	line.add_child(_chip(UnitStatTable.KIND_NAMES[d.kind] + (" %d%%" % roundi(float(d.ratio) * 100) if float(d.ratio) > 0 else ""), Color("ff9f68") if d.kind == &"physical" else Color("7fb2ff")))
+	for tag in d.tags:line.add_child(_chip(UnitStatTable.TAG_NAMES[tag] + share, Color("ffd36b") if tag in UnitStatTable.ELEMENTS else Color("a9b6d6")))
+	if d.skill == &"ultimate":line.add_child(_chip("궁극기" + share, Color("c49dff")))
 	return box
 ## One heal / shield / buff / debuff / control effect: its name, a kind chip and the numbers.
 const EFFECT_COLORS = {"회복": Color("7fe0a0"), "보호막": Color("8fd0ff"), "강화": Color("ffd36b"), "약화": Color("ff7f8a"), "제어": Color("ffb05e"), "기타": Color("a9b6d6")}
@@ -623,7 +625,7 @@ func _effect_row(e: Array) -> Control:
 	var line := HFlowContainer.new();line.add_theme_constant_override("h_separation", 4);line.add_theme_constant_override("v_separation", 4);box.add_child(line)
 	var title := Label.new();title.text = e[2];title.add_theme_font_size_override("font_size", 13);title.add_theme_color_override("font_color", Color("eef1fa"));line.add_child(title)
 	line.add_child(_chip(e[1], EFFECT_COLORS.get(e[1], Color("a9b6d6"))))
-	var detail := Label.new();detail.text = e[3];detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size", 11);detail.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(detail)
+	box.add_child(Keywords.label(e[3], 11, ArenaUI.MUTED))
 	return box
 func _chip(text: String, tint: Color) -> PanelContainer:
 	var chip := PanelContainer.new()
