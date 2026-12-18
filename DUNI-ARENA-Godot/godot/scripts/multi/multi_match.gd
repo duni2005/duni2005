@@ -5,8 +5,9 @@ extends RefCounted
 ## 토큰상점, up to ROOM_TIME s, or until both press 전투 준비) → PREP (cards and deployment, up to
 ## PREP_TIME s, or until both press 확정) → BATTLE (player 0's phone computes it) → RESULT (the
 ## loser loses LOSS_HP player HP and 1 more for each enemy unit left alive, and picks a reward; a
-## draw counts as a loss for both) → next round. Every new round pays ROUND_GOLD and the start
-## tokens, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round (LOSER_BONUS times as much after a loss) and raises the roster and recruit odds one level.
+## draw counts as a loss for both) → next round. The result pays the next round's ROUND_GOLD and
+## start tokens at once, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round
+## (LOSER_BONUS times as much after a loss); a new round raises the roster and recruit odds one level.
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
 ## with no unit to deploy when PREP starts, loses the match.
 ## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready. Over the
@@ -70,6 +71,8 @@ var battle_seed: int = 0
 var start_tokens: int = 0
 ## Player HP each side lost in the last battle (0: it won).
 var hp_lost: Array[int] = [0, 0]
+## What the last result paid each player for the next round: Vector2i(gold, tokens).
+var round_pay: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 var battle: BattleManager
 ## The bot answers a chat line after this many seconds (-1: no answer due).
 var bot_reply: float = -1
@@ -112,9 +115,6 @@ func _open_round() -> void:
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
 		if round_no > 1:
-			var bonus: float = LOSER_BONUS if hp_lost[players.find(c)] > 0 else 1.0
-			var step: int = round_no - 2
-			state.gold += roundi((ROUND_GOLD + ROUND_GOLD_STEP * step) * bonus);state.tokens += roundi((start_tokens + ROUND_TOKEN_STEP * step) * bonus)
 			if GrowthRules.roster_cost(state) >= 0:state.roster_level += 1
 			if GrowthRules.odds_cost(state) >= 0:state.odds_level += 1
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
@@ -308,6 +308,12 @@ func _settle(won: int, units: Array = [{}, {}]) -> void:
 		_roll_reward(i)
 	var out: Array = range(2).filter(func(i):return players[i].guild.state.player_hp <= 0)
 	if not out.is_empty():_finish(-1 if out.size() == 2 else 1 - out[0]);return
+	# The next round's gold and tokens come with the result (more for the loser).
+	for i in range(2):
+		var bonus: float = LOSER_BONUS if hp_lost[i] > 0 else 1.0
+		var step: int = round_no - 1
+		round_pay[i] = Vector2i(roundi((ROUND_GOLD + ROUND_GOLD_STEP * step) * bonus), roundi((start_tokens + ROUND_TOKEN_STEP * step) * bonus))
+		players[i].guild.state.gold += round_pay[i].x;players[i].guild.state.tokens += round_pay[i].y
 	phase = Phase.RESULT;ready = [false, false]
 	changed.emit()
 	if bot != null:bot.act(self)
@@ -333,7 +339,7 @@ func _settle_synergies(i: int, fought: Array) -> void:
 
 func _roll_reward(i: int) -> void:
 	# No player-HP reward in 멀티 대전.
-	var rolled: Array = ClearRewards.roll(rng, players[i].guild.state, ItemRewards.odds(round_no - 1), REWARD_CHOICES + 4)
+	var rolled: Array = ClearRewards.roll(rng, players[i].guild.state, ItemRewards.run_odds(players[i].guild.state, round_no - 1), REWARD_CHOICES + 4)
 	rewards[i] = rolled.filter(func(r):return not String(r).begins_with("heal:")).slice(0, REWARD_CHOICES)
 func reroll_cost(i: int) -> int:return REWARD_REROLL + REWARD_REROLL_STEP * reward_rerolls[i]
 func reroll_reward(i: int) -> bool:

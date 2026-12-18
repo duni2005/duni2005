@@ -101,6 +101,7 @@ func _show_result() -> void:
 	result_heading.text = "승리!" if won else "무승부" if draw else "패배"
 	result_label.text = "%.1f초\n내 HP %s%s · 상대 HP %s" % [battle.result.elapsed if battle.result != null else 0.0, ArenaUI.hp(mine.player_hp, mine.player_max_hp), " (-%d)" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", ArenaUI.hp(theirs.player_hp, theirs.player_max_hp)]
 	if not game.synergy_notes[me].is_empty():result_label.text += "\n" + " · ".join(game.synergy_notes[me])
+	if game.phase == MultiMatch.Phase.RESULT:result_label.text += "\n다음 라운드 골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y]
 	if game.phase == MultiMatch.Phase.OVER:
 		result_label.text += "\n대전 종료"
 		next_button.text = "대전 결과";next_button.disabled = false
@@ -116,7 +117,7 @@ func _render_reward() -> void:
 	if game.phase != MultiMatch.Phase.RESULT or game.rewards[me].is_empty():return
 	reward_box.custom_minimum_size.x = minf(420, get_viewport_rect().size.x - 56)
 	var row := ItemRewardRow.new();row.with_stats = false;reward_box.add_child(row)
-	row.setup(game.rewards[me], &"", ItemRewards.odds(game.round_no - 1))
+	row.setup(game.rewards[me], &"", ItemRewards.run_odds(game.players[me].guild.state, game.round_no - 1))
 	row.picked.connect(func(kind):game.pick_reward(me, kind))
 	var cost: int = game.reroll_cost(me)
 	# 리롤 is a small price chip under the cards, right-aligned.

@@ -3696,6 +3696,8 @@ func multi_match(tree: SceneTree) -> void:
 	verify(p0.last_formation.entries.size()==m.formations[0].size() and p1.last_formation.entries[0].position==m.formations[1][0].position,"the deployment is kept for the next round")
 	step(b,180)
 	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")
+	var paid: float=1.7 if m.hp_lost[0]>0 else 1.0
+	verify(m.phase==MultiMatch.Phase.OVER or m.round_pay[0]==Vector2i(roundi(1600*paid),roundi(5*paid)),"the result pays the next round's 1600 G and 5 tokens at once (x1.7 after a loss)")
 	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
 	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
 	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
@@ -3705,8 +3707,12 @@ func multi_match(tree: SceneTree) -> void:
 		var gold: int=p0.gold
 		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
 		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
-	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level];var bonus: float=1.7 if m.hp_lost[0]>0 else 1.0
-	m.next_ready(0);verify(p0.gold==purse[0]+roundi(1600*bonus) and p0.tokens==purse[1]+roundi(5*bonus) and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays 1600 G and 5 tokens (x1.7 after a loss), roster and odds +1")
+	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level]
+	m.next_ready(0);verify(p0.gold==purse[0] and p0.tokens==purse[1] and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays nothing more; roster and odds +1")
+	var early: Dictionary=ItemRewards.run_odds(p0,5);var late: Dictionary=ItemRewards.run_odds(p0,12)
+	verify(not early.has(&"ancient") and is_equal_approx(float(late.get(&"ancient",0)),3) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: 고대 from round 7 (3% at 13); not in the tower")
+	var rolled:=RandomNumberGenerator.new();rolled.seed=3
+	verify(ItemRewards.roll(rolled,{&"ancient":100.0},1)[0] in ItemCatalog.ANCIENT and ClearRewards.roll(rolled,p0,{&"ancient":100.0},8).all(func(r):return ClearRewards.valid(r)),"고대 rolls as items; amount rewards fall back to 전설")
 	verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")
 	b.free()
 	for x in p0.guild_members.values():x.current_hp=0

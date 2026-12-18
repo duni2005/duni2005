@@ -108,7 +108,7 @@ func _stock(node: RoomState) -> void:
 	# 0.99.8 (balance layer): 재각인 is not part of the item stock; half the shops add 1-2 of it.
 	var skip: Array=ItemRewards.owned_legendaries(guild.state)
 	if UnitBalance.enabled:skip.append(&"reengrave")
-	var items: Array=ItemRewards.roll(rng,ItemRewards.odds(node.floor_index),count,skip)
+	var items: Array=ItemRewards.roll(rng,ItemRewards.run_odds(guild.state,node.floor_index),count,skip)
 	if UnitBalance.enabled and rng.randf()<REENGRAVE_SHOP_CHANCE:
 		for copy in range(rng.randi_range(1,2)):items.append(&"reengrave")
 	count=rng.randi_range(2,3);var cards: Array=StrategyCardCatalog.roll_many(rng,count,StrategyCardCatalog.banned(guild.state))
@@ -140,7 +140,7 @@ func ensure_event(node: RoomState) -> void:
 		# the floor and a 재각인), a sold one marked "x:".
 		&"blacksmith":
 			event.choices=[&"leave"]
-			for kind in ItemRewards.roll(rng,ItemRewards.odds(node.floor_index),2,ItemRewards.owned_legendaries(guild.state)):event.choices.append(kind)
+			for kind in ItemRewards.roll(rng,ItemRewards.run_odds(guild.state,node.floor_index),2,ItemRewards.owned_legendaries(guild.state)):event.choices.append(kind)
 			event.choices.append(&"reengrave")
 		# The blessing is offered only to a party that arrives with faith.
 		&"gambler":event.choices=[&"leave"]

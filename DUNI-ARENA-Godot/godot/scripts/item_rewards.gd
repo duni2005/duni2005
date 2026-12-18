@@ -14,6 +14,16 @@ static func odds(floor_index: int,min_grade: StringName=&"common") -> Dictionary
 	for grade in [&"common",&"rare",&"epic",&"legendary"]:
 		if ItemTuning.GRADES.find(grade)>=lowest:out[grade]=float(row.get(String(grade),0))
 	return out
+## The odds for this run: in 멀티 대전 later rounds add 고대 (ItemTuning.MULTI_ANCIENT_ODDS).
+static func run_odds(run: RunState,floor_index: int,min_grade: StringName=&"common") -> Dictionary:
+	var out: Dictionary=odds(floor_index,min_grade)
+	if run==null or not run.run_id.begins_with("pvp_"):return out
+	var ancient: float=0
+	for row in ItemTuning.MULTI_ANCIENT_ODDS:
+		if floor_index+1>=int(row[0]):ancient=float(row[1])
+	if ancient<=0:return out
+	var lowest: StringName=out.keys()[0];out[lowest]=maxf(0,float(out[lowest])-ancient);out[&"ancient"]=ancient
+	return out
 ## Grade odds of a won room's clear reward (the floor table cut to the room's lowest grade).
 static func reward_odds(node: RoomState) -> Dictionary:
 	return odds(node.floor_index,ItemTuning.REWARD_MIN_GRADE.get(node.room_type,&"common"))
@@ -57,7 +67,6 @@ static func roll(rng: RandomNumberGenerator,grade_odds: Dictionary,count: int=1,
 	for i in range(count):
 		var pools: Dictionary={};var total: float=0
 		for grade in grade_odds:
-			if grade==&"ancient":continue
 			var pool: Array=base[grade] if out.is_empty() else base[grade].filter(func(k):return not k in out)
 			if pool.is_empty() or float(grade_odds[grade])<=0:continue
 			pools[grade]=pool;total+=float(grade_odds[grade])
@@ -70,5 +79,5 @@ static func roll(rng: RandomNumberGenerator,grade_odds: Dictionary,count: int=1,
 	return out
 ## One item from the floor table for this run (owned 전설 excluded).
 static func one(rng: RandomNumberGenerator,run: RunState,floor_index: int,min_grade: StringName=&"common") -> StringName:
-	var picked: Array[StringName]=roll(rng,odds(floor_index,min_grade),1,owned_legendaries(run))
+	var picked: Array[StringName]=roll(rng,run_odds(run,floor_index,min_grade),1,owned_legendaries(run))
 	return picked[0] if not picked.is_empty() else &"warmNecklace"

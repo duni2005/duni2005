@@ -311,7 +311,7 @@ func render_shop(node: RoomState) -> void:
 	# The grade odds share a line with 리롤 (200 G, +150 G each time in this shop).
 	# A phone has no room for both on one line: the odds, then 리롤 under them on the right.
 	var top:=BoxContainer.new();top.vertical=view.x<520;top.add_theme_constant_override("separation",8);content_box.add_child(top);content_box.move_child(top,center.get_index())
-	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.odds(node.floor_index));odds.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(odds)
+	var odds: GradeOddsRow=GradeOddsRow.make(ItemRewards.run_odds(controller.guild.state,node.floor_index));odds.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(odds)
 	var cost: int=TowerContentService.shop_reroll_cost(node)
 	var reroll: Button=button(top,"리롤 · %d G"%cost,_action.bind(&"shop_reroll"),"ShopReroll");reroll.custom_minimum_size.y=36;reroll.disabled=controller.guild.state.gold<cost;ArenaUI.price_button(reroll,"리롤","gold",cost)
 	if top.vertical:reroll.size_flags_horizontal=Control.SIZE_SHRINK_END
@@ -713,7 +713,7 @@ func _render_forge_shop() -> void:
 	if chosen.sold:go.text="구매 완료";go.disabled=true
 	else:
 		var price: int=ItemCatalog.price(chosen.kind);go.disabled=controller.guild.state.gold<price;ArenaUI.price_button(go,"","gold",price);ArenaUI.bind(go,_action.bind(&"forge_buy",{"index":chosen.index}))
-	content_box.add_child(GradeOddsRow.make(ItemRewards.odds(controller.current_room().floor_index)))
+	content_box.add_child(GradeOddsRow.make(ItemRewards.run_odds(controller.guild.state,controller.current_room().floor_index)))
 ## Blacksmith 판매: the chosen item goes for half its shop price; a worn one comes off first.
 var sell_pick: int=0
 func _render_sell() -> void:

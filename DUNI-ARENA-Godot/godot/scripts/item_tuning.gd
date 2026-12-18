@@ -48,6 +48,8 @@ const FLOOR_ODDS = [
 	{"floors":[19, 20], "common":15, "rare":31, "epic":34, "legendary":20},
 ]
 ## Gambler's roulette "아이템" slot: its own odds, not by floor.
+## 멀티 대전: from round N on, 고대 comes up at this % (taken from 일반).
+const MULTI_ANCIENT_ODDS = [[7, 1.0], [10, 2.0], [13, 3.0]]
 const ROULETTE_ODDS = {&"common":80, &"rare":17, &"epic":2, &"legendary":1}
 
 # ---- Rewards ----

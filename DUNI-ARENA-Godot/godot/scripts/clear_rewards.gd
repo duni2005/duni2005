@@ -31,6 +31,8 @@ static func roll(rng: RandomNumberGenerator, run: RunState, grade_odds: Dictiona
 			if not AMOUNTS.has(type) or not out.any(func(e):return parse(e).type == type):break
 			type = _pick(rng, WEIGHTS)
 		if AMOUNTS.has(type) and out.any(func(e):return parse(e).type == type):type = &"item"
+		# 고대 is an item grade only: an amount reward rolled at it pays as 전설.
+		if grade == &"ancient" and type != &"item":grade = &"legendary"
 		if type == &"card":
 			var card: StringName = StrategyCardCatalog.roll(rng, StrategyCardCatalog.DEFINITIONS.keys().filter(func(k):return StringName("card:" + String(k)) in out) + StrategyCardCatalog.banned(run))
 			if card != &"":out.append(StringName("card:" + String(card)));continue
