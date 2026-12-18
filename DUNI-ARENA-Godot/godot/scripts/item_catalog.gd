@@ -362,8 +362,22 @@ static func refund(kind: String) -> int:
 static func _make(kind: StringName,title: String,grade: StringName,fields: Dictionary,gold: int) -> ItemData:
 	var item:=ItemData.new();item.kind=kind;item.display_name=title;item.grade=grade;item.gold_price=gold
 	for field in fields:item.set(field,fields[field])
+	_grade_stats(item)
 	item.description=describe(item)
 	return item
+## 등급 스탯: damage lines set by the grade, tag points scaled by it (ItemTuning.GRADE_DAMAGE).
+static func _grade_stats(item: ItemData) -> void:
+	# The five fused ability items (0.96) keep their one 일반 stat line.
+	if not ItemTuning.GRADE_DAMAGE.has(item.grade) or "+" in String(item.kind):return
+	var both: bool=item.physical_bonus>0 and item.magic_bonus>0
+	var share: float=roundf(ItemTuning.GRADE_DAMAGE[item.grade]*(ItemTuning.DUAL_DAMAGE_SHARE if both else 1.0))/UnitStatTable.REF_DAMAGE
+	if item.physical_bonus>0:item.physical_bonus=share
+	if item.magic_bonus>0:item.magic_bonus=share
+	var k: float=ItemTuning.GRADE_TAG_SCALE[item.grade]
+	if k==1.0:return
+	var tags: Dictionary=item.tag_bonuses.duplicate()
+	for tag in tags:tags[tag]=roundf(float(tags[tag])*k*20)/20.0
+	item.tag_bonuses=tags
 
 ## Stat lines, then the effect in one sentence, generated from the numbers so text and rules never
 ## drift apart.

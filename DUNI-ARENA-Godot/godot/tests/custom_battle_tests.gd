@@ -1529,7 +1529,7 @@ func items_0940(tree: SceneTree) -> void:
 	b=gear_duel(tree,[[0,0,Vector2(200,400),[&"sovereignSword"]],[0,0,Vector2(260,480),[&"giantHeart"]],[2,0,Vector2(420,620),[&"sanctuaryLamp"]],[0,1,Vector2(600,400),[]]])
 	var king: BattleUnit=b.units[0];var giant: BattleUnit=b.units[1];var lamp: BattleUnit=b.units[2]
 	var plain_king:=CustomBattleSetup.new();plain_king.add(0,0,Vector2(200,200))
-	verify(is_equal_approx(king.combat_stats.physical_damage,plain_king.stats_for(plain_king.entries[0]).physical_damage+13),"군주의 검: physical · magic damage +13")
+	verify(is_equal_approx(king.combat_stats.physical_damage,plain_king.stats_for(plain_king.entries[0]).physical_damage+21),"군주의 검: physical · magic damage +21 (전설 30 x 70%)")
 	var base_factor: float=CombatRules.attack_factor(giant);ItemEffects.on_kill(king)
 	verify(is_equal_approx(CombatRules.attack_factor(giant),base_factor*1.1) and int(giant.state_value("sovereignStacks"))==1,"군주의 검: a kill gives nearby allies +10% attack")
 	for i in range(5):ItemEffects.on_kill(king)
@@ -1784,6 +1784,7 @@ func items_0970(tree: SceneTree) -> void:
 	verify(is_equal_approx(BuildItems.move_speed(wings),1.16),"폭풍의 날개: +2% move speed per gust")
 	foe.set_state("burnStacks",1);foe.set_state("burnTick",0.01);foe.set_state("burnSource",c.actor_id());var hp: float=foe.current_hp
 	ElementEffects.advance(b,.05);var lit: float=hp-foe.current_hp
+	ItemEffects._own(a).flat[&"dot"]=float(c.combat_stats.flat.get(&"dot",0)) # 독니 목걸이's 지속 points aside
 	foe.set_state("burnStacks",1);foe.set_state("burnTick",0.01);foe.set_state("burnSource",a.actor_id());hp=foe.current_hp
 	ElementEffects.advance(b,.05);verify(lit>hp-foe.current_hp,"불씨 부싯돌: its burns hurt more")
 	b.queue_free()
@@ -3251,7 +3252,7 @@ class DoomLordAbilityProbe:
 
 ## 태그 아이템 희귀 10: named effects, 행운 → 치명타, 구사일생, 추적 표식, 파편 반사, 무리의 결속.
 func tag_rares(tree: SceneTree) -> void:
-	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +15 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초 동안 받는 피해 +12% (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
+	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +25 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초 동안 받는 피해 +12% (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
 	var b: BattleManager=duel(tree,[[57,0,Vector2(200,400)],[0,1,Vector2(260,400)],[0,1,Vector2(300,420)]])
 	var me: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
 	var gear:=func(u,kinds: Array):

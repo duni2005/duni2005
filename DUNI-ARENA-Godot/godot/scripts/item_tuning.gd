@@ -24,6 +24,11 @@ const FRAME = {
 ## 금단의 장비 공허의 활: the bearer dies at or under this share of its HP.
 const VOID_BOW_HP: float = .2
 ## Shop price by grade (0.99.72: one price per grade, 일반 included).
+## Damage lines by grade (flat 물리 / 마법 피해; an item with both gets DUAL_DAMAGE_SHARE of it on
+## each) and the factor on its tag points (rounded to 5), so higher grades keep up with grown units.
+const GRADE_DAMAGE = {&"common":6, &"rare":12, &"epic":20, &"legendary":30, &"ancient":40}
+const DUAL_DAMAGE_SHARE: float = .7
+const GRADE_TAG_SCALE = {&"common":1.0, &"rare":1.6, &"epic":2.0, &"legendary":2.0, &"ancient":1.6}
 const GRADE_PRICES = {&"common":100, &"rare":300, &"epic":700, &"legendary":1500, &"ancient":1500}
 ## Removed combined items refund what their two materials cost before 0.99.72.
 const BASIC_PRICES = {&"leatherArmor":120, &"verdantStone":120, &"warmNecklace":120, &"woodSword":130, &"staff":130, &"ether":140, &"redThorn":140, &"currentOrb":160, &"hawkFeather":160, &"magicCloak":120, &"sturdyShield":120, &"scopeLens":150}
