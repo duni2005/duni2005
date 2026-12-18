@@ -3709,8 +3709,9 @@ func multi_match(tree: SceneTree) -> void:
 		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
 	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level]
 	m.next_ready(0);verify(p0.gold==purse[0] and p0.tokens==purse[1] and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays nothing more; roster and odds +1")
-	var early: Dictionary=ItemRewards.run_odds(p0,5);var late: Dictionary=ItemRewards.run_odds(p0,12)
-	verify(not early.has(&"ancient") and is_equal_approx(float(late.get(&"ancient",0)),3) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: 고대 from round 7 (3% at 13); not in the tower")
+	var early: Dictionary=ItemRewards.run_odds(p0,0);var late: Dictionary=ItemRewards.run_odds(p0,12)
+	verify(early.has(&"ancient") and float(early.ancient)==0 and is_equal_approx(float(ItemRewards.run_odds(p0,2).ancient),1) and is_equal_approx(float(late.ancient),8) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: its own table, 고대 1% at round 3, 8% from 9; not in the tower")
+	verify(ItemTuning.MULTI_ODDS.all(func(r):return is_equal_approx(r.values().reduce(func(a,v):return a+float(v),0.0),100)),"멀티 odds rows add up to 100%")
 	var rolled:=RandomNumberGenerator.new();rolled.seed=3
 	verify(ItemRewards.roll(rolled,{&"ancient":100.0},1)[0] in ItemCatalog.ANCIENT and ClearRewards.roll(rolled,p0,{&"ancient":100.0},8).all(func(r):return ClearRewards.valid(r)),"고대 rolls as items; amount rewards fall back to 전설")
 	verify(m.phase==MultiMatch.Phase.ROOMS and m.round_no==2 and m.players[0].guild.state.tower.map.floors.size()==2,"round 2: new rooms")

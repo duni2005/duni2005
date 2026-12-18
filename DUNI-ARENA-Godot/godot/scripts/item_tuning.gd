@@ -48,8 +48,19 @@ const FLOOR_ODDS = [
 	{"floors":[19, 20], "common":15, "rare":31, "epic":34, "legendary":20},
 ]
 ## Gambler's roulette "아이템" slot: its own odds, not by floor.
-## 멀티 대전: from round N on, 고대 comes up at this % (taken from 일반).
-const MULTI_ANCIENT_ODDS = [[7, 1.0], [10, 2.0], [13, 3.0]]
+## 멀티 대전: its own grade table by round (a match lasts 6 to 11 rounds, about 9 on average:
+## each loss costs 16-20 of 100 player HP). Row n is round n+1; the last row holds from round 9.
+const MULTI_ODDS = [
+	{"common":60, "rare":30, "epic":8, "legendary":2, "ancient":0},
+	{"common":50, "rare":33, "epic":13, "legendary":3.5, "ancient":.5},
+	{"common":40, "rare":35, "epic":18, "legendary":6, "ancient":1},
+	{"common":32, "rare":34, "epic":23, "legendary":9, "ancient":2},
+	{"common":25, "rare":33, "epic":27, "legendary":12, "ancient":3},
+	{"common":20, "rare":30, "epic":30, "legendary":16, "ancient":4},
+	{"common":15, "rare":28, "epic":32, "legendary":20, "ancient":5},
+	{"common":12, "rare":25, "epic":33, "legendary":24, "ancient":6},
+	{"common":10, "rare":22, "epic":33, "legendary":27, "ancient":8},
+]
 const ROULETTE_ODDS = {&"common":80, &"rare":17, &"epic":2, &"legendary":1}
 
 # ---- Rewards ----

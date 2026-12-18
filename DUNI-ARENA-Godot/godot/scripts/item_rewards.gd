@@ -14,15 +14,13 @@ static func odds(floor_index: int,min_grade: StringName=&"common") -> Dictionary
 	for grade in [&"common",&"rare",&"epic",&"legendary"]:
 		if ItemTuning.GRADES.find(grade)>=lowest:out[grade]=float(row.get(String(grade),0))
 	return out
-## The odds for this run: in 멀티 대전 later rounds add 고대 (ItemTuning.MULTI_ANCIENT_ODDS).
+## The odds for this run: 멀티 대전 has its own table by round (ItemTuning.MULTI_ODDS, 고대 included).
 static func run_odds(run: RunState,floor_index: int,min_grade: StringName=&"common") -> Dictionary:
-	var out: Dictionary=odds(floor_index,min_grade)
-	if run==null or not run.run_id.begins_with("pvp_"):return out
-	var ancient: float=0
-	for row in ItemTuning.MULTI_ANCIENT_ODDS:
-		if floor_index+1>=int(row[0]):ancient=float(row[1])
-	if ancient<=0:return out
-	var lowest: StringName=out.keys()[0];out[lowest]=maxf(0,float(out[lowest])-ancient);out[&"ancient"]=ancient
+	if run==null or not run.run_id.begins_with("pvp_"):return odds(floor_index,min_grade)
+	var row: Dictionary=ItemTuning.MULTI_ODDS[clampi(floor_index,0,ItemTuning.MULTI_ODDS.size()-1)]
+	var out: Dictionary={};var lowest: int=ItemTuning.GRADES.find(min_grade)
+	for grade in ItemTuning.GRADES:
+		if ItemTuning.GRADES.find(grade)>=lowest:out[grade]=float(row.get(String(grade),0))
 	return out
 ## Grade odds of a won room's clear reward (the floor table cut to the room's lowest grade).
 static func reward_odds(node: RoomState) -> Dictionary:
