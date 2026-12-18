@@ -109,7 +109,7 @@ static func adjust_spec(source,spec: Dictionary,target=null,options: Dictionary=
 static func defense_pen(source,critical: bool) -> float:
 	var stats: UnitCombatStats=_stats(source)
 	if stats==null:return 0.0
-	return ItemTuning.PIERCE_DEFENSE if stats.has(&"piercingAwl") or critical and stats.has(&"infinityEdge") else 0.0
+	return maxf(stats.defense_pen,ItemTuning.PIERCE_DEFENSE if stats.has(&"piercingAwl") or critical and stats.has(&"infinityEdge") else 0.0)
 ## Damage the attacker deals.
 static func outgoing(source,target,options: Dictionary,spec: Dictionary={}) -> float:
 	var stats: UnitCombatStats=_stats(source)

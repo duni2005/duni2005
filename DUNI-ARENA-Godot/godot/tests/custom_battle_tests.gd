@@ -2835,6 +2835,10 @@ func chapter_four() -> void:
 	verify(is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal")).max_hp-TowerEnemyStatsAssembler.assemble(data,low).max_hp,(20+8)*10*.8),"enemies: max HP +28 per level (guild units +20), x0.8")
 	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
 	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.5) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).attack,plain.attack*1.15) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).attack,plain.attack*1.35) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; floor 6 +15%, floor 11 +35%, chapter 4 +50%")
+	var lowstats: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,low)
+	verify(absf(plain.physical_damage-lowstats.physical_damage-(3+2)*10*.8)<=1 and plain.defense_pen==0.0 and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).defense_pen,.2) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).defense_pen,.35) and is_equal_approx(later.defense_pen,.45),"enemies: damage +2 per level extra; ignore 20/35/45% defense from chapter 2/3/4")
+	var piercer: BattleUnit=BattleUnit.new();piercer.combat_stats=later
+	verify(is_equal_approx(ItemEffects.defense_pen(piercer,false),.45),"enemy defense pen reaches the damage resolver");piercer.free()
 	verify(TowerMapGenerator.average_level(19)>TowerMapGenerator.average_level(14)+8 and ItemRewards.odds(19)[&"legendary"]==20.0,"floors 16-20: higher levels, better items")
 
 ## 0.99.41: strategy card rarity, 특성 cards, 추방 refund.
