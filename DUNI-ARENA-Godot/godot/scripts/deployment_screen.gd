@@ -187,6 +187,8 @@ func _rebuild_roster() -> void:
 ## Field taps: an ally shows its own numbers, an enemy its preview numbers or base stats.
 func _open_unit_info(unit_type: int, member_id: String, stats: UnitCombatStats, subject=null) -> void:
 	var member: GuildMemberState=guild.get_member(member_id) if not member_id.is_empty() else null
+	# A battle unit (an enemy in the fight) shows its own numbers: level, items and rank included.
+	if stats==null and member==null and subject is BattleUnit:stats=subject.combat_stats
 	UnitInfoSheet.open(self,unit_type,stats if stats!=null else guild.member_stats(member) if member!=null else null,member,subject)
 ## Tapping the selected roster unit again opens its description sheet. Picking a unit card while
 ## the eraser is on puts the eraser away and selects that unit.
