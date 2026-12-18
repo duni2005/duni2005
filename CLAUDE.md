@@ -75,3 +75,5 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **Design document.** `docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md` is the reference design doc. Do not update it while making game changes; update it only when the user asks for a design-doc update.
 
 - **Description rules.** Every item, strategy card, unit and status description follows `docs/DESCRIPTION_RULES.md`: game terms written exactly as listed there (their colour and icon come from `scripts/presentation/keywords.gd`), the number right after the term ("보호막 20"). Add a new stat or status to `Keywords.TERMS`.
+
+- **Item rules.** Every new or changed item, and every item plan, follows `docs/ITEM_DESIGN_RULES.md`: stat lines on every item, a named effect (`[이름]` then the text on the next line), grade budgets, cooldowns on on-hit effects, and effects that match the real game systems (tags never change an attack's shape).
