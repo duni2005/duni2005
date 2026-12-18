@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree)
+	commander_synergy(tree);tag_rares(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -373,7 +373,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==31 and count.get(&"epic")==28 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 43 / 31 / 27 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==28 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 43 / 41 / 27 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -1635,10 +1635,10 @@ func items_0960(tree: SceneTree) -> void:
 		for kind in ItemCatalog.POOLS[grade]:
 			var item: ItemData=all[kind];var e:=CustomBattleSetup.new();e.add(0,0,Vector2(200,200));var plain: UnitCombatStats=e.stats_for(e.entries[0])
 			e.equip(int(e.entries[0].id),kind);var worn: UnitCombatStats=e.stats_for(e.entries[0])
-			var stronger: bool=worn.max_hp>plain.max_hp or worn.physical_damage>plain.physical_damage or worn.magic_damage>plain.magic_damage or worn.armor>plain.armor or worn.attack_speed>plain.attack_speed or worn.crit>plain.crit or worn.crit_damage>plain.crit_damage or worn.ultimate_power>plain.ultimate_power or worn.element_power>plain.element_power or worn.speed>plain.speed or worn.range_multiplier>plain.range_multiplier or worn.healing_power>plain.healing_power or not worn.flat.is_empty()
+			var stronger: bool=worn.max_hp>plain.max_hp or worn.physical_damage>plain.physical_damage or worn.magic_damage>plain.magic_damage or worn.armor>plain.armor or worn.attack_speed>plain.attack_speed or worn.crit>plain.crit or worn.crit_damage>plain.crit_damage or worn.ultimate_power>plain.ultimate_power or worn.element_power>plain.element_power or worn.speed>plain.speed or worn.range_multiplier>plain.range_multiplier or worn.healing_power>plain.healing_power or worn.physical_defense>plain.physical_defense or worn.luck>plain.luck or worn.evasion>plain.evasion or worn.summon_damage>plain.summon_damage or not worn.flat.is_empty()
 			if not stronger:stats_ok=false;push_error("no stat line: "+String(kind))
 			if ArenaIcon.texture(String(kind))==null:icons=false;push_error("no icon: "+String(kind))
-			if not kind in [&"weakEye",&"permafrostScepter"] and item.description.contains("받는 피해 +") or item.description.contains("행동 불가") or item.description.contains("회복하지 못"):texts=false
+			if not kind in [&"weakEye",&"permafrostScepter",&"trackArrow"] and item.description.contains("받는 피해 +") or item.description.contains("행동 불가") or item.description.contains("회복하지 못"):texts=false
 	verify(stats_ok,"0.96: every 희귀+ item has at least one stat line")
 	verify(icons,"0.96: every item has an icon")
 	verify(texts,"0.96: no penalties left in the texts")
@@ -1760,7 +1760,7 @@ func items_0960(tree: SceneTree) -> void:
 ## 0.97 빌드 지원 아이템: 66 items (일반 10 · 희귀 14 · 영웅 14 · 전설 14 · 고대 14), the build items'
 ## battle effects and the system items' tower rules.
 func items_0970(tree: SceneTree) -> void:
-	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18)+ItemCatalog.EPIC.slice(13)+ItemCatalog.LEGENDARY.slice(16)+ItemCatalog.ANCIENT.slice(13)
+	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13)+ItemCatalog.LEGENDARY.slice(16)+ItemCatalog.ANCIENT.slice(13)
 	verify(fresh.size()==66 and fresh.all(func(k):return ItemCatalog.get_item(k)!=null and ArenaIcon.texture(String(k))!=null),"0.97: 66 new items, each with an icon")
 	verify(ItemCatalog.BUILD_COMMON.all(func(k):return ItemCatalog.get_item(k).description.count("+")==2),"0.97 일반: two stat lines each")
 	verify(fresh.all(func(k):return ItemCatalog.get_item(k).grade==&"common" or ItemCatalog.get_item(k).description.split(" · ").size()>=2),"희귀 and up: stats and an effect")
@@ -3248,6 +3248,31 @@ func doom_lord(tree: SceneTree) -> void:
 	b.free()
 class DoomLordAbilityProbe:
 	static func count(n: int) -> int:return load("res://scripts/abilities/doom_lord_ability.gd").legion_count(n)
+
+## 태그 아이템 희귀 10: named effects, 행운 → 치명타, 구사일생, 추적 표식, 파편 반사, 무리의 결속.
+func tag_rares(tree: SceneTree) -> void:
+	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +15 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초 동안 받는 피해 +12% (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
+	var b: BattleManager=duel(tree,[[57,0,Vector2(200,400)],[0,1,Vector2(260,400)],[0,1,Vector2(300,420)]])
+	var me: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
+	var gear:=func(u,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(u)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(me,[&"luckyHorseshoe",&"luckyCharm",&"trackArrow",&"shardMirror",&"packLeash"])
+	verify(is_equal_approx(TagItems.crit(me),floorf(me.combat_stats.luck/10)*.02) and me.combat_stats.luck>=40,"행운의 일격: 행운 10당 치명타 확률 +2%p")
+	me.current_hp=10;b.damage_resolver.resolve(foe,me,9999,{"dmg":&"basic"})
+	verify(me.alive and is_equal_approx(me.current_hp,1) and me.invincible_remaining>0,"구사일생: a lethal hit leaves HP 1")
+	me.invincible_remaining=0;me.current_hp=me.max_hp
+	TagItems.struck(me,foe,{"tags":[&"targeting"]},true)
+	verify(is_equal_approx(TagItems.incoming(foe),1.12),"추적 표식: the target takes +12%")
+	foe.set_state("trackMarkUntil",0.0);TagItems.struck(me,foe,{"tags":[&"targeting"]},true)
+	verify(is_equal_approx(TagItems.incoming(foe),1.0),"추적 표식: 6 s cooldown")
+	var hp: float=foe.current_hp;me.shield_hp=5;me.shield_remaining=5;b.damage_resolver.resolve(foe,me,50,{"dmg":&"basic"})
+	verify(me.shield_hp<=0 and foe.current_hp<hp,"파편 반사: a broken shield hurts the enemies around")
+	var leash: UnitCombatStats=ItemEffects._own(me);var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
+	b.queue_spawn(me,me.position,CharacterCombat.summon_stats(me,roar,.35),{"summoner":me.actor_id()},Vector2.ZERO,roar);b._flush_spawns()
+	var summon: BattleUnit=b.units[b.units.size()-1]
+	verify(is_equal_approx(leash.summon_damage,1.2) and summon.shield_hp>=summon.max_hp*.3-.01,"무리의 결속: a summon comes out shielded")
+	b.free()
 
 ## 0.99.97: 지휘자 — 소환수 damage and HP for every ally's summons, more for 지휘자 units.
 func commander_synergy(tree: SceneTree) -> void:

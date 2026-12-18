@@ -52,6 +52,7 @@ func resolve_minimal(source, target, raw_damage: float) -> DamageOutcome:
 
 func complete(source, target, outcome: DamageOutcome) -> DamageOutcome:
 	if battle.full_characters_enabled and not outcome.ignored and (outcome.avoided or outcome.parried):StanceRules.grant_counter(target, source);ItemEffects.on_defended(target,outcome.parried)
+	if battle.full_characters_enabled and outcome.avoided and not outcome.invulnerable:TagItems.on_evaded(target)
 	if outcome.hp_damage > 0: damage_applied.emit(source, target, outcome.hp_damage, outcome.critical)
 	damage_resolved.emit(source, target, outcome)
 	return outcome
@@ -80,7 +81,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	var kind: StringName=spec.get("kind",&"physical")
 	var plain: bool=recoil or options.get("mirror_raw",false) or options.get("plain",false)
 	if not collision:
-		var chance: float=(EquipmentCombatEffects.crit(source)+source.ability.critical_bonus(source,target)+SynergyCatalog.crit_chance(source)) if full else source.data.critical_chance+EquipmentCombatEffects.crit(source)
+		var chance: float=(EquipmentCombatEffects.crit(source)+source.ability.critical_bonus(source,target)+SynergyCatalog.crit_chance(source)+TagItems.crit(source)) if full else source.data.critical_chance+EquipmentCombatEffects.crit(source)
 		# 반격의 방패: an armed sure critical is spent by the next attack.
 		out.critical = options.get("critical", true) and ((full and not status and ItemEffects.sure_crit(source,options,target)) or rng.randf() < clampf(chance,0,1))
 		if not full:damage *= (CRITICAL_MULTIPLIER if out.critical else 1.0)*EquipmentCombatEffects.damage_factor(source,options)
@@ -119,7 +120,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		out.avoided = not out.invulnerable
 		return complete(source, target, out)
 	# 무시: 회피 ignores an attack (not damage over time).
-	if full and not collision and not recoil and not transcend and not duel_result and not options.get("fixed", false) and not &"dot" in spec.get("tags", []) and rng.randf() < UnitStatTable.ignore_chance(target.combat_stats):
+	if full and not collision and not recoil and not transcend and not duel_result and not options.get("fixed", false) and not &"dot" in spec.get("tags", []) and not TagItems.sure_hit(source, spec) and rng.randf() < UnitStatTable.ignore_chance(target.combat_stats):
 		out.avoided = true;out.ignored = true
 		return complete(source, target, out)
 	var amount: float = CombatRules.js_round(damage * CombatRules.taken(target)*100/(100+CombatRules.armor(target))*(1 if collision else 1+maxf(0,battle.clock.elapsed-60)/70))

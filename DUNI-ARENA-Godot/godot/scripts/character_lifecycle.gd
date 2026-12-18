@@ -33,6 +33,7 @@ static func intercept_lethal(u,hp_damage: float,executed: bool=false) -> bool:
 	if not u.alive or u.unavailable() or (not executed and hp_damage<u.current_hp):return false
 	if ItemEffects.rewind_lethal(u):return true
 	if BattlePassives.indomitable(u):return true
+	if TagItems.last_stand(u):return true
 	if EquipmentCombatEffects.phoenix(u):return true
 	if u.data.type_id==35 and load("res://scripts/abilities/slime_ability.gd").split(u):return true
 	if not u.battle.trials.is_empty() and TrialEffects.split(u):return true

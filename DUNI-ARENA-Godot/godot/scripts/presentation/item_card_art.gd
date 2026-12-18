@@ -18,8 +18,11 @@ static func draw(c: CanvasItem, rect: Rect2, kind: StringName, data: ItemData, g
 	var rank: int = ItemCatalog.grade_rank(kind)
 	CardFace.band(c, band, "소모품" if data.consumable else "%s %s" % ["◆".repeat(maxi(1, rank + 1)), ItemCatalog.grade_name(kind)], col, false)
 	var cost: String = ItemCatalog.cost_text(kind)
-	# One line per stat / effect (the description joins them with " · ").
-	var lines: Array = Array(ItemCatalog.body_text(data).split(" · ", false)).map(func(t): return [t, Color(0, 0, 0, 0)])
+	# One line per stat / effect (the description joins them with " · "); an effect's [이름] gets its
+	# own line in the grade colour.
+	var lines: Array = []
+	for part in ItemCatalog.body_text(data).split(" · ", false):
+		for t in part.split("\n", false):lines.append([t, col.lightened(.35) if t.begins_with("[") and t.ends_with("]") else Color(0, 0, 0, 0)])
 	if not cost.is_empty():lines.append([cost, ArenaUI.COST_RED])
 	var body := Rect2(Vector2(rect.position.x + inset * 1.2, band.end.y + h * .025), Vector2(w - inset * 2.4, rect.end.y - band.end.y - h * .06))
 	CardFace.text(c, body, lines, int(clampf(w * .068, 9, 17)), Color("c6cddd"), col.lightened(.35))

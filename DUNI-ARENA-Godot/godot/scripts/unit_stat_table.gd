@@ -352,7 +352,7 @@ const DAMAGE = {
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
 const ITEM = {&"dragon_heart":[&"item", &"magic", 15, 0.6, [&"fire", &"area"], "용의 심장"], &"chain_ring":[&"item", &"", 0, 0, [], "연쇄의 고리"],
-	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "상처"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
+	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "상처"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"shard_mirror":[&"item", &"magic", 0, 0, [], "반사 조각"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
 	&"element_stone":[&"item", &"magic", 10, 0.5, [&"explosion", &"area"], "원소 폭발석"], &"storm_crown":[&"item", &"magic", 15, 0.8, [&"lightning"], "폭풍의 왕관"], &"execution":[&"item", &"physical", 0, 0, [], "처형의 낫"],
 	&"cursed_doll":[&"item", &"", 0, 0, [], "저주 인형"], &"star_shard":[&"item", &"magic", 20, 0.6, [&"explosion", &"area"], "별의 파편"],
 	&"thunder_hammer":[&"item", &"", 12, 0.6, [&"lightning", &"area"], "뇌신의 망치"], &"gunner_shell":[&"item", &"", 0, 0, [&"projectile", &"explosion", &"area"], "포격수의 조준기"],

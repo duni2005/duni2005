@@ -297,6 +297,7 @@ func _flush_spawns() -> void:
 		unit.set_state("heal", rng.randf_range(1, 3));unit.set_state("dash", rng.randf_range(2, 5))
 		unit.died.connect(_on_unit_died);units.append(unit);add_child(unit);stats.register(unit, source)
 		unit.ability.on_spawn(unit)
+		if full_characters_enabled and row.state.has("summoner"):TagItems.on_summoned(unit, source)
 		unit.invincible_remaining = .35;unit.knockback_velocity = row.push
 		emit_combat_event(&"unit_spawned", unit.position, {"actor_id": unit.battle_id})
 	spawn_queue.clear()

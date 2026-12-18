@@ -335,3 +335,24 @@ const ROSARY_STEP: float = .08           # 망고 신자의 염주: per mango fa
 const ROSARY_WINS: int = 5
 ## Items whose cost is shown in red when won and when equipped.
 const COST_ITEMS: Array[StringName] = [&"huntLicense", &"lastStandSeal", &"pactSeal"]
+## 태그 아이템 희귀 10 (docs/item_plans/TAG_ITEMS_2026_12.md).
+const TRACK_MARK_TIME: float = 4         # 추적 화살깃 [추적 표식]
+const TRACK_MARK_TAKEN: float = .12
+const TRACK_MARK_COOLDOWN: float = 6
+const BLADE_WIND_BLEED: int = 2          # 회전 칼날 [칼날 바람]
+const BLADE_WIND_COOLDOWN: float = 3
+const PACK_SHIELD: float = .3            # 무리의 목줄 [무리의 결속]
+const PACK_SHIELD_TIME: float = 5
+const HORSESHOE_CRIT: float = .02        # 행운의 편자 [행운의 일격]: per 10 luck
+const SHADOW_STEP_DEALT: float = .4      # 그림자 발걸음 [반격 태세]
+const SHADOW_STEP_COOLDOWN: float = 3
+const GUARD_CHARM_SHIELD: float = .2     # 수호의 부적 [수호의 가호]
+const GUARD_CHARM_HP: float = .5
+const GUARD_CHARM_TIME: float = 5
+const THIRD_FIST_EVERY: int = 3          # 투사의 건틀릿 [세 번째 주먹]
+const THIRD_FIST_DEALT: float = .6
+const SHARD_DAMAGE: float = 40           # 반사 조각 [파편 반사]
+const SHARD_HP: float = .05
+const SHARD_RADIUS: float = 100
+const SHARD_COOLDOWN: float = 4
+const LUCKY_CHARM_INVINCIBLE: float = 1  # 행운의 부적 [구사일생]

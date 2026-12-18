@@ -72,6 +72,7 @@ static func on_battle_start(battle) -> void:
 		if stats.has(&"gamblerDice"):proc(u,&"gamblerDice");fx(u,&"gamblerDice",u.position,{"stat":str(u.character_specific_state.get("diceUp","")),"roll":u.state_value("diceRoll")})
 		if stats.has(&"commanderScepter"):proc(u,&"commanderScepter");fx(u,&"commanderScepter",u.position)
 		BuildItems.on_battle_start(battle,u,stats)
+		TagItems.on_battle_start(u,stats)
 ## 쌍둥이의 거울: a copy at MIRROR_HP / MIRROR_DAMAGE with no item effects and no ultimate.
 static func _spawn_mirror(u) -> void:
 	var stats: UnitCombatStats=u.combat_stats.copy()
@@ -136,7 +137,7 @@ static func outgoing(source,target,options: Dictionary,spec: Dictionary={}) -> f
 		factor*=1+stacks*ItemTuning.DUELIST_STEP
 		if stacks>0:proc(source,&"duelistGlove");fx(source,&"duelistGlove",target.position,{"stacks":stacks})
 	if stats.elementalist and elemental(target):factor*=ItemTuning.ELEMENTALIST_DEALT;proc(source,&"elementTome");fx(source,&"elementTome",target.position)
-	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)
+	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)*TagItems.outgoing(source,spec,direct)
 	return factor
 static func elemental(u) -> bool:
 	return u.state_value("burnStacks")>0 or u.state_value("poisonStacks")>0 or u.state_value("frostStacks")>0 or u.state_value("frozenTime")>0 or u.state_value("shockStacks")>0 or u.state_value("erosionTime")>0
@@ -153,7 +154,7 @@ static func incoming(target,spec: Dictionary={}) -> float:
 	if target.state_value("regenTime")>0:factor*=ItemTuning.REGEN_TAKEN
 	if target.state_value("weakTime")>0:factor*=ItemTuning.WEAK_TAKEN
 	if king_blessed(target):factor/=1+ItemTuning.KING_AURA
-	factor*=BuildItems.incoming(target)
+	factor*=BuildItems.incoming(target)*TagItems.incoming(target)
 	for ally in target.battle.units:
 		var lamp: UnitCombatStats=_stats(ally)
 		if lamp!=null and lamp.sanctuary and ally.alive and ally.team==target.team and ally.position.distance_to(target.position)<=ItemTuning.SANCTUARY_RADIUS*ally.combat_scale():
@@ -259,6 +260,7 @@ static func _struck(source,target,out: DamageOutcome,spec: Dictionary,options: D
 			fx(source,&"bloodChalice" if blood else &"vampireFang",target.position,{"to":CharacterPersistence.point(source.position)})
 	if stats==null or stats.effects.is_empty():return
 	BuildItems.struck(source,target,out,spec,options,stats,direct)
+	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false))
 	if direct and stats.has(&"piercingAwl"):fx(source,&"piercingAwl",target.position,{"angle":(target.position-source.position).angle()})
 	if direct and stats.has(&"weakEye") and target.alive:
 		if target.state_value("weakTime")<=0:fx(source,&"weakEye",target.position)
@@ -288,6 +290,7 @@ static func _was_struck(target,source,out: DamageOutcome,spec: Dictionary,option
 	var stats: UnitCombatStats=_stats(target)
 	if stats==null or stats.effects.is_empty() or not target.alive:return
 	BuildItems.was_struck(target,stats)
+	TagItems.was_struck(target,out)
 	var taken: float=out.hp_damage+out.shield_absorbed
 	var direct: bool=ElementEffects.direct(spec,options) and out.status==&""
 	if stats.has(&"thornArmor") and direct and spec.get("tags",[]).has(&"melee") and taken>0 and source.alive:
