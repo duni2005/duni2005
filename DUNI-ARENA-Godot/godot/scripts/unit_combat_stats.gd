@@ -129,6 +129,7 @@ func apply_item(item: ItemData) -> void:
 	enchant=enchant or item.enchant;overcharge_count+=int(item.overcharge);chain_ring=chain_ring or item.chain_ring
 	sovereign=sovereign or item.sovereign;immovable=immovable or item.immovable;sanctuary=sanctuary or item.sanctuary
 	all_stats+=item.all_stats;healing_power*=1+item.heal_power_bonus;healing_received*=1+item.heal_taken_bonus
+	evasion+=item.evasion_bonus;luck+=item.luck_bonus;summon_damage+=item.summon_damage_bonus;summon_hp+=item.summon_hp_bonus
 	if item.effect!=&"":effects[item.effect]=int(effects.get(item.effect,0))+1
 	for tag in item.tag_bonuses:add_flat(tag,float(item.tag_bonuses[tag]))
 	add_flat(UnitStatTable.ULTIMATE_STAT,item.ult_damage_bonus);crit_damage+=item.crit_damage_bonus

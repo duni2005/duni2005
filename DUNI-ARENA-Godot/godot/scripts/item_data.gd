@@ -59,3 +59,8 @@ extends Resource
 @export var heal_power_bonus: float = 0
 ## 0.97: healing received only (수호자의 휘장).
 @export var heal_taken_bonus: float = 0
+## 태그 아이템: 회피 · 행운 points, 소환수 피해 · 소환수 HP shares.
+@export var evasion_bonus: float = 0
+@export var luck_bonus: float = 0
+@export var summon_damage_bonus: float = 0
+@export var summon_hp_bonus: float = 0

@@ -21,7 +21,7 @@ const TERMS = [
 	["방어력", "stat/defense", Color("a9c4e8")], ["사거리", "stat/range", Color("c8d4ec")],
 	["궁극기", "stat/ult_dmg", Color("c49dff")], ["근접공격", "stat/melee", Color("ff9f68")],
 	["투사체", "stat/projectile", Color("c8d4ec")], ["소용돌이", "stat/vortex", Color("7fc8ff")],
-	["타겟팅", "stat/targeting", Color("ff7f8a")], ["소환수", "stat/summon", Color("e0a0ff")],
+	["타겟팅", "stat/targeting", Color("ff7f8a")], ["소환수 피해", "stat/summon", Color("e0a0ff")], ["소환수 HP", "stat/summon", Color("e0a0ff")], ["소환수", "stat/summon", Color("e0a0ff")],
 	["폭발", "stat/explosion", Color("ffa04a")], ["범위", "stat/area", Color("7fd0ff")],
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],

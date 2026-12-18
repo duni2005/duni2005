@@ -373,7 +373,11 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==33 and count.get(&"rare")==31 and count.get(&"epic")==28 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 33 / 32 / 27 / 30 / 27 (0.97: +10 일반, +14 each above)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==31 and count.get(&"epic")==28 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 43 / 31 / 27 / 30 / 27 (+10 태그 일반)")
+	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
+	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
+	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
+	verify(ItemCatalog.get_item(&"summonBell").description.contains("소환수 HP +10%") and ItemCatalog.get_item(&"breezeCloak").description.contains("회피 +8") and ItemCatalog.get_item(&"luckyCoin").description.contains("행운 +10"),"tag commons: stat lines")
 	verify(ItemCatalog.get_item(&"woodSword+woodSword")==null and ItemCatalog.removed_combination("woodSword+woodSword") and ItemCatalog.refund("woodSword+staff")==260,"combined items are gone (refund = two material prices)")
 	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"epic" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.1),"the five ability rares keep their effect with one 일반 stat line (0.96)")
 	verify(ItemCatalog.grade_of(&"phoenixFeather")==&"legendary" and ItemCatalog.grade_of(&"mimicMask")==&"ancient","old ancients are 전설; 고대 is new")

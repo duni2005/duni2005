@@ -5,7 +5,7 @@ extends RefCounted
 ## Legacy items stay loadable for old saves but are no longer handed out.
 const LEGACY = [&"vital",&"fang",&"boots",&"reengrave",&"greenNecklace",&"goldToken",&"vigorTotem",&"chargeTotem",&"predatorFang",&"thickAwl"]
 ## 일반: the nine former basics, three 0.94 and ten 0.95 stat items; 재각인 is a 일반 consumable.
-const COMMON = [&"warmNecklace",&"woodSword",&"currentOrb",&"ether",&"leatherArmor",&"hawkFeather",&"staff",&"verdantStone",&"redThorn",&"magicCloak",&"sturdyShield",&"scopeLens",&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard",&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassinHood",&"guardianBadge",&"gladiatorBelt",&"archerBracer",&"sapperFlint",&"poisonerVial",&"mangoSlice"]
+const COMMON = [&"warmNecklace",&"woodSword",&"currentOrb",&"ether",&"leatherArmor",&"hawkFeather",&"staff",&"verdantStone",&"redThorn",&"magicCloak",&"sturdyShield",&"scopeLens",&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard",&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassinHood",&"guardianBadge",&"gladiatorBelt",&"archerBracer",&"sapperFlint",&"poisonerVial",&"mangoSlice",&"aimMark",&"whirlTop",&"summonBell",&"tamerWhistle",&"fourLeafClover",&"breezeCloak",&"duelistWrap",&"sniperGlove",&"spinWhetstone",&"luckyCoin"]
 ## 0.97 빌드 지원: ten 일반 items with two stats that point at a build.
 const BUILD_COMMON = [&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassinHood",&"guardianBadge",&"gladiatorBelt",&"archerBracer",&"sapperFlint",&"poisonerVial",&"mangoSlice"]
 const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard"]
@@ -29,7 +29,7 @@ const SPECIAL_DEFS = {
 ## 0.96: items that were replaced, and what a save gets instead.
 const REPLACED = {&"salvationFeather":&"guardFeather",&"sporeMoss":&"poisonDagger",&"hexRing":&"piercingAwl",&"oathChain":&"guardChain",&"markBadge":&"weakEye",&"windTrail":&"swiftCloak",&"regenCore":&"lifeResonance",&"emptyFrame":&"commanderScepter",&"twoFacedMask":&"mimicMask",&"voidHeart":&"soulReaper",&"magnetCompass":&"starShard"}
 ## Items of each grade that rewards and shops may hand out (재각인 counts as 일반).
-const POOLS = {&"common":[&"warmNecklace",&"woodSword",&"currentOrb",&"ether",&"leatherArmor",&"hawkFeather",&"staff",&"verdantStone",&"redThorn",&"magicCloak",&"sturdyShield",&"scopeLens",&"reengrave",&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard",&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassinHood",&"guardianBadge",&"gladiatorBelt",&"archerBracer",&"sapperFlint",&"poisonerVial",&"mangoSlice"],&"rare":RARE,&"epic":EPIC,&"legendary":LEGENDARY,&"ancient":ANCIENT}
+const POOLS = {&"common":[&"warmNecklace",&"woodSword",&"currentOrb",&"ether",&"leatherArmor",&"hawkFeather",&"staff",&"verdantStone",&"redThorn",&"magicCloak",&"sturdyShield",&"scopeLens",&"reengrave",&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard",&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassinHood",&"guardianBadge",&"gladiatorBelt",&"archerBracer",&"sapperFlint",&"poisonerVial",&"mangoSlice",&"aimMark",&"whirlTop",&"summonBell",&"tamerWhistle",&"fourLeafClover",&"breezeCloak",&"duelistWrap",&"sniperGlove",&"spinWhetstone",&"luckyCoin"],&"rare":RARE,&"epic":EPIC,&"legendary":LEGENDARY,&"ancient":ANCIENT}
 ## The nine basics of 0.93 and earlier (combined items were made of two of these).
 const BASIC = [&"warmNecklace",&"woodSword",&"currentOrb",&"ether",&"leatherArmor",&"hawkFeather",&"staff",&"verdantStone",&"redThorn"]
 const MAX_ENHANCE: int = ItemTuning.MAX_ENHANCE
@@ -74,6 +74,17 @@ const BUILD_COMMON_DEFS = {
 	&"sapperFlint":["폭파병의 부싯돌",{"tag_bonuses":{&"explosion":.12,&"area":.1}}],
 	&"poisonerVial":["독술사의 약병",{"tag_bonuses":{&"dot":.12},"element_bonus":.1}],
 	&"mangoSlice":["망고 한 조각",{"max_hp_multiplier":1.1,"healing_multiplier":1.08}],
+	# 태그 아이템 기획 (docs/item_plans/TAG_ITEMS_2026_12.md): 일반 10.
+	&"aimMark":["조준 표식",{"tag_bonuses":{&"targeting":.15}}],
+	&"whirlTop":["회오리 팽이",{"tag_bonuses":{&"vortex":.15}}],
+	&"summonBell":["소환사의 방울",{"tag_bonuses":{&"summon":.1},"summon_damage_bonus":.1,"summon_hp_bonus":.1}],
+	&"tamerWhistle":["조련사의 휘파람",{"summon_hp_bonus":.3}],
+	&"fourLeafClover":["네잎클로버",{"luck_bonus":15.0}],
+	&"breezeCloak":["바람결 망토",{"evasion_bonus":8.0}],
+	&"duelistWrap":["결투사의 손목띠",{"tag_bonuses":{&"melee":.1},"evasion_bonus":4.0}],
+	&"sniperGlove":["저격 장갑",{"tag_bonuses":{&"targeting":.1},"crit_bonus":.05}],
+	&"spinWhetstone":["회전 숫돌",{"tag_bonuses":{&"vortex":.1},"attack_speed_bonus":.05}],
+	&"luckyCoin":["행운의 동전",{"luck_bonus":10.0,"speed_multiplier":1.04}],
 }
 ## kind -> [name, stat lines and effect]. Items with "effect" run in ItemEffects; the old ability
 ## flags (totems, fang, awl, gold, phoenix, hourglass, dragon heart...) stay as they were.
@@ -201,7 +212,7 @@ const ANCIENT_DEFS = {
 	&"mangoRosary":["망고 신자의 염주",{"max_hp_multiplier":1.2,"effect":&"mangoRosary"}],
 	&"commanderCompass":["지휘관의 나침반",{"attack_speed_bonus":.15,"ultimate_bonus":.2,"effect":&"commanderCompass"}],
 }
-const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus"]
+const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus"]
 const MULTIPLIER_FIELDS = ["max_hp_multiplier","attack_multiplier","speed_multiplier","healing_multiplier","range_multiplier"]
 static var _definitions: Dictionary = {}
 static var _enhanced: Dictionary = {}
@@ -340,7 +351,11 @@ static func describe(item: ItemData) -> String:
 	if item.healing_multiplier>1:lines.append("주는 · 받는 치유 "+pct.call(item.healing_multiplier-1))
 	if item.heal_power_bonus>0:lines.append("주는 치유 "+pct.call(item.heal_power_bonus))
 	if item.heal_taken_bonus>0:lines.append("받는 치유 "+pct.call(item.heal_taken_bonus))
+	if item.evasion_bonus>0:lines.append("회피 +%s"%_num(item.evasion_bonus))
+	if item.luck_bonus>0:lines.append("행운 +%s"%_num(item.luck_bonus))
 	for tag in item.tag_bonuses:lines.append("%s %s"%[UnitStatTable.TAG_NAMES.get(tag,String(tag)),pts.call(float(item.tag_bonuses[tag]))])
+	if item.summon_damage_bonus>0:lines.append("소환수 피해 "+pct.call(item.summon_damage_bonus))
+	if item.summon_hp_bonus>0:lines.append("소환수 HP "+pct.call(item.summon_hp_bonus))
 	if item.kind==&"prismShard" and item.element_choice==&"":lines.append("얻을 때 7속성 중 하나가 정해지고 그 속성 "+pts.call(ItemTuning.PRISM_BONUS))
 	# Effects (one sentence each).
 	if item.vigor_totem:lines.append("5초마다 주변 아군 HP %d 회복"%roundi(6*item.ability_power))
