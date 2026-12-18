@@ -3255,6 +3255,8 @@ func commander_synergy(tree: SceneTree) -> void:
 	var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
 	var s: UnitCombatStats=CharacterCombat.summon_stats(mana,roar,.35)
 	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.35) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.35)),"마나 가디언 (지휘자)'s 마나로어: damage and HP +12%")
+	mana.combat_stats.flat[&"summon"]=12.0;mana.combat_stats.flat[&"melee"]=7.0;s=CharacterCombat.summon_stats(mana,roar,.35)
+	verify(is_equal_approx(float(s.flat.get(&"summon",0)),12) and not s.flat.has(&"melee"),"summons carry only the summoner's 소환수 points")
 	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +140% / 지휘자 +200%","step 3 text")
 	b.free()
 

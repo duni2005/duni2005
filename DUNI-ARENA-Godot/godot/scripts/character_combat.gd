@@ -6,13 +6,14 @@ static func champion_factor(u) -> float:
 	var devotees: int=u.battle.units.filter(func(v):return v.alive and v.team==u.team and v.saint_actor==u.actor_id() and not v.character_specific_state.get("saintFallen",false)).size()
 	return u.ability.attack_factor(u)*(1+devotees*.1)
 ## 소환수: HP is the summoner's max HP × hp_share × its 소환수 HP; damage is the summoner's
-## physical / magic damage × its 소환수 피해.
+## physical / magic damage × its 소환수 피해. Of the summoner's tag points only 소환수 carries over.
 static func summon_stats(summoner,data: UnitData,hp_share: float) -> UnitCombatStats:
 	var own: UnitCombatStats=summoner.combat_stats if summoner.combat_stats!=null else UnitCombatStats.from_table(summoner.data)
 	var stats:=UnitCombatStats.from_table(data)
 	var command: float=SynergyCatalog.summon_factor(summoner) if summoner is BattleUnit else 1.0
 	stats.max_hp=roundf(summoner.max_hp*hp_share*own.summon_hp*command)
 	stats.physical_damage=own.physical_damage*own.summon_damage*command;stats.magic_damage=own.magic_damage*own.summon_damage*command
+	stats.flat[&"summon"]=float(own.flat.get(&"summon",0))
 	stats.level=-1
 	return stats
 ## 파멸의 군주: an enemy of a living 군주 hit by a dark attack gains a 군주의 침식 stack.
