@@ -1,7 +1,7 @@
 class_name GradeOddsRow
 extends HBoxContainer
 ## One line of item grade odds (% of the rolls), each grade in its colour: "일반 55%  희귀 32% ...".
-## Grades at 0% are left out (but 고대, when the table has it: 멀티 대전 shows it from round 1).
+## Grades at 0% are left out (but 고대, when the table has it).
 static func make(odds: Dictionary) -> GradeOddsRow:
 	var row := GradeOddsRow.new();row.name = "GradeOdds";row.alignment = BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -3710,7 +3710,7 @@ func multi_match(tree: SceneTree) -> void:
 	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level]
 	m.next_ready(0);verify(p0.gold==purse[0] and p0.tokens==purse[1] and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays nothing more; roster and odds +1")
 	var early: Dictionary=ItemRewards.run_odds(p0,0);var late: Dictionary=ItemRewards.run_odds(p0,12)
-	verify(early.has(&"ancient") and float(early.ancient)==0 and is_equal_approx(float(ItemRewards.run_odds(p0,2).ancient),1) and is_equal_approx(float(late.ancient),8) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: its own table, 고대 1% at round 3, 8% from 9; not in the tower")
+	verify(is_equal_approx(float(early.ancient),1) and is_equal_approx(float(ItemRewards.run_odds(p0,2).ancient),3) and is_equal_approx(float(late.ancient),12) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: its own table, 고대 1% at round 1, 3% at 3, 12% from 9; not in the tower")
 	verify(ItemTuning.MULTI_ODDS.all(func(r):return is_equal_approx(r.values().reduce(func(a,v):return a+float(v),0.0),100)),"멀티 odds rows add up to 100%")
 	var rolled:=RandomNumberGenerator.new();rolled.seed=3
 	verify(ItemRewards.roll(rolled,{&"ancient":100.0},1)[0] in ItemCatalog.ANCIENT and ClearRewards.roll(rolled,p0,{&"ancient":100.0},8).all(func(r):return ClearRewards.valid(r)),"고대 rolls as items; amount rewards fall back to 전설")
