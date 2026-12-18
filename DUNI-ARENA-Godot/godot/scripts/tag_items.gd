@@ -1,6 +1,6 @@
 class_name TagItems
 extends RefCounted
-## Battle effects of the 희귀 · 영웅 태그 아이템 (docs/item_plans/TAG_ITEMS_2026_12.md). Numbers in
+## Battle effects of the 희귀 · 영웅 · 전설 태그 아이템 (docs/item_plans/TAG_ITEMS_2026_12.md). Numbers in
 ## ItemTuning; ItemEffects, the damage resolver and the battle call in here. Cooldowns are kept as
 ## the battle time an effect is ready again.
 
@@ -25,6 +25,8 @@ static func outgoing(source,target,spec: Dictionary,direct: bool) -> float:
 			if e.alive:top=maxf(top,e.max_hp)
 		if target.max_hp>=top:factor*=1+ItemTuning.HAWK_DEALT
 	if source.state_value("pitchUntil")>_now(source):factor*=1+ItemTuning.PITCH_DEALT
+	if &"targeting" in spec.get("tags",[]) and has(source,&"executionerScope") and ItemEffects.elite(target) and target.current_hp<=target.max_hp*ItemTuning.EXECUTE_HP:factor*=1+ItemTuning.EXECUTE_ELITE
+	if &"melee" in spec.get("tags",[]) and has(source,&"warGodArmor") and source.current_hp<=source.max_hp*ItemTuning.WAR_GOD_HP:factor*=1+ItemTuning.WAR_GOD_DEALT
 	if direct and has(source,&"shadowStep") and source.state_value("counterStance")>0:
 		source.set_state("counterStance",0.0);factor*=1+ItemTuning.SHADOW_STEP_DEALT;ItemEffects.proc(source,&"shadowStep")
 	if direct and has(source,&"brawlerGauntlet") and spec.get("skill",&"")==&"basic" and &"melee" in spec.get("tags",[]):
@@ -46,9 +48,18 @@ static func attack_speed(u) -> float:
 	return k*(1+u.state_value("chainStacks")*ItemTuning.CHAIN_SPEED)
 ## Chance a hit is ignored by 회피 (어둠 속으로 adds PITCH_EVASION for a while).
 static func ignore_chance(u) -> float:
-	if u.state_value("pitchUntil")<=_now(u):return UnitStatTable.ignore_chance(u.combat_stats)
-	var e: float=maxf(0,UnitStatTable.evasion(u.combat_stats)+ItemTuning.PITCH_EVASION)
-	return e/(e+UnitStatTable.EVASION_SCALE)
+	var e: float=maxf(0,UnitStatTable.evasion(u.combat_stats)+(ItemTuning.PITCH_EVASION if u.state_value("pitchUntil")>_now(u) else 0.0))
+	return lucky(u,e/(e+UnitStatTable.EVASION_SCALE))
+## 일곱 잎 클로버 [행운의 여신]: a chance rolled twice, the better kept.
+static func lucky(u,chance: float) -> float:
+	return 1-(1-clampf(chance,0,1))*(1-clampf(chance,0,1)) if is_instance_valid(u) and has(u,&"sevenClover") else chance
+static func roll(u,rng: RandomNumberGenerator,chance: float) -> bool:return rng.randf()<lucky(u,chance)
+## 유령 걸음: the next attack after an evade is a sure critical hit (spent by it).
+static func sure_crit(source) -> bool:
+	if source.state_value("ghostCrit")<=0:return false
+	source.set_state("ghostCrit",0.0);return true
+## 불멸: no stun while the bearer has a shield.
+static func stun_immune(u) -> bool:return u.shield_hp>0 and has(u,&"immortalBulwark")
 ## 행운의 편자: critical chance from luck.
 static func crit(u) -> float:
 	if not has(u,&"luckyHorseshoe"):return 0.0
@@ -58,15 +69,18 @@ static func sure_hit(source,spec: Dictionary) -> bool:
 	return is_instance_valid(source) and &"targeting" in spec.get("tags",[]) and has(source,&"trackerBrand")
 
 ## The bearer hit an enemy (not with item or status damage).
-static func struck(source,target,spec: Dictionary,attack: bool) -> void:
-	if not attack or not target.alive:return
-	var tags: Array=spec.get("tags",[])
+static func struck(source,target,spec: Dictionary,attack: bool,out: DamageOutcome=null) -> void:
+	if not attack:return
+	var tags: Array=spec.get("tags",[]);var key: StringName=StringName(spec.get("key",&""))
+	var dealt: float=out.hp_damage+out.shield_absorbed if out!=null else 0.0
+	if out!=null:_legend_struck(source,target,spec,tags,key,dealt)
+	if not target.alive:return
 	if &"targeting" in tags and has(source,&"trackArrow") and _ready(source,"trackReady"):
 		source.set_state("trackReady",_now(source)+ItemTuning.TRACK_MARK_COOLDOWN);target.set_state("trackMarkUntil",_now(source)+ItemTuning.TRACK_MARK_TIME)
 		ItemEffects.proc(source,&"trackArrow")
 	if &"vortex" in tags and has(source,&"spinBlade"):
-		var key: String="bladeWind:"+source.actor_id()
-		if _ready(target,key):target.set_state(key,_now(source)+ItemTuning.BLADE_WIND_COOLDOWN);ElementEffects.add_bleed(target,ItemTuning.BLADE_WIND_BLEED);ItemEffects.proc(source,&"spinBlade")
+		var wind_key: String="bladeWind:"+source.actor_id()
+		if _ready(target,wind_key):target.set_state(wind_key,_now(source)+ItemTuning.BLADE_WIND_COOLDOWN);ElementEffects.add_bleed(target,ItemTuning.BLADE_WIND_BLEED);ItemEffects.proc(source,&"spinBlade")
 	if &"vortex" in tags and has(source,&"bladeTop") and _ready(source,"topReady"):
 		source.set_state("topReady",_now(source)+ItemTuning.TOP_COOLDOWN);target.set_state("slowTime",maxf(target.state_value("slowTime"),ItemTuning.TOP_SLOW_TIME));ItemEffects.proc(source,&"bladeTop")
 	if &"vortex" in tags and has(source,&"stormCore") and _ready(source,"stormReady"):
@@ -91,8 +105,11 @@ static func was_struck(target,out: DamageOutcome) -> void:
 		target.set_state("guardCharmReady",0.0);_shield(target,target.max_hp*ItemTuning.GUARD_CHARM_SHIELD,ItemTuning.GUARD_CHARM_TIME);ItemEffects.proc(target,&"guardCharm")
 ## The bearer evaded an attack (a dodge or a 회피 roll): 반격 태세.
 static func on_evaded(u) -> void:
-	if is_instance_valid(u) and u.alive and has(u,&"shadowStep") and _ready(u,"shadowReady"):
+	if not is_instance_valid(u) or not u.alive:return
+	if has(u,&"shadowStep") and _ready(u,"shadowReady"):
 		u.set_state("shadowReady",_now(u)+ItemTuning.SHADOW_STEP_COOLDOWN);u.set_state("counterStance",1.0)
+	if has(u,&"ghostCloak") and _ready(u,"ghostReady"):
+		u.set_state("ghostReady",_now(u)+ItemTuning.GHOST_COOLDOWN);u.set_state("ghostCrit",1.0);u.ultimate_gauge=minf(100,u.ultimate_gauge+ItemTuning.GHOST_GAUGE);ItemEffects.proc(u,&"ghostCloak")
 ## A summon came out: 무리의 결속 shields it from its summoner's leash.
 static func on_summoned(unit,summoner) -> void:
 	if is_instance_valid(summoner) and has(summoner,&"packLeash"):
@@ -118,6 +135,7 @@ static func on_kill(source,victim) -> void:
 			if e.alive and e.position.distance_to(victim.position)<=radius:ElementEffects.add_burn(source,e,ItemTuning.GASOLINE_BURN)
 ## Every frame for a bearer: 폭풍의 잔해 ticks, 축전 shields and refunds.
 static func advance(u,stats: UnitCombatStats,dt: float) -> void:
+	_advance_legend(u,stats,dt)
 	if u.character_specific_state.has("storms"):
 		var left: Array=[]
 		for storm in u.character_specific_state.storms:
@@ -134,3 +152,71 @@ static func advance(u,stats: UnitCombatStats,dt: float) -> void:
 		if u.shield_hp>u.state_value("capacitorShield")+.5 and _ready(u,"capacitorReady"):
 			u.set_state("capacitorReady",_now(u)+ItemTuning.CAPACITOR_COOLDOWN);u.ultimate_gauge=minf(100,u.ultimate_gauge+ItemTuning.CAPACITOR_GAUGE);ItemEffects.proc(u,&"shieldCapacitor")
 		u.set_state("capacitorShield",u.shield_hp)
+## The 전설 items' on-hit effects (they need the damage dealt; some act on a kill).
+static func _legend_struck(source,target,spec: Dictionary,tags: Array,key: StringName,dealt: float) -> void:
+	var now: float=_now(source)
+	# 처형 선고: a targeting hit that leaves a normal enemy at EXECUTE_HP or less finishes it.
+	if &"targeting" in tags and has(source,&"executionerScope") and target.alive and not ItemEffects.elite(target) and target.current_hp<=target.max_hp*ItemTuning.EXECUTE_HP:
+		ItemEffects.proc(source,&"executionerScope");source.ultimate_gauge=minf(100,source.ultimate_gauge+ItemTuning.EXECUTE_GAUGE)
+		ItemEffects._hit(source,target,&"execution",&"item_execute",ceilf(target.current_hp+target.shield_hp),{"fixed":true})
+	if &"melee" in tags and has(source,&"warGodArmor") and dealt>0:CharacterAbility.restore_hp(source,dealt*ItemTuning.WAR_GOD_LEECH,source)
+	# 해일: every TIDE_HITS vortex hits (the wave's own hits count too, the cooldown keeps it apart).
+	if &"vortex" in tags and has(source,&"tidalTrident"):
+		source.set_state("tideHits",source.state_value("tideHits")+1)
+		if source.state_value("tideHits")>=ItemTuning.TIDE_HITS and _ready(source,"tideReady"):
+			source.set_state("tideHits",0.0);source.set_state("tideReady",now+ItemTuning.TIDE_COOLDOWN);ItemEffects.proc(source,&"tidalTrident")
+			CharacterAbility.area_damage(source,source.position,ItemTuning.TIDE_RADIUS*source.combat_scale(),UnitStatTable.raw(source,&"tidal_trident"),ItemTuning.TIDE_PUSH,{"dmg":&"tidal_trident","critical":false})
+	# 복제 탄: a projectile basic attack hits the same target again (once per attack).
+	if &"projectile" in tags and spec.get("skill",&"")==&"basic" and has(source,&"duplicator") and dealt>0 and BuildItems._count(source,"duplicateShot")>0:
+		var shots: Array=source.character_specific_state.get("duplicateShots",[])
+		shots.append({"t":ItemTuning.DUPLICATE_DELAY,"target":target.actor_id(),"amount":dealt*ItemTuning.DUPLICATE_SHARE,"dmg":String(key)});source.set_state("duplicateShots",shots)
+	# 별빛 낙하: one area attack hitting CANDLE_TARGETS enemies drops a star on their middle.
+	if &"area" in tags and has(source,&"starCandle") and key!=&"star_candle":
+		if now-source.state_value("candleAt")>.12:source.set_state("candleHit",[])
+		source.set_state("candleAt",now)
+		var hit: Array=source.character_specific_state.get("candleHit",[])
+		if not target.actor_id() in hit:hit.append(target.actor_id());source.set_state("candleHit",hit)
+		if hit.size()>=ItemTuning.CANDLE_TARGETS and _ready(source,"candleReady"):
+			source.set_state("candleReady",now+ItemTuning.CANDLE_COOLDOWN);ItemEffects.proc(source,&"starCandle")
+			var middle:=Vector2.ZERO;var n: int=0
+			for id in hit:
+				var e=source.battle.find_actor(id)
+				if e!=null:middle+=e.position;n+=1
+			if n>0:CharacterAbility.area_damage(source,middle/n,ItemTuning.CANDLE_RADIUS*source.combat_scale(),UnitStatTable.raw(source,&"star_candle"),0,{"dmg":&"star_candle","critical":false})
+	# 연쇄 폭발: an explosion that kills explodes again where the enemy fell (not from itself).
+	if &"explosion" in tags and has(source,&"chainBomb") and not target.alive and key!=&"chain_bomb" and dealt>0:
+		ItemEffects.proc(source,&"chainBomb")
+		CharacterAbility.area_damage(source,target.position,ItemTuning.CHAIN_BOMB_RADIUS*source.combat_scale(),dealt*ItemTuning.CHAIN_BOMB_SHARE,30,{"dmg":&"chain_bomb","critical":false,"fixed":true})
+## 끝나지 않는 계약: a fallen summon of a bearer comes back after SOUL_BOND_DELAY, once.
+static func on_death(victim) -> void:
+	var lord=victim.battle.find_actor(str(victim.character_specific_state.get("summoner","")))
+	if lord==null or not lord.alive or not has(lord,&"soulBondRing") or victim.state_value("soulBound")>0 or victim.combat_stats==null:return
+	var back: Array=lord.character_specific_state.get("soulRebinds",[])
+	back.append({"t":ItemTuning.SOUL_BOND_DELAY,"stats":victim.combat_stats.copy(),"data":victim.data});lord.set_state("soulRebinds",back)
+static func _advance_legend(u,stats: UnitCombatStats,dt: float) -> void:
+	if u.character_specific_state.has("duplicateShots"):
+		var left: Array=[]
+		for shot in u.character_specific_state.duplicateShots:
+			shot.t=float(shot.t)-dt
+			if float(shot.t)>0:left.append(shot);continue
+			var target=u.battle.find_actor(str(shot.target))
+			if target!=null and target.alive:ItemEffects._hit(u,target,StringName(shot.dmg),&"item_duplicate",float(shot.amount),{"fixed":true});ItemEffects.proc(u,&"duplicator")
+		u.set_state("duplicateShots",left)
+	if u.character_specific_state.has("soulRebinds"):
+		var wait: Array=[]
+		for row in u.character_specific_state.soulRebinds:
+			row.t=float(row.t)-dt
+			if float(row.t)>0:wait.append(row);continue
+			var again: UnitCombatStats=row.stats.copy();again.physical_damage*=1+ItemTuning.SOUL_BOND_DEALT;again.magic_damage*=1+ItemTuning.SOUL_BOND_DEALT
+			u.battle.queue_spawn(u,u.position+Vector2.from_angle(u.battle.rng.randf()*TAU)*55*u.combat_scale(),again,{"summoner":u.actor_id(),"soulBound":1.0},Vector2.ZERO,row.data)
+			ItemEffects.proc(u,&"soulBondRing")
+		u.set_state("soulRebinds",wait)
+	if stats.has(&"immortalBulwark"):
+		if u.shield_hp>0 and u.stun_remaining>0:u.stun_remaining=0
+		u.set_state("bulwarkClock",u.state_value("bulwarkClock")+dt)
+		if u.state_value("bulwarkClock")>=ItemTuning.BULWARK_EVERY:
+			u.set_state("bulwarkClock",0.0)
+			var cap: float=u.max_hp*ItemTuning.BULWARK_CAP
+			if u.shield_hp<cap:u.shield_hp=minf(cap,u.shield_hp+u.max_hp*ItemTuning.BULWARK_SHIELD);ItemEffects.proc(u,&"immortalBulwark")
+		# Its shield does not fade: it is topped up before it runs out.
+		if u.shield_hp>0:u.shield_remaining=maxf(u.shield_remaining,ItemTuning.BULWARK_EVERY+1)

@@ -182,13 +182,13 @@ static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options
 				if tags.has(t):ItemEffects.proc(source, &"frostCrown");ItemEffects.fx(source, &"frostCrown", target.position, {"element": String(t) if t != &"ice" else "ice"});break
 		if tags.has(&"lightning"):
 			var stacks: int = int(options.get("shock_stacks", 0)) + int(SHOCK_EXTRA.get(source.data.type_id, {}).get(StringName(options.get("dmg", &"")), 0)) + extra
-			if crown or rng.randf() < SHOCK_CHANCE:stacks += 1
+			if crown or TagItems.roll(source, rng, SHOCK_CHANCE):stacks += 1
 			if stacks > 0:add_shock(target, stacks)
 		if status != &"":return
-		if tags.has(&"fire") and (crown or rng.randf() < PROC_CHANCE):add_burn(source, target, BURN_STACKS + extra)
-		if tags.has(&"poison") and (crown or rng.randf() < PROC_CHANCE):
+		if tags.has(&"fire") and (crown or TagItems.roll(source, rng, PROC_CHANCE)):add_burn(source, target, BURN_STACKS + extra)
+		if tags.has(&"poison") and (crown or TagItems.roll(source, rng, PROC_CHANCE)):
 			target.set_state("poisonStacks", target.state_value("poisonStacks") + 1 + extra);target.set_state("poisonSource", me)
-		if tags.has(&"ice") and not source.ability.own_element(&"ice", options) and (crown or rng.randf() < PROC_CHANCE):add_frost(source, target, 1 + extra)
+		if tags.has(&"ice") and not source.ability.own_element(&"ice", options) and (crown or TagItems.roll(source, rng, PROC_CHANCE)):add_frost(source, target, 1 + extra)
 		if tags.has(&"wind"):target.set_state("headwindTime", HEADWIND_TIME)
 		if tags.has(&"light"):
 			if str(target.character_specific_state.get("lightMark", "")) != me:battle.emit_combat_event(&"light_mark", target.position, {"actor_id": target.battle_id})

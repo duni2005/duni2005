@@ -14,7 +14,7 @@ const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch"
 const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm"]
 const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath",&"hawkEye",&"summonScepter",&"stormCore",&"bladeTop",&"pitchCloak",&"goldenHorseshoe",&"crystalShield",&"shieldCapacitor",&"berserkerChain",&"gasolineCan"]
 ## 전설: one of each per run.
-const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown"]
+const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown",&"executionerScope",&"soulBondRing",&"tidalTrident",&"ghostCloak",&"sevenClover",&"immortalBulwark",&"warGodArmor",&"duplicator",&"starCandle",&"chainBomb"]
 ## 고대: custom battles only for now (no tower source).
 const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass"]
 ## 특수 (0.99.36): 금단의 장비, only from the 금단의 기술 synergy (never a reward, shop or enemy item;
@@ -204,6 +204,17 @@ const LEGENDARY_DEFS = {
 	&"victoryGrail":["승리의 성배",{"max_hp_multiplier":1.2,"heal_power_bonus":.15,"effect":&"victoryGrail"}],
 	&"heroBadge":["용사의 휘장",{"physical_bonus":.15,"magic_bonus":.15,"max_hp_multiplier":1.15,"effect":&"heroBadge"}],
 	&"conquerorCrown":["정복자의 왕관",{"physical_bonus":.2,"magic_bonus":.2,"max_hp_multiplier":1.15,"effect":&"conquerorCrown"}],
+	# 태그 아이템 기획 (docs/item_plans/TAG_ITEMS_2026_12.md): 전설 10, effects in TagItems.
+	&"executionerScope":["처형자의 망원경",{"tag_bonuses":{&"targeting":.3},"crit_damage_bonus":.3,"range_multiplier":1.1,"effect":&"executionerScope"}],
+	&"soulBondRing":["영혼 결속 고리",{"summon_damage_bonus":.4,"summon_hp_bonus":.4,"max_hp_multiplier":1.1,"effect":&"soulBondRing"}],
+	&"tidalTrident":["해일 군주의 삼지창",{"tag_bonuses":{&"vortex":.3,&"area":.1},"magic_bonus":.2,"effect":&"tidalTrident"}],
+	&"ghostCloak":["유령 망토",{"evasion_bonus":20.0,"speed_multiplier":1.1,"physical_bonus":.12,"magic_bonus":.12,"effect":&"ghostCloak"}],
+	&"sevenClover":["일곱 잎 클로버",{"luck_bonus":50.0,"crit_bonus":.1,"effect":&"sevenClover"}],
+	&"immortalBulwark":["불멸의 방벽",{"max_hp_multiplier":1.2,"armor_bonus":15.0,"effect":&"immortalBulwark"}],
+	&"warGodArmor":["투신의 갑주",{"tag_bonuses":{&"melee":.3},"physical_defense_bonus":20.0,"max_hp_multiplier":1.1,"effect":&"warGodArmor"}],
+	&"duplicator":["복제 장치",{"tag_bonuses":{&"projectile":.25},"attack_speed_bonus":.1,"effect":&"duplicator"}],
+	&"starCandle":["별빛 촛대",{"tag_bonuses":{&"area":.25},"magic_bonus":.2,"effect":&"starCandle"}],
+	&"chainBomb":["연쇄 폭탄",{"tag_bonuses":{&"explosion":.3},"physical_bonus":.2,"effect":&"chainBomb"}],
 }
 const ANCIENT_DEFS = {
 	&"twinMirror":["쌍둥이의 거울",{"all_stats":ItemTuning.ALL_STATS_SMALL,"effect":&"twinMirror"}],
@@ -429,6 +440,16 @@ static func effect_text(effect: StringName) -> String:
 		&"shieldCapacitor":return "[축전]\n%d초마다 최대 HP %s만큼 보호막 (%d초). 보호막을 얻으면 궁극기 게이지 %d%% 회복 (쿨타임 %d초)"%[int(ItemTuning.CAPACITOR_EVERY),p.call(ItemTuning.CAPACITOR_SHIELD),int(ItemTuning.CAPACITOR_TIME),int(ItemTuning.CAPACITOR_GAUGE),int(ItemTuning.CAPACITOR_COOLDOWN)]
 		&"berserkerChain":return "[끓는 피]\n근접공격이 맞을 때마다 공격속도 +%s (최대 %d번, 공격 한 번에 1번)"%[p.call(ItemTuning.CHAIN_SPEED),ItemTuning.CHAIN_STACKS]
 		&"gasolineCan":return "[인화]\n화상 걸린 적을 처치하면 그 자리가 폭발해 주변 적에게 화염 피해 30 + 화상 %d (폭발 · 범위) (쿨타임 %d초)"%[ItemTuning.GASOLINE_BURN,int(ItemTuning.GASOLINE_COOLDOWN)]
+		&"executionerScope":return "[처형 선고]\n타겟팅 공격이 HP %s 이하인 적을 맞히면 바로 처치하고 궁극기 게이지 %d%% 회복. 엘리트·보스에게는 대신 피해 +%s"%[p.call(ItemTuning.EXECUTE_HP),int(ItemTuning.EXECUTE_GAUGE),p.call(ItemTuning.EXECUTE_ELITE)]
+		&"soulBondRing":return "[끝나지 않는 계약]\n소환수가 죽으면 %d초 뒤 다시 나오고 주는 피해 +%s (소환수마다 1번)"%[int(ItemTuning.SOUL_BOND_DELAY),p.call(ItemTuning.SOUL_BOND_DEALT)]
+		&"tidalTrident":return "[해일]\n소용돌이 공격이 %d번 맞을 때마다 주변 적에게 마법 피해 60 + 마법 피해 100%%, 넉백 (쿨타임 %d초)"%[ItemTuning.TIDE_HITS,int(ItemTuning.TIDE_COOLDOWN)]
+		&"ghostCloak":return "[유령 걸음]\n회피할 때마다 궁극기 게이지 %d%% 회복, 다음 공격은 반드시 치명타 (쿨타임 %d초)"%[int(ItemTuning.GHOST_GAUGE),int(ItemTuning.GHOST_COOLDOWN)]
+		&"sevenClover":return "[행운의 여신]\n치명타 · 회피 · 속성 스택 확률을 2번 굴려 좋은 쪽을 씀"
+		&"immortalBulwark":return "[불멸]\n%d초마다 최대 HP %s만큼 보호막 (사라지지 않음, 최대 HP %s까지). 보호막이 있는 동안 기절 면역"%[int(ItemTuning.BULWARK_EVERY),p.call(ItemTuning.BULWARK_SHIELD),p.call(ItemTuning.BULWARK_CAP)]
+		&"warGodArmor":return "[투신]\n근접공격 피해의 %s만큼 회복. HP %s 이하에서는 근접공격 피해 +%s"%[p.call(ItemTuning.WAR_GOD_LEECH),p.call(ItemTuning.WAR_GOD_HP),p.call(ItemTuning.WAR_GOD_DEALT)]
+		&"duplicator":return "[복제 탄]\n투사체 기본공격이 맞으면 %s초 뒤 같은 대상에게 한 번 더 (피해 %s)"%[_num(ItemTuning.DUPLICATE_DELAY),p.call(ItemTuning.DUPLICATE_SHARE)]
+		&"starCandle":return "[별빛 낙하]\n범위 공격이 적 %d명 이상을 맞히면 그 중심에 별빛: 빛 마법 피해 40 + 마법 피해 80%% (쿨타임 %d초)"%[ItemTuning.CANDLE_TARGETS,int(ItemTuning.CANDLE_COOLDOWN)]
+		&"chainBomb":return "[연쇄 폭발]\n폭발 공격으로 적을 처치하면 그 자리에서 다시 폭발 (처치한 공격 피해의 %s)"%p.call(ItemTuning.CHAIN_BOMB_SHARE)
 		&"luckyCharm":return "[구사일생]\n죽을 피해를 받으면 HP 1로 버티고 %d초 동안 무적 (전투당 1번)"%int(ItemTuning.LUCKY_CHARM_INVINCIBLE)
 		&"berserkerHelm":return "HP %s 이하일 때 공격속도 +%s"%[p.call(ItemTuning.BERSERK_HP),p.call(ItemTuning.BERSERK_ATTACK_SPEED)]
 		&"sniperScope":return "멀리 있는 적(%d 이상)에게 피해 +%s"%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]

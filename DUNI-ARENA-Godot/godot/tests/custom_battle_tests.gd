@@ -373,7 +373,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==38 and count.get(&"legendary")==30 and count.get(&"ancient")==27,"item grades 43 / 41 / 38 / 27 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==38 and count.get(&"legendary")==40 and count.get(&"ancient")==27,"item grades 43 / 41 / 38 / 40 / 27 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -1760,7 +1760,7 @@ func items_0960(tree: SceneTree) -> void:
 ## 0.97 빌드 지원 아이템: 66 items (일반 10 · 희귀 14 · 영웅 14 · 전설 14 · 고대 14), the build items'
 ## battle effects and the system items' tower rules.
 func items_0970(tree: SceneTree) -> void:
-	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13,28)+ItemCatalog.LEGENDARY.slice(16)+ItemCatalog.ANCIENT.slice(13)
+	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13,28)+ItemCatalog.LEGENDARY.slice(16,30)+ItemCatalog.ANCIENT.slice(13)
 	verify(fresh.size()==66 and fresh.all(func(k):return ItemCatalog.get_item(k)!=null and ArenaIcon.texture(String(k))!=null),"0.97: 66 new items, each with an icon")
 	verify(ItemCatalog.BUILD_COMMON.all(func(k):return ItemCatalog.get_item(k).description.count("+")==2),"0.97 일반: two stat lines each")
 	verify(fresh.all(func(k):return ItemCatalog.get_item(k).grade==&"common" or ItemCatalog.get_item(k).description.split(" · ").size()>=2),"희귀 and up: stats and an effect")
@@ -3287,9 +3287,27 @@ func tag_rares(tree: SceneTree) -> void:
 	verify(TagItems.ignore_chance(me)>.6 and TagItems.outgoing(me,foe,{"tags":[]},true)>1.29,"어둠 속으로: 회피 +200 and +30% damage under half HP")
 	me.shield_hp=10;verify(is_equal_approx(TagItems.incoming(me),.8),"수정 결계: -20% taken with a shield")
 	b.free()
+	# 전설
+	b=duel(tree,[[0,0,Vector2(200,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,600)]])
+	me=b.units[0];foe=b.units[1]
+	gear.call(me,[&"sevenClover",&"immortalBulwark",&"duplicator",&"executionerScope"])
+	verify(is_equal_approx(TagItems.lucky(me,.5),.75) and is_equal_approx(TagItems.lucky(foe,.5),.5),"행운의 여신: a 50% chance rolled twice is 75%")
+	me.shield_hp=0;TagItems.advance(me,me.combat_stats,6.01)
+	verify(is_equal_approx(me.shield_hp,me.max_hp*.12) and me.shield_remaining>6,"불멸: a lasting shield every 6 s")
+	for i in 5:me.set_state("bulwarkClock",6.0);TagItems.advance(me,me.combat_stats,.01)
+	verify(me.shield_hp<=me.max_hp*.36+.01,"불멸: up to 36% of max HP")
+	StatusController.stun(me,2);verify(me.stun_remaining<=0,"불멸: no stun with a shield")
+	foe.current_hp=foe.max_hp*.19;var hit:=DamageOutcome.new();hit.hp_damage=5
+	TagItems.struck(me,foe,{"tags":[&"targeting"],"key":&"basic"},true,hit)
+	verify(not foe.alive,"처형 선고: a targeting hit finishes a normal enemy at 20% HP")
+	var other: BattleUnit=b.units[2];var before: float=other.current_hp
+	TagItems.struck(me,other,{"tags":[&"projectile"],"skill":&"basic","key":&"basic"},true,hit);TagItems.advance(me,me.combat_stats,.2)
+	verify(other.current_hp<before,"복제 탄: the same target is hit again")
+	b.free()
 	# A whole battle with every new item worn by units that use it.
 	b=gear_duel(tree,[[43,0,Vector2(200,250),[&"stormCore",&"bladeTop",&"spinBlade"]],[72,0,Vector2(200,450),[&"summonScepter",&"packLeash"]],[44,0,Vector2(200,650),[&"hawkEye",&"trackArrow",&"trackerBrand"]],
-		[32,1,Vector2(800,250),[&"gasolineCan",&"shieldCapacitor",&"crystalShield"]],[14,1,Vector2(800,450),[&"berserkerChain",&"brawlerGauntlet",&"pitchCloak"]],[0,1,Vector2(800,650),[&"goldenHorseshoe",&"shadowStep",&"luckyCharm",&"guardCharm",&"shardMirror"]]])
+		[32,1,Vector2(800,250),[&"gasolineCan",&"shieldCapacitor",&"crystalShield"]],[14,1,Vector2(800,450),[&"berserkerChain",&"brawlerGauntlet",&"pitchCloak"]],[0,1,Vector2(800,650),[&"goldenHorseshoe",&"shadowStep",&"luckyCharm",&"guardCharm",&"shardMirror"]],
+		[13,0,Vector2(350,350),[&"chainBomb",&"starCandle",&"executionerScope"]],[57,0,Vector2(350,550),[&"soulBondRing",&"tidalTrident"]],[1,1,Vector2(650,350),[&"duplicator",&"ghostCloak",&"sevenClover"]],[18,1,Vector2(650,550),[&"immortalBulwark",&"warGodArmor"]]])
 	step(b,40)
 	verify(b.clock.elapsed>5 and b.units.any(func(u):return u.character_specific_state.has("stormReady")),"tag items run through a whole battle (폭풍의 잔해 used)")
 	b.free()

@@ -2,6 +2,7 @@ class_name StatusController
 extends RefCounted
 static func stun(unit, duration: float) -> void:
 	if unit.battle.finished or unit.battle.clock.is_turning_paused() or not unit.alive or not is_finite(duration) or duration <= 0: return
+	if unit.battle.full_characters_enabled and TagItems.stun_immune(unit): return
 	unit.stun_remaining = maxf(unit.stun_remaining, duration)
 	unit.stun_revision += 1
 	interrupt(unit)

@@ -223,6 +223,7 @@ static func on_defended(u,parried: bool=false) -> void:
 	u.set_state("counterCritUntil",_now(u)+ItemTuning.COUNTER_SHIELD_TIME);proc(u,&"counterShield");fx(u,&"counterShield",u.position)
 static func sure_crit(source,options: Dictionary,target=null) -> bool:
 	if not is_instance_valid(source) or options.get("collision",false):return false
+	if TagItems.sure_crit(source):return true
 	if BuildItems.sure_crit(source,target):
 		if _now(source)-source.state_value("abyssFx")>.5:source.set_state("abyssFx",_now(source));proc(source,&"abyssScythe");fx(source,&"abyssScythe",target.position)
 		return true
@@ -260,7 +261,7 @@ static func _struck(source,target,out: DamageOutcome,spec: Dictionary,options: D
 			fx(source,&"bloodChalice" if blood else &"vampireFang",target.position,{"to":CharacterPersistence.point(source.position)})
 	if stats==null or stats.effects.is_empty():return
 	BuildItems.struck(source,target,out,spec,options,stats,direct)
-	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false))
+	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false),out)
 	if direct and stats.has(&"piercingAwl"):fx(source,&"piercingAwl",target.position,{"angle":(target.position-source.position).angle()})
 	if direct and stats.has(&"weakEye") and target.alive:
 		if target.state_value("weakTime")<=0:fx(source,&"weakEye",target.position)
@@ -397,6 +398,7 @@ static func _element_burst(source,victim) -> void:
 static func on_death(victim) -> void:
 	if victim.battle==null or not victim.battle.full_characters_enabled:return
 	BuildItems.on_death(victim)
+	TagItems.on_death(victim)
 	for u in victim.battle.units:
 		if u==victim or not u.alive or not has(u,&"soulReaper"):continue
 		var stats: UnitCombatStats=_own(u)

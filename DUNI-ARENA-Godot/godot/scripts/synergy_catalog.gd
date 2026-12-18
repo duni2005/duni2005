@@ -366,7 +366,7 @@ static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) 
 		var g: Array = GEAR_PER_ITEM[int(active[GEAR]) - 1];var bonus: float = 0
 		for u in units:
 			# Guild units: their worn items (enhancement counts); custom units: the items they carry.
-			var worn: Array = InventoryService.new(guild.state).equipped(u.source_member_id).map(func(i):return [i.kind, i.enhance]) if guild != null and not u.source_member_id.is_empty() else (u.combat_stats.items.map(func(k):return [k, 0]) if u.combat_stats != null else [])
+			var worn: Array = InventoryService.new(guild.state).equipped(u.source_member_id).map(func(i):return [i.kind, i.enhance]) if guild != null and not u.source_member_id.is_empty() else (u.combat_stats.items.map(func(k):return [k.kind if k is ItemData else k, 0]) if u.combat_stats != null else [])
 			for pair in worn:
 				var grade: StringName = ItemCatalog.grade_of(pair[0])
 				bonus += g[2] if grade == &"ancient" else g[1] if grade in [&"epic", &"legendary"] else g[0]
