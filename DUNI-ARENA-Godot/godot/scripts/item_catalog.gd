@@ -367,8 +367,7 @@ static func _make(kind: StringName,title: String,grade: StringName,fields: Dicti
 	return item
 ## 등급 스탯: damage lines set by the grade, tag points scaled by it (ItemTuning.GRADE_DAMAGE).
 static func _grade_stats(item: ItemData) -> void:
-	# The five fused ability items (0.96) keep their one 일반 stat line.
-	if not ItemTuning.GRADE_DAMAGE.has(item.grade) or "+" in String(item.kind):return
+	if not ItemTuning.GRADE_DAMAGE.has(item.grade):return
 	var both: bool=item.physical_bonus>0 and item.magic_bonus>0
 	var share: float=roundf(ItemTuning.GRADE_DAMAGE[item.grade]*(ItemTuning.DUAL_DAMAGE_SHARE if both else 1.0))/UnitStatTable.REF_DAMAGE
 	if item.physical_bonus>0:item.physical_bonus=share

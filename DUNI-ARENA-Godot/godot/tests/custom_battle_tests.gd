@@ -379,7 +379,7 @@ func items(tree: SceneTree) -> void:
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
 	verify(ItemCatalog.get_item(&"summonBell").description.contains("소환수 HP +10%") and ItemCatalog.get_item(&"breezeCloak").description.contains("회피 +8") and ItemCatalog.get_item(&"luckyCoin").description.contains("행운 +10"),"tag commons: stat lines")
 	verify(ItemCatalog.get_item(&"woodSword+woodSword")==null and ItemCatalog.removed_combination("woodSword+woodSword") and ItemCatalog.refund("woodSword+staff")==260,"combined items are gone (refund = two material prices)")
-	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"epic" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.1),"the five ability rares keep their effect with one 일반 stat line (0.96)")
+	verify(ItemCatalog.get_item(&"warmNecklace+verdantStone").vigor_totem and ItemCatalog.grade_of(&"woodSword+redThorn")==&"epic" and is_equal_approx(ItemCatalog.get_item(&"woodSword+redThorn").physical_bonus,.4),"the five ability items keep their effect; their stats follow the grade (영웅: 물리 피해 +20)")
 	verify(ItemCatalog.grade_of(&"phoenixFeather")==&"legendary" and ItemCatalog.grade_of(&"mimicMask")==&"ancient","old ancients are 전설; 고대 is new")
 	verify([&"rare",&"epic",&"legendary"].all(func(g):return ItemCatalog.POOLS[g].all(func(k):return ItemCatalog.price(k)==ItemTuning.GRADE_PRICES[g])),"grade prices 300 / 700 / 1500")
 	# Tower: two basics on one unit stay two items in two slots.
@@ -1643,7 +1643,7 @@ func items_0960(tree: SceneTree) -> void:
 	verify(icons,"0.96: every item has an icon")
 	verify(texts,"0.96: no penalties left in the texts")
 	verify(ItemCatalog.REPLACED.size()==11 and ItemCatalog.REPLACED.keys().all(func(k):return ItemCatalog.get_item(k)==null) and ItemCatalog.REPLACED.values().all(func(k):return ItemCatalog.get_item(k)!=null),"eleven items replaced")
-	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +5 · 처치할 때마다 공격력 +0.8% (런 동안 유지)","texts in one sentence, as in the plan")
+	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +20 · 처치할 때마다 공격력 +0.8% (런 동안 유지)","texts in one sentence, as in the plan")
 	# 희귀
 	var b:=gear_duel(tree,[[0,0,Vector2(200,400),[&"firstStrikeRing",&"poisonDagger"]],[0,0,Vector2(200,560),[&"guardFeather",&"lifeChalice"]],[0,1,Vector2(300,400),[]],[0,1,Vector2(600,600),[]]])
 	var ring: BattleUnit=b.units[0];var feather: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2]
