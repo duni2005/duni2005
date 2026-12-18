@@ -120,7 +120,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		out.avoided = not out.invulnerable
 		return complete(source, target, out)
 	# 무시: 회피 ignores an attack (not damage over time).
-	if full and not collision and not recoil and not transcend and not duel_result and not options.get("fixed", false) and not &"dot" in spec.get("tags", []) and not TagItems.sure_hit(source, spec) and rng.randf() < UnitStatTable.ignore_chance(target.combat_stats):
+	if full and not collision and not recoil and not transcend and not duel_result and not options.get("fixed", false) and not &"dot" in spec.get("tags", []) and not TagItems.sure_hit(source, spec) and rng.randf() < TagItems.ignore_chance(target):
 		out.avoided = true;out.ignored = true
 		return complete(source, target, out)
 	var amount: float = CombatRules.js_round(damage * CombatRules.taken(target)*100/(100+CombatRules.armor(target))*(1 if collision else 1+maxf(0,battle.clock.elapsed-60)/70))

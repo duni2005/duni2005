@@ -12,7 +12,7 @@ const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch"
 ## 희귀 ~ 고대 (0.96 아이템 재점검): every item has stat lines plus one effect and no penalty. The
 ## five old ability items keep their kind ids ("a+b") so saves keep them.
 const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm"]
-const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath"]
+const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath",&"hawkEye",&"summonScepter",&"stormCore",&"bladeTop",&"pitchCloak",&"goldenHorseshoe",&"crystalShield",&"shieldCapacitor",&"berserkerChain",&"gasolineCan"]
 ## 전설: one of each per run.
 const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown"]
 ## 고대: custom battles only for now (no tower source).
@@ -161,6 +161,17 @@ const EPIC_DEFS = {
 	&"streakBelt":["연승의 띠",{"attack_speed_bonus":.12,"effect":&"streakBelt"}],
 	&"tacticianQuill":["전술가의 깃펜",{"ultimate_bonus":.15,"effect":&"tacticianQuill"}],
 	&"guardianOath":["수호 서약",{"max_hp_multiplier":1.15,"armor_bonus":10.0,"effect":&"guardianOath"}],
+	# 태그 아이템 기획 (docs/item_plans/TAG_ITEMS_2026_12.md): 영웅 10, effects in TagItems.
+	&"hawkEye":["매의 눈",{"tag_bonuses":{&"targeting":.2},"crit_bonus":.05,"effect":&"hawkEye"}],
+	&"summonScepter":["소환사의 홀",{"summon_damage_bonus":.25,"summon_hp_bonus":.25,"effect":&"summonScepter"}],
+	&"stormCore":["폭풍 핵",{"tag_bonuses":{&"vortex":.2,&"area":.1},"effect":&"stormCore"}],
+	&"bladeTop":["칼날 팽이",{"tag_bonuses":{&"vortex":.15,&"melee":.15},"effect":&"bladeTop"}],
+	&"pitchCloak":["칠흑 망토",{"evasion_bonus":12.0,"physical_bonus":.12,"effect":&"pitchCloak"}],
+	&"goldenHorseshoe":["황금 편자",{"luck_bonus":30.0,"effect":&"goldenHorseshoe"}],
+	&"crystalShield":["수정 방패",{"max_hp_multiplier":1.1,"magic_defense_bonus":10.0,"effect":&"crystalShield"}],
+	&"shieldCapacitor":["보호막 축전기",{"max_hp_multiplier":1.1,"armor_bonus":10.0,"effect":&"shieldCapacitor"}],
+	&"berserkerChain":["광전사의 쇠사슬",{"tag_bonuses":{&"melee":.2},"attack_speed_bonus":.08,"effect":&"berserkerChain"}],
+	&"gasolineCan":["휘발유 통",{"tag_bonuses":{&"fire":.2,&"explosion":.1},"effect":&"gasolineCan"}],
 }
 const LEGENDARY_DEFS = {
 	&"phoenixFeather":["불사조의 깃털",{"max_hp_multiplier":1.15,"phoenix":true}],
@@ -408,6 +419,16 @@ static func effect_text(effect: StringName) -> String:
 		&"guardCharm":return "[수호의 가호]\n전투 시작 시, 그리고 처음 HP %s 아래가 될 때 최대 HP %s만큼 보호막 (%d초)"%[p.call(ItemTuning.GUARD_CHARM_HP),p.call(ItemTuning.GUARD_CHARM_SHIELD),int(ItemTuning.GUARD_CHARM_TIME)]
 		&"brawlerGauntlet":return "[세 번째 주먹]\n근접공격 기본공격 %d번째마다 피해 +%s"%[ItemTuning.THIRD_FIST_EVERY,p.call(ItemTuning.THIRD_FIST_DEALT)]
 		&"shardMirror":return "[파편 반사]\n보호막이 깨질 때 주변 적에게 마법 피해 %d + 최대 HP %s (쿨타임 %d초)"%[int(ItemTuning.SHARD_DAMAGE),p.call(ItemTuning.SHARD_HP),int(ItemTuning.SHARD_COOLDOWN)]
+		&"hawkEye":return "[매의 공격]\n최대 HP가 가장 높은 적에게 주는 피해 +%s"%p.call(ItemTuning.HAWK_DEALT)
+		&"summonScepter":return "[지휘 신호]\n소환수가 적을 처치하면 궁극기 게이지 %d%% 회복 (쿨타임 %d초)"%[int(ItemTuning.SCEPTER_GAUGE),int(ItemTuning.SCEPTER_COOLDOWN)]
+		&"stormCore":return "[폭풍의 잔해]\n소용돌이 공격이 맞힌 자리에 %d초 동안 폭풍이 남아 %s초마다 바람 피해 5 + 주 피해 10%% (쿨타임 %d초)"%[int(ItemTuning.CORE_STORM_TIME),_num(ItemTuning.CORE_STORM_EVERY),int(ItemTuning.CORE_STORM_COOLDOWN)]
+		&"bladeTop":return "[휘감는 칼날]\n소용돌이 공격이 적에게 %d초간 둔화 %s를 부여 (쿨타임 %d초)"%[int(ItemTuning.TOP_SLOW_TIME),p.call(1-ElementEffects.SLOW_MOVE),int(ItemTuning.TOP_COOLDOWN)]
+		&"pitchCloak":return "[어둠 속으로]\n처음 HP %s 아래가 되면 %d초 동안 회피 +%d, 주는 피해 +%s"%[p.call(ItemTuning.PITCH_HP),int(ItemTuning.PITCH_TIME),int(ItemTuning.PITCH_EVASION),p.call(ItemTuning.PITCH_DEALT)]
+		&"goldenHorseshoe":return "[행운의 리듬]\n행운 10당 공격속도 +%s"%p.call(ItemTuning.GOLD_SHOE_SPEED)
+		&"crystalShield":return "[수정 결계]\n보호막이 있는 동안 받는 피해 -%s. 보호막이 깨지면 %d초 동안 공격속도 +%s (쿨타임 %d초)"%[p.call(1-ItemTuning.CRYSTAL_TAKEN),int(ItemTuning.CRYSTAL_TIME),p.call(ItemTuning.CRYSTAL_SPEED),int(ItemTuning.CRYSTAL_COOLDOWN)]
+		&"shieldCapacitor":return "[축전]\n%d초마다 최대 HP %s만큼 보호막 (%d초). 보호막을 얻으면 궁극기 게이지 %d%% 회복 (쿨타임 %d초)"%[int(ItemTuning.CAPACITOR_EVERY),p.call(ItemTuning.CAPACITOR_SHIELD),int(ItemTuning.CAPACITOR_TIME),int(ItemTuning.CAPACITOR_GAUGE),int(ItemTuning.CAPACITOR_COOLDOWN)]
+		&"berserkerChain":return "[끓는 피]\n근접공격이 맞을 때마다 공격속도 +%s (최대 %d번, 공격 한 번에 1번)"%[p.call(ItemTuning.CHAIN_SPEED),ItemTuning.CHAIN_STACKS]
+		&"gasolineCan":return "[인화]\n화상 걸린 적을 처치하면 그 자리가 폭발해 주변 적에게 화염 피해 30 + 화상 %d (폭발 · 범위) (쿨타임 %d초)"%[ItemTuning.GASOLINE_BURN,int(ItemTuning.GASOLINE_COOLDOWN)]
 		&"luckyCharm":return "[구사일생]\n죽을 피해를 받으면 HP 1로 버티고 %d초 동안 무적 (전투당 1번)"%int(ItemTuning.LUCKY_CHARM_INVINCIBLE)
 		&"berserkerHelm":return "HP %s 이하일 때 공격속도 +%s"%[p.call(ItemTuning.BERSERK_HP),p.call(ItemTuning.BERSERK_ATTACK_SPEED)]
 		&"sniperScope":return "멀리 있는 적(%d 이상)에게 피해 +%s"%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]

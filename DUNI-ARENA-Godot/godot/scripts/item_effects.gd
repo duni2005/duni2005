@@ -137,7 +137,7 @@ static func outgoing(source,target,options: Dictionary,spec: Dictionary={}) -> f
 		factor*=1+stacks*ItemTuning.DUELIST_STEP
 		if stacks>0:proc(source,&"duelistGlove");fx(source,&"duelistGlove",target.position,{"stacks":stacks})
 	if stats.elementalist and elemental(target):factor*=ItemTuning.ELEMENTALIST_DEALT;proc(source,&"elementTome");fx(source,&"elementTome",target.position)
-	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)*TagItems.outgoing(source,spec,direct)
+	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)*TagItems.outgoing(source,target,spec,direct)
 	return factor
 static func elemental(u) -> bool:
 	return u.state_value("burnStacks")>0 or u.state_value("poisonStacks")>0 or u.state_value("frostStacks")>0 or u.state_value("frozenTime")>0 or u.state_value("shockStacks")>0 or u.state_value("erosionTime")>0
@@ -175,7 +175,7 @@ static func attack_speed(u) -> float:
 	if u.state_value("hunterTime")>0:k*=1+ItemTuning.HUNTER_ATTACK_SPEED
 	if drummed(u):k*=1+(ItemTuning.DRUM_OPENING if _now(u)<ItemTuning.DRUM_OPENING_TIME else ItemTuning.DRUM_SPEED)
 	if king_blessed(u):k*=1+ItemTuning.KING_AURA
-	return k*BuildItems.attack_speed(u)
+	return k*BuildItems.attack_speed(u)*TagItems.attack_speed(u)
 static func berserk(u) -> bool:return u.alive and u.current_hp<=u.max_hp*ItemTuning.BERSERK_HP
 ## Move-speed factor: 왕의 왕관's aura.
 static func move_speed(u) -> float:return (1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.move_speed(u)
@@ -357,6 +357,7 @@ static func cancel_plans(battle,plans: Array) -> void:
 static func _fill_gauge(u) -> void:
 	u.ultimate_gauge=100;proc(u,&"invertedHourglass");fx(u,&"invertedHourglass",u.position)
 static func on_kill(source,victim=null) -> void:
+	TagItems.on_kill(source,victim)
 	var stats: UnitCombatStats=_stats(source)
 	if stats!=null and source.alive:
 		if stats.has(&"hunterShuriken"):source.set_state("hunterTime",ItemTuning.HUNTER_TIME);proc(source,&"hunterShuriken");fx(source,&"hunterShuriken",source.position)
@@ -467,6 +468,7 @@ static func advance(battle,dt: float) -> void:
 		var stats: UnitCombatStats=_stats(u)
 		if stats==null or stats.effects.is_empty() or not u.alive:continue
 		BuildItems.advance(u,stats,dt)
+		TagItems.advance(u,stats,dt)
 		if stats.has(&"oblivionVeil") and u.data.type_id!=3:
 			u.hidden_from_enemies=u.state_value("shadowTime")>0
 			if u.state_value("shadowTime")<=0:u.set_state("veilHidden",0.0)
