@@ -18,7 +18,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);add_child(column)
 	var close: Button = ArenaUI.dialog_header(self, column, "승급")
 	info = Label.new();info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;info.add_theme_font_size_override("font_size", 11);info.add_theme_color_override("font_color", ArenaUI.MUTED)
-	info.text = "같은 캐릭터·같은 성급 3명 → 1명 승급\n재료 2명은 사라지고, 경험치와 장비는 주 유닛이 받습니다."
+	info.text = "같은 캐릭터·같은 성급 3명 → 1명 승급\n재료 2명은 사라지고, 경험치와 장비는 주 유닛이 받고, HP는 모두 회복됩니다."
 	column.add_child(info)
 	column.add_child(_bonus_box())
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;column.add_child(slots)

@@ -560,14 +560,14 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 		seen[id]=true;members.append(guild.get_member(id))
 	if members.any(func(m):return m==null or not m.is_alive()) or lead.stars>=GrowthRules.MAX_STARS:return failure(&"ineligible")
 	if members.any(func(m):return m.unit_type_id!=lead.unit_type_id or m.stars!=lead.stars):return failure(&"ineligible")
-	var total_exp: int=GrowthRules.PROMOTION_BONUS_EXP;var hp: float=0
-	for member in members:total_exp+=member.total_exp;hp+=member.current_hp
+	var total_exp: int=GrowthRules.PROMOTION_BONUS_EXP
+	for member in members:total_exp+=member.total_exp
 	var gear: Array=[]
 	for other in members.slice(1):
 		for item in inventory.equipped(other.member_id):item.equipped_to_member_id="";gear.append(item)
 		guild.state.guild_members.erase(other.member_id)
 		guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=other.member_id)
-	lead.stars+=1;lead.total_exp=total_exp;lead.current_hp=hp/members.size()
+	lead.stars+=1;lead.total_exp=total_exp
 	shuffle(gear)
 	gear.sort_custom(func(a,b):return GEAR_PRIORITY.get(ItemCatalog.get_item(a.kind).grade,0)>GEAR_PRIORITY.get(ItemCatalog.get_item(b.kind).grade,0))
 	var placed: Array=[];var returned: Array=[]
@@ -575,8 +575,8 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 		var result: Dictionary=equip(item.item_id,lead.member_id)
 		if result.ok:placed.append(item.item_id)
 		else:returned.append(item.item_id)
-	# The average HP is capped by the new maximum, gear included.
-	lead.current_hp=minf(lead.current_hp,guild.member_stats(lead).max_hp)
+	# A promoted unit comes back at full HP (its new maximum, gear included).
+	lead.current_hp=guild.member_stats(lead).max_hp
 	TutorialEvents.emit("unit_promoted",{"unit_type":lead.unit_type_id})
 	return success({"member_id":lead.member_id,"stars":lead.stars,"level":lead.level,"equipped":placed,"returned":returned})
 func execute(action: StringName,options: Dictionary={}) -> Dictionary:

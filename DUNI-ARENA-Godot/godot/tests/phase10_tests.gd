@@ -238,7 +238,7 @@ func promotion() -> void:
 	var result: Dictionary=t.content_action(&"promote",{"member_id":lead.member_id,"materials":[members[1].member_id,members[2].member_id]})
 	verify(result.ok and t.guild.get_member(lead.member_id)==lead and lead.stars==1 and t.guild.all_members().size()==before-2,"lead kept, two consumed")
 	verify(lead.total_exp==300+80+50+GrowthRules.PROMOTION_BONUS_EXP and lead.level==GrowthRules.level_for_exp(lead.total_exp) and lead.level==5,"EXP pooled plus bonus, level recomputed")
-	verify(is_equal_approx(lead.current_hp,60),"HP becomes the three units' average")
+	verify(is_equal_approx(lead.current_hp,t.guild.member_stats(lead).max_hp),"a promoted unit comes back at full HP")
 	var worn: Array=t.content.inventory.equipped(lead.member_id)
 	verify(worn.size()==3 and sword in worn and ancient in worn and rare in worn,"legendary then rare fill the free slots first")
 	verify(not sword.consumed,"nothing fuses on the lead")
@@ -246,11 +246,11 @@ func promotion() -> void:
 	verify(leftover.size()==2,"gear without a free slot goes back to the inventory")
 	verify(t.guild.state.last_formation.entries.size()==1 and t.guild.state.last_formation.entries[0].member_id==lead.member_id,"formation removes consumed IDs")
 	var count: int=t.guild.all_members().size();verify(not t.content_action(&"promote",{"member_id":lead.member_id,"materials":[members[1].member_id,members[2].member_id]}).ok and t.guild.all_members().size()==count,"consumed materials cannot promote again")
-	# Second star: four slots; the average HP is capped by the new maximum; stars stop at two.
+	# Second star: four slots; full HP at the new maximum; stars stop at two.
 	t=tower();members=[t.guild.all_members()[0],t.guild.all_members()[1],t.guild.create_member(0)]
 	for m in members:m.stars=1;m.level=10;m.current_hp=9999
 	verify(t.content_action(&"promote",{"member_id":members[0].member_id,"materials":[members[1].member_id,members[2].member_id]}).ok and members[0].stars==2 and GuildMemberCombatStats.equipment_limit(members[0])==4,"second star /four slots")
-	verify(members[0].current_hp==t.guild.member_stats(members[0]).max_hp,"average HP capped at the new maximum")
+	verify(members[0].current_hp==t.guild.member_stats(members[0]).max_hp,"full HP at the new maximum")
 	var more: Array=[t.guild.create_member(0),t.guild.create_member(0)]
 	for m in more:m.stars=2
 	verify(not t.content.promotion_eligible(members[0]) and not t.content_action(&"promote",{"member_id":members[0].member_id,"materials":[more[0].member_id,more[1].member_id]}).ok,"highest star rejected")
