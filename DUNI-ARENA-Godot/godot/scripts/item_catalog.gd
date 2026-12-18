@@ -16,7 +16,7 @@ const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainR
 ## 전설: one of each per run.
 const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown",&"executionerScope",&"soulBondRing",&"tidalTrident",&"ghostCloak",&"sevenClover",&"immortalBulwark",&"warGodArmor",&"duplicator",&"starCandle",&"chainBomb"]
 ## 고대: custom battles only for now (no tower source).
-const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass"]
+const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass",&"cursedTarget",&"summonGate",&"voidCore",&"shadowTwin",&"fateCoin",&"crystalHeart",&"bareOath",&"fusionStone",&"shieldConverter",&"infiniteMag"]
 ## 특수 (0.99.36): 금단의 장비, only from the 금단의 기술 synergy (never a reward, shop or enemy item;
 ## not sold or enhanced). Each has a strong stat and a 대가.
 const SPECIAL = [&"redGrimoire",&"verdantSerum",&"cursedBlade",&"voidBow"]
@@ -244,6 +244,17 @@ const ANCIENT_DEFS = {
 	&"pactSeal":["계약의 인장",{"all_stats":ItemTuning.PACT_STATS,"effect":&"pactSeal"}],
 	&"mangoRosary":["망고 신자의 염주",{"max_hp_multiplier":1.2,"effect":&"mangoRosary"}],
 	&"commanderCompass":["지휘관의 나침반",{"attack_speed_bonus":.15,"ultimate_bonus":.2,"effect":&"commanderCompass"}],
+	# 태그 아이템 기획 (docs/item_plans/TAG_ITEMS_2026_12.md): 고대 10, effects in TagItems.
+	&"cursedTarget":["저주받은 과녁",{"tag_bonuses":{&"targeting":.4},"crit_bonus":.15,"effect":&"cursedTarget"}],
+	&"summonGate":["소환의 문",{"summon_damage_bonus":.4,"summon_hp_bonus":.4,"max_hp_multiplier":1.15,"effect":&"summonGate"}],
+	&"voidCore":["공허 핵",{"tag_bonuses":{&"vortex":.4,&"dark":.2},"effect":&"voidCore"}],
+	&"shadowTwin":["그림자 쌍둥이",{"evasion_bonus":30.0,"physical_bonus":.2,"magic_bonus":.2,"effect":&"shadowTwin"}],
+	&"fateCoin":["운명의 동전",{"luck_bonus":60.0,"effect":&"fateCoin"}],
+	&"crystalHeart":["수정 심장",{"max_hp_multiplier":1.2,"heal_taken_bonus":.2,"effect":&"crystalHeart"}],
+	&"bareOath":["맨손의 서약",{"tag_bonuses":{&"melee":.5},"attack_speed_bonus":.15,"effect":&"bareOath"}],
+	&"fusionStone":["원소 융합석",{"element_bonus":.2,"effect":&"fusionStone"}],
+	&"shieldConverter":["보호막 변환기",{"armor_bonus":20.0,"max_hp_multiplier":ItemTuning.CONVERTER_HP,"effect":&"shieldConverter"}],
+	&"infiniteMag":["무한 탄창",{"tag_bonuses":{&"projectile":.3,&"targeting":.3},"attack_speed_bonus":.15,"effect":&"infiniteMag"}],
 }
 const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus"]
 const MULTIPLIER_FIELDS = ["max_hp_multiplier","attack_multiplier","speed_multiplier","healing_multiplier","range_multiplier"]
@@ -446,10 +457,20 @@ static func effect_text(effect: StringName) -> String:
 		&"ghostCloak":return "[유령 걸음]\n회피할 때마다 궁극기 게이지 %d%% 회복, 다음 공격은 반드시 치명타 (쿨타임 %d초)"%[int(ItemTuning.GHOST_GAUGE),int(ItemTuning.GHOST_COOLDOWN)]
 		&"sevenClover":return "[행운의 여신]\n치명타 · 회피 · 속성 스택 확률을 2번 굴려 좋은 쪽을 씀"
 		&"immortalBulwark":return "[불멸]\n%d초마다 최대 HP %s만큼 보호막 (사라지지 않음, 최대 HP %s까지). 보호막이 있는 동안 기절 면역"%[int(ItemTuning.BULWARK_EVERY),p.call(ItemTuning.BULWARK_SHIELD),p.call(ItemTuning.BULWARK_CAP)]
-		&"warGodArmor":return "[투신]\n근접공격 피해의 %s만큼 회복. HP %s 이하에서는 근접공격 피해 +%s"%[p.call(ItemTuning.WAR_GOD_LEECH),p.call(ItemTuning.WAR_GOD_HP),p.call(ItemTuning.WAR_GOD_DEALT)]
-		&"duplicator":return "[복제 탄]\n투사체 기본공격이 맞으면 %s초 뒤 같은 대상에게 한 번 더 (피해 %s)"%[_num(ItemTuning.DUPLICATE_DELAY),p.call(ItemTuning.DUPLICATE_SHARE)]
+		&"warGodArmor":return "[투신]\n근접공격 피해의 %s만큼 회복 (쿨타임 %d초). HP %s 이하에서는 근접공격 피해 +%s"%[p.call(ItemTuning.WAR_GOD_LEECH),int(ItemTuning.WAR_GOD_COOLDOWN),p.call(ItemTuning.WAR_GOD_HP),p.call(ItemTuning.WAR_GOD_DEALT)]
+		&"duplicator":return "[복제 탄]\n투사체 기본공격이 맞으면 %s초 뒤 같은 대상에게 한 번 더 (피해 %s, 효과·태그·디버프 그대로)"%[_num(ItemTuning.DUPLICATE_DELAY),p.call(ItemTuning.DUPLICATE_SHARE)]
 		&"starCandle":return "[별빛 낙하]\n범위 공격이 적 %d명 이상을 맞히면 그 중심에 별빛: 빛 마법 피해 40 + 마법 피해 80%% (쿨타임 %d초)"%[ItemTuning.CANDLE_TARGETS,int(ItemTuning.CANDLE_COOLDOWN)]
 		&"chainBomb":return "[연쇄 폭발]\n폭발 공격으로 적을 처치하면 그 자리에서 다시 폭발 (처치한 공격 피해의 %s)"%p.call(ItemTuning.CHAIN_BOMB_SHARE)
+		&"cursedTarget":return "[저주의 과녁]\n모든 공격에 타겟팅 수치가 더해짐. 대신 범위 공격 피해 -%s"%p.call(1-ItemTuning.CURSED_TARGET_AREA)
+		&"summonGate":return "[두 번째 문]\n소환할 때 소환수가 1마리 더 나옴 (추가 소환수 능력치 %s)"%p.call(ItemTuning.GATE_SHARE)
+		&"voidCore":return "[공허 폭풍]\n적을 처치하면 그 자리에 %d초 동안 폭풍이 남아 %s초마다 어둠 마법 피해 8 + 마법 피해 15%% (동시에 최대 %d개)"%[int(ItemTuning.VOID_STORM_TIME),_num(ItemTuning.VOID_STORM_EVERY),ItemTuning.VOID_STORM_MAX]
+		&"shadowTwin":return "[그림자 반격]\n공격을 회피하면 그림자가 그 적에게 기본공격 (피해 %s, 효과·태그 그대로) (쿨타임 %d초)"%[p.call(ItemTuning.SHADOW_TWIN_SHARE),int(ItemTuning.SHADOW_TWIN_COOLDOWN)]
+		&"fateCoin":return "[운명 역전]\n행운이 회피에 %d배, 전투 보상 등급에 %d배로 적용"%[int(ItemTuning.FATE_EVASION),int(ItemTuning.FATE_REWARD)]
+		&"crystalHeart":return "[수정화]\n받는 치유가 모두 보호막이 되고 양 +%s (사라지지 않음, 최대 HP %s까지)"%[p.call(ItemTuning.CRYSTAL_HEART_SHIELD-1),p.call(ItemTuning.CRYSTAL_HEART_CAP)]
+		&"bareOath":return "[분쇄]\n근접공격이 맞힌 적에게 분쇄 1 (최대 %d, %d초): 분쇄 1당 받는 근접공격 피해 +%s. 분쇄 %d에서 다음 근접공격 피해 %d배, 분쇄가 사라짐"%[ItemTuning.CRUSH_MAX,int(ItemTuning.CRUSH_TIME),p.call(ItemTuning.CRUSH_TAKEN),ItemTuning.CRUSH_MAX,int(ItemTuning.CRUSH_BURST)]
+		&"fusionStone":return "[융합]\n가장 높은 속성 수치가 다른 모든 속성에도 적용"
+		&"shieldConverter":return "[변환]\n얻는 보호막 %d배, 보호막이 사라지지 않음"%int(ItemTuning.CONVERTER_SHIELD)
+		&"infiniteMag":return "[과부하 사격]\n궁극기를 쓰면 %d초 동안 기본공격이 같은 대상에게 한 번 더 (피해 %s, 효과·태그 그대로)"%[int(ItemTuning.OVERLOAD_TIME),p.call(ItemTuning.OVERLOAD_SHARE)]
 		&"luckyCharm":return "[구사일생]\n죽을 피해를 받으면 HP 1로 버티고 %d초 동안 무적 (전투당 1번)"%int(ItemTuning.LUCKY_CHARM_INVINCIBLE)
 		&"berserkerHelm":return "HP %s 이하일 때 공격속도 +%s"%[p.call(ItemTuning.BERSERK_HP),p.call(ItemTuning.BERSERK_ATTACK_SPEED)]
 		&"sniperScope":return "멀리 있는 적(%d 이상)에게 피해 +%s"%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]
@@ -560,6 +581,7 @@ static func _cost(effect: StringName) -> String:
 		&"pactSeal":return "대가: 장착자가 출정할 때마다 %d G를 냄. 골드가 없으면 스탯 보너스가 꺼짐"%ItemTuning.PACT_GOLD
 		&"redGrimoire":return "대가: 장착 유닛은 궁극기를 쓸 수 없음"
 		&"cursedBlade":return "대가: 장착 유닛은 전략카드 효과를 받을 수 없음"
+		&"shieldConverter":return "대가: 최대 HP -%s%%"%_num((1-ItemTuning.CONVERTER_HP)*100)
 		&"voidBow":return "대가: 장착 유닛의 HP가 %s%% 이하가 되면 즉시 사망"%_num(ItemTuning.VOID_BOW_HP*100)
 	return ""
 ## 15 -> "15", 12.5 -> "12.5".

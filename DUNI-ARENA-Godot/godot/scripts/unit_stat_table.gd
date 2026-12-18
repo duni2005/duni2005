@@ -19,7 +19,8 @@ const BASE_LUCK: float = 10
 const LUCK_EVASION: float = .08
 const EVASION_SCALE: float = 100
 static func evasion(stats: UnitCombatStats) -> float:
-	return stats.evasion + stats.luck * LUCK_EVASION if stats != null else BASE_LUCK * LUCK_EVASION
+	# 운명의 동전: luck counts FATE_EVASION times.
+	return stats.evasion + stats.luck * LUCK_EVASION * (ItemTuning.FATE_EVASION if stats.has(&"fateCoin") else 1.0) if stats != null else BASE_LUCK * LUCK_EVASION
 static func ignore_chance(stats: UnitCombatStats) -> float:
 	var e: float = maxf(0, evasion(stats))
 	return e / (e + EVASION_SCALE)
@@ -352,7 +353,7 @@ const DAMAGE = {
 ## Damage every unit can deal regardless of character, using its main damage kind.
 const TRANSCEND = [&"transcend", &"", 60, 5.0, [&"area"], "초월 · 검격"]
 const ITEM = {&"dragon_heart":[&"item", &"magic", 15, 0.6, [&"fire", &"area"], "용의 심장"], &"chain_ring":[&"item", &"", 0, 0, [], "연쇄의 고리"],
-	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "상처"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"shard_mirror":[&"item", &"magic", 0, 0, [], "반사 조각"], &"storm_core":[&"item", &"", 5, 0.1, [&"wind", &"vortex", &"area", &"dot"], "폭풍 핵"], &"gasoline_can":[&"item", &"magic", 30, 0, [&"fire", &"explosion", &"area"], "휘발유 통"], &"tidal_trident":[&"item", &"magic", 60, 1.0, [&"area", &"vortex"], "해일 군주의 삼지창"], &"star_candle":[&"item", &"magic", 40, 0.8, [&"light", &"area"], "별빛 촛대"], &"chain_bomb":[&"item", &"", 0, 0, [&"explosion", &"area"], "연쇄 폭탄"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
+	&"bleed":[&"item", &"physical", 0, 0, [&"dot"], "상처"], &"thorn_armor":[&"item", &"physical", 0, 0, [], "가시 갑옷"], &"shard_mirror":[&"item", &"magic", 0, 0, [], "반사 조각"], &"storm_core":[&"item", &"", 5, 0.1, [&"wind", &"vortex", &"area", &"dot"], "폭풍 핵"], &"gasoline_can":[&"item", &"magic", 30, 0, [&"fire", &"explosion", &"area"], "휘발유 통"], &"tidal_trident":[&"item", &"magic", 60, 1.0, [&"area", &"vortex"], "해일 군주의 삼지창"], &"star_candle":[&"item", &"magic", 40, 0.8, [&"light", &"area"], "별빛 촛대"], &"chain_bomb":[&"item", &"", 0, 0, [&"explosion", &"area"], "연쇄 폭탄"], &"void_core":[&"item", &"magic", 8, 0.15, [&"dark", &"vortex", &"area", &"dot"], "공허 핵"], &"echo_staff":[&"item", &"magic", 0, 0, [], "메아리 지팡이"],
 	&"element_stone":[&"item", &"magic", 10, 0.5, [&"explosion", &"area"], "원소 폭발석"], &"storm_crown":[&"item", &"magic", 15, 0.8, [&"lightning"], "폭풍의 왕관"], &"execution":[&"item", &"physical", 0, 0, [], "처형의 낫"],
 	&"cursed_doll":[&"item", &"", 0, 0, [], "저주 인형"], &"star_shard":[&"item", &"magic", 20, 0.6, [&"explosion", &"area"], "별의 파편"],
 	&"thunder_hammer":[&"item", &"", 12, 0.6, [&"lightning", &"area"], "뇌신의 망치"], &"gunner_shell":[&"item", &"", 0, 0, [&"projectile", &"explosion", &"area"], "포격수의 조준기"],

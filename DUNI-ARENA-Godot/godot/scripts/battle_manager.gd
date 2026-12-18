@@ -286,6 +286,8 @@ var spawn_queue: Array[Dictionary] = []
 ## `data`: another character to spawn on the source's side (왕실 전사's guards); null, a copy of it.
 func queue_spawn(source: BattleUnit, at: Vector2, stats: UnitCombatStats, state: Dictionary, push: Vector2 = Vector2.ZERO, data: UnitData = null) -> void:
 	spawn_queue.append({"source": source, "at": at, "stats": stats, "state": state, "push": push, "data": data})
+	var second: Dictionary = TagItems.second_summon(source, at, stats, state) if full_characters_enabled else {}
+	if not second.is_empty():spawn_queue.append(second.merged({"push": push, "data": data}))
 func _flush_spawns() -> void:
 	for row in spawn_queue:
 		var source: BattleUnit = row.source

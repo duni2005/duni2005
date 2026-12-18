@@ -52,7 +52,7 @@ func resolve_minimal(source, target, raw_damage: float) -> DamageOutcome:
 
 func complete(source, target, outcome: DamageOutcome) -> DamageOutcome:
 	if battle.full_characters_enabled and not outcome.ignored and (outcome.avoided or outcome.parried):StanceRules.grant_counter(target, source);ItemEffects.on_defended(target,outcome.parried)
-	if battle.full_characters_enabled and outcome.avoided and not outcome.invulnerable:TagItems.on_evaded(target)
+	if battle.full_characters_enabled and outcome.avoided and not outcome.invulnerable:TagItems.on_evaded(target,source)
 	if outcome.hp_damage > 0: damage_applied.emit(source, target, outcome.hp_damage, outcome.critical)
 	damage_resolved.emit(source, target, outcome)
 	return outcome
@@ -89,7 +89,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			var stats: UnitCombatStats=source.combat_stats
 			# 정수 스텟: the unit's own points plus its side's synergies and trait cards.
 			var side: Vector2=SynergyCatalog.flat_points(source,spec)
-			damage*=UnitStatTable.flat_factor(stats,spec_type,spec,UnitStatTable.flat_points(stats,spec)+side.x,side.y)
+			damage*=UnitStatTable.flat_factor(stats,spec_type,spec,UnitStatTable.flat_points(stats,spec)+side.x+TagItems.extra_points(source,spec),side.y)
 			damage*=CombatRules.attack_factor(source)*SynergyCatalog.damage_factor(source,spec)
 			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0

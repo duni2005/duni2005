@@ -56,6 +56,8 @@ static func restore_hp(target, base: float, source=null) -> float:
 	# 저주받은 자: allies heal it less, and what its side heals it hurts the enemies around it.
 	var cursed: bool=target.data.type_id==CharacterCatalog.CURSED_ONE and source!=null and is_instance_valid(source) and source.team==target.team
 	if cursed:want*=target.ability.heal_factor(target,source)
+	# 수정 심장: the heal becomes a lasting shield instead.
+	if target.battle.full_characters_enabled and ItemEffects.has(target,&"crystalHeart"):return TagItems.crystallize(target,want)
 	# 생명의 성배 turns overhealing into a shield.
 	var gain: float=minf(target.max_hp-target.current_hp,want)
 	target.current_hp+=gain;target.battle.stats.heal(source,target,gain)

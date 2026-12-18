@@ -955,7 +955,8 @@ static func battle_luck(battle) -> float:
 	var total: float = 0
 	if not is_instance_valid(battle):return total
 	for u in battle.units:
-		if u.team == 0 and not u.source_member_id.is_empty() and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:total += u.combat_stats.luck if u.combat_stats != null else UnitStatTable.BASE_LUCK
+		# 운명의 동전: its bearer's luck counts FATE_REWARD times.
+		if u.team == 0 and not u.source_member_id.is_empty() and not u.data.type_id in CharacterCatalog.SUMMON_TYPES:total += (u.combat_stats.luck * (ItemTuning.FATE_REWARD if u.combat_stats.has(&"fateCoin") else 1.0)) if u.combat_stats != null else UnitStatTable.BASE_LUCK
 	return total
 ## 행운: a won battle pays a token per LUCK_GOLD held. {tokens, text} or {}.
 static func settle_luck(guild: GuildManager, battle, victory: bool, team: int = 0) -> Dictionary:

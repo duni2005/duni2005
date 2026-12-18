@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -373,7 +373,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==38 and count.get(&"legendary")==40 and count.get(&"ancient")==27,"item grades 43 / 41 / 38 / 40 / 27 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==38 and count.get(&"legendary")==40 and count.get(&"ancient")==37,"item grades 43 / 41 / 38 / 40 / 37 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -1760,7 +1760,7 @@ func items_0960(tree: SceneTree) -> void:
 ## 0.97 빌드 지원 아이템: 66 items (일반 10 · 희귀 14 · 영웅 14 · 전설 14 · 고대 14), the build items'
 ## battle effects and the system items' tower rules.
 func items_0970(tree: SceneTree) -> void:
-	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13,28)+ItemCatalog.LEGENDARY.slice(16,30)+ItemCatalog.ANCIENT.slice(13)
+	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13,28)+ItemCatalog.LEGENDARY.slice(16,30)+ItemCatalog.ANCIENT.slice(13,27)
 	verify(fresh.size()==66 and fresh.all(func(k):return ItemCatalog.get_item(k)!=null and ArenaIcon.texture(String(k))!=null),"0.97: 66 new items, each with an icon")
 	verify(ItemCatalog.BUILD_COMMON.all(func(k):return ItemCatalog.get_item(k).description.count("+")==2),"0.97 일반: two stat lines each")
 	verify(fresh.all(func(k):return ItemCatalog.get_item(k).grade==&"common" or ItemCatalog.get_item(k).description.split(" · ").size()>=2),"희귀 and up: stats and an effect")
@@ -3297,12 +3297,21 @@ func tag_rares(tree: SceneTree) -> void:
 	for i in 5:me.set_state("bulwarkClock",6.0);TagItems.advance(me,me.combat_stats,.01)
 	verify(me.shield_hp<=me.max_hp*.36+.01,"불멸: up to 36% of max HP")
 	StatusController.stun(me,2);verify(me.stun_remaining<=0,"불멸: no stun with a shield")
-	foe.current_hp=foe.max_hp*.19;var hit:=DamageOutcome.new();hit.hp_damage=5
+	foe.current_hp=foe.max_hp*.19;var hit:=DamageOutcome.new();hit.hp_damage=5;hit.attempted_damage=20
 	TagItems.struck(me,foe,{"tags":[&"targeting"],"key":&"basic"},true,hit)
-	verify(not foe.alive,"처형 선고: a targeting hit finishes a normal enemy at 20% HP")
+	verify(foe.alive,"처형 선고: not above 10% HP")
+	foe.current_hp=foe.max_hp*.09;TagItems.struck(me,foe,{"tags":[&"targeting"],"key":&"basic"},true,hit)
+	verify(not foe.alive,"처형 선고: a targeting hit finishes a normal enemy at 10% HP")
 	var other: BattleUnit=b.units[2];var before: float=other.current_hp
-	TagItems.struck(me,other,{"tags":[&"projectile"],"skill":&"basic","key":&"basic"},true,hit);TagItems.advance(me,me.combat_stats,.2)
+	TagItems.struck(me,other,{"tags":[&"projectile"],"skill":&"basic","key":&"basic"},true,hit,{"dmg":&"basic","fire_stacks":1})
+	var shot: Dictionary=me.character_specific_state.duplicateShots[0]
+	verify(shot.options.get("dmg")==&"basic" and shot.options.get("fire_stacks")==1 and shot.options.get("duplicate",false) and is_equal_approx(shot.amount,10),"복제 탄: the same attack's options (effects · tags · debuffs) at 50%")
+	TagItems.advance(me,me.combat_stats,.2)
 	verify(other.current_hp<before,"복제 탄: the same target is hit again")
+	me.set_state("warGodReady",0.0);gear.call(me,[&"warGodArmor"]);me.current_hp=me.max_hp*.5;var at: float=me.current_hp
+	TagItems.struck(me,other,{"tags":[&"melee"],"key":&"basic"},true,hit);var healed: float=me.current_hp
+	TagItems.struck(me,other,{"tags":[&"melee"],"key":&"basic"},true,hit)
+	verify(healed>at and is_equal_approx(me.current_hp,healed),"투신: heals, then a 2 s cooldown")
 	b.free()
 	# A whole battle with every new item worn by units that use it.
 	b=gear_duel(tree,[[43,0,Vector2(200,250),[&"stormCore",&"bladeTop",&"spinBlade"]],[72,0,Vector2(200,450),[&"summonScepter",&"packLeash"]],[44,0,Vector2(200,650),[&"hawkEye",&"trackArrow",&"trackerBrand"]],
@@ -3310,6 +3319,48 @@ func tag_rares(tree: SceneTree) -> void:
 		[13,0,Vector2(350,350),[&"chainBomb",&"starCandle",&"executionerScope"]],[57,0,Vector2(350,550),[&"soulBondRing",&"tidalTrident"]],[1,1,Vector2(650,350),[&"duplicator",&"ghostCloak",&"sevenClover"]],[18,1,Vector2(650,550),[&"immortalBulwark",&"warGodArmor"]]])
 	step(b,40)
 	verify(b.clock.elapsed>5 and b.units.any(func(u):return u.character_specific_state.has("stormReady")),"tag items run through a whole battle (폭풍의 잔해 used)")
+	b.free()
+
+## 태그 아이템 고대 10.
+func tag_ancients(tree: SceneTree) -> void:
+	var b: BattleManager=duel(tree,[[0,0,Vector2(200,400)],[18,1,Vector2(600,300)],[18,1,Vector2(600,600)],[57,0,Vector2(150,250)]])
+	b.started=true
+	var me: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];var mana: BattleUnit=b.units[3]
+	var gear:=func(u,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(u)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(me,[&"cursedTarget",&"voidCore",&"shadowTwin",&"fateCoin",&"crystalHeart",&"bareOath",&"fusionStone",&"shieldConverter",&"infiniteMag"])
+	verify(ItemCatalog.get_item(&"shieldConverter").description.contains("방어력 +20 · [변환]") and ItemCatalog.cost_text(&"shieldConverter")=="대가: 최대 HP -25%","변환: stat line, effect, 대가 line")
+	var st: UnitCombatStats=me.combat_stats
+	verify(TagItems.extra_points(me,{"tags":[&"melee"]})>=70 and TagItems.extra_points(me,{"tags":[&"targeting"]})==0 and is_equal_approx(TagItems.outgoing(me,foe,{"tags":[&"area"]},false),.7),"저주의 과녁: targeting points on every attack, area -30%")
+	verify(is_equal_approx(UnitStatTable.evasion(st),st.evasion+st.luck*.08*3),"운명 역전: luck ×3 for 회피")
+	st.flat[&"fire"]=30.0;TagItems.on_battle_start(me,st)
+	verify(UnitStatTable.ELEMENTS.all(func(e):return float(me.combat_stats.flat.get(e,0))>=30),"융합: the highest element on all")
+	var melee: Dictionary={"skill":&"basic","tags":[&"melee"],"key":&"basic"}
+	for i in 5:TagItems.struck(me,foe,melee,true);me.set_state("crushHitAt",-1.0)
+	verify(is_equal_approx(TagItems.crush(foe),5) and is_equal_approx(TagItems.incoming(foe,melee),1.4) and TagItems.outgoing(me,foe,melee,true)>=2,"분쇄: 5 stacks, +8% each, then ×2")
+	TagItems.struck(me,foe,melee,true);verify(TagItems.crush(foe)==0,"분쇄: the ×2 hit spends the stacks")
+	me.current_hp=me.max_hp*.5;var hp: float=me.current_hp;me.shield_hp=0;me.shield_remaining=0;me.set_state("convertShield",0.0)
+	CharacterAbility.restore_hp(me,40,me)
+	verify(is_equal_approx(me.current_hp,hp) and me.shield_hp>=59 and me.shield_remaining>100,"수정화: the heal becomes a lasting shield +50%")
+	var sh: float=me.shield_hp;TagItems.advance(me,me.combat_stats,.01)
+	verify(is_equal_approx(me.shield_hp,sh*2),"변환: shields gained count twice")
+	TagItems.on_evaded(me,foe);var ready: float=me.state_value("twinReady");TagItems.on_evaded(me,foe)
+	verify(ready>b.clock.elapsed and is_equal_approx(me.state_value("twinReady"),ready),"그림자 반격: counters, 1 s cooldown")
+	for i in 4:TagItems.on_kill(me,b.units[2])
+	verify(me.character_specific_state.voidStorms.size()==3,"공허 폭풍: up to 3 storms")
+	var hit:=DamageOutcome.new();hit.hp_damage=5;hit.attempted_damage=20
+	TagItems.struck(me,b.units[2],melee,true,hit,{"dmg":&"basic"});verify(not me.character_specific_state.has("duplicateShots"),"과부하 사격: only after an ultimate")
+	TagItems.after_ultimate(me);me.set_state("overloadShotAt",-1.0);TagItems.struck(me,b.units[2],melee,true,hit,{"dmg":&"basic"})
+	verify(me.character_specific_state.duplicateShots.size()==1 and is_equal_approx(me.character_specific_state.duplicateShots[0].amount,14),"과부하 사격: basic attacks once more at 70%")
+	gear.call(mana,[&"summonGate"]);var n: int=b.units.size();var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
+	b.queue_spawn(mana,mana.position,CharacterCombat.summon_stats(mana,roar,.35),{"summoner":mana.actor_id()},Vector2.ZERO,roar);b._flush_spawns()
+	verify(b.units.size()==n+2 and is_equal_approx(b.units[n+1].max_hp,b.units[n].max_hp*.6),"두 번째 문: one more summon at 60%")
+	b.free()
+	b=gear_duel(tree,[[44,0,Vector2(200,250),[&"cursedTarget",&"infiniteMag"]],[72,0,Vector2(200,450),[&"summonGate"]],[43,0,Vector2(200,650),[&"voidCore",&"fusionStone"]],
+		[0,1,Vector2(800,250),[&"shadowTwin",&"fateCoin",&"bareOath"]],[18,1,Vector2(800,450),[&"crystalHeart",&"shieldConverter"]],[5,1,Vector2(800,650),[&"crystalHeart"]]])
+	step(b,40)
+	verify(b.clock.elapsed>5,"고대 태그 아이템: a whole battle runs")
 	b.free()
 
 ## 0.99.97: 지휘자 — 소환수 damage and HP for every ally's summons, more for 지휘자 units.

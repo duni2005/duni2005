@@ -154,7 +154,7 @@ static func incoming(target,spec: Dictionary={}) -> float:
 	if target.state_value("regenTime")>0:factor*=ItemTuning.REGEN_TAKEN
 	if target.state_value("weakTime")>0:factor*=ItemTuning.WEAK_TAKEN
 	if king_blessed(target):factor/=1+ItemTuning.KING_AURA
-	factor*=BuildItems.incoming(target)*TagItems.incoming(target)
+	factor*=BuildItems.incoming(target)*TagItems.incoming(target,spec)
 	for ally in target.battle.units:
 		var lamp: UnitCombatStats=_stats(ally)
 		if lamp!=null and lamp.sanctuary and ally.alive and ally.team==target.team and ally.position.distance_to(target.position)<=ItemTuning.SANCTUARY_RADIUS*ally.combat_scale():
@@ -261,7 +261,7 @@ static func _struck(source,target,out: DamageOutcome,spec: Dictionary,options: D
 			fx(source,&"bloodChalice" if blood else &"vampireFang",target.position,{"to":CharacterPersistence.point(source.position)})
 	if stats==null or stats.effects.is_empty():return
 	BuildItems.struck(source,target,out,spec,options,stats,direct)
-	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false),out)
+	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false),out,options)
 	if direct and stats.has(&"piercingAwl"):fx(source,&"piercingAwl",target.position,{"angle":(target.position-source.position).angle()})
 	if direct and stats.has(&"weakEye") and target.alive:
 		if target.state_value("weakTime")<=0:fx(source,&"weakEye",target.position)
@@ -321,6 +321,7 @@ static func after_ultimate(u) -> void:
 	if stats!=null and stats.hourglass_count>0:proc(u,&"hourglass");fx(u,&"hourglass",u.position)
 	if stats==null or not u.alive:return
 	BuildItems.after_ultimate(u,stats)
+	TagItems.after_ultimate(u)
 	if stats.has(&"stormCrown"):
 		var radius: float=ItemTuning.STORM_RADIUS*u.combat_scale();var struck: Array=[]
 		for e in u.enemies(false):
