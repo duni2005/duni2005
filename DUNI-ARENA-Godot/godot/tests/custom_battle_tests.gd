@@ -2831,8 +2831,10 @@ func chapter_four() -> void:
 		var e:=EnemySpawnEntry.new();e.unit_type_id=0;e.set_rank(rank);e.level=10;e.enemy_id="%d:0/enemy_000"%floor;return e
 	var data: UnitData=CharacterCatalog.all()[0]
 	var ch1: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"boss"));var ch2: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(9,&"boss"))
+	var low:=EnemySpawnEntry.new();low.unit_type_id=0;low.level=0;low.enemy_id="4:0/enemy_000"
+	verify(is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal")).max_hp-TowerEnemyStatsAssembler.assemble(data,low).max_hp,(20+8)*10*.8),"enemies: max HP +28 per level (guild units +20), x0.8")
 	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
-	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.24) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; chapter 4 enemies +24%")
+	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.5) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).attack,plain.attack*1.15) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).attack,plain.attack*1.35) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; floor 6 +15%, floor 11 +35%, chapter 4 +50%")
 	verify(TowerMapGenerator.average_level(19)>TowerMapGenerator.average_level(14)+8 and ItemRewards.odds(19)[&"legendary"]==20.0,"floors 16-20: higher levels, better items")
 
 ## 0.99.41: strategy card rarity, 특성 cards, 추방 refund.

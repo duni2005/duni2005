@@ -285,7 +285,7 @@ func render() -> void:
  inventory_count.text="장비 %d · 소모품 %d · 장착 %d · 전략카드 %d"%[controller.content.inventory.available().filter(func(i):return not ItemCatalog.get_item(i.kind).consumable).size(),controller.content.inventory.available().filter(func(i):return ItemCatalog.get_item(i.kind).consumable).size(),guild.state.inventory.filter(func(i):return not i.consumed and not i.equipped_to_member_id.is_empty()).size(),owned_cards.size()]
  upgrade_summary.member_name=guild.definition(selected.unit_type_id).display_name;upgrade_summary.level=selected.level;upgrade_summary.hp=selected.current_hp;upgrade_summary.max_hp=stats.max_hp
  upgrade_summary.exp_progress=GrowthRules.exp_progress(selected.total_exp);upgrade_summary.exp_needed=GrowthRules.exp_to_next(selected.level);upgrade_summary.total_exp=selected.total_exp;upgrade_summary.slot_gain=GuildMemberCombatStats.level_slots(selected.level+1)-GuildMemberCombatStats.level_slots(selected.level);upgrade_summary.next_slot_level=GuildMemberCombatStats.next_slot_level(selected.level);upgrade_summary.queue_redraw()
- var pack: int=GrowthRules.pack_cost();var level_cost: int=GrowthRules.packs_to_level(selected.total_exp)*pack
+ var pack: int=GrowthRules.pack_cost(selected.level);var level_cost: int=GrowthRules.packs_to_level(selected.total_exp)*pack
  var capped: bool=GrowthRules.at_cap(selected)
  upgrade_button.text="최대 레벨" if capped else "EXP +%d · %dG"%[GrowthRules.EXP_PACK,pack];upgrade_button.disabled=capped or guild.state.gold<pack or not controller.content.can_manage()
  level_up_button.text="★1 승급 시 해제" if capped else "레벨업 · %dG"%level_cost;level_up_button.disabled=capped or guild.state.gold<level_cost or not controller.content.can_manage()

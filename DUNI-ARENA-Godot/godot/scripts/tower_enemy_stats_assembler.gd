@@ -12,7 +12,10 @@ const CH1_BOSS_DAMAGE: float = .7
 ## 0.99.53: 미니보스 and 보스 of chapters 2-4 are weaker too (on top of CHAPTER_POWER).
 const LATER_BOSS_HP: float = .85
 const LATER_BOSS_DAMAGE: float = .85
-const CHAPTER_POWER: float = .08
+## 0.115: more HP and damage from chapter 2 (floor 6) on, much more from chapter 3 (floor 11).
+const CHAPTER_POWER = {2: .15, 3: .35, 4: .5}
+## Enemies get this much more max HP per level than guild units (LEVEL_HP), before the factors.
+const LEVEL_HP_EXTRA: float = 8.0
 ## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter.
 const CHAPTER_BOSS_HP: float = .8
 const CHAPTER_BOSS_DAMAGE: float = .8
@@ -24,6 +27,7 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	# Level growth scales the damage stats; elite/boss damage multipliers scale attack % (the
 	# whole hit), defense multipliers every defense.
 	var stats := UnitCombatStats.leveled(data, entry.level, .8 * entry.hp_multiplier, .8, .8 * entry.defense_multiplier, .8 * entry.speed_multiplier)
+	if UnitBalance.enabled:stats.max_hp += floorf(LEVEL_HP_EXTRA * maxi(0, entry.level) * .8 * entry.hp_multiplier + .5)
 	for kind in entry.items:
 		var item: ItemData = ItemCatalog.get_item(kind)
 		if item != null:stats.apply_item(item)
@@ -33,7 +37,7 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 		var chapter: int = chapter_of(entry)
 		if chapter == 1 and entry.rank in [&"elite", &"boss"]:chapter_hp = CH1_BOSS_HP;chapter_damage = CH1_BOSS_DAMAGE
 		elif chapter >= 2:
-			chapter_hp = 1 + CHAPTER_POWER * (chapter - 1);chapter_damage = chapter_hp
+			chapter_hp = 1 + float(CHAPTER_POWER.get(mini(chapter, 4), 0.0));chapter_damage = chapter_hp
 			if entry.rank in [&"elite", &"boss"]:chapter_hp *= LATER_BOSS_HP;chapter_damage *= LATER_BOSS_DAMAGE
 		if entry.rank == &"boss":chapter_hp *= CHAPTER_BOSS_HP;chapter_damage *= CHAPTER_BOSS_DAMAGE
 		stats.max_hp *= float(RANK_HP.get(entry.rank, 1.0)) * chapter_hp

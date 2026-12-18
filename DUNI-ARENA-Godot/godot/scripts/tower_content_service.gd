@@ -259,7 +259,7 @@ func buy_exp(member_id: String,packs: int) -> Dictionary:
 	if packs<1:return failure(&"invalid_amount")
 	if GrowthRules.at_cap(member):return failure(&"level_cap")
 	packs=mini(packs,ceili(float(GrowthRules.exp_cap(member.stars)-member.total_exp)/GrowthRules.EXP_PACK))
-	var gained: int=packs*GrowthRules.EXP_PACK;var cost: int=packs*GrowthRules.pack_cost()
+	var gained: int=packs*GrowthRules.EXP_PACK;var cost: int=packs*GrowthRules.pack_cost(member.level)
 	var receipt: String="exp:%s:%d:%d"%[member_id,member.total_exp,packs]
 	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
 	var old_max: float=guild.member_stats(member).max_hp

@@ -86,10 +86,11 @@ func _rooms(c: TowerController) -> void:
 	var best: Array = c.guild.living_members()
 	best.sort_custom(func(a, b):return a.stars > b.stars or a.stars == b.stars and a.level > b.level)
 	best = best.slice(0, GrowthRules.sortie_limit(state))
-	while state.gold - GrowthRules.pack_cost() >= GOLD_RESERVE:
+	while true:
 		var open: Array = best.filter(func(m):return not GrowthRules.at_cap(m))
 		if open.is_empty():break
 		open.sort_custom(func(a, b):return a.level < b.level)
+		if state.gold - GrowthRules.pack_cost(open[0].level) < GOLD_RESERVE:break
 		if not c.content_action(&"upgrade", {"member_id": open[0].member_id}).ok:break
 
 ## One event choice: the prize; the token shop revives the dead, then its tokens go on items.

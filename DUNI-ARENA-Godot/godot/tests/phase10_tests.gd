@@ -167,13 +167,13 @@ func equipment_growth() -> void:
 	t.guild.state.gold=10000
 	var result: Dictionary=t.content_action(&"upgrade",{"member_id":member.member_id})
 	verify(result.ok and member.total_exp==100 and member.level==1 and GrowthRules.exp_progress(member.total_exp)==20 and member.current_hp==0 and t.guild.state.gold==9900,"one 100 EXP pack: dead unit levels but stays dead, excess kept")
-	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==2 and member.total_exp==200 and t.guild.state.gold==9800,"instant level-up buys the one pack still needed")
+	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==2 and member.total_exp==200 and t.guild.state.gold==9900-GrowthRules.pack_cost(1),"instant level-up buys the one pack still needed (105 G at Lv.1)")
 	while member.level<10:verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok,"level-up repeats")
-	verify(member.level==10 and 10000-t.guild.state.gold==member.total_exp and member.total_exp>=1700 and member.total_exp<1800,"gold buys EXP 1:1 in 100 packs; overshoot stays as progress")
+	verify(member.level==10 and 10000-t.guild.state.gold>member.total_exp and member.total_exp>=1700 and member.total_exp<1800,"packs cost more as the level rises; overshoot stays as progress")
 	var stats: UnitCombatStats=t.guild.member_stats(member)
 	verify(stats.max_hp==350 and is_equal_approx(stats.attack,1) and is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(0)+30)) and is_equal_approx(stats.magic_damage,roundf(UnitStatTable.base_magic(0)+30)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(0)+30)) and is_equal_approx(stats.speed,base.move_speed+10) and stats.physical_defense==10 and stats.flat.get(&"melee",0)==10 and stats.flat.get(&"ultimate",0)==10,"integer growth: hp +20, damage / defense +3, defenses / tags / 궁극기 +1, speed +1")
 	var gold: int=t.guild.state.gold;var packs: int=GrowthRules.packs_to_level(member.total_exp)
-	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==11 and gold-t.guild.state.gold==packs*100,"no level cap; level-up spends packs x 100 G")
+	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==11 and gold-t.guild.state.gold==packs*GrowthRules.pack_cost(10),"no level cap; level-up spends packs x 150 G at Lv.10")
 	verify(t.guild.member_stats(member).max_hp==370,"growth keeps going past 10 (hp +20/level)")
 	var other: GuildMemberState=t.guild.all_members()[1];t.guild.state.gold=0;var hp: float=other.current_hp
 	verify(not t.content_action(&"upgrade",{"member_id":other.member_id}).ok and other.current_hp==hp and other.level==0,"failed upgrade unchanged")
@@ -183,7 +183,7 @@ func growth_rules() -> void:
 	groups+=1
 	verify(GrowthRules.exp_to_next(0)==80 and GrowthRules.exp_to_next(9)==260 and GrowthRules.exp_for_level(10)==1700,"EXP per level = 80 + 20L, same as the old gold cost")
 	verify(GrowthRules.level_for_exp(1699)==9 and GrowthRules.level_for_exp(1700)==10 and GrowthRules.exp_progress(1750)==50,"level and in-level progress from total EXP")
-	verify(GrowthRules.EXP_PACK==100 and GrowthRules.pack_cost()==100 and GrowthRules.packs_to_level(GrowthRules.exp_for_level(3)+50)==1 and GrowthRules.packs_to_level(GrowthRules.exp_for_level(5))==2,"EXP sold in 100 packs; level-up buys ceil(missing/100)")
+	verify(GrowthRules.EXP_PACK==100 and GrowthRules.pack_cost()==100 and GrowthRules.pack_cost(10)==150 and GrowthRules.packs_to_level(GrowthRules.exp_for_level(3)+50)==1 and GrowthRules.packs_to_level(GrowthRules.exp_for_level(5))==2,"EXP sold in 100 packs; level-up buys ceil(missing/100)")
 	var m:=GuildMemberState.new();m.level=7;verify(m.total_exp==GrowthRules.exp_for_level(7) and m.level==7,"setting a level stores its cumulative EXP")
 	var t:=tower();t.guild.state.gold=10000;var limits: Array=[];var spent: Array=[]
 	verify(GrowthRules.sortie_limit(t.guild.state)==3,"three units sortie by default")

@@ -57,7 +57,9 @@ static func level_for_exp(total_exp: int) -> int:
 ## Experience gained inside the current level.
 static func exp_progress(total_exp: int) -> int:return total_exp - exp_for_level(level_for_exp(total_exp))
 static func gold_for_exp(amount: int) -> int:return ceili(float(amount) / EXP_PER_GOLD)
-static func pack_cost() -> int:return gold_for_exp(EXP_PACK)
+## A pack costs PACK_COST_STEP more gold per level of the unit buying it.
+const PACK_COST_STEP: int = 5
+static func pack_cost(level: int = 0) -> int:return gold_for_exp(EXP_PACK) + PACK_COST_STEP * maxi(0, level)
 ## Packs needed to reach the next level; the excess stays as progress.
 static func packs_to_level(total_exp: int) -> int:
 	return ceili(float(exp_to_next(level_for_exp(total_exp)) - exp_progress(total_exp)) / EXP_PACK)
