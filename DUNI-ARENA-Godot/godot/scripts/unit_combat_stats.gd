@@ -96,8 +96,8 @@ const LEVEL_POINTS: float = 1.0
 const LEVEL_SPEED: float = 1.0
 const LEVEL_ATTACK_SPEED: float = .005
 ## A unit at `level` (0 = recruited): table values plus the level integers, then times the
-## factors (stars, tower enemies), rounded to whole numbers. Its own skill tags and 궁극기 get
-## LEVEL_POINTS a level.
+## factors (stars, tower enemies), rounded to whole numbers. Every tag, element and 궁극기 gets
+## LEVEL_POINTS a level (the unit's own or not).
 static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_factor: float = 1, defense_factor: float = 1, speed_factor: float = 1) -> UnitCombatStats:
 	var stats := from_table(data);var n: float = maxf(0, level)
 	stats.max_hp = floorf((stats.max_hp + LEVEL_HP * n) * hp_factor + .5)
@@ -108,8 +108,7 @@ static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_fac
 	stats.speed = (stats.speed + LEVEL_SPEED * n) * speed_factor
 	stats.attack_speed += LEVEL_ATTACK_SPEED * n
 	if n > 0:
-		for tag in UnitStatTable.own_tags(data.type_id):stats.flat[tag] = float(stats.flat.get(tag, 0)) + LEVEL_POINTS * n
-		stats.flat[UnitStatTable.ULTIMATE_STAT] = float(stats.flat.get(UnitStatTable.ULTIMATE_STAT, 0)) + LEVEL_POINTS * n
+		for key in UnitStatTable.ELEMENTS + UnitStatTable.DAMAGE_TAGS + [UnitStatTable.ULTIMATE_STAT]:stats.flat[key] = float(stats.flat.get(key, 0)) + LEVEL_POINTS * n
 	return stats
 ## Gear rules shared by guild members and custom battle entries.
 func apply_item(item: ItemData) -> void:

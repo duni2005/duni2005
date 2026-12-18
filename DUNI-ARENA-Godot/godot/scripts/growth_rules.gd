@@ -11,12 +11,18 @@ const EXP_PACK: int = 100
 ## Experience added on top of the three units' combined experience when they promote.
 const PROMOTION_BONUS_EXP: int = 300
 const MAX_STARS: int = 2
-## Extra HP, damage and defense by star rank (★1 +60%, ★2 +200%), on top of level growth.
-const STAR_BONUS: Array[float] = [0.0, .6, 2.0]
+## Extra HP, damage and every defense by star rank (★1 +80%, ★2 +250%), on top of level growth.
+const STAR_BONUS: Array[float] = [0.0, .8, 2.5]
 static func star_bonus(stars: int) -> float:return STAR_BONUS[clampi(stars, 0, MAX_STARS)]
-## Extra attack speed by star rank (★1 +10%, ★2 +25%); move speed is not touched.
-const STAR_ATTACK_SPEED: Array[float] = [0.0, .1, .25]
+## Extra attack speed by star rank (★1 +15%, ★2 +35%).
+const STAR_ATTACK_SPEED: Array[float] = [0.0, .15, .35]
 static func star_attack_speed(stars: int) -> float:return STAR_ATTACK_SPEED[clampi(stars, 0, MAX_STARS)]
+## Extra move speed by star rank (★1 +10%, ★2 +20%).
+const STAR_SPEED: Array[float] = [0.0, .1, .2]
+static func star_speed(stars: int) -> float:return STAR_SPEED[clampi(stars, 0, MAX_STARS)]
+## Points on every tag, element and 궁극기 by star rank (★1 +10, ★2 +25).
+const STAR_POINTS: Array[float] = [0.0, 10.0, 25.0]
+static func star_points(stars: int) -> float:return STAR_POINTS[clampi(stars, 0, MAX_STARS)]
 ## Units that may sortie into a tower battle, before any upgrade.
 const SORTIE_BASE: int = 3
 ## Gold for each sortie upgrade, in order (+1 unit each; at most SORTIE_BASE + 11 = 14).

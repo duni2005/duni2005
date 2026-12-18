@@ -10,6 +10,8 @@ var exp_needed: int=1
 var total_exp: int=0
 ## Item slots the next level adds (shown as its own chip on the right).
 var slot_gain: int=0
+## The level that gives the next item slot (0: no more from levels).
+var next_slot_level: int=0
 ## Compact (inside a room's tab): name, HP and EXP only, without the per-level growth chips.
 var compact: bool=false
 func _ready() -> void:
@@ -35,7 +37,9 @@ func _draw() -> void:
 	var slot_rect:=Rect2(size.x-slot_cell,86,slot_cell,32);var gained: bool=slot_gain>0
 	draw_style_box(_chip(Color("1a2440") if gained else Color("161b28")),slot_rect)
 	draw_string(font,slot_rect.position+Vector2(7,13),"장비칸",HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,10,ArenaUI.MUTED)
-	draw_string(bold,slot_rect.position+Vector2(7,28),"+%d"%slot_gain,HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,11,Color("8fc4ff") if gained else ArenaUI.MUTED)
+	# The next level's slot, else the level that gives the next one ("Lv.10 +1").
+	var slot_text: String="+%d"%slot_gain if gained else ("Lv.%d"%next_slot_level if next_slot_level>0 else "최대")
+	draw_string(bold,slot_rect.position+Vector2(7,28),slot_text,HORIZONTAL_ALIGNMENT_LEFT,slot_cell-12,11,Color("8fc4ff") if gained else ArenaUI.MUTED)
 	for i in range(4):
 		# One slim chip per stat: name on the left, growth per level on the right.
 		var rect:=Rect2(i*(cell+gap),86,cell,32)

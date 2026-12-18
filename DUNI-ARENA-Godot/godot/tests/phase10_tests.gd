@@ -67,8 +67,8 @@ func golden() -> void:
 	var plain: GuildMemberState=g.create_member(0);var starred: GuildMemberState=g.create_member(0);plain.level=4;starred.level=4;starred.stars=2
 	var one: GuildMemberState=g.create_member(0);one.level=4;one.stars=1
 	var p_stats: UnitCombatStats=g.member_stats(plain);var s_stats: UnitCombatStats=g.member_stats(starred);var o_stats: UnitCombatStats=g.member_stats(one)
-	verify(absf(s_stats.max_hp-p_stats.max_hp*3)<=1.5 and is_equal_approx(s_stats.physical_damage,p_stats.physical_damage*3) and is_equal_approx(s_stats.defense,p_stats.defense*3) and is_equal_approx(s_stats.speed,p_stats.speed) and s_stats.attack==p_stats.attack and is_equal_approx(s_stats.attack_speed,p_stats.attack_speed+.25) and is_equal_approx(o_stats.attack_speed,p_stats.attack_speed+.1),"★2: HP · damage · defense +200%, attack speed +25% (★1 +10%), move speed and attack % unchanged")
-	verify(absf(o_stats.max_hp-p_stats.max_hp*1.6)<=1.5 and is_equal_approx(o_stats.physical_damage,p_stats.physical_damage*1.6),"★1: +60%")
+	verify(absf(s_stats.max_hp-p_stats.max_hp*3.5)<=1.5 and absf(s_stats.physical_damage-p_stats.physical_damage*3.5)<=.6 and absf(s_stats.defense-p_stats.defense*3.5)<=.6 and is_equal_approx(s_stats.speed,p_stats.speed*1.2) and s_stats.attack==p_stats.attack and is_equal_approx(s_stats.attack_speed,p_stats.attack_speed+.35) and is_equal_approx(o_stats.attack_speed,p_stats.attack_speed+.15) and is_equal_approx(float(s_stats.flat.get(&"melee",0)),float(p_stats.flat.get(&"melee",0))+25),"★2: HP · damage · defense +250%, attack speed +35% (★1 +15%), move speed +20%, every tag +25")
+	verify(absf(o_stats.max_hp-p_stats.max_hp*1.8)<=1.5 and absf(o_stats.physical_damage-p_stats.physical_damage*1.8)<=.6 and is_equal_approx(o_stats.speed,p_stats.speed*1.1),"★1: +80%, move speed +10%")
 	for type in range(26):verify(base[type]==[g.definition(type).max_hp,g.definition(type).attack,g.definition(type).defense_power,g.definition(type).move_speed],"shared UnitData immutable")
 func recruit_shop() -> void:
 	groups+=1
@@ -155,9 +155,9 @@ func equipment_growth() -> void:
 	verify(not t.content_action(&"equip",{"item_id":boots.item_id,"member_id":member.member_id}).ok and boots.equipped_to_member_id.is_empty(),"two slots enforce")
 	verify(not t.content_action(&"equip",{"item_id":vital.item_id,"member_id":t.guild.all_members()[1].member_id}).ok,"no move/double equip")
 	member.stars=1;verify(t.content_action(&"equip",{"item_id":boots.item_id,"member_id":member.member_id}).ok,"one star three slots")
-	verify(is_equal_approx(t.guild.member_stats(member).speed,base.move_speed*1.1),"stars + boots speed (no star stats)")
+	verify(is_equal_approx(t.guild.member_stats(member).speed,base.move_speed*1.1*1.1),"★1 + boots speed")
 	member.stars=2;give(t,&"boots",member)
-	verify(GuildMemberCombatStats.equipment_limit(member)==4 and is_equal_approx(t.guild.member_stats(member).speed,base.move_speed*1.21),"two stars4 slots /boots multiply")
+	verify(GuildMemberCombatStats.equipment_limit(member)==4 and is_equal_approx(t.guild.member_stats(member).speed,base.move_speed*1.2*1.21),"two stars4 slots /boots multiply")
 	var ids: Array=t.content.inventory.equipped(member.member_id).map(func(i):return i.item_id)
 	var recovery: ItemInstance=t.content.inventory.give(&"reengrave")
 	verify(t.content_action(&"equip",{"item_id":recovery.item_id,"member_id":member.member_id}).ok and recovery.consumed,"reengrave consumes")

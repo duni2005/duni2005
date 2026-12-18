@@ -2,11 +2,15 @@ class_name GuildMemberCombatStats
 extends RefCounted
 ## Integer level growth (UnitCombatStats.leveled: HP +20, physical/magic +3, defense +3 … per
 ## level), multiplicative gear, attack % growth from fang kills. Stars multiply HP, damage and
-## defense (GrowthRules.STAR_BONUS), raise attack speed (STAR_ATTACK_SPEED) and add equipment slots.
+## every defense (GrowthRules.STAR_BONUS), raise attack and move speed (STAR_ATTACK_SPEED, STAR_SPEED),
+## add points to every tag (STAR_POINTS) and add equipment slots.
 static func assemble(data: UnitData,member: GuildMemberState,inventory: InventoryService) -> UnitCombatStats:
 	var level: int=member.level;var star: float=1+GrowthRules.star_bonus(member.stars)
-	var stats:=UnitCombatStats.leveled(data,level,star,star,star)
+	var stats:=UnitCombatStats.leveled(data,level,star,star,star,1+GrowthRules.star_speed(member.stars))
 	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars)
+	stats.physical_defense=floorf(stats.physical_defense*star+.5);stats.magic_defense=floorf(stats.magic_defense*star+.5)
+	if member.stars>0:
+		for key in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS+[UnitStatTable.ULTIMATE_STAT]:stats.flat[key]=float(stats.flat.get(key,0))+GrowthRules.star_points(member.stars)
 	for instance in inventory.equipped(member.member_id):
 		var item: ItemData=ItemCatalog.of(instance)
 		if item==null:continue
@@ -26,6 +30,11 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 static func equipment_limit(member: GuildMemberState) -> int:return 2+clampi(member.stars,0,GrowthRules.MAX_STARS)+level_slots(member.level)
 ## Item slots a level adds (0.99.8 balance layer): +1 at Lv.10 and +1 more at Lv.20.
 const SLOT_LEVELS: Array[int] = [10, 20]
+## The first level above `level` that adds an item slot (0: none left).
+static func next_slot_level(level: int) -> int:
+	for l in SLOT_LEVELS:
+		if l>level and UnitBalance.enabled:return l
+	return 0
 static func level_slots(level: int) -> int:
 	return SLOT_LEVELS.filter(func(l):return level>=l).size() if UnitBalance.enabled else 0
 static func heal(guild: GuildManager,member: GuildMemberState,base: float,revive: bool=false) -> float:

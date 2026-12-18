@@ -18,7 +18,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);add_child(column)
 	var close: Button = ArenaUI.dialog_header(self, column, "승급")
 	info = Label.new();info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;info.add_theme_font_size_override("font_size", 11);info.add_theme_color_override("font_color", ArenaUI.MUTED)
-	info.text = "같은 캐릭터·같은 성급의 생존 유닛 3명으로 승급합니다. 주 유닛은 남아 성급이 오르고, 재료 2명은 사라집니다.\n세 유닛의 경험치는 합쳐지고 승급 보너스가 더해집니다. 재료의 장비는 주 유닛의 빈 칸에 장착되고, 남는 장비는 인벤토리로 돌아갑니다."
+	info.text = "같은 캐릭터·같은 성급의 생존 유닛 3명으로 승급합니다. 주 유닛은 남아 성급이 오르고, 재료 2명은 사라집니다.\n세 유닛의 경험치는 합쳐지고 승급 보너스가 더해집니다. 재료의 장비는 주 유닛의 빈 칸에 장착되고, 남는 장비는 인벤토리로 돌아갑니다.\n" + bonus_text()
 	column.add_child(info)
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;column.add_child(slots)
 	var scroll := ScrollContainer.new();scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;column.add_child(scroll)
@@ -99,3 +99,9 @@ func _promote() -> void:
 	hide()
 	# The result (new level included) is revealed only now, by the promotion cutscene.
 	promoted.emit({"kind":"promotion", "key":"promote:%s:%d" % [member.member_id, member.stars], "title":controller.guild.definition(member.unit_type_id).display_name, "type":member.unit_type_id, "stars":member.stars, "slots":GuildMemberCombatStats.equipment_limit(member), "level":member.level, "point":point})
+## What each star adds (GrowthRules), one line per star.
+static func bonus_text() -> String:
+	var lines: Array = []
+	for star in [1, 2]:
+		lines.append("★%d: 최대 HP · 피해 · 방어력 +%d%%, 공격속도 +%d%%, 이동속도 +%d%%, 모든 태그 +%d" % [star, roundi(GrowthRules.star_bonus(star) * 100), roundi(GrowthRules.star_attack_speed(star) * 100), roundi(GrowthRules.star_speed(star) * 100), roundi(GrowthRules.star_points(star))])
+	return "\n".join(lines)

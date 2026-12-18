@@ -490,14 +490,6 @@ static func formula(type_id: int, sp: Dictionary, stats: UnitCombatStats) -> Arr
 	var value: float = float(sp.base) + damage_stat(stats, sp.kind) * float(sp.ratio) + flat_points(stats, sp) * c
 	return [" + ".join(parts), value]
 static func _short(v: float) -> String:return str(roundi(v)) if is_equal_approx(v, roundf(v)) else String.num(v, 1)
-## Every tag on the unit's own damage instances (they grow by level, 7단계).
-static func own_tags(type_id: int) -> Array:
-	var tags: Array = []
-	for d in instances(type_id):
-		if d.key == &"transcend":continue
-		for t in d.tags:
-			if not t in tags:tags.append(t)
-	return tags
 ## Raw damage of one instance before any multiplier or mitigation.
 static func raw(u, key: StringName) -> float:
 	var s: Dictionary = spec(spec_type(u, key), key)
