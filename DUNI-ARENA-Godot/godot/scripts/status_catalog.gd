@@ -75,6 +75,8 @@ const ENTRIES = {
 	&"dark_mark":["암흑 표식", &"mark", "skull", "다른 유닛이 직접 공격으로 터뜨리면 그 공격 피해 +20%."],
 	&"saint":["성자", &"mark", "crown", "광신도가 따르는 성자. 따르는 광신도마다 주는 피해 +10%."],
 	&"gift_power":["선물: 힘", &"buff", "event", "산타의 선물. 공격력 +50%."],
+	&"focus_fire":["집중 포화", &"debuff", "cursedTarget", "전략카드. 적 전원의 표적이 된다. 받는 피해 증가."],
+	&"blood_pact":["피의 계약", &"buff", "bleedBlade", "전략카드. 공격력 증가."],
 	&"bleed_stack":["출혈", &"debuff", "bleedBlade", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
 	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 받는 치유 -85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
@@ -242,6 +244,8 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "targetedTime") > 0:add.call(&"targeted", _secs(_num(s, "targetedTime")))
 	if _num(s, "giftWeakTime") > 0:add.call(&"gift_weak", _secs(_num(s, "giftWeakTime")))
 	if _num(s, "giftPowerTime") > 0:add.call(&"gift_power", _secs(_num(s, "giftPowerTime")))
+	if _num(s, "focusFireTime") > 0:add.call(&"focus_fire", _secs(_num(s, "focusFireTime")))
+	if _num(s, "bloodPactTime") > 0:add.call(&"blood_pact", _secs(_num(s, "bloodPactTime")))
 	if s.has("bountyBy"):add.call(&"bounty")
 	if u != null and is_instance_valid(u.battle) and _num(s, "noHealUntil") > u.battle.clock.elapsed:add.call(&"no_heal", "%.1f초" % (_num(s, "noHealUntil") - u.battle.clock.elapsed))
 	if _num(s, "krampusSack") > 0:add.call(&"krampus_sack", "%.1f초" % _num(s, "krampusSack"))

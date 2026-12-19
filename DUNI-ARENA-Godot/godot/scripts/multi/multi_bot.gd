@@ -45,7 +45,13 @@ func play_cards(m: TurningPointManager) -> void:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 		match data.usage:
 			&"instant":m.play(card.card_id)
-			&"position":m.play(card.card_id, "", front if card.kind == &"barrier" else mid)
+			&"position":
+				var foe_mid: Vector2 = front
+				if not foes.is_empty():
+					foe_mid = Vector2.ZERO
+					for u in foes:foe_mid += u.position
+					foe_mid /= foes.size()
+				m.play(card.card_id, "", front if card.kind == &"barrier" else foe_mid if card.kind in [&"meteor", &"gravity_orb"] else mid)
 			_:
 				var targets: Array = StrategyCardExecutor.targets(m, data)
 				if targets.is_empty():continue

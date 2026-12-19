@@ -80,6 +80,7 @@ static func _target(manager: TurningPointManager, data: StrategyCardData, condit
 		&"melee":return u.data.attack_range < StrategyCardTuning.MELEE_RANGE
 		&"rush":return u.stance == CombatStance.RUSH
 		&"low_hp":return u.current_hp <= u.max_hp * StrategyCardTuning.LOW_HP
+		&"not_low_hp":return u.current_hp > u.max_hp * StrategyCardTuning.LOW_HP
 		&"planning":
 			var plan: EnemyTurningPlan = manager.plan_of(u)
 			return plan != null and (data.disrupt == &"" or tier_rank(plan.tier()) <= tier_rank(data.disrupt))
@@ -98,6 +99,7 @@ static func _hint(data: StrategyCardData, condition: StringName, side: String) -
 		&"melee":return "근접형 아군을 선택하세요"
 		&"rush":return "저돌적 성향의 %s을 선택하세요" % side
 		&"low_hp":return "HP 30%% 이하인 %s을 선택하세요" % side
+		&"not_low_hp":return "HP 30%% 초과인 %s을 선택하세요" % side
 		&"planning":return "특수전략(%s)을 준비 중인 적을 선택하세요" % StrategyCardData.DISRUPT_NAMES.get(data.disrupt, "") if data.disrupt != &"high" else "특수전략을 준비 중인 적을 선택하세요"
 	return ""
 
@@ -128,20 +130,54 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		if not target_condition(manager, data, unit): return {"code": Code.CONDITION, "hint": target_hint(data)}
 	if data.usage == &"position" and (not point.is_finite() or point.x < 20 or point.y < 20 or point.x > ArenaMap.side - 20 or point.y > ArenaMap.side - 20):
 		return {"code": Code.NO_POSITION}
+	# 덫 지대: never on or next to an enemy.
+	if card.kind == &"trap" and manager.battle.units.any(func(v): return v.alive and manager.is_foe(v) and v.position.distance_to(point) < StrategyCardTuning.TRAP_CLEAR):
+		return {"code": Code.NO_POSITION, "hint": "적이 없는 곳에 설치하세요"}
 	if dry: return {"code": Code.OK, "kind": card.kind, "pending": true}
 	var member_id: String = unit.source_member_id if unit != null and unit.team == manager.team else ""
 	# 전술가의 깃펜: cards used on the bearer are QUILL_POWER times as strong.
 	var k: float = ItemTuning.QUILL_POWER if unit != null and unit.team == manager.team and ItemEffects.has(unit, &"tacticianQuill") else 1.0
 	if k > 1: ItemEffects.proc(unit, &"tacticianQuill")
+	# 연속 지휘: every other card played in this turning point is twice as strong.
+	if manager.double_serial == manager.serial and card.kind != &"chain_command": k *= StrategyCardCatalog.get_card(&"chain_command").amount
+	var source = card_source(manager)
 	var command: StrategyCommand
 	match card.kind:
 		&"disrupt", &"block", &"seal":
 			if manager.remove_plan(unit) == null: return {"code": Code.NO_EFFECT}
 			if card.kind == &"seal" and data.extra > 0: unit.set_state("planSealedThrough", float(manager.serial + int(data.extra)))
 		&"barrier":
-			manager.add_wall(point, data.amount, data.duration)
+			manager.add_wall(point, data.amount, data.duration * k)
 		&"heal_zone":
-			manager.add_heal_zone(point, data.extra, data.amount, data.duration)
+			manager.add_heal_zone(point, data.extra, data.amount * k, data.duration)
+		&"chain_command":
+			if manager.double_serial == manager.serial: return {"code": Code.NO_EFFECT}
+			manager.double_serial = manager.serial
+		&"all_in":
+			var any_full: bool = false
+			for ally in manager.battle.units:
+				if not ally.alive or ally.team != manager.team or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
+				if manager.battle.full_characters_enabled: any_full = ally.ultimate.gain(ally, data.amount) > 0 or any_full
+				elif ally.ultimate_gauge < 100: ally.ultimate_gauge = 100;any_full = true
+			if not any_full: return {"code": Code.NO_EFFECT}
+		&"focus_fire":
+			manager.battle.focus_fire[manager.team] = {"id": unit.actor_id(), "until": manager.battle.clock.elapsed + data.duration * k}
+			unit.set_state("focusFireTime", data.duration * k);unit.set_state("focusFireTaken", data.amount * k)
+			manager.battle.emit_combat_event(&"card_focus", unit.position, {"actor_id": unit.battle_id})
+		&"blood_pact":
+			unit.current_hp = maxf(1, unit.current_hp - unit.max_hp * data.extra)
+			unit.set_state("bloodPactTime", data.duration);unit.set_state("bloodPactPower", data.amount * k)
+			manager.battle.emit_combat_event(&"card_blood_pact", unit.position, {"actor_id": unit.battle_id})
+		&"execute", &"trap", &"meteor", &"gravity_orb":
+			if source == null: return {"code": Code.NO_EFFECT}
+			var zone: Dictionary = {"kind": String(card.kind), "team": manager.team, "source": source.actor_id(), "pct": data.amount * k, "big_pct": data.extra * k, "life": data.duration, "max_life": data.duration, "tick": 0.0, "center": point}
+			match card.kind:
+				&"execute":zone.merge({"actor": unit.actor_id(), "center": unit.position, "radius": 0.0}, true)
+				&"trap":zone.merge({"radius": StrategyCardTuning.TRAP_RADIUS, "life": 9999.0, "hold": data.duration * k}, true)
+				&"meteor":zone.merge({"radius": StrategyCardTuning.METEOR_RADIUS, "stun": 1.0 * k}, true)
+				&"gravity_orb":zone.merge({"radius": StrategyCardTuning.GRAVITY_RADIUS, "life": data.duration + .05}, true)
+			manager.battle.card_zones.append(zone)
+			manager.battle.emit_combat_event(StringName("card_" + String(card.kind)), zone.center, {"radius": float(zone.radius)})
 		&"pressure":
 			if unit.ultimate_gauge <= 0: return {"code": Code.NO_EFFECT}
 			unit.ultimate_gauge = 0
@@ -149,9 +185,9 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			var any: bool = false
 			for ally in manager.battle.units:
 				if not ally.alive or ally.original_team != manager.team or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
-				var healed: float = StrategyEffects.heal(ally, ally.max_hp * data.amount)
-				var gained: float = ally.ultimate.gain(ally, data.extra) if manager.battle.full_characters_enabled else 0.0
-				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra) - ally.ultimate_gauge;ally.ultimate_gauge += gained
+				var healed: float = StrategyEffects.heal(ally, ally.max_hp * data.amount * k)
+				var gained: float = ally.ultimate.gain(ally, data.extra * k) if manager.battle.full_characters_enabled else 0.0
+				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra * k) - ally.ultimate_gauge;ally.ultimate_gauge += gained
 				any = any or healed > 0 or gained > 0
 			if not any: return {"code": Code.NO_EFFECT}
 		&"mango":
@@ -195,6 +231,13 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	manager.card_played.emit(card_id, unit.actor_id() if unit != null else "", point)
 	return {"code": Code.OK, "kind": card.kind, "pending": command != null}
 
+## The ally that card damage is credited to (kills and their gold): the first living deployed ally.
+static func card_source(manager: TurningPointManager):
+	for u in manager.battle.units:
+		if u.alive and u.team == manager.team and not u.source_member_id.is_empty():return u
+	for u in manager.battle.units:
+		if u.alive and u.team == manager.team:return u
+	return null
 ## Marks a card used: 소모 → consumed; 일반 / 쿨타임 → used this battle, 쿨타임 also starts its
 ## cooldown (won battle rooms). Passives are marked this way when the battle starts.
 static func record_use(manager: TurningPointManager, card: StrategyCardInstance, data: StrategyCardData) -> void:

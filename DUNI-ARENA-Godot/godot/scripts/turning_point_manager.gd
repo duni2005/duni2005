@@ -18,6 +18,8 @@ var battle: BattleManager
 var guild: GuildManager
 var next_at: float = FIRST
 var serial: int = 0
+## 연속 지휘: the turning point (serial) in which played cards count twice.
+var double_serial: int = -1
 var enabled: bool = true
 var current: TurningPointState
 var resolve_count: int = 0
@@ -337,7 +339,7 @@ func add_wall(point: Vector2, length: float, life: float) -> void:
 	battle.emit_combat_event(&"card_wall", point, {"angle": toward.orthogonal().angle(), "length": length})
 ## 치유 장판: a healing area at `point` for `life` s; allies inside heal `rate` of max HP a second.
 func add_heal_zone(point: Vector2, radius: float, rate: float, life: float) -> void:
-	battle.card_zones.append({"center": point, "radius": radius, "rate": rate, "life": life, "max_life": life, "tick": 0.0, "team": team})
+	battle.card_zones.append({"kind": "heal", "center": point, "radius": radius, "rate": rate, "life": life, "max_life": life, "tick": 0.0, "team": team})
 	battle.emit_combat_event(&"card_heal_zone", point, {"radius": radius})
 ## Plays a hand card from the UI: on a unit (actor id) or at a field point.
 func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.INF) -> Dictionary:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"trap"
+display_name = "덫 지대"
+description = "적이 없는 곳에 덫을 설치한다. 처음 밟은 적에게 최대 HP 10% 피해(보스·미니보스 4%)와 속박 5초."
+amount = 0.1
+duration = 5
+gold_price = 300
+card_kind = &"active"
+usage = &"position"
+cooldown_type = &"cooldown"
+cooldown_wins = 1
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0.04
+image = ""

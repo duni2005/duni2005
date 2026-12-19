@@ -24,6 +24,16 @@ const DEFINITIONS = {
 	&"ace_swords": preload("res://data/strategy/ace_swords.tres"),
 	&"the_sun": preload("res://data/strategy/the_sun.tres"),
 	&"wheel_fortune": preload("res://data/strategy/wheel_fortune.tres"),
+	&"focus_fire": preload("res://data/strategy/focus_fire.tres"),
+	&"trap": preload("res://data/strategy/trap.tres"),
+	&"blood_pact": preload("res://data/strategy/blood_pact.tres"),
+	&"loot": preload("res://data/strategy/loot.tres"),
+	&"chain_command": preload("res://data/strategy/chain_command.tres"),
+	&"execute": preload("res://data/strategy/execute.tres"),
+	&"meteor": preload("res://data/strategy/meteor.tres"),
+	&"gravity_orb": preload("res://data/strategy/gravity_orb.tres"),
+	&"all_in": preload("res://data/strategy/all_in.tres"),
+	&"the_moon": preload("res://data/strategy/the_moon.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
@@ -34,12 +44,14 @@ const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"tr
 const RARITY = {
 	&"mango":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
+	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare",
 	&"resonance":&"epic", &"block":&"epic", &"iron":&"epic", &"heal_zone":&"epic",
-	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary",
-	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait",
+	&"chain_command":&"epic", &"execute":&"epic", &"meteor":&"epic", &"gravity_orb":&"epic",
+	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary",
+	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait",
 }
 ## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`].
-const TRAITS = {&"ace_swords":[&"gladiator", &"melee"], &"the_sun":[&"light", &"light"], &"wheel_fortune":[&"storm", &"wind"]}
+const TRAITS = {&"ace_swords":[&"gladiator", &"melee"], &"the_sun":[&"light", &"light"], &"wheel_fortune":[&"storm", &"wind"], &"the_moon":[&"darkness", &"dark"]}
 static func rarity_of(kind: StringName) -> StringName:return RARITY.get(kind, &"common")
 static func rarity_name(kind: StringName) -> String:return RARITY_NAMES[rarity_of(kind)]
 static func color_of(kind: StringName) -> Color:return RARITY_COLORS[rarity_of(kind)]

@@ -98,6 +98,8 @@ static func outgoing(source, target, spec: Dictionary, options: Dictionary) -> f
 	# 목표 (석궁): wind damage taken +15% in all (the general +10% comes from taken()).
 	if target.state_value("targetedTime") > 0 and spec.get("tags", []).has(&"wind"):factor *= TARGETED_WIND / TARGETED_TAKEN
 	if source.state_value("giftPowerTime") > 0:factor *= GIFT_FACTOR
+	# 피의 계약 (strategy card): 공격력 +bloodPactPower.
+	if source.state_value("bloodPactTime") > 0:factor *= 1 + source.state_value("bloodPactPower")
 	if source.state_value("frenzyTime") > 0:factor *= FRENZY_DEALT
 	if source.state_value("parasitized") > 0:factor *= PARASITE_ATTACK
 	return factor
@@ -112,7 +114,7 @@ const FRENZY_DEALT: float = 1.05
 const FRENZY_TAKEN: float = 1.15
 ## 현상금 (바운티 헌터): a bountied unit takes 5% more damage.
 const BOUNTY_TAKEN: float = 1.05
-static func taken(u) -> float:return (FROSTBITE_TAKEN if u.state_value("frostbiteTime") > 0 else 1.0) * (TARGETED_TAKEN if u.state_value("targetedTime") > 0 else 1.0) * (GIFT_FACTOR if u.state_value("giftWeakTime") > 0 else 1.0) * (BOUNTY_TAKEN if u.character_specific_state.has("bountyBy") else 1.0) * (FRENZY_TAKEN if u.state_value("frenzyTime") > 0 else 1.0)
+static func taken(u) -> float:return (FROSTBITE_TAKEN if u.state_value("frostbiteTime") > 0 else 1.0) * (TARGETED_TAKEN if u.state_value("targetedTime") > 0 else 1.0) * (GIFT_FACTOR if u.state_value("giftWeakTime") > 0 else 1.0) * (BOUNTY_TAKEN if u.character_specific_state.has("bountyBy") else 1.0) * (FRENZY_TAKEN if u.state_value("frenzyTime") > 0 else 1.0) * (1 + u.state_value("focusFireTaken") if u.state_value("focusFireTime") > 0 else 1.0)
 static func attack_speed(u) -> float:
 	if u.character_specific_state.is_empty():return 1
 	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)
@@ -278,7 +280,7 @@ static func advance(battle, dt: float) -> void:
 		if u.state_value("frozenTime") > 0:
 			u.set_state("frozenTime", maxf(0, u.state_value("frozenTime") - dt))
 			if u.state_value("frozenTime") <= 0:u.set_state("frostbiteTime", FROSTBITE_TIME)
-		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "frenzyTime", "blindTime"]:
+		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime"]:
 			if u.state_value(key) > 0:u.set_state(key, maxf(0, u.state_value(key) - dt))
 		if u.state_value("frenzyTime") <= 0 and u.character_specific_state.has("frenzyTeam"):end_frenzy(u)
 		for pair in [["frostbitePending", "frostbiteSource", &"frostbite", FROSTBITE_HIT], ["erodePending", "erosionSource", &"erosion", EROSION_DAMAGE]]:

@@ -73,6 +73,8 @@ func _on_death(unit: BattleUnit, _source) -> void:
 			var reward: Dictionary = {"gold": floori((10 + battle.rng.randi_range(0,30)) * factor * TrialEffects.kill_gold(room.trials) + .5), "tokens": int(battle.rng.randf() < minf(.25,.03*factor) and kill_tokens)}
 			# 행운: every kill pays more.
 			reward.gold += SynergyCatalog.kill_gold(battle)
+			# 전리품 사냥 (passive card): kill gold doubled.
+			if BattlePassives.has(battle, &"loot"):reward.gold *= int(StrategyCardCatalog.get_card(&"loot").amount)
 			if not kill_gold:reward.gold = 0
 			room.kill_rewards[enemy_id] = reward
 			guild.state.gold += reward.gold; guild.state.tokens += reward.tokens

@@ -132,6 +132,7 @@ func run(tree: SceneTree) -> void:
 	items_0960(tree)
 	items_0970(tree)
 	cards_0980(tree)
+	cards_0116(tree)
 	cards_0990(tree)
 	attack_flow_0994(tree)
 	balance_0995()
@@ -1897,7 +1898,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==21
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==31
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -2183,6 +2184,38 @@ func balance_0998() -> void:
 		for id in ids:stocked=stocked or ids.count(id)>1
 	print("SHOP reengrave in %d/200 shops" % with)
 	verify(absf(with/200.0-.5)<.1 and copies_ok and not stocked,"재각인: 1-2 extra in about half the shops, never in the item stock; offer ids unique")
+## 0.116 전략카드: 집중 포화, 덫 지대, 피의 계약, 처형 선고, 유성 낙하, 중력 구슬, 올인, 연속 지휘.
+func cards_0116(tree: SceneTree) -> void:
+	var helper:=Phase5Tests.new();helper.host=tree;var f: Dictionary=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear()
+	var tp: TurningPointManager=f.tp;var st: RunState=f.guild.state;var b: BattleManager=f.battle
+	var ids: Dictionary={}
+	for k in [&"focus_fire",&"trap",&"blood_pact",&"chain_command",&"execute",&"meteor",&"gravity_orb",&"all_in"]:ids[k]=st.give_strategy_card(k).card_id;tp.hand.append(ids[k])
+	var warrior: BattleUnit=b.units[0];var foe: BattleUnit=b.units[2]
+	var foe2: BattleUnit=b.units[3]
+	verify(tp.play(ids.focus_fire,foe.actor_id()).code==StrategyCardExecutor.Code.OK and b.focus_fire[0].id==foe.actor_id() and TargetSelector.new().focus_target(warrior)==foe,"집중 포화: the side aims at the marked enemy")
+	verify(tp.play(ids.trap,"",foe.position+Vector2(40,0)).code==StrategyCardExecutor.Code.NO_POSITION and tp.play(ids.trap,"",Vector2(380,420)).code==StrategyCardExecutor.Code.OK,"덫 지대: never next to an enemy")
+	var whp: float=warrior.current_hp
+	verify(tp.play(ids.blood_pact,warrior.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(whp-warrior.current_hp,warrior.max_hp*.2) and warrior.state_value("bloodPactTime")==15,"피의 계약: 최대 HP 20% for 15 s of 공격력 +40%")
+	foe2.current_hp=foe2.max_hp*.5
+	verify(tp.play(ids.execute,foe2.actor_id()).code==StrategyCardExecutor.Code.CONDITION,"처형 선고 needs an enemy at HP 30% or less")
+	foe2.current_hp=foe2.max_hp*.25
+	verify(tp.play(ids.execute,foe2.actor_id()).code==StrategyCardExecutor.Code.OK and tp.play(ids.meteor,"",foe.position).code==StrategyCardExecutor.Code.OK and tp.play(ids.gravity_orb,"",Vector2(380,80)).code==StrategyCardExecutor.Code.OK,"처형 선고, 유성 낙하, 중력 구슬 played")
+	for u in b.units:
+		if u.team==0:u.ultimate_gauge=0
+	verify(tp.play(ids.all_in).code==StrategyCardExecutor.Code.OK and warrior.ultimate_gauge==100 and st.get_strategy_card(ids.all_in).consumed,"올인: every ally's ultimate full, consumed")
+	tp.resolve();foe.current_hp=foe.max_hp;var fhp: float=foe.current_hp
+	CardWalls.advance_zones(b,2.02)
+	verify(is_equal_approx(fhp-foe.current_hp,foe.max_hp*.2) and foe.stun_remaining>0,"유성 낙하: 최대 HP 20% and 기절 after 2 s")
+	CardWalls.advance_zones(b,1.0)
+	verify(not foe2.alive or is_equal_approx(foe2.current_hp,foe2.max_hp*.05),"처형 선고: 최대 HP 20% after 3 s")
+	foe.current_hp=foe.max_hp;foe.position=Vector2(380,420);CardWalls.advance_zones(b,.05)
+	verify(is_equal_approx(foe.max_hp-foe.current_hp,foe.max_hp*.1) and foe.state_value("rootedUntil")-b.clock.elapsed>4.9,"덫 지대: the first enemy in takes 최대 HP 10% and 속박 5초")
+	b.free()
+	# 연속 지휘: the next cards of the turning point are twice as strong.
+	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
+	var chain: int=st.give_strategy_card(&"chain_command").card_id;var meteor: int=st.give_strategy_card(&"meteor").card_id;tp.hand.append_array([chain,meteor])
+	verify(tp.play(chain).code==StrategyCardExecutor.Code.OK and tp.play(meteor,"",b.units[2].position).code==StrategyCardExecutor.Code.OK and is_equal_approx(float(b.card_zones[-1].pct),.4),"연속 지휘: 유성 낙하 hits for 40%")
+	b.free()
 func DEFINITIONS_ICONS() -> bool:
 	for k in StrategyCardCatalog.DEFINITIONS:
 		if ArenaIcon.texture(String(k))==null:return false

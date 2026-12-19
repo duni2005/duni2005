@@ -16,6 +16,13 @@ const MELEE_RANGE: float = 100
 # ---- Card effects not held by the definitions ----
 ## 방벽 설치: thickness of the wall and how close a shot must come to it to be stopped.
 const WALL_THICKNESS: float = 14
+## 덫 지대: the trap's trigger radius, and how far from every enemy it must be placed.
+const TRAP_RADIUS: float = 34
+const TRAP_CLEAR: float = 120
+## 유성 낙하: impact radius. 중력 구슬: pull radius and pull speed (px/s).
+const METEOR_RADIUS: float = 110
+const GRAVITY_RADIUS: float = 170
+const GRAVITY_PULL: float = 150
 
 # ---- Hand and swipe (pixels and seconds) ----
 ## Cards in the fan: size, overlap, spread and lift.

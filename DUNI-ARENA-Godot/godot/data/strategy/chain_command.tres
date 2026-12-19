@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"chain_command"
+display_name = "연속 지휘"
+description = "이번 터닝포인트 동안 쓰는 전략카드의 효과가 2배가 된다."
+amount = 2
+duration = 0
+gold_price = 700
+card_kind = &"active"
+usage = &"instant"
+cooldown_type = &"cooldown"
+cooldown_wins = 2
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

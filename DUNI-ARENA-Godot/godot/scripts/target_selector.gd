@@ -18,6 +18,13 @@ func select_target(unit, candidates: Array):
 		for candidate in candidates:
 			if (candidate.source_member_id == unit.taunted_member_id or candidate.source_member_id.is_empty() and candidate.actor_id() == unit.taunted_member_id) and is_valid_enemy(unit, candidate):
 				return candidate
+	# 집중 포화 (strategy card): the whole side aims at the marked enemy; healers keep their allies.
+	var focus=focus_target(unit)
+	if focus!=null:
+		if unit.battle.full_characters_enabled:
+			var own=unit.ability.choose_target(unit,unit.enemies())
+			if own!=null and own.team==unit.team:return own
+		return focus
 	if unit.battle.full_characters_enabled:
 		if unit.stance==CombatStance.RUSH:return rush_target(unit)
 		if unit.stance==CombatStance.COVER:
@@ -52,6 +59,11 @@ func select_target(unit, candidates: Array):
 			nearest_distance = distance
 	return nearest
 
+func focus_target(unit):
+	var mark=unit.battle.focus_fire.get(unit.team)
+	if mark==null or float(mark.until)<=unit.battle.clock.elapsed:return null
+	var foe=unit.battle.find_actor(String(mark.id))
+	return foe if is_valid_enemy(unit,foe) else null
 ## Rush stance: the nearest enemy, kept until it dies or is gone (taunts are handled before).
 ## Character choices that aim at allies (healing, support) are kept.
 func rush_target(unit):

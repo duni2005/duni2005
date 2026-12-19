@@ -75,6 +75,8 @@ var combat_events: Array[Dictionary] = []
 var card_walls: Array[Dictionary] = []
 ## 치유 장판 areas placed by strategy cards (CardWalls.advance_zones).
 var card_zones: Array[Dictionary] = []
+## 집중 포화: team -> {id: the enemy its units all aim at, until: battle time}.
+var focus_fire: Dictionary = {}
 var combat_event_counts: Dictionary = {}
 var stats := BattleStats.new() # per-unit totals for the result screen's 통계 page
 var zones := BattleZones.new()
