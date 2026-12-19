@@ -1051,6 +1051,16 @@ func advance(delta: float) -> void:
 				"ski_hit":
 					add_effect("hero_shock",e.point,Color("bfe9ff"),60 if bool(e.metadata.get("club",false)) else 40,.4)
 					particles.burst(e.point,Color("e8f6ff"),14,280,0,"shard",true);camera.impact(4,e.point)
+				"storm_burst":
+					var sr: float=float(e.metadata.get("radius",280))
+					add_effect("storm_burst",e.point,Color("9fdcff"),sr,.8)
+					particles.burst(e.point,Color("dff6ff"),40,sr*2.4,0,"spark",true);particles.burst(e.point,Color("7bbfff"),16,sr*1.4,0,"shard",true)
+					impact_pause(70);camera.impact(10,e.point)
+				"great_slash":
+					var ga: float=float(e.metadata.get("angle",0))
+					add_effect("great_slash",e.point,Color("ffd27a"),float(e.metadata.get("reach",190)),.5,ga)
+					particles.burst(e.point+Vector2.from_angle(ga)*120,Color("fff2cd"),30,420,ga,"spark",true)
+					impact_pause(60);camera.impact(9,e.point)
 				"ski_club":
 					add_effect("hero_shock",e.point,Color("8fd0ff"),90,.6);particles.burst(e.point,Color("ffffff"),24,300,-PI*.5,"spark",true)
 				"ski_stop":

@@ -116,6 +116,8 @@ func incoming_factor(_u,_source,_options) -> float:return 1
 func outgoing_factor(_u,_target,_options: Dictionary) -> float:return 1
 func defense_aura(_u,_target) -> float:return 0
 func defense_factor(_u) -> float:return 1
+## Extra 물리 / 마법 방어력 from the unit's own state (두비두밤's 수호 스택).
+func extra_resist(_u,_kind: StringName) -> float:return 0
 func on_attack_start(_u) -> void:pass
 func after_recovery(_u) -> void:pass
 func passive_tick(_u,_dt: float) -> void:pass

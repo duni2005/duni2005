@@ -25,7 +25,8 @@ func projectile_tick(u,dt: float) -> void:
 		bolt(u,point+Vector2.from_angle(angle)*12,angle,transfer.damage,transfer.chain)
 func can_ultimate(u,_t) -> bool:return u.enemies().any(func(e):return u.position.distance_to(e.position)<250*u.combat_scale()) and (u.enemies().filter(func(e):return u.position.distance_to(e.position)<280*u.combat_scale()).size()>=2 or u.current_hp/u.max_hp<.6 or u.state_value("ultReadyAge")>4)
 func release_ultimate(u,_a,_dt: float) -> bool:
-	u.battle.zones.add(u,"discharge",u.position,280*u.combat_scale(),.22,{"age":0.0,"hits":{},"damage":UnitStatTable.raw(u,&"ult")});return true
+	u.battle.zones.add(u,"discharge",u.position,280*u.combat_scale(),.22,{"age":0.0,"hits":{},"damage":UnitStatTable.raw(u,&"ult")})
+	u.battle.emit_combat_event(&"storm_burst",u.position,{"actor_id":u.battle_id,"radius":280*u.combat_scale()});return true
 ## Shock stacks follow ElementEffects; the chain bolt already jumps, so it skips the shared jump.
 func own_element(rule: StringName,options: Dictionary) -> bool:return rule==&"chain" and StringName(options.get("dmg",&"basic"))==&"basic"
 func ultimate_danger(u,observer,a: Dictionary) -> bool:return observer.position.distance_to(u.position)<310*u.combat_scale()

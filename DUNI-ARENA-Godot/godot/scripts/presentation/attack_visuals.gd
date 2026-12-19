@@ -145,7 +145,12 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 	elif kind=="frostCrescent":
 		VfxArt.frost_crescent(canvas,at,a,scale,time)
 	elif kind=="greatImpact":
-		VisualShapes.streak(canvas,at,a,150*scale,50*scale,c,.55);VisualShapes.streak(canvas,at,a,105*scale,22*scale,Color("fff2cd"),.9)
+		# 두비두밤's giant sword wave: a tall white-gold crescent with a long glowing wake.
+		for i in range(4,0,-1):VfxArt.ribbon(canvas,at-dir*i*26*scale,(118-i*6)*scale,a-1.45,a+1.45,(40-i*6)*scale,Color("ffb347"),.42-i*.07)
+		VfxArt.glow(canvas,at,160*scale,Color("ffc861"),.55)
+		VfxArt.ribbon(canvas,at,120*scale,a-1.5,a+1.5,58*scale,Color("ffbf4a"),1)
+		VfxArt.ribbon(canvas,at+dir*4*scale,116*scale,a-1.4,a+1.4,30*scale,Color("fff2cd"),1)
+		VfxArt.ribbon(canvas,at+dir*7*scale,113*scale,a-1.3,a+1.3,10*scale,Color("ffffff"),1)
 	elif kind in ["mirrorLight","mirrorReflection"]:
 		VisualShapes.streak(canvas,at,a,45*scale,10*scale,Color("caffff"),.8)
 		var n:=dir.orthogonal()*7*scale;canvas.draw_colored_polygon(PackedVector2Array([at+dir*15*scale,at+n,at-dir*9*scale,at-n]),Color("e9ffff"))

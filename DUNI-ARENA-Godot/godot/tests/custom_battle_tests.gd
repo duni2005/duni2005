@@ -676,7 +676,7 @@ func element_effects(tree: SceneTree) -> void:
 	verify(foe.state_value("burnStacks")>0 and foe.state_value("burnStacks")<=ElementEffects.BURN_MAX,"fire hits add burn stacks (capped)")
 	for u in b.units:u.current_hp=u.max_hp;u.character_specific_state.clear()
 	ElementEffects.add_burn(bomber,foe,2)
-	step(b,.55);calm.call()
+	step(b,ElementEffects.BURN_EVERY+.05);calm.call()
 	verify(foe.state_value("burnStacks")==1 and foe.current_hp<foe.max_hp,"a burn tick spends one stack for damage")
 	verify(near.current_hp<near.max_hp and near.state_value("burnStacks")==0,"the burning unit scorches a nearby ally without passing stacks")
 	verify(bomber.current_hp==bomber.max_hp,"burn spread never touches the other side")
@@ -1045,7 +1045,7 @@ func balance_0845(tree: SceneTree) -> void:
 	var out:=DamageOutcome.new();out.hp_damage=60
 	sat.ultimate_gauge=0;CharacterCombat.after_hit(sat,foe,out,{"dmg":&"basic"});var plain: float=sat.ultimate_gauge
 	sat.ultimate_gauge=0;CharacterCombat.after_hit(sat,foe,out,{"dmg":&"ult"});var from_ult: float=sat.ultimate_gauge
-	verify(plain>0 and is_equal_approx(from_ult,plain*.7),"소형 위성 gains 70% gauge from its own ultimate's damage")
+	verify(plain>0 and is_equal_approx(from_ult,plain*UnitBalance.ULT_DAMAGE_CHARGE),"ultimate damage charges the gauge at 40%")
 	b.queue_free()
 
 ## 팽이 (43) and 바운티 헌터 (44), 0.85.0.

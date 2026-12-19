@@ -20,6 +20,9 @@ const WANDER_REACH: float = 80
 const SACK_COUNT: int = 2
 const SACK_TIME: float = 8
 const FLEE_EVERY: float = .6
+## 붉은 포대 needs more gauge: it charges at CHARGE of the usual rate.
+const CHARGE: float = .6
+func charge_rate(_u) -> float:return CHARGE
 
 func _prey(u, e) -> bool:
 	return e.alive and not e.unavailable() and e.current_hp <= e.max_hp * PREY_HP

@@ -115,10 +115,11 @@ func advance(battle,dt: float) -> void:
 			if target==null or not target.alive:z.life=0
 			else:
 				point=target.position;z.point=CharacterPersistence.point(point)
+				# 0.115.7: every projectile on the field but the target's own team's is drawn in.
 				for p in battle.projectiles:
-					if not p.live or p.source.team!=u.team or p.position.distance_to(point)>float(z.radius):continue
+					if not p.live or not is_instance_valid(p.source) or p.source.team==target.team:continue
 					var dir: Vector2=(point-p.position).normalized();var d: float=p.position.distance_to(point)
-					var inward: float=2.2 if d<35 else 1.5+.7*d/float(z.radius)
+					var inward: float=2.2 if d<35 else 1.5+.7*minf(1,d/float(z.radius))
 					var desired: Vector2=dir*inward+dir.orthogonal()*(.1 if d<35 else .7)
 					var turn: float=clampf(wrapf(desired.angle()-p.velocity.angle(),-PI,PI),-18*dt,18*dt)
 					p.velocity=p.velocity.rotated(turn)

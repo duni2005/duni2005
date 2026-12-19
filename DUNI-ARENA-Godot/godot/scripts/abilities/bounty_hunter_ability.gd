@@ -13,6 +13,9 @@ const SHOTS: int = 6
 const RELOAD: float = 1.9
 const SHOT_GAP: float = .06
 const SPREAD: float = .2
+## 행운 tightens the spread: SPREAD / (1 + LUCK_AIM x 행운).
+const LUCK_AIM: float = .03
+static func spread(u) -> float:return SPREAD / (1 + LUCK_AIM * maxf(0, u.combat_stats.luck if u.combat_stats != null else UnitStatTable.BASE_LUCK))
 const RECOIL: float = 190
 const ROOT_TIME: float = 5
 
@@ -50,7 +53,7 @@ func attack_cooldown(u,_rng: RandomNumberGenerator) -> float:
 	return p.windup+p.active+p.recovery+SHOT_GAP
 func movement_rate(u) -> float:return .8 if u.state_value("reloadRemaining")>0 else 1
 func release_basic(u) -> void:
-	var angle: float=u.combat.aim_angle+u.battle.rng.randf_range(-SPREAD,SPREAD)
+	var angle: float=u.combat.aim_angle+u.battle.rng.randf_range(-spread(u),spread(u))
 	shoot(u,angle,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"deagle","speed":1150,"radius":12,"life":.5,"impulse":160})
 	# Heavy recoil shoves the hunter back and kicks the aim upward for the next round.
 	u.knockback_velocity-=Vector2.from_angle(u.combat.aim_angle)*RECOIL

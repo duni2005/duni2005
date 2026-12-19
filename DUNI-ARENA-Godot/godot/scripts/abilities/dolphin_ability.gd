@@ -23,7 +23,8 @@ func attack_tick(u,dt: float) -> bool:
 		dash_to(u,u.position+Vector2.from_angle(u.combat.aim_angle)*1000,speed,dt)
 	return false
 func melee_hit(u,attack,t,out) -> void:
-	if out.hp_damage>0 and t.alive and t.invincible_remaining<=0:t.set_state("curseTime",6)
+	# 축소 저주 on every landed hit, the ultimate's included (a shield taking it all too).
+	if not out.avoided and out.hp_damage+out.shield_absorbed>0 and t.alive and t.invincible_remaining<=0:t.set_state("curseTime",6)
 	attack.life=0;u.combat.attack_metadata.landed=true;u.combat_state=CombatController.State.RECOVERY;u.combat.phase_time=0
 func can_ultimate(u,t) -> bool:return t!=null and (u.enemies().filter(func(e):return u.position.distance_to(e.position)<300*u.combat_scale()).size()>=2 or u.state_value("ultReadyAge")>4)
 func release_ultimate(u,a,_dt: float) -> bool:

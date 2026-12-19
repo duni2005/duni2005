@@ -30,7 +30,7 @@ extends RefCounted
 const PROC_CHANCE: float = .5
 const BURN_STACKS: int = 2
 const BURN_MAX: int = 10
-const BURN_EVERY: float = .5
+const BURN_EVERY: float = 1.5
 const BURN_DAMAGE: float = 4
 const BURN_SPREAD: float = 2
 const BURN_RADIUS: float = 90

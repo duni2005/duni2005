@@ -26,6 +26,7 @@ static func mitigation(unit, kind: StringName, pen: float = 0) -> float:
 	var extra: float = 0
 	if unit.combat_stats != null:extra = unit.combat_stats.physical_defense if kind == &"physical" else unit.combat_stats.magic_defense
 	else:extra = UnitStatTable.base_physical_defense(unit.data.type_id) if kind == &"physical" else UnitStatTable.base_magic_defense(unit.data.type_id)
+	if unit.battle.full_characters_enabled:extra += unit.ability.extra_resist(unit, kind)
 	var total: float = defense_sum(unit) + extra
 	if pen > 0 and total > 0:total *= 1 - pen
 	return UnitStatTable.mitigation(total)

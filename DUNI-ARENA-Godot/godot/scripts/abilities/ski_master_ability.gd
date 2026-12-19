@@ -5,6 +5,7 @@ extends CharacterAbility
 ## it. Every enemy it runs into takes damage (physical · ice), is knocked aside and gets one frost.
 ## Ultimate 스키 클럽!: the next run is ready at once and CLUB_MEMBERS club members line up on its
 ## left and right: that run sweeps a far wider path (CLUB_WIDTH), hits harder and gives two frost.
+## Passive 활강: both hit harder the faster it moves (SPEED_DAMAGE).
 ## State "ski": {phase: go / set / run, ax, ay (start), dx, dy (direction), t, hit: [ids], club}.
 const DASH_SPEED: float = 900
 const SET_TIME: float = .45
@@ -14,6 +15,9 @@ const WIDTH: float = 34
 const CLUB_WIDTH: float = 120
 const CLUB_MEMBERS: int = 4
 const KNOCK: float = 520
+## Every run (basic and 스키 클럽!) hits SPEED_DAMAGE harder per point of current move speed.
+const SPEED_DAMAGE: float = .0025
+static func speed_factor(u) -> float:return 1 + SPEED_DAMAGE * maxf(0, u.move_speed)
 
 func can_attack(_u, _target) -> bool:return false
 func modify_movement(u, target, dt: float) -> bool:
@@ -69,7 +73,7 @@ func _sweep(u, a: Vector2, b: Vector2, ski: Dictionary) -> void:
 		if e.position.distance_to(a + seg * k) > width + 22 * e.combat_scale():continue
 		ski.hit.append(e.battle_id)
 		var club: bool = bool(ski.club);var key: StringName = &"club" if club else &"basic"
-		var out: DamageOutcome = u.battle.damage_resolver.resolve(u, e, UnitStatTable.raw(u, key), {"dmg":key, "impulse":0, "attack_origin":u.position})
+		var out: DamageOutcome = u.battle.damage_resolver.resolve(u, e, UnitStatTable.raw(u, key) * speed_factor(u), {"dmg":key, "impulse":0, "attack_origin":u.position})
 		var dir := Vector2(ski.dx, ski.dy);var side: Vector2 = dir.orthogonal() * (1.0 if dir.orthogonal().dot(e.position - u.position) >= 0 else -1.0)
 		if e.alive:
 			KnockbackController.apply(e, (side * .8 + dir * .45).normalized() * KNOCK, u)

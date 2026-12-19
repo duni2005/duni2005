@@ -210,6 +210,27 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				var a: float=angle+i*TAU/12;flare(c,p+Vector2.from_angle(a)*r*spread*.6,a,r*.5*(1-t),color,fade*.85)
 			star(c,p,r*.5*(1-t),Color.WHITE,fade)
 			return true
+		"storm_burst":
+			# 번개 마법사 대방전: a white flash, a sky-blue shock ring rolling out and forked bolts that
+			# flicker to new spots, then a crackling rim that fades.
+			var grow: float=1-pow(1-minf(1,t*3),3)
+			glow(c,p,r*(.5+grow*.8),Color("7bbfff"),fade*.6);glow(c,p,r*.35*(1-t),Color("ffffff"),fade)
+			c.draw_arc(p,r*grow,0,TAU,64,Color("cfeeff",fade*.9),10*(1-t)+2,VfxArt.aa)
+			c.draw_arc(p,r*grow*.82,0,TAU,64,Color("7bbfff",fade*.5),4,VfxArt.aa)
+			var flick: int=int(e.age*24)
+			for i in range(12):
+				var a: float=i*TAU/12+VisualParticles.noise(i+flick)*.4
+				var end: Vector2=p+Vector2.from_angle(a)*r*grow*(.85+VisualParticles.noise(i*5+flick)*.25)
+				VisualShapes.bolt(c,p+Vector2.from_angle(a)*12,end,Color("9fdcff",fade),i+flick*13,4*(1-t)+1.5)
+				if i%3==0:VisualShapes.bolt(c,end,end+Vector2.from_angle(a+.9)*r*.22,Color("dff6ff",fade),i*7+flick,2)
+				star(c,end,10*(1-t)+3,Color("f3fbff"),fade,a)
+		"great_slash":
+			# 두비두밤 강타: one huge bright crescent swept across the front, with a dark cut line.
+			var sweep: float=minf(1,t*4)
+			VfxArt.ribbon(c,p,r,angle-1.25,angle-1.25+2.5*sweep,r*.42,Color(color,.4),fade*.6)
+			VfxArt.ribbon(c,p,r*.96,angle-1.2,angle-1.2+2.4*sweep,r*.3,color,fade)
+			VfxArt.ribbon(c,p,r*.93,angle-1.1,angle-1.1+2.2*sweep,r*.12,Color("ffffff"),fade)
+			glow(c,p+Vector2.from_angle(angle)*r*.7,r*.6,color,fade*.45)
 		"ult_impact":
 			# Ground cracks radiate from the landing point and linger while the shockwaves roll out.
 			for i in range(9):
