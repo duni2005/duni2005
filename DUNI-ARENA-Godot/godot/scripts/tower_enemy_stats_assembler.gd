@@ -9,9 +9,9 @@ const RANK_DAMAGE = {&"normal": 1.0, &"elite": 1.05, &"boss": 1.05}
 ## enemy gets CHAPTER_HP more HP and CHAPTER_POWER more damage per chapter past the first.
 const CH1_BOSS_HP: float = .65
 const CH1_BOSS_DAMAGE: float = .7
-## 0.99.53: 미니보스 and 보스 of chapters 2-4 are weaker too (on top of CHAPTER_POWER).
-const LATER_BOSS_HP: float = .85
-const LATER_BOSS_DAMAGE: float = .85
+## 0.99.53: 미니보스 and 보스 of chapters 2-4 were weaker too; 0.115.5 sets them back to full (1.0).
+const LATER_BOSS_HP: float = 1.0
+const LATER_BOSS_DAMAGE: float = 1.0
 ## 0.115: more HP and damage from chapter 2 (floor 6) on, much more from chapter 3 (floor 11).
 const CHAPTER_POWER = {2: .2, 3: .45, 4: .65}
 ## 0.115.4: HP grows much more by chapter (CHAPTER_HP), damage a bit more (CHAPTER_POWER).
@@ -24,9 +24,9 @@ const LEVEL_DAMAGE_EXTRA: float = 3.0
 const PEN_START_FLOOR: int = 3
 const PEN_PER_FLOOR: float = .025
 const PEN_MAX: float = .5
-## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter.
-const CHAPTER_BOSS_HP: float = .8
-const CHAPTER_BOSS_DAMAGE: float = .8
+## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter (0.115.5: .8 -> .9).
+const CHAPTER_BOSS_HP: float = .9
+const CHAPTER_BOSS_DAMAGE: float = .9
 ## The chapter (1-4) of a tower enemy from its id ("floor:lane/enemy_N"); 0 when it has none.
 static func chapter_of(entry: EnemySpawnEntry) -> int:
 	if not ":" in entry.enemy_id:return 0

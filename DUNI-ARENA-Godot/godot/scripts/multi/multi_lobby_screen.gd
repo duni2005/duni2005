@@ -24,6 +24,7 @@ func _ready() -> void:
 	net.status.connect(func(text):status.text = text)
 	net.started.connect(_start_match)
 	net.ended.connect(_ended)
+	net.link.connect(func(text):if is_instance_valid(match_screen):match_screen.link_note = text)
 	var margin := MarginContainer.new();margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(margin)
 	for side in ["left", "top", "right", "bottom"]:margin.add_theme_constant_override("margin_" + side, 16)
 	ArenaUI.safe_margin(margin)
@@ -49,7 +50,7 @@ func _ready() -> void:
 	status = Label.new();status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;status.add_theme_color_override("font_color", ArenaUI.GOLD);page.add_child(status)
 	cancel_button = _button("취소", _cancel);cancel_button.hide()
 	server_edit = LineEdit.new();server_edit.placeholder_text = "서버 주소";server_edit.text = MultiNet.saved_server();server_edit.custom_minimum_size.y = 40;server_edit.visible = false;server_edit.add_theme_font_size_override("font_size", 12);page.add_child(server_edit)
-	var back := _button("메인으로", func():net.close();closed.emit());ArenaUI.quiet(back);ArenaUI.with_icon(back, "home");ArenaUI.on_back(back)
+	var back := _button("메인으로", func():net.leave();closed.emit());ArenaUI.quiet(back);ArenaUI.with_icon(back, "home");ArenaUI.on_back(back)
 
 func _save_profile() -> void:
 	var name: String = name_edit.text.strip_edges()
@@ -105,7 +106,7 @@ func _open(game: MultiMatch, seat: int) -> void:
 
 ## Back from a match (or leaving it): the other phone is told by the server.
 func _close_match() -> void:
-	net.close();net.game = null;net.seat = -1;net.last_sent = {}
+	net.leave();net.game = null;net.seat = -1;net.last_sent = {}
 	if is_instance_valid(match_screen):remove_child(match_screen);match_screen.queue_free();match_screen = null
 	page.get_parent().get_parent().show()
 	BackgroundMusic.play(&"menu")

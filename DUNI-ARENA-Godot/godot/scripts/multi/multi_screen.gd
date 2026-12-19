@@ -19,6 +19,8 @@ var leave_dialog: ConfirmationDialog
 var shown_round: int = 0
 ## A line under the match result (상대가 나갔습니다).
 var over_note: String = ""
+## While a phone is off the line (MultiNet.link): shown in place of the clock.
+var link_note: String = ""
 
 func _ready() -> void:
 	if game == null:
@@ -61,9 +63,9 @@ func _process(dt: float) -> void:
 		var rival := ChatBadge.make(game, 1 - me, false, true, 1, _open_rival, ArenaUI.TOUCH);var top: Node = content_screen.guild_button.get_parent()
 		top.add_child(rival);top.move_child(rival, content_screen.guild_button.get_index())
 	var t: int = int(ceilf(maxf(0, game.time_left)))
-	clock_window.visible = game.phase in [MultiMatch.Phase.ROOMS, MultiMatch.Phase.PREP]
-	clock_label.text = "%s %d:%02d" % ["방" if game.phase == MultiMatch.Phase.ROOMS else "배치", t / 60, t % 60]
-	clock_label.add_theme_color_override("font_color", Color("ff6b6b") if t <= 10 else ArenaUI.GOLD)
+	clock_window.visible = game.phase in [MultiMatch.Phase.ROOMS, MultiMatch.Phase.PREP] or not link_note.is_empty()
+	clock_label.text = link_note if not link_note.is_empty() else "%s %d:%02d" % ["방" if game.phase == MultiMatch.Phase.ROOMS else "배치", t / 60, t % 60]
+	clock_label.add_theme_color_override("font_color", Color("ff6b6b") if t <= 10 or not link_note.is_empty() else ArenaUI.GOLD)
 	clock_window.size = Vector2i(clock_box.get_combined_minimum_size())
 	clock_window.position = Vector2i(int((get_viewport_rect().size.x - clock_window.size.x) / 2), maxi(0, int(body.get_child(0).global_position.y) - 8))
 
