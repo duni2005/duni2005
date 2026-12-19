@@ -83,7 +83,9 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	if not collision:
 		var chance: float=(EquipmentCombatEffects.crit(source)+source.ability.critical_bonus(source,target)+SynergyCatalog.crit_chance(source)+TagItems.crit(source)) if full else source.data.critical_chance+EquipmentCombatEffects.crit(source)
 		# 반격의 방패: an armed sure critical is spent by the next attack.
-		out.critical = options.get("critical", true) and ((full and not status and ItemEffects.sure_crit(source,options,target)) or rng.randf() < TagItems.lucky(source,clampf(chance,0,1)))
+		# 포병: one critical roll for the whole shell, made when it was fired.
+		if options.has("force_crit"):out.critical=bool(options.force_crit)
+		else:out.critical = options.get("critical", true) and ((full and not status and ItemEffects.sure_crit(source,options,target)) or rng.randf() < TagItems.lucky(source,clampf(chance,0,1)))
 		if not full:damage *= (CRITICAL_MULTIPLIER if out.critical else 1.0)*EquipmentCombatEffects.damage_factor(source,options)
 		elif not plain:
 			var stats: UnitCombatStats=source.combat_stats

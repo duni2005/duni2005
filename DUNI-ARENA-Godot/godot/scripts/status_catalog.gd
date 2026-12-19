@@ -45,6 +45,7 @@ const ENTRIES = {
 	&"puppet":["조종", &"control", "guild", "인형술사에게 조종당해 원래 편을 공격하고, 조종 실에 0.5초마다 피해를 입는다."],
 	&"taunt":["도발", &"control", "taunt", "도발한 유닛만 노린다."],
 	&"blade_wound":["칼날상처", &"debuff", "bleedBlade", "죄수 사냥꾼의 칼날 부메랑에 맞을 때마다 쌓인다. 4스택이 되면 모두 소모해 추가 피해와 출혈 4를 받는다."],
+	&"bombard":["폭격", &"buff", "shortFuse", "포병의 궁극기. 치명타 확률 +50%, 공격속도 +30%. 100%를 넘는 치명타 확률 10%당 기본공격마다 포탄을 1발 더 쏜다."],
 	&"hunt_time":["사냥시간", &"buff", "fang", "이동속도가 빨라지고 물기가 강해지며, 하운드 로드의 치명타 확률과 치명타 피해를 쓴다."],
 	&"vanishing_point":["소실점", &"debuff", "skull", "받는 피해가 5% 늘고, 6초마다 스택 수만큼 치명적인 파동을 일으켜 주변 아군에게 피해와 맹독을 준다."],
 	&"prison_mark":["죄수 표식", &"debuff", "weakEye", "칼날상처를 받을 때마다 추가 피해를 받는다."],
@@ -258,6 +259,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if s.has("bountyBy"):add.call(&"bounty")
 	if u != null and is_instance_valid(u.battle) and _num(s, "noHealUntil") > u.battle.clock.elapsed:add.call(&"no_heal", "%.1f초" % (_num(s, "noHealUntil") - u.battle.clock.elapsed))
 	if _num(s, "krampusSack") > 0:add.call(&"krampus_sack", "%.1f초" % _num(s, "krampusSack"))
+	if _num(s, "bombardTime") > 0:add.call(&"bombard", _secs(_num(s, "bombardTime")))
 	if _num(s, "topBoost") > 0:add.call(&"top_boost", _secs(_num(s, "topBoost")))
 	if _num(s, "frenzyTime") > 0:add.call(&"drug_frenzy", _secs(_num(s, "frenzyTime")))
 	if _num(s, "suppressTime") > 0:add.call(&"suppress", _secs(_num(s, "suppressTime")))

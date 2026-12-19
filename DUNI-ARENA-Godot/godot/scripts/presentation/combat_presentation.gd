@@ -998,6 +998,23 @@ func advance(delta: float) -> void:
 					add_effect("griffin_gust",e.point-Vector2.from_angle(ta)*20,Color("c8f7e6"),70 if boosted else 52,.3,ta);effects[-1]["cone"]=.7
 					particles.burst(e.point,Color("ffb070") if boosted else Color("e8fff6"),10 if boosted else 7,280,ta,"spark",true)
 					if boosted:camera.impact(4,e.point)
+				"artillery_fire":
+					# 포격: a muzzle flash and smoke from the cannon's mouth.
+					var fa: float=float(e.metadata.get("angle",0));var mouth: Vector2=e.point+Vector2.from_angle(fa)*44
+					add_effect("griffin_gust",mouth,Color("ffd08a"),60,.22,fa);effects[-1]["cone"]=.5
+					particles.burst(mouth,Color("ffb347"),10,320,fa,"spark",true);particles.burst(mouth,Color("8a7a6a"),8,140,fa,"smoke",true)
+					camera.impact(3,e.point)
+				"artillery_blast":
+					# 대구경 포탄: a critical shell leaves a bright ring and a harder shake on top of the blast.
+					if bool(e.metadata.get("crit",false)):
+						var br: float=float(e.metadata.get("radius",120))
+						add_effect("hero_shock",e.point,Color("ffe08a"),br*1.1,.5);add_effect("slime_ring",e.point,Color("fff4d1"),br*.9,.4)
+						particles.burst(e.point,Color("fff0a8"),18,br*3,0,"spark",true);camera.impact(9,e.point)
+				"artillery_bombard":
+					# 폭격: the gunner digs in; red-gold flare round it.
+					add_effect("hero_shock",e.point,Color("ff7a3d"),120,.6);add_effect("slime_ring",e.point,Color("ffd08a"),95,.5)
+					particles.burst(e.point,Color("ffb347"),22,320,0,"spark",true);particles.burst(e.point,Color("6a5a4a"),12,200,0,"smoke",true)
+					camera.impact(6,e.point)
 				"top_boost":
 					# 폭주 회전: a red-hot whirlwind flares round the top.
 					add_effect("hero_shock",e.point,Color("ff8a4a"),110,.6)
@@ -1344,7 +1361,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					VfxArt.arc(self,u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);VfxArt.arc(self,u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed()
+	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed();_draw_artillery()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2878,3 +2895,37 @@ func _dark_spikes(e: Dictionary,t: float) -> void:
 		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),tint,.4*fade)
 		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("080204",fade))
 		draw_polyline(PackedVector2Array([l,tip,rr]),Color(tint.lightened(.15),fade),2,VfxArt.aa)
+
+## 포병: the cannon is set down in front of it for each shot — it settles during the windup while a
+## shell slides into the barrel, kicks back on the shot and is lifted away in the recovery. 폭격
+## glows round its feet.
+func _draw_artillery() -> void:
+	for u in battle.units:
+		if not u.alive or u.data.type_id!=CharacterCatalog.ARTILLERY:continue
+		var s: float=u.combat_scale()
+		if u.state_value("bombardTime")>0:
+			draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.42),0,u.position+Vector2(0,20)*s))
+			VfxArt.arc(self,Vector2.ZERO,34*s,real_age*2,real_age*2+TAU*.8,32,Color("ff8a3d",.7),3,true)
+			draw_set_transform_matrix(parent_transform)
+		if u.combat_state==CombatController.State.IDLE:continue
+		var prof: AttackData=u.combat.profile(u)
+		var windup: bool=u.combat_state==CombatController.State.WINDUP
+		var k: float=clampf(u.combat.phase_time/maxf(.001,prof.windup if windup else prof.active if u.combat_state==CombatController.State.ACTIVE else prof.recovery),0,1)
+		var set: float=minf(1,k*3) if windup else 1.0-k if u.combat_state==CombatController.State.RECOVERY else 1.0
+		var kick: float=-8*sin(k*PI) if u.combat_state==CombatController.State.ACTIVE else 0.0
+		var a: float=u.combat.aim_angle;var dir: Vector2=Vector2.from_angle(a)
+		var base: Vector2=u.position+dir*(20+kick)*s+Vector2(0,10)*s
+		var c: float=set
+		draw_set_transform_matrix(parent_transform*Transform2D(a,Vector2.ONE*s,0,base))
+		# Wheels, carriage and barrel.
+		draw_circle(Vector2(-4,9),7,Color("2a1e14",c));draw_circle(Vector2(-4,9),4.5,Color("8a5a32",c))
+		draw_colored_polygon(PackedVector2Array([Vector2(-14,4),Vector2(10,2),Vector2(10,8),Vector2(-14,10)]),Color("5a3a22",c))
+		draw_rect(Rect2(-8,-6,34,11),Color("1c2228",c));draw_rect(Rect2(-7,-5,32,9),Color("5c6670",c))
+		draw_rect(Rect2(24,-7,6,13),Color("1c2228",c));draw_line(Vector2(-6,-3),Vector2(22,-3),Color("9aa6b0",c*.8),1.5)
+		if windup:
+			# The shell slides in; the fuse glows brighter as it loads.
+			var load: float=clampf((k-.3)/.7,0,1)
+			if load>0:draw_circle(Vector2(-14+load*10,-1),4.5,Color("e8c070",c));draw_circle(Vector2(-14+load*10,-1),2.2,Color("fff4d1",c))
+			VfxArt.glow(self,Vector2(-9,-7),6+6*k,Color("ffb347"),.3+.5*k)
+		draw_set_transform_matrix(parent_transform)
+

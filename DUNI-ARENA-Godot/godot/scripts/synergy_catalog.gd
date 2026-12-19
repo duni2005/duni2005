@@ -91,7 +91,7 @@ const CHAIN_SHARE: float = .45
 const CHAIN_BURN: int = 1
 
 const DEFS = {
-	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 4, 10, 14, 40, 56, 70], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
+	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 4, 10, 14, 40, 56, 70, 75], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"king_hp": [2.0, 3.0, 5.0], "king_attack": [1.8, 2.6, 4.5],
 		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 20초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "kind": &"main", "units": [11, 24, 33, 36, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "beasts": [1, 2, 3],
@@ -108,7 +108,7 @@ const DEFS = {
 		"text": "금단의 기술 유닛의 공격력이 증가합니다. 플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [24, 38, 52, 74], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
-	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 68, 69], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 68, 69, 75], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"bombs": [1, 2, 4], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 75, 130],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
 	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "win": [2, 5, 12], "boss": [4, 8, 16],

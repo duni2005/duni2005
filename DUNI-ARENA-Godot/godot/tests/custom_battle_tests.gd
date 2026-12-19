@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -164,7 +164,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==75 and CharacterCatalog.playable().size()==68,"75 characters in the catalog (one test unit, two boss units, four summons)")
+	verify(CharacterCatalog.all().size()==76 and CharacterCatalog.playable().size()==69,"76 characters in the catalog (one test unit, two boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -582,7 +582,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==75,"all 75 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==76,"all 76 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1474,7 +1474,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==68,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==69,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -4253,3 +4253,34 @@ func growth_items_2(tree: SceneTree) -> void:
 	verify(cut>=4 and is_equal_approx(Growth.inviolable(u[2],100),100-cut) and Growth.inviolable(u[2],3)==1,"불가침: -1 per 10 defense, never below 1")
 	verify(u[2].combat_stats.healing_received<1,"폭군의 갑옷 대가: less healing")
 	b.free()
+
+func artillery(tree: SceneTree) -> void:
+	var t: int=CharacterCatalog.ARTILLERY;var d: UnitData=CharacterCatalog.all()[t]
+	verify(d.display_name=="포병" and d.recruit_tokens==3 and t in SynergyCatalog.units_of(SynergyCatalog.GLADIATOR) and t in SynergyCatalog.units_of(SynergyCatalog.BOOM),"포병: 희귀 · 용병단 · 폭발!")
+	verify(UnitStatTable.spec(t,&"basic").tags==[&"explosion",&"projectile"] and UnitStatTable.spec(t,&"basic").kind==&"physical","포격: physical · explosion · projectile")
+	var b: BattleManager=duel(tree,[[t,0,Vector2(200,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]])
+	var u: BattleUnit=b.units[0];var e1: BattleUnit=b.units[1];var e2: BattleUnit=b.units[2];e1.position=Vector2(560,400);e2.position=Vector2(600,430)
+	var ab=u.ability
+	verify(ab.extra_shells(u)==0,"포격: no extra shells without 폭격")
+	ab.fire(u,e1.position);var p: BattleProjectile=b.projectiles.back()
+	p.metadata.crit=false;p.metadata.blast_radius=ab.BLAST_RADIUS*u.combat_scale()
+	var h1: float=e1.current_hp;var h2: float=e2.current_hp
+	p.position=e1.position;ab.burst(u,p)
+	verify(e1.current_hp<h1 and e2.current_hp<h2 and not p.live,"포격: the shell bursts and hits both enemies in the blast")
+	ab.fire(u,e1.position);p=b.projectiles.back();p.metadata.crit=true;p.metadata.blast_radius=ab.BLAST_RADIUS*ab.CRIT_RADIUS*u.combat_scale()
+	var crits: Array=[];var on_hit:=func(_s,_t,_a,c):crits.append(c)
+	b.damage_resolver.damage_applied.connect(on_hit)
+	p.position=e1.position;ab.burst(u,p)
+	b.damage_resolver.damage_applied.disconnect(on_hit)
+	verify(crits.size()>=2 and not false in crits,"대구경 포탄: every enemy in a critical blast takes a critical hit")
+	verify(is_equal_approx(p.metadata.blast_radius,ab.BLAST_RADIUS*ab.CRIT_RADIUS*u.combat_scale()),"대구경 포탄: a wider blast")
+	ab.release_ultimate(u,{},0)
+	verify(u.state_value("bombardTime")==15 and is_equal_approx(ab.critical_bonus(u,null),.5) and is_equal_approx(ab.attack_rate(u),1.3),"폭격: 15 s · 치명타 확률 +50% · 공격속도 +30%")
+	var base: float=ab.crit_chance(u)
+	u.combat_stats.crit=1.25-ab.critical_bonus(u,null)-SynergyCatalog.crit_chance(u)
+	verify(ab.extra_shells(u)==2,"폭격: 125% crit → 2 extra shells")
+	var before: int=b.projectiles.size();u.target=e1;ab.release_basic(u)
+	verify(b.projectiles.size()-before==3,"폭격: a basic attack fires 1 + 2 shells")
+	u.combat_stats.crit=5.0;verify(ab.extra_shells(u)==ab.EXTRA_MAX,"폭격: at most 10 extra shells")
+	ab.tick(u,15.1);verify(u.state_value("bombardTime")==0 and ab.extra_shells(u)==0 and base>0,"폭격 ends")
+	b.queue_free()
