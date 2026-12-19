@@ -141,7 +141,7 @@ static func on_action(u, attack: bool = false) -> void:
 	if not _on(u):return
 	ItemEffects.on_action(u, attack)
 	if u.state_value("erosionTime") > 0:u.set_state("erodePending", u.state_value("erodePending") + 1)
-	if attack and UnitStatTable.spec(u.data.type_id, &"basic").tags.has(&"wind"):u.set_state("windStacks", minf(WIND_MAX, u.state_value("windStacks") + 1))
+	if attack and UnitStatTable.spec(u.data.type_id, &"basic").tags.has(&"wind"):u.set_state("windStacks", minf(Growth.wind_cap(u), u.state_value("windStacks") + 1))
 
 ## A hit has landed (on HP or shield). Applies the element effects of its damage instance.
 static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options: Dictionary) -> void:

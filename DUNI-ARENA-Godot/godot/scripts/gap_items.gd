@@ -25,7 +25,7 @@ static func outgoing(source,target,spec: Dictionary,direct: bool) -> float:
 		if is_equal_approx(source.state_value("rippleUseAt"),now):factor*=1+source.state_value("rippleBonus")*ItemTuning.RIPPLE_STEP
 	if has(source,&"bloodHook") and target.state_value("bleedStacks")>=ItemTuning.HOOK_BLEED:factor*=1+ItemTuning.HOOK_DEALT
 	if spec.get("skill",&"")==&"ultimate" and source.state_value("condenseBonus")>0:factor*=1+source.state_value("condenseBonus")
-	return factor
+	return factor*Growth.outgoing(source,spec,direct)
 ## Damage the bearer takes: 신중함 with 성향 견장, an ally covered by a 엄호 bearer, 마력 장벽.
 static func incoming(target,spec: Dictionary={}) -> float:
 	var factor: float=1.0
@@ -74,6 +74,8 @@ static func struck(source,target,spec: Dictionary,direct: bool) -> void:
 		source.set_state("fuseAt",now);source.set_state("fuseHits",hits)
 		if hits>=ItemTuning.FUSE_TARGETS and _ready(source,"fuseReady") and source.ultimate.gain(source,ItemTuning.FUSE_GAUGE)>0:
 			source.set_state("fuseReady",now+ItemTuning.FUSE_COOLDOWN);ItemEffects.proc(source,&"shortFuse")
+	if &"explosion" in tags and has(source,&"chainDetonator") and not (source.character_specific_state.has("detonateAt") and is_equal_approx(source.state_value("detonateAt"),now)):
+		source.set_state("detonateAt",now);source.set_state("detonateStacks",minf(ItemTuning.DETONATE_MAX,source.state_value("detonateStacks")+1))
 	if &"area" in tags and has(source,&"rippleBell"):
 		if not is_equal_approx(source.state_value("rippleAt"),now):source.set_state("rippleStacks",0.0)
 		source.set_state("rippleAt",now);source.set_state("rippleStacks",minf(ItemTuning.RIPPLE_MAX,source.state_value("rippleStacks")+1))
@@ -108,6 +110,7 @@ static func on_cast(u) -> void:
 	var bonus: float=0.0
 	if has(u,&"condenseCore"):bonus=minf(ItemTuning.CONDENSE_MAX,floorf(u.state_value("ultReadyAge")/ItemTuning.CONDENSE_EVERY)*ItemTuning.CONDENSE_STEP)
 	u.set_state("condenseBonus",bonus)
+	Growth.on_cast(u)
 	if bonus>0:ItemEffects.proc(u,&"condenseCore")
 
 ## 일출: the bearer's light stacks are full: nearby allies heal, nearby enemies are blinded.
@@ -123,10 +126,12 @@ static func on_battle_start(u,stats: UnitCombatStats) -> void:
 	if stats.has(&"bulkBelt"):
 		var bonus: float=minf(ItemTuning.BULK_MAX,floorf(u.max_hp/ItemTuning.BULK_HP)*ItemTuning.BULK_STEP)
 		if bonus>0:ItemEffects._own(u).scale*=1+bonus;u.set_state("bulkBonus",bonus);ItemEffects.proc(u,&"bulkBelt")
+	Growth.on_battle_start(u,stats)
 ## A parry or dodge: 칼날 다듬기 grows on a parry.
 static func on_defended(u,parried: bool) -> void:
 	if parried and has(u,&"parryHone") and u.state_value("honeStacks")<ItemTuning.HONE_MAX:
 		u.set_state("honeStacks",u.state_value("honeStacks")+1);ItemEffects.proc(u,&"parryHone")
+	if parried:Growth.on_parry(u)
 ## An evade: 잔상 stays where the bearer stood.
 static func on_evaded(u) -> void:
 	if not has(u,&"shadowPrints"):return
@@ -136,6 +141,7 @@ static func on_evaded(u) -> void:
 	ItemEffects.proc(u,&"shadowPrints")
 ## Every frame: 잔상 slashes, 마력 장벽 pulses.
 static func advance(u,stats: UnitCombatStats,dt: float) -> void:
+	Growth.advance(u,stats,dt)
 	if stats.has(&"shadowPrints") and u.character_specific_state.has("afterimages"):
 		var left: Array=[]
 		for img in u.character_specific_state["afterimages"]:
@@ -161,6 +167,7 @@ static func on_card(battle,team: int) -> void:
 ## A turning point of `team` ended after `cards` cards: 작전 개시.
 static func after_turning(battle,team: int,cards: int) -> void:
 	for u in battle.units:
+		if u.original_team==team and u.state_value("detonateStacks")>0:u.set_state("detonateStacks",0.0)
 		if u.alive and u.original_team==team and has(u,&"battleMap"):
 			u.set_state("mapUntil",battle.clock.elapsed+(ItemTuning.MAP_LONG if cards>=ItemTuning.MAP_CARDS else ItemTuning.MAP_TIME));ItemEffects.proc(u,&"battleMap")
 ## 카드 수집가의 책: passive strategy cards do nothing to the bearer.

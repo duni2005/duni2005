@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -374,7 +374,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==50 and count.get(&"epic")==43 and count.get(&"legendary")==44 and count.get(&"ancient")==39,"item grades 43 / 50 / 43 / 44 / 39 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==51 and count.get(&"epic")==50 and count.get(&"legendary")==46 and count.get(&"ancient")==39,"item grades 43 / 51 / 50 / 46 / 39 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -4160,4 +4160,53 @@ func gap_items_2(tree: SceneTree) -> void:
 	var big: BattleUnit=u[4];ItemEffects._own(big).max_hp=2600;big.max_hp=2600;var sc: float=big.combat_stats.scale
 	gear.call(big,[&"bulkBelt"]);GapItems.on_battle_start(big,big.combat_stats)
 	verify(is_equal_approx(big.combat_stats.scale,sc*1.2) and is_equal_approx(GapItems.push_factor(big),1/1.2),"덩치: HP 2600 → +20% body, pushed less")
+	b.free()
+
+## 성장형 5~14: 회전 가속, 수정 탄막, 회전 칼날, 충격 흡수, 돌격 준비, 멀리서 한 방, 누적 기폭, 피의 값, 철벽 공세, 성운.
+func growth_items_1(tree: SceneTree) -> void:
+	for k in [&"pinwheel",&"resonanceCrystal",&"bladeOrbit",&"recoilShield",&"chargeSpur",&"longScope",&"chainDetonator",&"bloodContract",&"shieldLord",&"nebulaCrown"]:
+		verify(ItemCatalog.get_item(k)!=null and ItemCatalog.get_item(k).description.contains("[") and ArenaIcon.texture(String(k))!=null,"growth item %s"%k)
+	var b: BattleManager=duel(tree,[[0,0,Vector2(200,200)],[0,0,Vector2(200,400)],[0,0,Vector2(200,600)],[0,1,Vector2(600,200)],[0,1,Vector2(600,420)],[0,1,Vector2(700,600)]])
+	var u: Array=b.units.duplicate();u[3].position=Vector2(250,200);u[4].position=Vector2(260,420)
+	var gear:=func(who,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(who)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(u[0],[&"pinwheel",&"resonanceCrystal",&"nebulaCrown"]);gear.call(u[1],[&"bladeOrbit",&"recoilShield",&"chargeSpur"]);gear.call(u[2],[&"longScope",&"chainDetonator",&"bloodContract",&"shieldLord"])
+	verify(Growth.wind_cap(u[0])==13 and Growth.wind_cap(u[1])==10,"회전 가속: gust cap +3")
+	var own: UnitCombatStats=ItemEffects._own(u[0]);own.magic_damage=420
+	verify(Growth.crystals(u[0])==8 and Growth.stars(u[0])==12,"수정 탄막 / 성운: count from magic damage, capped")
+	own.magic_damage=100;verify(Growth.crystals(u[0])==2 and Growth.stars(u[0])==3,"수정 탄막: weak build, few")
+	var hp: float=u[3].current_hp
+	Growth.advance(u[0],u[0].combat_stats,.01)
+	verify(u[3].current_hp<hp,"수정 탄막: the crystals hit the nearest enemy")
+	u[0].ultimate_gauge=100;GapItems.on_cast(u[0])
+	verify(u[0].character_specific_state.get("stars",[]).size()==3,"성운: an ultimate queues its stars")
+	hp=u[3].current_hp
+	for i in range(40):Growth.advance(u[0],u[0].combat_stats,.05)
+	verify(not u[0].character_specific_state.has("stars") and u[3].current_hp<hp,"성운: the stars land")
+	ItemEffects._own(u[1]).physical_damage=250
+	verify(Growth.blades(u[1])==6,"회전 칼날: 6 blades at 240+ physical damage")
+	var foe: BattleUnit=u[4];foe.position=u[1].position+Vector2.from_angle(Growth.blade_angle(u[1],0,6))*Growth.blade_radius(u[1])
+	hp=foe.current_hp;Growth.advance(u[1],u[1].combat_stats,.01)
+	verify(foe.current_hp<hp,"회전 칼날: a blade cuts the enemy it touches")
+	hp=foe.current_hp;Growth.advance(u[1],u[1].combat_stats,.01);verify(foe.current_hp==hp,"회전 칼날: once every 0.5 s per enemy")
+	for i in range(5):Growth.on_parry(u[1])
+	verify(u[1].state_value("recoilCharge")==5,"충격 흡수: 5 charges")
+	foe.current_hp=foe.max_hp;foe.position=u[1].position+Vector2(60,0);Growth.on_parry(u[1])
+	verify(u[1].state_value("recoilCharge")==0 and foe.current_hp<foe.max_hp,"충격 흡수: the sixth parry sends the shockwave")
+	u[1].velocity=Vector2(100,0)
+	for i in range(40):Growth.advance(u[1],u[1].combat_stats,.1)
+	verify(u[1].state_value("spurReady")>0,"돌격 준비: armed after 3 s moving")
+	var k: float=Growth.outgoing(u[1],{"skill":&"basic"},true)
+	verify(is_equal_approx(k,1+Growth.spur_bonus(u[1])) and u[1].state_value("spurReady")==0,"돌격 준비: the next basic attack +1% per speed over 80")
+	u[2].data=u[2].data.duplicate();u[2].data.attack_range=380;verify(is_equal_approx(Growth.crit_damage(u[2]),.3),"멀리서 한 방: range 380 → crit damage +30%")
+	u[2].data.attack_range=900;verify(is_equal_approx(Growth.crit_damage(u[2]),.5),"멀리서 한 방: max +50%")
+	for i in range(12):
+		GapItems.struck(u[2],u[5],{"tags":[&"explosion"]},true);b.clock.elapsed+=.1
+	verify(is_equal_approx(Growth.outgoing(u[2],{"tags":[&"explosion"]},true),1.5),"누적 기폭: +5% an explosion, max +50%")
+	GapItems.after_turning(b,0,0);verify(u[2].state_value("detonateStacks")==0,"누적 기폭: reset by a turning point")
+	u[2].current_hp=u[2].max_hp*.35
+	verify(is_equal_approx(Growth.outgoing(u[2],{"tags":[&"bleed"]},true),1.36),"피의 값: 65% HP lost → bleed +36%")
+	var phys: float=u[2].combat_stats.physical_damage;Growth.on_battle_start(u[2],u[2].combat_stats)
+	verify(is_equal_approx(u[2].combat_stats.physical_damage-phys,floorf(CombatRules.armor(u[2])/2)) and CombatRules.armor(u[2])>=25,"철벽 공세: 2 defense → 1 physical damage")
 	b.free()

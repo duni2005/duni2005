@@ -92,6 +92,7 @@ func event(e: Dictionary) -> void:
 	var p = host.particles;var shader: bool = host.use_shader_fx;var g: float = gscale(item)
 	if not m.get("trail", false):_grade_burst(item, at, limited)
 	if BuildItemFx.event(self, item, m, at, targets, g):return
+	if GapItemFx.event(self, item, m, at, g):return
 	match item:
 		# ---- 희귀 ----
 		"sniperScope":_mark("crosshair", at, .5, {"size": g, "color": Color("ff5a5a")})

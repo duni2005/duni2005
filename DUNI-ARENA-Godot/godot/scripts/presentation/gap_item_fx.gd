@@ -42,3 +42,62 @@ static func draw_unit(fx, c: CanvasItem, u, p: Vector2, s: float) -> void:
 			c.draw_rect(Rect2(q - Vector2(2.5, 3.5) * s, Vector2(5, 7) * s), Color("dfe8ff", .85))
 	# 피의 왕좌: a red crown.
 	if stats.has(&"bloodThrone"):VfxArt.glow(c, p + Vector2(0, -50 * s), 10 * s, Color("c0102e"), .6)
+	var head: Vector2 = p + Vector2(0, -46 * s)
+	# 회전 가속: one wind streak per gust stack.
+	if stats.has(&"pinwheel") and u.state_value("windStacks") > 0:
+		for i in range(int(u.state_value("windStacks"))):
+			var a: float = t * 4 + i * TAU / 13;VfxArt.arc(c, p, (26 + (i % 3) * 5) * s, a, a + .5, 6, Color("d8fff0", .55), 1.6, VfxArt.aa)
+	# 수정 탄막: the crystals waiting over the head are the next volley.
+	if stats.has(&"resonanceCrystal"):
+		var n: int = Growth.crystals(u)
+		for i in range(n):
+			var a: float = t * 1.6 + i * TAU / maxi(1, n);var q: Vector2 = head + Vector2(cos(a) * 16, sin(a) * 5) * s
+			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5) * s, q + Vector2(3, 0) * s, q + Vector2(0, 5) * s, q + Vector2(-3, 0) * s]), Color("b9a8ff", .95))
+	# 회전 칼날: the blades really turning around the bearer.
+	if stats.has(&"bladeOrbit"):
+		var n: int = Growth.blades(u);var r: float = ItemTuning.ORBIT_RADIUS * s
+		for i in range(n):
+			var a: float = Growth.blade_angle(u, i, n);var q: Vector2 = p + Vector2.from_angle(a) * r;var d: Vector2 = Vector2.from_angle(a + PI * .5)
+			c.draw_line(q - d * 8 * s, q + d * 8 * s, Color("e8eef8"), 3, VfxArt.aa);VfxArt.glow(c, q, 8 * s, Color("c8d4ec"), .35)
+	# 충격 흡수: the shield rim brightens with each charge.
+	if stats.has(&"recoilShield") and u.state_value("recoilCharge") > 0:
+		var k: float = u.state_value("recoilCharge") / ItemTuning.RECOIL_CHARGES
+		VfxArt.arc(c, p, 30 * s, u.facing - .9, u.facing + .9, 14, Color("9fd8ff", .3 + .6 * k), 2 + 3 * k, VfxArt.aa)
+	# 돌격 준비: a flame tail grows while running; ready, it burns at the front.
+	if stats.has(&"chargeSpur"):
+		if u.state_value("spurReady") > 0:VfxArt.glow(c, p + Vector2.from_angle(u.facing) * 24 * s, 12 * s, Color("ff8a3d"), .55 + .25 * sin(t * 10))
+		elif u.state_value("spurMove") > 0 and u.velocity.length() > 10:
+			var k: float = clampf(u.state_value("spurMove") / ItemTuning.SPUR_TIME, 0, 1);var back: Vector2 = -u.velocity.normalized()
+			for i in range(4):VfxArt.glow(c, p + back * (8 + i * 9) * k * s, (9 - i * 1.5) * s, Color("ff8a3d"), .45 * k * (1 - i * .2))
+	# 멀리서 한 방: the aim line grows with range.
+	if stats.has(&"longScope"):
+		var k: float = Growth.crit_damage(u) / ItemTuning.SCOPE_CRIT_MAX;var from: Vector2 = p + Vector2.from_angle(u.facing) * 20 * s
+		c.draw_line(from, from + Vector2.from_angle(u.facing) * (20 + 50 * k) * s, Color("ff5a5a", .25 + .45 * k), 1.5, VfxArt.aa)
+	# 누적 기폭: orange pips, one per stack.
+	if stats.has(&"chainDetonator") and u.state_value("detonateStacks") > 0:
+		var n: int = int(u.state_value("detonateStacks"))
+		for i in range(n):c.draw_circle(head + Vector2((i - (n - 1) * .5) * 5, -8) * s, 2 * s, Color("ffa040"))
+	# 피의 값: a red aura, deeper the lower the HP.
+	if stats.has(&"bloodContract"):
+		var k: float = Growth.blood_price(u) / ItemTuning.CONTRACT_MAX
+		if k > 0:VfxArt.glow(c, p, 46 * s, Color("d01830"), .12 + .35 * k)
+	# 철벽 공세: a gold rim, brighter with more defense.
+	if stats.has(&"shieldLord"):
+		var k: float = clampf(u.state_value("lordGain") / 75.0, 0, 1)
+		VfxArt.arc(c, p, 31 * s, 0, TAU, 32, Color("ffd36b", .2 + .5 * k), 1.5 + 2 * k, VfxArt.aa)
+
+## Short effects of the growth items. True when handled.
+static func event(fx, item: String, m: Dictionary, at: Vector2, g: float) -> bool:
+	var host = fx.host
+	match item:
+		"resonanceCrystal":
+			fx._mark("orb", at, .3, {"to": CharacterPersistence.vector(m.get("to", {}), at), "color": Color("b9a8ff"), "size": 5.0 * g, "trail": true, "delay": .05 * int(m.get("i", 0))})
+		"nebulaCrown":
+			fx._mark("orb", at + Vector2(-40, -220), .3, {"to": at, "color": Color("fff0a8"), "size": 7.0 * g, "trail": true})
+			host.add_effect("slime_ring", at, Color("fff0a8"), ItemTuning.NEBULA_RADIUS, .4)
+		"recoilShield":
+			host.add_effect("hero_shock", at, Color("9fd8ff"), ItemTuning.RECOIL_RADIUS * 1.6, .45);host.camera.impact(4, at)
+		"shadowPrints":
+			fx._mark("slash", CharacterPersistence.vector(m.get("to", {}), at), .35, {"color": Color("b48cff"), "size": g})
+		_:return false
+	return true
