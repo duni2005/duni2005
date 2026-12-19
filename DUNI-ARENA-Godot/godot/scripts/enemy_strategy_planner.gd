@@ -30,10 +30,12 @@ static func high_cap(i: float, room_type: StringName = &"battle") -> int:
 	return int(i >= .3) + int(i >= .9) + int(room_type == &"boss")
 
 ## Returns null when the enemy holds back this turning point.
-static func plan(enemy: BattleUnit, i: float, rng: RandomNumberGenerator, enemy_count: int = 3, rank: StringName = &"normal", allow_high: bool = true) -> EnemyTurningPlan:
+## `force` (역이용): that strategy when the unit can use it now, else one of its grade `force_tier`,
+## else any; no roll and no boss exclusive.
+static func plan(enemy: BattleUnit, i: float, rng: RandomNumberGenerator, enemy_count: int = 3, rank: StringName = &"normal", allow_high: bool = true, force: StringName = &"", force_tier: StringName = &"") -> EnemyTurningPlan:
 	# A boss with its own strategy uses it at every turning point (no roll, no grade cap).
-	if EnemyTurningPlan.EXCLUSIVE.has(enemy.data.type_id):return exclusive(enemy, i)
-	if rng.randf() >= act_chance(i, enemy_count, rank):return null
+	if force == &"" and EnemyTurningPlan.EXCLUSIVE.has(enemy.data.type_id):return exclusive(enemy, i)
+	if force == &"" and rng.randf() >= act_chance(i, enemy_count, rank):return null
 	var p: float = clampf(i, 0, 1)
 	var foes: Array = enemy.battle.units.filter(func(u): return u.alive and u.team != enemy.team)
 	var nearest: BattleUnit = null
@@ -69,14 +71,20 @@ static func plan(enemy: BattleUnit, i: float, rng: RandomNumberGenerator, enemy_
 	var missile_at = _cluster(foes, enemy.position, 560, missile_reach)
 	if allow_high and missile_at != null and EnemyTurningPlan.usable(EnemyTurningPlan.MISSILE, enemy.data.type_id):weights[EnemyTurningPlan.MISSILE] = 1.2
 	if weights.is_empty():return null
+	if force != &"":
+		var same: Array = weights.keys().filter(func(k): return EnemyTurningPlan.TIERS[k] == force_tier)
+		var only: Dictionary = {force: 1.0} if weights.has(force) else {}
+		if only.is_empty():
+			for k in (same if not same.is_empty() else weights.keys()):only[k] = weights[k]
+		weights = only
 	# A grade first (by intensity and rank), then a strategy of that grade (by the situation).
 	var grades: Dictionary = {}
 	var grade_weights: Dictionary = tier_weights(i, rank)
 	for kind in weights:
 		var grade: StringName = EnemyTurningPlan.TIERS[kind];var w: float = float(grade_weights[grade])
 		if w > 0:grades[grade] = w
-	if grades.is_empty():return null
-	var grade: StringName = _pick(grades, rng)
+	if grades.is_empty() and force == &"":return null
+	var grade: StringName = _pick(grades, rng) if force == &"" else EnemyTurningPlan.TIERS[weights.keys()[0]]
 	var options: Dictionary = {}
 	for kind in weights:
 		if EnemyTurningPlan.TIERS[kind] == grade:options[kind] = weights[kind]

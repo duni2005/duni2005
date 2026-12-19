@@ -23,6 +23,8 @@ const TRAP_CLEAR: float = 120
 const METEOR_RADIUS: float = 110
 const GRAVITY_RADIUS: float = 170
 const GRAVITY_PULL: float = 150
+## 단련의 방패: the most shield it grows to.
+const TEMPER_MAX: float = 200
 
 # ---- Hand and swipe (pixels and seconds) ----
 ## Cards in the fan: size, overlap, spread and lift.

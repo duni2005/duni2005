@@ -23,6 +23,9 @@ static func execute(plan: EnemyTurningPlan, battle: BattleManager) -> Dictionary
 	var enemy: BattleUnit = find_enemy(battle, plan.source_enemy_id)
 	if enemy == null:
 		return {}
+	return run(plan, enemy, battle)
+## Runs a strategy for `enemy` (any side: 역이용 gives one to an ally).
+static func run(plan: EnemyTurningPlan, enemy: BattleUnit, battle: BattleManager) -> Dictionary:
 	var m: Dictionary = plan.metadata
 	match plan.plan_type:
 		EnemyTurningPlan.HEAL:
@@ -68,6 +71,7 @@ static func execute(plan: EnemyTurningPlan, battle: BattleManager) -> Dictionary
 				enemy.ultimate.think=0
 				enemy.character_specific_state["ultReadyAge"] = 5.0
 				enemy.character_specific_state["strategyUltimateReady"] = true
+				if enemy.source_enemy_id.is_empty():return {}
 				return {"source_enemy_id": enemy.source_enemy_id, "unit_type_id": enemy.data.type_id, "request": m}
 	return {}
 

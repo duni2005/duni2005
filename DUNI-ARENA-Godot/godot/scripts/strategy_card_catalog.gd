@@ -34,6 +34,16 @@ const DEFINITIONS = {
 	&"gravity_orb": preload("res://data/strategy/gravity_orb.tres"),
 	&"all_in": preload("res://data/strategy/all_in.tres"),
 	&"the_moon": preload("res://data/strategy/the_moon.tres"),
+	&"reuse": preload("res://data/strategy/reuse.tres"),
+	&"rhythm": preload("res://data/strategy/rhythm.tres"),
+	&"fate_dice": preload("res://data/strategy/fate_dice.tres"),
+	&"training": preload("res://data/strategy/training.tres"),
+	&"temper_shield": preload("res://data/strategy/temper_shield.tres"),
+	&"usurp": preload("res://data/strategy/usurp.tres"),
+	&"temperance": preload("res://data/strategy/temperance.tres"),
+	&"the_tower": preload("res://data/strategy/the_tower.tres"),
+	&"strength": preload("res://data/strategy/strength.tres"),
+	&"counter": preload("res://data/strategy/counter.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
@@ -44,14 +54,15 @@ const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"tr
 const RARITY = {
 	&"mango":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
-	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare",
+	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare", &"fate_dice":&"rare", &"training":&"rare",
 	&"resonance":&"epic", &"block":&"epic", &"iron":&"epic", &"heal_zone":&"epic",
 	&"chain_command":&"epic", &"execute":&"epic", &"meteor":&"epic", &"gravity_orb":&"epic",
-	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary",
-	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait",
+	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic",
+	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary",
+	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait", &"temperance":&"trait", &"the_tower":&"trait", &"strength":&"trait",
 }
 ## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`].
-const TRAITS = {&"ace_swords":[&"gladiator", &"melee"], &"the_sun":[&"light", &"light"], &"wheel_fortune":[&"storm", &"wind"], &"the_moon":[&"darkness", &"dark"]}
+const TRAITS = {&"ace_swords":[&"gladiator", &"melee"], &"the_sun":[&"light", &"light"], &"wheel_fortune":[&"storm", &"wind"], &"the_moon":[&"darkness", &"dark"], &"temperance":[&"frost", &"ice"], &"the_tower":[&"boom", &"explosion"], &"strength":[&"red", &"bleed"]}
 static func rarity_of(kind: StringName) -> StringName:return RARITY.get(kind, &"common")
 static func rarity_name(kind: StringName) -> String:return RARITY_NAMES[rarity_of(kind)]
 static func color_of(kind: StringName) -> Color:return RARITY_COLORS[rarity_of(kind)]
@@ -82,8 +93,10 @@ static func roll_many(rng: RandomNumberGenerator, count: int, exclude: Array = [
 		out.append(kind)
 	return out
 ## Cards a run never gets: 멀티 대전 has no enemy special strategies, so no card that removes one.
+## 역습 준비 is the other way round: 멀티 대전 only.
+const PVP_ONLY = [&"counter"]
 static func banned(run: RunState) -> Array:
-	if run == null or not run.run_id.begins_with("pvp_"):return []
+	if run == null or not run.run_id.begins_with("pvp_"):return PVP_ONLY.duplicate()
 	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"")
 static func get_card(kind: StringName) -> StrategyCardData:
 	return DEFINITIONS.get(kind)

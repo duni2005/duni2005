@@ -40,7 +40,7 @@ static func crit(u) -> float:return _stat(u,&"crit",0)
 static func armor(u) -> float:return _stat(u,&"armor",0)
 ## 촉진 (천둥 방패's ultimate): attack speed ×QUICKEN_SPEED.
 const QUICKEN_SPEED: float = 1.5
-static func attack_speed(u) -> float:return maxf(.2,_stat(u,&"attack_speed",1)*(QUICKEN_SPEED if u.state_value("quickenTime")>0 else 1.0)*ElementEffects.attack_speed(u)*ItemEffects.attack_speed(u)*TrialEffects.attack_speed(u)*SynergyCatalog.attack_speed(u))
+static func attack_speed(u) -> float:return maxf(.2,_stat(u,&"attack_speed",1)*(QUICKEN_SPEED if u.state_value("quickenTime")>0 else 1.0)*ElementEffects.attack_speed(u)*ItemEffects.attack_speed(u)*TrialEffects.attack_speed(u)*SynergyCatalog.attack_speed(u)*BattlePassives.attack_speed(u))
 static func ultimate_power(u) -> float:return _stat(u,&"ultimate_power",1)
 ## Physical or magic power, times elemental power for elemental hits.
 static func damage_factor(u,options: Dictionary) -> float:

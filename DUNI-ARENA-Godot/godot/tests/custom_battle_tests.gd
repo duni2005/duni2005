@@ -1898,7 +1898,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==31
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==41
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -2216,6 +2216,33 @@ func cards_0116(tree: SceneTree) -> void:
 	var chain: int=st.give_strategy_card(&"chain_command").card_id;var meteor: int=st.give_strategy_card(&"meteor").card_id;tp.hand.append_array([chain,meteor])
 	verify(tp.play(chain).code==StrategyCardExecutor.Code.OK and tp.play(meteor,"",b.units[2].position).code==StrategyCardExecutor.Code.OK and is_equal_approx(float(b.card_zones[-1].pct),.4),"연속 지휘: 유성 낙하 hits for 40%")
 	b.free()
+	# 재사용, 지휘관의 리듬, 운명의 주사위, 단련의 방패, 역이용, 역습 준비.
+	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
+	var k2: Dictionary={}
+	for k in [&"reuse",&"mango",&"fate_dice",&"temper_shield",&"usurp",&"shield"]:k2[k]=st.give_strategy_card(k).card_id;tp.hand.append(k2[k])
+	var w: BattleUnit=b.units[0];var e: BattleUnit=b.units[2]
+	b.set_meta("passives",[&"rhythm"])
+	var speed0: float=EquipmentCombatEffects.attack_speed(w)
+	w.current_hp=w.max_hp*.3
+	verify(tp.play(k2.reuse).code==StrategyCardExecutor.Code.OK and tp.play(k2.mango,w.actor_id()).code==StrategyCardExecutor.Code.OK and StrategyCardExecutor.hand_state(tp,st.get_strategy_card(k2.mango))==&"ready","재사용: the next card comes back as a copy")
+	verify(tp.play(k2.mango,w.actor_id()).code==StrategyCardExecutor.Code.OK and st.get_strategy_card(k2.mango).consumed and tp.copies.is_empty(),"…played once more, then gone")
+	verify(is_equal_approx(EquipmentCombatEffects.attack_speed(w),speed0*(1+.2*3)/(1.0)) or EquipmentCombatEffects.attack_speed(w)>speed0*1.5,"지휘관의 리듬: 공격속도 +20% for every active card")
+	verify(tp.play(k2.fate_dice).code==StrategyCardExecutor.Code.OK and int(b.combat_event_counts.get(&"card_dice",0))==1,"운명의 주사위 rolls")
+	st.synergy_state["temper_shield"]=3
+	verify(tp.play(k2.temper_shield,w.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(w.shield_hp,90) and int(st.synergy_state.temper_shield)==4,"단련의 방패: 보호막 60 +10 a use before")
+	var plan2:=helper.make_plan(f,EnemyTurningPlan.SMASH);tp.current.enemy_plans.append(plan2)
+	verify(tp.play(k2.usurp,e.actor_id()).code==StrategyCardExecutor.Code.OK and tp.plan_of(e)==null and tp.current.stolen.size()==1,"역이용 takes the strategy")
+	tp.countered_serial=tp.serial;var shield_before: float=w.shield_hp
+	verify(tp.play(k2.shield,w.actor_id()).get("countered",false) and is_equal_approx(w.shield_hp,shield_before) and StrategyCardExecutor.hand_state(tp,st.get_strategy_card(k2.shield))==&"used","역습 준비: the first card is spent for nothing")
+	var taker: BattleUnit=b.find_actor(String(tp.current.stolen[0].actor));taker.position=e.position-Vector2(90,0)
+	tp.resolve()
+	verify(tp.current.stolen.is_empty() and not taker.strategy_cast.is_empty() and taker.strategy_cast.kind==EnemyTurningPlan.SMASH,"…the nearest ally runs the stolen 강타")
+	b.free()
+	f=helper.fixture(false);b=f.battle;b.set_meta("passives",[&"training"])
+	var won:=BattleResult.new();won.end_reason=BattleEndReason.Value.VICTORY;var m0: GuildMemberState=f.guild.all_members()[0];won.participating_member_ids.assign([m0.member_id]);var exp0: int=m0.total_exp
+	verify(BattlePassives.train(b,f.guild,won)==80 and m0.total_exp==exp0+80,"훈련 교본: a won battle gives its units 경험치 +80")
+	b.free()
+	verify(not &"counter" in StrategyCardCatalog.roll_many(RandomNumberGenerator.new(),31,StrategyCardCatalog.banned(f.guild.state)),"역습 준비 never drops outside 멀티 대전")
 func DEFINITIONS_ICONS() -> bool:
 	for k in StrategyCardCatalog.DEFINITIONS:
 		if ArenaIcon.texture(String(k))==null:return false
@@ -3796,7 +3823,7 @@ func multi_turning(tree: SceneTree) -> void:
 	net.free()
 	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
-	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==3 and StrategyCardCatalog.banned(RunState.new()).is_empty(),"멀티: no plan-removal card (start cards, and none can be rolled)")
+	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==4 and StrategyCardCatalog.banned(RunState.new())==[&"counter"],"멀티: no plan-removal card (start cards, and none can be rolled)")
 	var rolled: Array=[];var r:=RandomNumberGenerator.new();r.seed=3
 	for i in range(300):rolled.append(StrategyCardCatalog.roll(r,StrategyCardCatalog.banned(p0)))
 	verify(not rolled.any(func(k):return k in [&"disrupt",&"block",&"seal"]),"멀티: rolls never give 특수전략 제거 cards")

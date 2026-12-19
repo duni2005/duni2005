@@ -153,6 +153,26 @@ static func event(presentation, kind: StringName, point: Vector2, m: Dictionary)
 			presentation.add_effect("slime_ring", point, col2, maxf(50, float(m.get("radius", 60))), .5)
 			presentation.particles.burst(point, col2.lightened(.3), 14, 160, 0, "spark", true)
 			return true
+		&"card_countered":
+			presentation.item_fx._mark("text", point, 1.3, {"text": "무효", "color": Color("ff8a5a")})
+			presentation.add_effect("hero_shock", point, Color("ff8a5a"), 70, .45)
+			presentation.particles.burst(point, Color("ffc0a0"), 20, 220, 0, "shard", true)
+			return true
+		&"card_dice":
+			var names: Array = ["보호막", "궁극기", "회복"];var cols: Array = [Color("8fd0ff"), Color("c49dff"), Color("7fe0a0")]
+			var faces: Array = m.get("faces", [])
+			for i in range(faces.size()):
+				var f: int = int(faces[i])
+				presentation.item_fx._mark("text", point + Vector2(0, -40 - 30 * i), 1.4, {"text": names[f], "color": cols[f]})
+				presentation.particles.burst(point, cols[f], 14, 200, 0, "spark", true)
+			presentation.add_effect("slime_ring", point, Color("ffe08a"), 80, .5)
+			return true
+		&"card_usurp":
+			var from: Vector2 = m.get("from", point)
+			presentation.item_fx._mark("beam", from, 1.0, {"to": point, "color": Color("ffc34a")})
+			presentation.add_effect("hero_shock", point, Color("ffc34a"), 70, .5)
+			presentation.particles.burst(from, Color("ffd36b"), 18, 200, 0, "shard", true)
+			return true
 		&"card_trap_hit":
 			presentation.add_effect("hero_shock", point, Color("e0a060"), 60, .4)
 			presentation.particles.burst(point, Color("f0c090"), 18, 220, 0, "shard", true)

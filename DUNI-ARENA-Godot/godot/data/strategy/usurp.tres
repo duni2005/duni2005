@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"usurp"
+display_name = "역이용"
+description = "적 1명이 준비 중인 특수전략(고위험 포함)을 빼앗아 그 적과 가장 가까운 아군이 대신 쓴다."
+amount = 0
+duration = 0
+gold_price = 1500
+card_kind = &"active"
+usage = &"unit_enemy"
+cooldown_type = &"cooldown"
+cooldown_wins = 3
+conditions = Array[StringName]([])
+disrupt = &"high"
+extra = 0
+image = ""

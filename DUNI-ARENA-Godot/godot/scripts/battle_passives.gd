@@ -101,6 +101,21 @@ static func indomitable(u) -> bool:
 
 ## 망고 도시락: a won battle heals the deployed members still standing by 15% of max HP.
 ## Returns member_id -> healed HP (also kept as battle meta "lunchbox_healed" for the result).
+## 지휘관의 리듬: 공격속도 +amount for every active card its side played in this battle.
+static func attack_speed(u) -> float:
+	if u.battle == null or not u.battle.has_meta(key("rhythm_plays", u.original_team)):return 1.0
+	return 1.0 + StrategyCardCatalog.get_card(&"rhythm").amount * int(u.battle.get_meta(key("rhythm_plays", u.original_team)))
+## 훈련 교본: a won battle gives every unit that fought in it (fallen ones too) EXP. Returns it (0: none).
+static func train(battle, guild: GuildManager, result: BattleResult, team: int = 0) -> int:
+	if result.end_reason != BattleEndReason.Value.VICTORY or not is_instance_valid(battle) or not has(battle, &"training", team):return 0
+	var gained: int = int(StrategyCardCatalog.get_card(&"training").amount)
+	for id in result.participating_member_ids:
+		var m: GuildMemberState = guild.get_member(id)
+		if m == null:continue
+		var old_max: float = guild.member_max_hp(m);m.add_exp(gained)
+		if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
+	fire(battle, &"training", team)
+	return gained
 static func settle(battle, guild: GuildManager, victory: bool) -> Dictionary:
 	var healed: Dictionary = {}
 	if not victory or not has(battle, &"lunchbox"):return healed

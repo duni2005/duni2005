@@ -330,7 +330,9 @@ func _settle_synergies(i: int, fought: Array) -> void:
 	var draw := RandomNumberGenerator.new();draw.seed = battle_seed + 7919 * (i + 1)
 	var notes: Array = []
 	var exp: int = SynergyCatalog.settle_victory(guild, result, battle, i)
+	var trained: int = BattlePassives.train(battle, guild, result, i)
 	if exp > 0:notes.append("열정 EXP +%d" % exp)
+	if trained > 0:notes.append("훈련 교본 EXP +%d" % trained)
 	notes.append(SynergyCatalog.christmas_gift(guild, battle, draw, i).get("text", ""))
 	notes.append(SynergyCatalog.settle_city(guild, battle, result.end_reason, null, draw, i).get("text", ""))
 	notes.append(SynergyCatalog.settle_magic(guild, battle, result.end_reason, null, draw, i).get("text", ""))

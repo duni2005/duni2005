@@ -141,6 +141,14 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	# 연속 지휘: every other card played in this turning point is twice as strong.
 	if manager.double_serial == manager.serial and card.kind != &"chain_command": k *= StrategyCardCatalog.get_card(&"chain_command").amount
 	var source = card_source(manager)
+	# 역습 준비 (멀티 대전): the rival's first card of this turning point is spent for nothing.
+	if manager.countered_serial == manager.serial:
+		manager.countered_serial = -1
+		record_use(manager, card, data)
+		run.strategy_use_receipts[request_id] = {"card_id": card_id, "member_id": member_id}
+		manager.battle.emit_combat_event(&"card_countered", unit.position if unit != null else (point if point.is_finite() else Vector2(ArenaMap.side * .5, ArenaMap.side * .5)), {})
+		manager.card_played.emit(card_id, unit.actor_id() if unit != null else "", point)
+		return {"code": Code.OK, "kind": card.kind, "pending": false, "countered": true}
 	var command: StrategyCommand
 	match card.kind:
 		&"disrupt", &"block", &"seal":
@@ -150,6 +158,44 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			manager.add_wall(point, data.amount, data.duration * k)
 		&"heal_zone":
 			manager.add_heal_zone(point, data.extra, data.amount * k, data.duration)
+		&"reuse":
+			if manager.reuse_serial == manager.serial: return {"code": Code.NO_EFFECT}
+			manager.reuse_serial = manager.serial
+		&"counter":
+			if manager.rival == null: return {"code": Code.NO_EFFECT}
+			manager.rival.countered_serial = manager.serial + 1
+		&"fate_dice":
+			var allies: Array = manager.battle.units.filter(func(v): return v.alive and v.team == manager.team and not v.source_member_id.is_empty() and not ItemEffects.card_immune(v))
+			if allies.is_empty(): return {"code": Code.NO_EFFECT}
+			var luck: float = 0
+			for v in allies: luck += v.combat_stats.luck if v.combat_stats != null else UnitStatTable.BASE_LUCK
+			luck /= allies.size()
+			var faces: Array = [0, 1, 2]
+			var picks: Array = [faces.pop_at(manager.battle.rng.randi_range(0, 2))]
+			if manager.battle.rng.randf() < luck / (luck + 100): picks.append(faces[manager.battle.rng.randi_range(0, 1)])
+			for v in allies:
+				for face in picks:
+					match face:
+						0: v.shield_hp = maxf(v.shield_hp if v.shield_remaining > 0 else 0.0, data.amount * k);v.shield_remaining = maxf(v.shield_remaining, data.duration)
+						1:
+							if manager.battle.full_characters_enabled: v.ultimate.gain(v, 30 * k)
+							else: v.ultimate_gauge = minf(100, v.ultimate_gauge + 30 * k)
+						2: StrategyEffects.heal(v, v.max_hp * data.extra * k)
+			manager.battle.emit_combat_event(&"card_dice", allies[0].position, {"faces": picks})
+		&"temper_shield":
+			var uses: int = int(run.synergy_state.get("temper_shield", 0))
+			unit.shield_hp = minf(StrategyCardTuning.TEMPER_MAX, data.amount + data.extra * uses) * k
+			unit.shield_remaining = data.duration
+			run.synergy_state["temper_shield"] = uses + 1
+		&"usurp":
+			var plan: EnemyTurningPlan = manager.remove_plan(unit)
+			if plan == null: return {"code": Code.NO_EFFECT}
+			var taker = null
+			for v in manager.battle.units:
+				if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (taker == null or v.position.distance_to(unit.position) < taker.position.distance_to(unit.position)): taker = v
+			if taker != null:
+				manager.current.stolen.append({"kind": plan.plan_type, "tier": plan.tier(), "actor": taker.actor_id()})
+				manager.battle.emit_combat_event(&"card_usurp", taker.position, {"from": unit.position})
 		&"chain_command":
 			if manager.double_serial == manager.serial: return {"code": Code.NO_EFFECT}
 			manager.double_serial = manager.serial
@@ -224,6 +270,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 				command.metadata = {"target_enemy_ids": ids}
 			manager.current.pending_commands.append(command)
 	record_use(manager, card, data)
+	after_play(manager, card, data)
 	if member_id != "": manager.current.selected_member_id = member_id
 	run.strategy_use_receipts[request_id] = {"card_id": card_id, "member_id": member_id if member_id != "" else (unit.actor_id() if unit != null else "")}
 	if card.kind == &"iron":
@@ -231,6 +278,19 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	manager.card_played.emit(card_id, unit.actor_id() if unit != null else "", point)
 	return {"code": Code.OK, "kind": card.kind, "pending": command != null}
 
+## After an active card takes effect: 지휘관의 리듬 counts it; 재사용 copies it once (the copy can be
+## played in this turning point only).
+static func after_play(manager: TurningPointManager, card: StrategyCardInstance, data: StrategyCardData) -> void:
+	if BattlePassives.has(manager.battle, &"rhythm", manager.team):
+		var key: String = BattlePassives.key("rhythm_plays", manager.team)
+		manager.battle.set_meta(key, int(manager.battle.get_meta(key, 0)) + 1)
+		BattlePassives.fire(manager.battle, &"rhythm", manager.team)
+	if manager.copies.has(card.card_id):
+		manager.copies.erase(card.card_id)
+	elif manager.reuse_serial == manager.serial and card.kind != &"reuse":
+		manager.reuse_serial = -1
+		manager.copies[card.card_id] = card.consumed
+		card.consumed = false;manager.used_cards.erase(card.card_id)
 ## The ally that card damage is credited to (kills and their gold): the first living deployed ally.
 static func card_source(manager: TurningPointManager):
 	for u in manager.battle.units:

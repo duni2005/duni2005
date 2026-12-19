@@ -156,6 +156,7 @@ func refresh(value: TurningPointManager) -> void:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 		var state: StringName = StrategyCardExecutor.hand_state(manager, card)
 		var note: String = {&"used":"사용함", &"cooldown":"%d승 후" % card.wins_left, &"blocked":"대상 없음"}.get(state, "")
+		if state == &"ready" and manager.copies.has(card.card_id):note = "복제"
 		var look: String = {&"ready":"ready", &"used":"used", &"passive":"passive", &"passive_off":"passive_off"}.get(state, "waiting")
 		hand_rows.append({"id": card.card_id, "kind": card.kind, "title": data.display_name, "state": look, "note": note, "wins": card.wins_left})
 	var new_hand: String = str(hand_rows)

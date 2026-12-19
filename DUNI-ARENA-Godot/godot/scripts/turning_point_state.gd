@@ -16,3 +16,6 @@ var selection_serial: int = 0
 var selected_request_id: String = ""
 var pending_commands: Array[StrategyCommand] = []
 var last_card_result: Dictionary = {}
+## 역이용: strategies taken from enemies, run by an ally when the turning point resolves
+## ({kind, tier, actor}).
+var stolen: Array = []

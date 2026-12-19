@@ -20,6 +20,11 @@ var next_at: float = FIRST
 var serial: int = 0
 ## 연속 지휘: the turning point (serial) in which played cards count twice.
 var double_serial: int = -1
+## 재사용: the turning point whose next card is copied; copies: card id -> it was consumed.
+var reuse_serial: int = -1
+var copies: Dictionary = {}
+## 역습 준비 (played by the rival): the turning point whose first card does nothing.
+var countered_serial: int = -1
 var enabled: bool = true
 var current: TurningPointState
 var resolve_count: int = 0
@@ -255,6 +260,8 @@ func resolve() -> bool:
 	if not is_paused() or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0:
 		return false
 	current.resolved = true # Mark BEFORE effects/signals, guarding reentrant resume.
+	_end_copies()
+	if pvp and rival != null:rival._end_copies()
 	current.phase = TurningPointState.Phase.RESOLVED
 	current.remaining_real_time = 0.0
 	resolve_count += 1
@@ -274,12 +281,34 @@ func resolve() -> bool:
 		var request: Dictionary = EnemyPlanExecutor.execute(plan, battle)
 		if not request.is_empty():
 			ultimate_requested.emit(request.source_enemy_id, request.request)
+	_run_stolen()
 	if not battle.finished:
 		StrategyCommandExecutor.execute_all(self)
 		cancel_card_selection()
 		battle.clock.resume()
 	TutorialEvents.emit("battle_resumed")
 	return true
+
+## 재사용: a copy not played in its turning point is gone (the card is used as before).
+func _end_copies() -> void:
+	for id in copies:
+		var card: StrategyCardInstance = guild.state.get_strategy_card(id)
+		if card == null:continue
+		if copies[id]:card.consumed = true
+		else:used_cards[id] = true
+	copies.clear()
+## 역이용: each stolen strategy is planned again for the ally that took it and run at once.
+func _run_stolen() -> void:
+	if current == null:return
+	var tower: TowerRunState = guild.state.tower
+	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
+	var i: float = EnemyStrategyPlanner.intensity(guild.state.strategy_progress.current_depth, room.room_type if room != null else RoomType.BATTLE)
+	for s in current.stolen:
+		var ally: BattleUnit = battle.find_actor(String(s.actor))
+		if ally == null or not ally.alive or battle.finished:continue
+		var plan: EnemyTurningPlan = EnemyStrategyPlanner.plan(ally, i, battle.rng, 3, &"normal", true, StringName(s.kind), StringName(s.tier))
+		if plan != null:EnemyPlanExecutor.run(plan, ally, battle)
+	current.stolen.clear()
 
 func cancel() -> void:
 	cancel_card_selection()
@@ -350,7 +379,11 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 		# The guest's play goes to the host; it takes effect when the turning point resolves.
 		var check: Dictionary = StrategyCardExecutor.apply(self, card_id, target_actor_id, request, point, true)
 		if check.get("code") == StrategyCardExecutor.Code.OK:
-			sent_cards[card_id] = true
+			# 재사용: the guest keeps its copy in hand until it plays it too (the host does the same).
+			var kind: StringName = guild.state.get_strategy_card(card_id).kind
+			if kind == &"reuse":reuse_serial = serial;sent_cards[card_id] = true
+			elif reuse_serial == serial and not copies.has(card_id):reuse_serial = -1;copies[card_id] = false
+			else:copies.erase(card_id);sent_cards[card_id] = true
 			sent.emit({"t": "tp_play", "serial": serial, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null})
 		current.last_card_result = check
 		return check
