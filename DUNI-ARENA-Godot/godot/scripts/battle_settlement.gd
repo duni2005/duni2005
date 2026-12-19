@@ -59,7 +59,8 @@ func record_member_death(unit: BattleUnit, guild: GuildManager, room: RoomState)
 	var receipts: Dictionary = guild.state.death_losses_by_result_id.get(result_id, {})
 	if receipts.has(member.member_id) or guild.state.settled_battle_ids.has(result_id):
 		return 0.0
-	var loss: float = death_loss(guild, member)
+	# 보험 (strategy card): the fall costs a share of it.
+	var loss: float = death_loss(guild, member) * BattlePassives.death_share(unit.battle)
 	receipts[member.member_id] = loss
 	guild.state.death_losses_by_result_id[result_id] = receipts
 	SynergyCatalog.light_event(guild.state, &"death", 1, unit.battle)
@@ -87,7 +88,7 @@ func apply_room(result: BattleResult, guild: GuildManager, room: RoomState) -> S
 		return Status.INVALID_STATE
 	for member_id in result.dead_member_ids:
 		var member: GuildMemberState = guild.get_member(member_id)
-		if member == null or receipts.get(member_id) != death_loss(guild, member):
+		if member == null or not receipts.get(member_id) in [death_loss(guild, member), death_loss(guild, member) * StrategyCardCatalog.get_card(&"insurance").amount]:
 			return Status.INVALID_STATE
 	# Reason consistency prevents clear/penalty changes via mismatched result flags.
 	match result.end_reason:

@@ -49,6 +49,17 @@ const DEFINITIONS = {
 	&"mad_movie": preload("res://data/strategy/mad_movie.tres"),
 	&"slip": preload("res://data/strategy/slip.tres"),
 	&"windstorm": preload("res://data/strategy/windstorm.tres"),
+	&"sole_card": preload("res://data/strategy/sole_card.tres"),
+	&"empty_hand": preload("res://data/strategy/empty_hand.tres"),
+	&"disarm": preload("res://data/strategy/disarm.tres"),
+	&"contagion": preload("res://data/strategy/contagion.tres"),
+	&"echo": preload("res://data/strategy/echo.tres"),
+	&"overload": preload("res://data/strategy/overload.tres"),
+	&"debt": preload("res://data/strategy/debt.tres"),
+	&"bounty": preload("res://data/strategy/bounty.tres"),
+	&"insurance": preload("res://data/strategy/insurance.tres"),
+	&"decoy": preload("res://data/strategy/decoy.tres"),
+	&"mimic": preload("res://data/strategy/mimic.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
@@ -57,13 +68,14 @@ const RARITY_NAMES = {&"common":"일반", &"rare":"희귀", &"epic":"영웅", &"
 const RARITY_COLORS = {&"common":Color("aab4c8"), &"rare":Color("5fb0ff"), &"epic":Color("b884ff"), &"legendary":Color("ffc34a"), &"trait":Color("39e6c8")}
 const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"trait":2.0}
 const RARITY = {
-	&"mango":&"common", &"slip":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
+	&"mango":&"common", &"slip":&"common", &"insurance":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
 	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare", &"fate_dice":&"rare", &"training":&"rare",
+	&"disarm":&"rare", &"contagion":&"rare", &"overload":&"rare", &"debt":&"rare", &"bounty":&"rare", &"decoy":&"rare",
 	&"resonance":&"epic", &"block":&"epic", &"iron":&"epic", &"heal_zone":&"epic",
 	&"chain_command":&"epic", &"execute":&"epic", &"meteor":&"epic", &"gravity_orb":&"epic",
-	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic",
-	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary", &"revive":&"legendary", &"full_heal":&"legendary", &"mad_movie":&"legendary", &"windstorm":&"legendary",
+	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic", &"empty_hand":&"epic", &"echo":&"epic", &"mimic":&"epic",
+	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary", &"revive":&"legendary", &"full_heal":&"legendary", &"mad_movie":&"legendary", &"windstorm":&"legendary", &"sole_card":&"legendary",
 	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait", &"temperance":&"trait", &"the_tower":&"trait", &"strength":&"trait",
 }
 ## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`].
@@ -99,9 +111,11 @@ static func roll_many(rng: RandomNumberGenerator, count: int, exclude: Array = [
 	return out
 ## Cards a run never gets: 멀티 대전 has no enemy special strategies, so no card that removes one.
 ## 역습 준비 is the other way round: 멀티 대전 only.
-const PVP_ONLY = [&"counter"]
+const PVP_ONLY = [&"counter", &"mimic"]
+## Tower economy cards (gold, player HP): nothing to do in 멀티 대전.
+const TOWER_ONLY = [&"debt", &"bounty", &"insurance"]
 static func banned(run: RunState) -> Array:
 	if run == null or not run.run_id.begins_with("pvp_"):return PVP_ONLY.duplicate()
-	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"")
+	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"" or k in TOWER_ONLY)
 static func get_card(kind: StringName) -> StrategyCardData:
 	return DEFINITIONS.get(kind)

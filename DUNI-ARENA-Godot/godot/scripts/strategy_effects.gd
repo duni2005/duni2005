@@ -12,6 +12,17 @@ static func heal(unit: BattleUnit, base: float) -> float:
 	return gain
 ## 완전 치유: removes the debuffs (damage over time, slows, 기절, 속박, marks, 치유불가).
 const DEBUFFS = ["burnStacks", "poisonStacks", "frostStacks", "frozenTime", "frostbiteTime", "shockStacks", "headwindTime", "slowTime", "erosionTime", "curseTime", "targetedTime", "giftWeakTime", "focusFireTime", "bleedTime", "bleedStacks", "weakTime", "whisperStacks", "blindTime", "charmTime", "noHealUntil", "rootedUntil"]
+## Companions copied with a debuff (전염): its damage source and tick clock.
+const DEBUFF_SOURCES = ["burnTick", "burnSource", "poisonSource", "erosionSource", "frostbiteSource"]
+static func debuffed(unit) -> bool:
+	return unit.stun_remaining > 0 or DEBUFFS.any(func(key): return unit.state_value(key) > (unit.battle.clock.elapsed if key.ends_with("Until") else 0.0))
+## 전염: `to` gets every debuff of `from` (the stronger one where it has its own).
+static func spread(from, to) -> void:
+	for key in DEBUFFS:
+		if from.state_value(key) > to.state_value(key):to.set_state(key, from.state_value(key))
+	for key in DEBUFF_SOURCES:
+		if from.character_specific_state.has(key) and not to.character_specific_state.has(key):to.set_state(key, from.character_specific_state[key])
+	to.stun_remaining = maxf(to.stun_remaining, from.stun_remaining)
 static func cleanse(unit: BattleUnit) -> void:
 	for key in DEBUFFS:
 		if unit.character_specific_state.has(key):unit.set_state(key, 0.0)
@@ -20,6 +31,11 @@ static func advance(unit: BattleUnit, delta: float) -> void:
 	for field in ["shield_remaining", "iron_defense_remaining", "parry_cooldown", "parry_remaining", "defense_cooldown", "invincible_remaining", "evade_remaining"]:
 		unit.set(field, maxf(0, float(unit.get(field)) - delta))
 	if unit.shield_remaining <= 0: unit.shield_hp = 0
+	# 미끼 인형 (strategy card): straw-tinted, gone when its time is up.
+	if unit.character_specific_state.has("decoyTime"):
+		if not unit.has_meta("decoy_shown"):unit.set_meta("decoy_shown", true);unit.modulate = Color(1, .86, .55, .8)
+		unit.set_state("decoyTime", unit.state_value("decoyTime") - delta)
+		if unit.state_value("decoyTime") <= 0 and unit.alive:unit.invincible_remaining = 0;unit.receive_damage(unit.current_hp + unit.shield_hp + 1, null)
 	# 은신 (enemy special strategy): seen again when its time runs out.
 	if unit.state_value("strategyShadow") > 0 and unit.state_value("shadowTime") <= 0:
 		unit.set_state("strategyShadow", 0.0);unit.hidden_from_enemies = false

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"bounty"
+display_name = "현상금"
+description = "적 1명에게 현상금을 건다. 10초 안에 처치하면 골드 +350 (엘리트 400, 미니보스 600, 보스 800)."
+amount = 350
+duration = 10
+gold_price = 300
+card_kind = &"active"
+usage = &"unit_enemy"
+cooldown_type = &"consume"
+cooldown_wins = 0
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"mimic"
+display_name = "모방"
+description = "상대가 이번 터닝포인트에 처음 쓴 전략카드를 복제 카드로 받는다. 멀티 대전 전용."
+amount = 0
+duration = 0
+gold_price = 700
+card_kind = &"active"
+usage = &"instant"
+cooldown_type = &"cooldown"
+cooldown_wins = 2
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

@@ -26,7 +26,7 @@ static func drop(u, source = null) -> bool:
 
 ## The loose weapon flies, lands, and is picked up after standing on it for PICKUP_TIME.
 static func advance(u, dt: float) -> void:
-	if not lost(u):return
+	if not lost(u) or u.lost_sword.get("seized", false):return
 	var s: Dictionary = u.lost_sword
 	if float(s.flight) > 0:
 		s.point = CharacterPersistence.point((CharacterPersistence.vector(s.point) + Vector2(s.vx, s.vy) * minf(dt, float(s.flight))).clamp(Vector2(35, 35), ArenaMap.hi(35)));s.flight = maxf(0, float(s.flight) - dt);s.rotation += dt * 13
@@ -39,7 +39,8 @@ static func advance(u, dt: float) -> void:
 
 ## Heads for the weapon (side-stepping shots on the way). Comes before all other movement.
 static func move(u, dt: float) -> bool:
-	if not lost(u):return false
+	# 무기 가로채기 (strategy card): the weapon is gone; the unit fights on without it.
+	if not lost(u) or u.lost_sword.get("seized", false):return false
 	var point: Vector2 = CharacterPersistence.vector(u.lost_sword.point);var direction: Vector2 = (point - u.position).normalized()
 	var incoming: Dictionary = u.threat_response.projectile_threat(u)
 	if not incoming.is_empty() and u.position.distance_to(point) > 85:direction -= incoming.arrow.velocity.normalized().orthogonal() * u.brain.side * .4

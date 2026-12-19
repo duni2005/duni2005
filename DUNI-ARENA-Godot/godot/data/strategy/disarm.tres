@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"disarm"
+display_name = "무기 가로채기"
+description = "놓침 상태인 적의 무기를 가장 가까운 아군이 주워 15초 동안 공격력 +20%. 그 적은 이번 전투에서 무기를 되찾지 못한다."
+amount = 0.2
+duration = 15
+gold_price = 300
+card_kind = &"active"
+usage = &"unit_enemy"
+cooldown_type = &"cooldown"
+cooldown_wins = 1
+conditions = Array[StringName]([&"disarmed"])
+disrupt = &""
+extra = 0
+image = ""

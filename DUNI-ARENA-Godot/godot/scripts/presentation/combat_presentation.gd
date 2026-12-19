@@ -1936,7 +1936,7 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 		if not area.is_empty():
 			if area.get("shape","")=="path":draw_line(CharacterPersistence.vector(area.from),CharacterPersistence.vector(area.to),Color("ddaeff"),2)
 			else:draw_arc(CharacterPersistence.vector(area.point),float(area.radius),0,TAU,48,Color("ddaeff"),2)
-	if not u.lost_sword.is_empty():draw_line(CharacterPersistence.vector(u.lost_sword.get("point",CharacterPersistence.point(at))),at,Color("ddd1ac"),1)
+	if not u.lost_sword.is_empty() and not u.lost_sword.get("seized",false):draw_line(CharacterPersistence.vector(u.lost_sword.get("point",CharacterPersistence.point(at))),at,Color("ddd1ac"),1)
 	if not u.saint_actor.is_empty():
 		var saint=battle.find_actor(u.saint_actor)
 		if saint!=null:draw_line(at,saint.position,Color(1,.8,.4,.2),1)
@@ -2010,7 +2010,7 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 		for k in range(4):
 			var arm: Vector2=Vector2.from_angle(k*PI*.5);draw_line(mark+arm*7,mark+arm*15*pulse,Color("ffcf6e"),2,VfxArt.aa)
 		draw_circle(mark,4.5,Color("ffd65c"));MirrorView.begin(self,mark.x);draw_string(ThemeDB.fallback_font,mark+Vector2(-3,4),"$",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("6b4a10"));draw_set_transform_matrix(parent)
-	if not u.lost_sword.is_empty():
+	if not u.lost_sword.is_empty() and not u.lost_sword.get("seized",false):
 		var at: Vector2=CharacterPersistence.vector(u.lost_sword.get("point",CharacterPersistence.point(p)))
 		# The same greatsword it swings, lying where it landed (spinning while still in flight).
 		var spin: float=float(u.lost_sword.get("rotation",0))

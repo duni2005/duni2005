@@ -43,7 +43,7 @@ func advance_action(u,dt: float) -> void:
 		if float(cast.t)<float(cast.duration):return
 		u.battle.ultimate_actor=u;var done: bool=u.ability.release_ultimate(u,cast,dt);u.battle.ultimate_actor=null
 		if done:
-			cast.clear();EquipmentCombatEffects.after_ultimate(u);ItemEffects.after_ultimate(u);u.combat.cooldown=maxf(u.combat.cooldown,.6);u.brain.disengage_until=u.battle.clock.elapsed+u.battle.rng.randf_range(.45,.95)
+			cast.clear();EquipmentCombatEffects.after_ultimate(u);ItemEffects.after_ultimate(u);BattlePassives.after_ultimate(u);u.combat.cooldown=maxf(u.combat.cooldown,.6);u.brain.disengage_until=u.battle.clock.elapsed+u.battle.rng.randf_range(.45,.95)
 		return
 	if u.state_value("charmTime")>0 or not u.lost_sword.is_empty() or not u.ability.can_cast(u) or u.state_value("trialSplit")>0 or (u.area_evaluator.offense_blocked(u) and not u.character_specific_state.get("strategyUltimateReady",false) and not u.ability.defensive_ultimate()):return
 	if u.ultimate_gauge<100 or think>0 or u.combat_state!=CombatController.State.IDLE or u.ability.locked(u) or u.stun_remaining>0 or u.evade_remaining>0 or ParryController.perfect(u) or u.command_retreat_until>u.battle.clock.elapsed:return
@@ -61,5 +61,6 @@ func request(u,target) -> bool:
 	u.ultimate_gauge=0;u.set_state("ultReadyAge",0);u.set_state("ultUses",u.state_value("ultUses")+1);u.set_state("strategyUltimateReady",false)
 	u.velocity=Vector2.ZERO;u.knockback_velocity*=.2
 	u.battle.emit_combat_event(&"ultimate",u.position,{"actor":u.actor_id(),"type":u.data.type_id})
+	BattlePassives.echo(u)
 	ElementEffects.on_action(u)
 	return true

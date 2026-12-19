@@ -23,6 +23,7 @@ static func start(manager: TurningPointManager) -> void:
 		manager.passive_cards.append(card.card_id)
 		if not card.kind in kinds:kinds.append(card.kind)
 	battle.set_meta(key("passives", team), kinds)
+	battle.set_meta(key("empty_slots", team), maxi(0, StrategyCardTuning.LOADOUT_SIZE - manager.hand.size()))
 	battle.set_meta(key("passive_fired", team), {})
 	for kind in kinds:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(kind)
@@ -112,6 +113,49 @@ static func mad_movie(u) -> float:
 		var power: float = UnitStatTable.damage_stat(v, UnitStatTable.main_kind(v.data.type_id)) * v.max_hp
 		if power > best_power:best = v;best_power = power
 	return 1.0 + StrategyCardCatalog.get_card(&"mad_movie").amount * fallen if best == u else 1.0
+## 빈손의 지휘관: 공격력 +amount for every empty card slot of the side.
+static func empty_hand(u) -> float:
+	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"empty_hand", u.original_team):return 1.0
+	return 1.0 + StrategyCardCatalog.get_card(&"empty_hand").amount * int(u.battle.get_meta(key("empty_slots", u.original_team), 0))
+## 비장의 카드: the hand holds a single active card.
+static func sole_card(manager: TurningPointManager) -> bool:
+	var count: int = 0
+	for id in manager.hand:
+		var card: StrategyCardInstance = manager.guild.state.get_strategy_card(id)
+		if card != null and not id in manager.mimic_copies and not manager.copies.has(id) and not StrategyCardCatalog.get_card(card.kind).passive():count += 1
+	return count == 1
+## 잔향: an ally's ultimate gives the nearest other ally of its side 궁극기 게이지.
+static func echo(u) -> void:
+	if u.battle == null or not has(u.battle, &"echo", u.original_team) or u.character_specific_state.has("mirrorOf"):return
+	var best = null
+	for v in u.battle.units:
+		if v != u and v.alive and v.original_team == u.original_team and not v.source_member_id.is_empty() and (best == null or v.position.distance_to(u.position) < best.position.distance_to(u.position)):best = v
+	if best == null:return
+	if best.ultimate.gain(best, StrategyCardCatalog.get_card(&"echo").amount) > 0:
+		fire(u.battle, &"echo", u.original_team);u.battle.emit_combat_event(&"passive_echo", best.position, {"from": u.position})
+## 과부하 (strategy card): once the ultimate it filled has played out, 기절.
+static func after_ultimate(u) -> void:
+	if u.state_value("overloadStun") <= 0:return
+	var time: float = u.state_value("overloadStun");u.set_state("overloadStun", 0.0)
+	StatusController.stun(u, time)
+	u.battle.emit_combat_event(&"card_overload_stun", u.position, {"actor_id": u.battle_id})
+## 보험: the share of player HP a fall costs (1: all of it).
+static func death_share(battle) -> float:
+	return StrategyCardCatalog.get_card(&"insurance").amount if is_instance_valid(battle) and has(battle, &"insurance") else 1.0
+## 빚 계약: a won battle pays gold, a lost or left one costs player HP. Returns the change (meta
+## "debt_result" for the result page): {"gold": n} or {"hp": n}.
+static func debt(battle, guild: GuildManager, reason: int) -> Dictionary:
+	if not is_instance_valid(battle) or not has(battle, &"debt"):return {}
+	var data: StrategyCardData = StrategyCardCatalog.get_card(&"debt")
+	var out: Dictionary = {}
+	if reason == BattleEndReason.Value.VICTORY:
+		guild.state.gold += int(data.amount);out = {"gold": int(data.amount)}
+	elif reason in [BattleEndReason.Value.DEFEAT, BattleEndReason.Value.RETREAT, BattleEndReason.Value.DRAW]:
+		guild.state.player_hp = maxf(0, guild.state.player_hp - data.extra);out = {"hp": int(data.extra)}
+		if guild.state.player_hp <= 0:
+			guild.state.game_over = true;guild.state.game_over_reason = RunState.GameOverReason.PLAYER_HP
+	battle.set_meta("debt_result", out);fire(battle, &"debt")
+	return out
 ## 지휘관의 리듬: 공격속도 +amount for every active card its side played in this battle.
 static func attack_speed(u) -> float:
 	if u.battle == null or not u.battle.has_meta(key("rhythm_plays", u.original_team)):return 1.0

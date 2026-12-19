@@ -25,6 +25,10 @@ const GRAVITY_RADIUS: float = 170
 const GRAVITY_PULL: float = 150
 ## 단련의 방패: the most shield it grows to.
 const TEMPER_MAX: float = 200
+## 현상금 (strategy card): gold for an elite, a 미니보스 and a boss (others: the card's amount).
+const BOUNTY_ELITE: int = 400
+const BOUNTY_MINIBOSS: int = 600
+const BOUNTY_BOSS: int = 800
 
 # ---- Hand and swipe (pixels and seconds) ----
 ## Cards in the fan: size, overlap, spread and lift.

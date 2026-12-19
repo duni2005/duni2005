@@ -100,7 +100,9 @@ static func outgoing(source, target, spec: Dictionary, options: Dictionary) -> f
 	if source.state_value("giftPowerTime") > 0:factor *= GIFT_FACTOR
 	# 피의 계약 (strategy card): 공격력 +bloodPactPower.
 	if source.state_value("bloodPactTime") > 0:factor *= 1 + source.state_value("bloodPactPower")
-	factor *= BattlePassives.mad_movie(source)
+	factor *= BattlePassives.mad_movie(source) * BattlePassives.empty_hand(source)
+	# 무기 가로채기 (strategy card): 공격력 +seizePower.
+	if source.state_value("seizeTime") > 0:factor *= 1 + source.state_value("seizePower")
 	if source.state_value("frenzyTime") > 0:factor *= FRENZY_DEALT
 	if source.state_value("parasitized") > 0:factor *= PARASITE_ATTACK
 	return factor
@@ -281,7 +283,7 @@ static func advance(battle, dt: float) -> void:
 		if u.state_value("frozenTime") > 0:
 			u.set_state("frozenTime", maxf(0, u.state_value("frozenTime") - dt))
 			if u.state_value("frozenTime") <= 0:u.set_state("frostbiteTime", FROSTBITE_TIME)
-		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime"]:
+		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime", "seizeTime", "cardBountyTime"]:
 			if u.state_value(key) > 0:u.set_state(key, maxf(0, u.state_value(key) - dt))
 		if u.state_value("frenzyTime") <= 0 and u.character_specific_state.has("frenzyTeam"):end_frenzy(u)
 		for pair in [["frostbitePending", "frostbiteSource", &"frostbite", FROSTBITE_HIT], ["erodePending", "erosionSource", &"erosion", EROSION_DAMAGE]]:

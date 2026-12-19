@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"contagion"
+display_name = "전염"
+description = "적 1명에게 걸린 디버프를 주변 적에게 그대로 옮긴다."
+amount = 0
+duration = 0
+gold_price = 300
+card_kind = &"active"
+usage = &"unit_enemy"
+cooldown_type = &"cooldown"
+cooldown_wins = 1
+conditions = Array[StringName]([&"debuffed"])
+disrupt = &""
+extra = 160
+image = ""

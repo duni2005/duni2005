@@ -82,6 +82,9 @@ static func _target(manager: TurningPointManager, data: StrategyCardData, condit
 		&"low_hp":return u.current_hp <= u.max_hp * StrategyCardTuning.LOW_HP
 		&"not_low_hp":return u.current_hp > u.max_hp * StrategyCardTuning.LOW_HP
 		&"armed":return WeaponDrop.holds_weapon(u) and not WeaponDrop.lost(u)
+		&"disarmed":return WeaponDrop.lost(u) and not u.lost_sword.get("seized", false)
+		&"debuffed":return StrategyEffects.debuffed(u)
+		&"has_ultimate":return u.data.ultimate_windup >= 0 and not u.character_specific_state.has("mirrorOf")
 		&"planning":
 			var plan: EnemyTurningPlan = manager.plan_of(u)
 			return plan != null and (data.disrupt == &"" or tier_rank(plan.tier()) <= tier_rank(data.disrupt))
@@ -102,6 +105,9 @@ static func _hint(data: StrategyCardData, condition: StringName, side: String) -
 		&"low_hp":return "HP 30%% 이하인 %s을 선택하세요" % side
 		&"not_low_hp":return "HP 30%% 초과인 %s을 선택하세요" % side
 		&"armed":return "무기를 든 적을 선택하세요"
+		&"disarmed":return "놓침 상태인 적을 선택하세요"
+		&"debuffed":return "디버프가 걸린 적을 선택하세요"
+		&"has_ultimate":return "궁극기가 있는 아군을 선택하세요"
 		&"planning":return "특수전략(%s)을 준비 중인 적을 선택하세요" % StrategyCardData.DISRUPT_NAMES.get(data.disrupt, "") if data.disrupt != &"high" else "특수전략을 준비 중인 적을 선택하세요"
 	return ""
 
@@ -142,6 +148,8 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	if k > 1: ItemEffects.proc(unit, &"tacticianQuill")
 	# 연속 지휘: every other card played in this turning point is twice as strong.
 	if manager.double_serial == manager.serial and card.kind != &"chain_command": k *= StrategyCardCatalog.get_card(&"chain_command").amount
+	# 비장의 카드: a hand with one active card makes it twice as strong.
+	if BattlePassives.has(manager.battle, &"sole_card", manager.team) and BattlePassives.sole_card(manager): k *= StrategyCardCatalog.get_card(&"sole_card").amount
 	var source = card_source(manager)
 	# 역습 준비 (멀티 대전): the rival's first card of this turning point is spent for nothing.
 	if manager.countered_serial == manager.serial:
@@ -170,6 +178,42 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			for v in manager.battle.units.filter(func(x): return x.alive and manager.is_foe(x) and not x.unavailable()):
 				WeaponDrop.drop(v, source);points.append(v.position)
 			manager.battle.emit_combat_event(&"card_windstorm", Vector2(ArenaMap.side * .5, ArenaMap.side * .5), {"points": points})
+		&"disarm":
+			var taker = nearest_ally(manager, unit.position)
+			if taker == null: return {"code": Code.NO_EFFECT}
+			unit.lost_sword["seized"] = true
+			taker.set_state("seizeTime", data.duration * k);taker.set_state("seizePower", data.amount * k)
+			manager.battle.emit_combat_event(&"card_disarm", taker.position, {"from": CharacterPersistence.vector(unit.lost_sword.point)})
+		&"contagion":
+			var near: Array = manager.battle.units.filter(func(v): return v != unit and v.alive and manager.is_foe(v) and not v.unavailable() and v.position.distance_to(unit.position) <= data.extra * k)
+			if near.is_empty(): return {"code": Code.NO_EFFECT}
+			for v in near: StrategyEffects.spread(unit, v)
+			manager.battle.emit_combat_event(&"card_contagion", unit.position, {"points": near.map(func(v): return v.position)})
+		&"overload":
+			if unit.ultimate_gauge >= 100 or (manager.battle.common_combat_enabled and StatusController.skill_charge_blocked(unit)): return {"code": Code.NO_EFFECT}
+			var spill: float = unit.ultimate_gauge
+			unit.ultimate_gauge = 100
+			StrategyEffects.heal(unit, unit.max_hp * data.amount * spill * k)
+			unit.set_state("overloadStun", data.duration)
+			manager.battle.emit_combat_event(&"card_overload", unit.position, {"actor_id": unit.battle_id})
+		&"bounty":
+			unit.set_state("cardBountyTime", data.duration * k);unit.set_state("cardBountyGold", float(bounty_gold(manager, unit, data)));unit.set_state("cardBountyTeam", float(manager.team))
+			manager.battle.emit_combat_event(&"card_bounty", unit.position, {"actor_id": unit.battle_id})
+		&"decoy":
+			var model = null
+			for v in manager.battle.units:
+				if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (model == null or v.max_hp > model.max_hp): model = v
+			if model == null: return {"code": Code.NO_EFFECT}
+			var doll = spawn_decoy(manager, model, point, data.amount * k, data.duration * k)
+			var foes: Array = manager.battle.units.filter(func(v): return v.alive and manager.is_foe(v) and v.position.distance_to(point) <= data.extra)
+			for v in foes:
+				v.taunted_until = manager.battle.clock.elapsed + data.duration * k;v.taunted_member_id = doll.actor_id()
+			manager.battle.emit_combat_event(&"card_decoy", point, {"radius": data.extra, "points": foes.map(func(v): return v.position)})
+		&"mimic":
+			if manager.rival == null or manager.mimic_serial == manager.serial: return {"code": Code.NO_EFFECT}
+			manager.mimic_serial = manager.serial
+			# The rival's first card of this turning point, if it played one already.
+			if manager.rival.current != null and manager.rival.current.has_meta("first_card"): manager.mimic_take(manager.rival.current.get_meta("first_card"))
 		&"full_heal":
 			unit.current_hp = unit.max_hp
 			unit.shield_hp = maxf(unit.shield_hp if unit.shield_remaining > 0 else 0.0, unit.max_hp * data.amount * k);unit.shield_remaining = maxf(unit.shield_remaining, data.duration)
@@ -313,6 +357,33 @@ static func after_play(manager: TurningPointManager, card: StrategyCardInstance,
 		manager.reuse_serial = -1
 		manager.copies[card.card_id] = card.consumed
 		card.consumed = false;manager.used_cards.erase(card.card_id)
+## 무기 가로채기 / 역이용: the living deployed ally nearest to `at`.
+static func nearest_ally(manager: TurningPointManager, at: Vector2):
+	var best = null
+	for v in manager.battle.units:
+		if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (best == null or v.position.distance_to(at) < best.position.distance_to(at)): best = v
+	return best
+## 현상금: 350, an elite 400, a 미니보스 600, a boss 800.
+static func bounty_gold(manager: TurningPointManager, unit, data: StrategyCardData) -> int:
+	var rank: StringName = unit.combat_stats.rank if unit.combat_stats != null else &"normal"
+	var tower: TowerRunState = manager.guild.state.tower
+	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
+	if rank == &"boss": return StrategyCardTuning.BOUNTY_BOSS
+	if rank == &"elite" and room != null and room.room_type == RoomType.MINIBOSS: return StrategyCardTuning.BOUNTY_MINIBOSS
+	if rank != &"normal": return StrategyCardTuning.BOUNTY_ELITE
+	return int(data.amount)
+## 미끼 인형: a still copy of `model` at `point` with `share` of its max HP; it never attacks, holds
+## no items and fades after its time (mirrorOf: its fall is no kill and costs nothing).
+static func spawn_decoy(manager: TurningPointManager, model, point: Vector2, share: float, life: float):
+	var stats: UnitCombatStats = model.combat_stats.copy() if model.combat_stats != null else UnitCombatStats.from_table(model.data)
+	stats.max_hp = roundf(model.max_hp * share);stats.physical_damage = 0;stats.magic_damage = 0
+	stats.effects = {};stats.items = [];stats.growth = {}
+	BuildItems._strip(stats)
+	manager.battle.queue_spawn(model, point, stats, {"mirrorOf": model.actor_id(), "decoyTime": life})
+	manager.battle._flush_spawns()
+	var doll = manager.battle.units[-1]
+	doll.set_state("rootedUntil", 1e9);doll.combat.cooldown = 1e9;doll.ultimate_gauge = 0
+	return doll
 ## 부활: a guild member of this side that fell in this battle (not a summon or a taken unit).
 static func revivable(manager: TurningPointManager, v) -> bool:
 	return not v.alive and v.original_team == manager.team and not v.source_member_id.is_empty() and manager.guild.get_member(v.source_member_id) != null and not v.data.type_id in CharacterCatalog.SUMMON_TYPES and v.state_value("royalAbsorbed") <= 0 and v.state_value("beastGone") <= 0 and not v.has_meta("jet_offered") and not v.character_specific_state.has("mirrorOf")

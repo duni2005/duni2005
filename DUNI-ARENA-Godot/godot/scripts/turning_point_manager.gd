@@ -23,6 +23,10 @@ var double_serial: int = -1
 ## 재사용: the turning point whose next card is copied; copies: card id -> it was consumed.
 var reuse_serial: int = -1
 var copies: Dictionary = {}
+## 모방 (멀티 대전): the turning point whose first rival card is copied; mimic_copies: the copy
+## cards made this way (gone when the turning point ends).
+var mimic_serial: int = -1
+var mimic_copies: Array[int] = []
 ## 역습 준비 (played by the rival): the turning point whose first card does nothing.
 var countered_serial: int = -1
 var enabled: bool = true
@@ -175,6 +179,7 @@ func _drain() -> void:
 		match String(m.get("t", "")):
 			"tp_play":if not follower:rival.play(int(m.card), String(m.get("target", "")), point)
 			"tp_stance":if not follower:rival.change_stance(String(m.member), StringName(String(m.value)))
+			"tp_copy":if follower:mimic_take(StringName(String(m.kind)), int(m.card))
 			"tp_ready":
 				if not follower:
 					ready_sides[rival.team] = true
@@ -191,7 +196,13 @@ func repeat(entry: Dictionary) -> void:
 		if unit != null and unit.stance != StringName(String(entry.value)):_set_stance(String(entry.stance), StringName(String(entry.value)))
 		return
 	var point: Vector2 = Vector2(float(entry.p[0]), float(entry.p[1])) if entry.get("p") is Array else Vector2.INF
-	StrategyCardExecutor.apply(self, int(entry.card), String(entry.get("target", "")), String(entry.req), point)
+	if StrategyCardExecutor.apply(self, int(entry.card), String(entry.get("target", "")), String(entry.req), point).get("code") == StrategyCardExecutor.Code.OK:_played(int(entry.card))
+## 모방: the first card a hand plays in a turning point; a waiting rival 모방 copies it.
+func _played(card_id: int) -> void:
+	var card: StrategyCardInstance = guild.state.get_strategy_card(card_id)
+	if card == null or current.has_meta("first_card"):return
+	current.set_meta("first_card", card.kind)
+	if pvp and rival != null and rival.mimic_serial == serial:rival.mimic_take(card.kind)
 
 ## 전투 재개: in 멀티 대전 the turning point goes on once both players have pressed it (or its time
 ## is up).
@@ -289,8 +300,26 @@ func resolve() -> bool:
 	TutorialEvents.emit("battle_resumed")
 	return true
 
+## 모방: a copy of `kind` joins the hand for this turning point. The host makes the guest's copy
+## and sends its id (tp_copy); the guest makes it only from that message.
+func mimic_take(kind: StringName, id: int = -1) -> void:
+	mimic_serial = -2
+	if follower and id < 0:return
+	var card := StrategyCardInstance.new();card.kind = kind
+	card.card_id = id if id >= 0 else guild.state.next_strategy_card_number
+	guild.state.next_strategy_card_number = maxi(guild.state.next_strategy_card_number, card.card_id + 1)
+	guild.state.strategy_cards.append(card)
+	hand.append(card.card_id);mimic_copies.append(card.card_id)
+	battle.emit_combat_event(&"card_mimic", Vector2(ArenaMap.side * .5, ArenaMap.side * .5), {"team": team})
+	if rival != null and rival.remote and not follower:rival.sent.emit({"t": "tp_copy", "serial": serial, "kind": String(kind), "card": card.card_id})
 ## 재사용: a copy not played in its turning point is gone (the card is used as before).
 func _end_copies() -> void:
+	for id in mimic_copies:
+		var copy: StrategyCardInstance = guild.state.get_strategy_card(id)
+		if copy != null:copy.consumed = true
+		hand.erase(id)
+	mimic_copies.clear()
+	if mimic_serial == serial:mimic_serial = -1
 	for id in copies:
 		var card: StrategyCardInstance = guild.state.get_strategy_card(id)
 		if card == null:continue
@@ -389,6 +418,7 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 		return check
 	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, request, point)
 	if current.last_card_result.get("code") == StrategyCardExecutor.Code.OK:
+		_played(card_id)
 		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request})
 		SynergyCatalog.light_event(guild.state, &"card", 1, battle, team)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null

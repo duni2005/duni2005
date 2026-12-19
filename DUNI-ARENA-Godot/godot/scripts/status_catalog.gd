@@ -77,6 +77,11 @@ const ENTRIES = {
 	&"gift_power":["선물: 힘", &"buff", "event", "산타의 선물. 공격력 +50%."],
 	&"focus_fire":["집중 포화", &"debuff", "cursedTarget", "전략카드. 적 전원의 표적이 된다. 받는 피해 증가."],
 	&"blood_pact":["피의 계약", &"buff", "bleedBlade", "전략카드. 공격력 증가."],
+	&"seize":["가로챈 무기", &"buff", "battle", "전략카드. 적의 무기를 가로챘다. 공격력 +20%."],
+	&"seized":["무기 빼앗김", &"control", "battle", "전략카드. 무기를 빼앗겨 이번 전투에서 기본공격과 궁극기를 쓸 수 없다."],
+	&"card_bounty":["현상금 카드", &"mark", "gold", "전략카드. 시간 안에 처치되면 골드를 준다."],
+	&"overload":["과부하", &"mark", "charge", "전략카드. 다음 궁극기가 끝나면 기절 3초."],
+	&"decoy":["미끼 인형", &"unique", "taunt", "전략카드. 주변 적이 이 인형만 공격한다. 시간이 다 되면 사라진다."],
 	&"bleed_stack":["출혈", &"debuff", "bleedBlade", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
 	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 받는 치유 -85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
@@ -212,11 +217,11 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "tetherTime") > 0:add.call(&"tether", _secs(_num(s, "tetherTime")))
 	if _num(s, "magnetTime") > 0:add.call(&"magnet", _secs(_num(s, "magnetTime")))
 	if u != null:
-		if _num(s, "rootedUntil") > now:add.call(&"rooted", _secs(_num(s, "rootedUntil") - now))
+		if _num(s, "rootedUntil") > now and not s.has("decoyTime"):add.call(&"rooted", _secs(_num(s, "rootedUntil") - now))
 		if not u.puppet_control.is_empty():add.call(&"puppet")
 		if u.taunted_until > now:add.call(&"taunt", _secs(u.taunted_until - now))
 		if not u.duel.is_empty():add.call(&"duel")
-		if not u.lost_sword.is_empty():add.call(&"disarmed")
+		if not u.lost_sword.is_empty():add.call(&"seized" if u.lost_sword.get("seized",false) else &"disarmed")
 		if not u.frog_carrier.is_empty():add.call(&"swallowed")
 		if u.command_retreat_until > now:add.call(&"retreat", _secs(u.command_retreat_until - now))
 	if _num(s, "charmTime") > 0:add.call(&"charm", _secs(_num(s, "charmTime")))
@@ -246,6 +251,10 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "giftPowerTime") > 0:add.call(&"gift_power", _secs(_num(s, "giftPowerTime")))
 	if _num(s, "focusFireTime") > 0:add.call(&"focus_fire", _secs(_num(s, "focusFireTime")))
 	if _num(s, "bloodPactTime") > 0:add.call(&"blood_pact", _secs(_num(s, "bloodPactTime")))
+	if _num(s, "seizeTime") > 0:add.call(&"seize", _secs(_num(s, "seizeTime")))
+	if _num(s, "cardBountyTime") > 0:add.call(&"card_bounty", _secs(_num(s, "cardBountyTime")))
+	if _num(s, "overloadStun") > 0:add.call(&"overload")
+	if s.has("decoyTime"):add.call(&"decoy", _secs(_num(s, "decoyTime")))
 	if s.has("bountyBy"):add.call(&"bounty")
 	if u != null and is_instance_valid(u.battle) and _num(s, "noHealUntil") > u.battle.clock.elapsed:add.call(&"no_heal", "%.1f초" % (_num(s, "noHealUntil") - u.battle.clock.elapsed))
 	if _num(s, "krampusSack") > 0:add.call(&"krampus_sack", "%.1f초" % _num(s, "krampusSack"))
@@ -303,7 +312,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if s.get("sniperBurstReady", false) == true:add.call(&"sniper_burst")
 	if s.get("tankFlameReady", false) == true:add.call(&"tank_flame")
 	if stats != null and stats.has(&"steelGreatsword") and u != null:add.call(&"smash_ready", "%d/%d" % [int(_num(s, "smashCount")) + 1, ItemTuning.GREATSWORD_EVERY])
-	if s.has("mirrorOf") and not s.has("spiritOf"):add.call(&"mirror_clone")
+	if s.has("mirrorOf") and not s.has("spiritOf") and not s.has("decoyTime"):add.call(&"mirror_clone")
 	if _num(s, "royalBlessing") > 0:add.call(&"royal_blessing", _secs(_num(s, "royalBlessing")))
 	if u != null:
 		for key in u.synergies:add.call(&"synergy", "%s %d단계 · %s" % [SynergyCatalog.name_of(key), int(u.synergies[key]), SynergyCatalog.step_text(key, int(u.synergies[key]))])

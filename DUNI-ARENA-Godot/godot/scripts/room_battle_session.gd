@@ -64,6 +64,12 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 func _on_death(unit: BattleUnit, _source) -> void:
 	# One owner for death loss: this event path, never the final dead list.
 	settlement.record_member_death(unit, guild, room)
+	# 현상금 (strategy card): an enemy killed in its time pays the card's gold.
+	if not unit.alive and unit.state_value("cardBountyTime") > 0 and kill_gold and room.floor_index >= 0:
+		var paid: int = int(unit.state_value("cardBountyGold"));unit.set_state("cardBountyTime", 0.0)
+		guild.state.gold += paid
+		battle.set_meta("card_bounty_gold", int(battle.get_meta("card_bounty_gold", 0)) + paid)
+		battle.emit_combat_event(&"card_bounty_paid", unit.position, {"gold": paid})
 	# A split family (슬라임, 분열 시련) pays once, when its last member falls.
 	var enemy_id: String = TrialEffects.reward_enemy_id(unit)
 	if room.floor_index >= 0 and not enemy_id.is_empty() and not unit.alive and not room.kill_rewards.has(enemy_id) and not TrialEffects.family_alive(unit):
@@ -83,6 +89,7 @@ func _on_death(unit: BattleUnit, _source) -> void:
 
 func _on_finished(result: BattleResult) -> void:
 	settlement_status = settlement.apply_room(result, guild, room)
+	if settlement_status == BattleSettlement.Status.APPLIED:BattlePassives.debt(battle, guild, result.end_reason)
 	# 망고 도시락 (passive card): a won battle heals the survivors after the room settles.
 	BattlePassives.settle(battle, guild, result.end_reason == BattleEndReason.Value.VICTORY and settlement_status == BattleSettlement.Status.APPLIED)
 	settled.emit(result, settlement_status)

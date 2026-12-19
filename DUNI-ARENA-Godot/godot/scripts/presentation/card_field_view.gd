@@ -174,6 +174,48 @@ static func event(presentation, kind: StringName, point: Vector2, m: Dictionary)
 			presentation.add_effect("hero_shock", point, Color("ffc34a"), 70, .5)
 			presentation.particles.burst(from, Color("ffd36b"), 18, 200, 0, "shard", true)
 			return true
+		&"card_disarm":
+			var from: Vector2 = m.get("from", point)
+			presentation.item_fx._mark("beam", from, 1.0, {"to": point, "color": Color("ffb05e")})
+			presentation.add_effect("hero_shock", point, Color("ffb05e"), 60, .45)
+			presentation.particles.burst(from, Color("ffd8a0"), 16, 200, 0, "shard", true)
+			return true
+		&"card_contagion":
+			for p in m.get("points", []):
+				presentation.item_fx._mark("beam", point, 1.0, {"to": p, "color": Color("9ad04a")})
+				presentation.particles.burst(p, Color("c8f08a"), 10, 160, 0, "spark", true)
+			presentation.add_effect("slime_ring", point, Color("9ad04a"), 90, .5)
+			return true
+		&"card_overload":
+			presentation.add_effect("hero_shock", point, Color("c49dff"), 70, .5)
+			presentation.particles.burst(point, Color("e0c8ff"), 22, 240, 0, "spark", true)
+			return true
+		&"card_overload_stun":
+			presentation.item_fx._mark("text", point, 1.2, {"text": "과부하", "color": Color("c49dff")})
+			presentation.particles.burst(point, Color("c49dff"), 14, 180, 0, "shard", true)
+			return true
+		&"card_bounty":
+			presentation.add_effect("slime_ring", point, ArenaUI.GOLD, 50, .5)
+			presentation.particles.burst(point, Color("ffe08a"), 14, 160, 0, "spark", true)
+			return true
+		&"card_bounty_paid":
+			presentation.item_fx._mark("text", point, 1.4, {"text": "+%d G" % int(m.get("gold", 0)), "color": ArenaUI.GOLD})
+			presentation.particles.burst(point, Color("ffe08a"), 26, 260, 0, "shard", true)
+			return true
+		&"card_decoy":
+			presentation.add_effect("slime_ring", point, Color("e0b060"), float(m.get("radius", 200)), .6)
+			for p in m.get("points", []):presentation.item_fx._mark("beam", p, .8, {"to": point, "color": Color("e0b060")})
+			presentation.particles.burst(point, Color("f0d090"), 20, 200, 0, "spark", true)
+			return true
+		&"card_mimic":
+			presentation.add_effect("hero_shock", point, Color("8fd0ff"), 120, .5)
+			presentation.particles.burst(point, Color("c8e8ff"), 20, 220, 0, "spark", true)
+			return true
+		&"passive_echo":
+			var src: Vector2 = m.get("from", point)
+			presentation.item_fx._mark("beam", src, .8, {"to": point, "color": Color("c49dff")})
+			presentation.particles.burst(point, Color("e0c8ff"), 10, 140, 0, "spark", true)
+			return true
 		&"card_windstorm":
 			for p in m.get("points", []):
 				presentation.add_effect("slime_ring", p, Color("bff0e0"), 46, .5)

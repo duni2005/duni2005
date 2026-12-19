@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"decoy"
+display_name = "미끼 인형"
+description = "지정한 위치에 미끼 인형을 세운다. 인형의 HP는 최대 HP가 가장 높은 아군의 50%이며, 주변 적은 5초 동안 인형만 공격한다."
+amount = 0.5
+duration = 5
+gold_price = 300
+card_kind = &"active"
+usage = &"position"
+cooldown_type = &"cooldown"
+cooldown_wins = 1
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 260
+image = ""

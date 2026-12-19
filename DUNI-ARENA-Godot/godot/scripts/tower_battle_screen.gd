@@ -215,6 +215,9 @@ func _format_result(result: BattleResult) -> void:
 	var losses: Dictionary=guild.state.death_losses_by_result_id.get(result.result_id,{})
 	var death_loss: float=losses.values().reduce(func(a,b):return a+float(b),0.0)
 	var penalty: float=20 if result.end_reason==BattleEndReason.Value.DEFEAT else 0
+	# 빚 계약 (passive card): a lost or left battle costs more player HP.
+	var debt: Dictionary=battle.get_meta("debt_result",{}) if is_instance_valid(battle) else {}
+	penalty+=float(debt.get("hp",0))
 	result_losses.text="유닛 손실 %d명 · 플레이어 HP -%s"%[result.dead_member_ids.size(),ArenaUI.number(death_loss+penalty)]
 	# Nothing lost: no line at all.
 	result_losses.visible=not result.dead_member_ids.is_empty() or death_loss+penalty>0
@@ -231,6 +234,12 @@ func _format_result(result: BattleResult) -> void:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"보상 · "+ClearRewards.title(room.item_choice);result_rewards.visible=true
 	if result.greed_gold>0:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"탐욕 +%d G"%result.greed_gold;result_rewards.visible=true
+	# 현상금 · 빚 계약 (strategy cards): their gold.
+	var card_gold: Array=[]
+	var bounty_paid: int=int(battle.get_meta("card_bounty_gold",0)) if is_instance_valid(battle) else 0
+	if bounty_paid>0:card_gold.append("현상금 카드 +%d G"%bounty_paid)
+	if int(debt.get("gold",0))>0:card_gold.append("빚 계약 +%d G"%int(debt.gold))
+	if not card_gold.is_empty():result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+" · ".join(card_gold);result_rewards.visible=true
 	# 망고 도시락 (passive card): the survivors' healing, with a heal effect over the result.
 	var lunch: Dictionary=battle.get_meta("lunchbox_healed",{}) if is_instance_valid(battle) else {}
 	if not lunch.is_empty():

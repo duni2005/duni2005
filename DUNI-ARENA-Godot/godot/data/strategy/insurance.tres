@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"insurance"
+display_name = "보험"
+description = "이번 전투에서 아군이 쓰러질 때 잃는 플레이어 HP가 절반이 된다."
+amount = 0.5
+duration = 0
+gold_price = 100
+card_kind = &"passive"
+usage = &"none"
+cooldown_type = &"consume"
+cooldown_wins = 0
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

@@ -1898,7 +1898,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==46
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==57
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -2265,6 +2265,65 @@ func cards_0116(tree: SceneTree) -> void:
 	var s0: BattleUnit=b.units[0];var s1: BattleUnit=b.units[1];s0.max_hp=s1.max_hp*2
 	s1.alive=false
 	verify(is_equal_approx(BattlePassives.mad_movie(s0),1.09) and BattlePassives.mad_movie(s1)==1.0,"매드무비: the strongest ally gets +9% for each fallen ally")
+	b.free()
+	cards_0116_4(tree)
+## The fourth batch: 비장의 카드, 빈손의 지휘관, 무기 가로채기, 전염, 잔향, 과부하, 빚 계약, 현상금, 보험,
+## 미끼 인형, 모방.
+func cards_0116_4(tree: SceneTree) -> void:
+	var helper:=Phase5Tests.new();helper.host=tree;var f: Dictionary=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear()
+	var tp: TurningPointManager=f.tp;var st: RunState=f.guild.state;var b: BattleManager=f.battle
+	var a0: BattleUnit=b.units[0];var a1: BattleUnit=b.units[1];var e0: BattleUnit=b.units[2];var e1: BattleUnit=b.units[3]
+	var ids: Dictionary={}
+	for k in [&"shield",&"slip",&"disarm",&"contagion",&"overload",&"bounty",&"decoy"]:ids[k]=st.give_strategy_card(k).card_id
+	tp.hand.assign([ids.shield]);b.set_meta("passives",[&"sole_card",&"empty_hand",&"echo"]);b.set_meta("empty_slots",3)
+	verify(tp.play(ids.shield,a0.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(a0.shield_hp,200),"비장의 카드: the only active card counts twice")
+	verify(is_equal_approx(BattlePassives.empty_hand(a0),1.18) and BattlePassives.empty_hand(e0)==1.0,"빈손의 지휘관: 공격력 +6% for each empty slot")
+	tp.hand.append_array([ids.slip,ids.disarm,ids.contagion,ids.overload,ids.bounty,ids.decoy])
+	verify(tp.play(ids.disarm,e0.actor_id()).code==StrategyCardExecutor.Code.CONDITION,"무기 가로채기 needs 놓침")
+	tp.play(ids.slip,e0.actor_id())
+	verify(tp.play(ids.disarm,e0.actor_id()).code==StrategyCardExecutor.Code.OK and e0.lost_sword.get("seized",false) and (a0.state_value("seizeTime")==15 or a1.state_value("seizeTime")==15),"…the nearest ally takes the weapon: 공격력 +20% for 15 s")
+	e0.position=CharacterPersistence.vector(e0.lost_sword.point);WeaponDrop.advance(e0,1.0)
+	verify(WeaponDrop.lost(e0) and not WeaponDrop.move(e0,.1),"the enemy never gets it back")
+	e1.position=e0.position+Vector2(80,0);e0.set_state("burnStacks",5.0);e0.set_state("burnSource",a0.actor_id());e0.set_state("slowTime",3.0)
+	verify(tp.play(ids.contagion,e0.actor_id()).code==StrategyCardExecutor.Code.OK and e1.state_value("burnStacks")==5 and e1.state_value("slowTime")==3 and str(e1.character_specific_state.get("burnSource",""))==a0.actor_id(),"전염: the debuffs go to the enemies around")
+	a0.ultimate_gauge=50;a0.current_hp=a0.max_hp*.5
+	verify(tp.play(ids.overload,a0.actor_id()).code==StrategyCardExecutor.Code.OK and a0.ultimate_gauge==100 and is_equal_approx(a0.current_hp,a0.max_hp*.65) and a0.state_value("overloadStun")==3,"과부하: full gauge, HP 0.3% per spilled 1%")
+	verify(tp.play(ids.bounty,e1.actor_id()).code==StrategyCardExecutor.Code.OK and e1.state_value("cardBountyGold")==350 and e1.state_value("cardBountyTime")==10,"현상금: 350 G on an ordinary enemy for 10 s")
+	var spot: Vector2=e0.position+Vector2(0,60);var count: int=b.units.size()
+	verify(tp.play(ids.decoy,"",spot).code==StrategyCardExecutor.Code.OK and b.units.size()==count+1,"미끼 인형 stands up")
+	var doll: BattleUnit=b.units[-1]
+	verify(doll.character_specific_state.has("decoyTime") and is_equal_approx(doll.max_hp,maxf(a0.max_hp,a1.max_hp)*.5) and e1.taunted_member_id==doll.actor_id(),"…HP 50% of the toughest ally, the enemies around go for it")
+	tp.resolve()
+	a1.ultimate_gauge=0;BattlePassives.echo(a0)
+	verify(a1.ultimate_gauge==15,"잔향: the nearest ally gets 궁극기 게이지 +15%")
+	BattlePassives.after_ultimate(a0)
+	verify(a0.stun_remaining>=2.9 and a0.state_value("overloadStun")==0,"…과부하: 기절 3초 once its ultimate is over")
+	f.room.floor_index=0;var gold0: int=st.gold;e1.receive_damage(e1.current_hp+e1.shield_hp+999,a0)
+	verify(st.gold-gold0>=350,"…killed in time: 골드 +350")
+	StrategyEffects.advance(doll,6.0)
+	verify(not doll.alive,"the doll is gone after its time")
+	b.free()
+	# 보험 and 빚 계약.
+	f=helper.fixture(false);b=f.battle;st=f.guild.state;b.set_meta("passives",[&"insurance",&"debt"])
+	var hp0: float=st.player_hp;var u: BattleUnit=b.units[0];var full: float=f.session.settlement.death_loss(f.guild,f.guild.get_member(u.source_member_id))
+	u.receive_damage(u.current_hp+u.shield_hp+999,b.units[2])
+	verify(full>0 and is_equal_approx(hp0-st.player_hp,full*.5),"보험: a fall costs half the player HP")
+	var g0: int=st.gold
+	verify(BattlePassives.debt(b,f.guild,BattleEndReason.Value.VICTORY).gold==400 and st.gold==g0+400,"빚 계약: a win pays 골드 +400")
+	hp0=st.player_hp
+	verify(BattlePassives.debt(b,f.guild,BattleEndReason.Value.RETREAT).hp==10 and is_equal_approx(hp0-st.player_hp,10),"…a retreat costs player HP 10 more")
+	b.free()
+	# 모방 (멀티 대전).
+	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
+	var other:=GuildManager.new();var tp2:=TurningPointManager.new(b,other,1);tp.pair(tp2);tp2._open(tp)
+	var mimic: int=st.give_strategy_card(&"mimic").card_id;tp.hand.append(mimic)
+	var r1: int=other.state.give_strategy_card(&"reuse").card_id;var r2: int=other.state.give_strategy_card(&"chain_command").card_id;tp2.hand.append_array([r1,r2])
+	verify(tp2.play(r1).code==StrategyCardExecutor.Code.OK and tp.play(mimic).code==StrategyCardExecutor.Code.OK and tp.mimic_copies.size()==1 and st.get_strategy_card(tp.mimic_copies[0]).kind==&"reuse","모방: the rival's first card comes as a copy")
+	var copy: int=tp.mimic_copies[0]
+	tp2.play(r2)
+	verify(tp.mimic_copies.size()==1,"…only its first card")
+	tp.resolve()
+	verify(tp.mimic_copies.is_empty() and not copy in tp.hand and st.get_strategy_card(copy).consumed,"…the copy is gone when the turning point ends")
 	b.free()
 func DEFINITIONS_ICONS() -> bool:
 	for k in StrategyCardCatalog.DEFINITIONS:
@@ -3846,7 +3905,7 @@ func multi_turning(tree: SceneTree) -> void:
 	net.free()
 	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
-	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==4 and StrategyCardCatalog.banned(RunState.new())==[&"counter"],"멀티: no plan-removal card (start cards, and none can be rolled)")
+	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==7 and StrategyCardCatalog.banned(RunState.new())==[&"counter",&"mimic"],"멀티: no plan-removal card (start cards, and none can be rolled)")
 	var rolled: Array=[];var r:=RandomNumberGenerator.new();r.seed=3
 	for i in range(300):rolled.append(StrategyCardCatalog.roll(r,StrategyCardCatalog.banned(p0)))
 	verify(not rolled.any(func(k):return k in [&"disrupt",&"block",&"seal"]),"멀티: rolls never give 특수전략 제거 cards")
