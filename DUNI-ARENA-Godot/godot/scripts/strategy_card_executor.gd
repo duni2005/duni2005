@@ -81,6 +81,7 @@ static func _target(manager: TurningPointManager, data: StrategyCardData, condit
 		&"rush":return u.stance == CombatStance.RUSH
 		&"low_hp":return u.current_hp <= u.max_hp * StrategyCardTuning.LOW_HP
 		&"not_low_hp":return u.current_hp > u.max_hp * StrategyCardTuning.LOW_HP
+		&"armed":return WeaponDrop.holds_weapon(u) and not WeaponDrop.lost(u)
 		&"planning":
 			var plan: EnemyTurningPlan = manager.plan_of(u)
 			return plan != null and (data.disrupt == &"" or tier_rank(plan.tier()) <= tier_rank(data.disrupt))
@@ -100,6 +101,7 @@ static func _hint(data: StrategyCardData, condition: StringName, side: String) -
 		&"rush":return "저돌적 성향의 %s을 선택하세요" % side
 		&"low_hp":return "HP 30%% 이하인 %s을 선택하세요" % side
 		&"not_low_hp":return "HP 30%% 초과인 %s을 선택하세요" % side
+		&"armed":return "무기를 든 적을 선택하세요"
 		&"planning":return "특수전략(%s)을 준비 중인 적을 선택하세요" % StrategyCardData.DISRUPT_NAMES.get(data.disrupt, "") if data.disrupt != &"high" else "특수전략을 준비 중인 적을 선택하세요"
 	return ""
 
@@ -158,6 +160,26 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			manager.add_wall(point, data.amount, data.duration * k)
 		&"heal_zone":
 			manager.add_heal_zone(point, data.extra, data.amount * k, data.duration)
+		&"slip":
+			if not WeaponDrop.drop(unit, source): return {"code": Code.NO_EFFECT}
+		&"windstorm":
+			if source == null or not manager.battle.units.any(func(x): return x.alive and manager.is_foe(x)): return {"code": Code.NO_EFFECT}
+			# The hits land when the battle resumes (no damage while paused); 놓침 at once.
+			manager.battle.card_zones.append({"kind": "windstorm", "team": manager.team, "source": source.actor_id(), "amount": data.amount * k, "life": 0.0, "max_life": 0.0, "tick": 0.0, "center": Vector2(ArenaMap.side * .5, ArenaMap.side * .5), "radius": 0.0})
+			var points: Array = []
+			for v in manager.battle.units.filter(func(x): return x.alive and manager.is_foe(x) and not x.unavailable()):
+				WeaponDrop.drop(v, source);points.append(v.position)
+			manager.battle.emit_combat_event(&"card_windstorm", Vector2(ArenaMap.side * .5, ArenaMap.side * .5), {"points": points})
+		&"full_heal":
+			unit.current_hp = unit.max_hp
+			unit.shield_hp = maxf(unit.shield_hp if unit.shield_remaining > 0 else 0.0, unit.max_hp * data.amount * k);unit.shield_remaining = maxf(unit.shield_remaining, data.duration)
+			StrategyEffects.cleanse(unit);unit.queue_redraw()
+			manager.battle.emit_combat_event(&"card_full_heal", unit.position, {"actor_id": unit.battle_id})
+		&"revive":
+			var fallen: Array = manager.battle.units.filter(func(v): return revivable(manager, v))
+			if fallen.is_empty(): return {"code": Code.NO_EFFECT}
+			fallen.sort_custom(func(a, b): return a.state_value("diedAt") > b.state_value("diedAt"))
+			for v in fallen.slice(0, int(data.duration)): revive(manager, v, minf(1, data.amount * k))
 		&"reuse":
 			if manager.reuse_serial == manager.serial: return {"code": Code.NO_EFFECT}
 			manager.reuse_serial = manager.serial
@@ -291,6 +313,19 @@ static func after_play(manager: TurningPointManager, card: StrategyCardInstance,
 		manager.reuse_serial = -1
 		manager.copies[card.card_id] = card.consumed
 		card.consumed = false;manager.used_cards.erase(card.card_id)
+## 부활: a guild member of this side that fell in this battle (not a summon or a taken unit).
+static func revivable(manager: TurningPointManager, v) -> bool:
+	return not v.alive and v.original_team == manager.team and not v.source_member_id.is_empty() and manager.guild.get_member(v.source_member_id) != null and not v.data.type_id in CharacterCatalog.SUMMON_TYPES and v.state_value("royalAbsorbed") <= 0 and v.state_value("beastGone") <= 0 and not v.has_meta("jet_offered") and not v.character_specific_state.has("mirrorOf")
+## Brings the unit back at `share` of its max HP; the player HP its death cost is given back.
+static func revive(manager: TurningPointManager, v, share: float) -> void:
+	v.alive = true;v.death_emitted = false;v.current_hp = maxf(1, v.max_hp * share);v.invincible_remaining = maxf(v.invincible_remaining, 1.0)
+	v.set_state("diedAt", 0.0);v.lost_sword.clear();v.queue_redraw()
+	var run: RunState = manager.guild.state;var result_id: String = manager.battle.battle_result_id
+	var receipts: Dictionary = run.death_losses_by_result_id.get(result_id, {})
+	if receipts.has(v.source_member_id):
+		run.player_hp = minf(run.player_max_hp, run.player_hp + float(receipts[v.source_member_id]))
+		receipts.erase(v.source_member_id)
+	manager.battle.emit_combat_event(&"card_revive", v.position, {"actor_id": v.battle_id})
 ## The ally that card damage is credited to (kills and their gold): the first living deployed ally.
 static func card_source(manager: TurningPointManager):
 	for u in manager.battle.units:

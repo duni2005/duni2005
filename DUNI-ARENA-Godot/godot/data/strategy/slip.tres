@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"slip"
+display_name = "손이 미끄러짐"
+description = "무기를 든 적 1명에게 놓침을 건다."
+amount = 0
+duration = 0
+gold_price = 100
+card_kind = &"active"
+usage = &"unit_enemy"
+cooldown_type = &"cooldown"
+cooldown_wins = 1
+conditions = Array[StringName]([&"armed"])
+disrupt = &""
+extra = 0
+image = ""

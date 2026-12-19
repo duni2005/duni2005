@@ -10,6 +10,12 @@ static func heal(unit: BattleUnit, base: float) -> float:
 	unit.battle.stats.heal(null, unit, gain)
 	unit.queue_redraw()
 	return gain
+## 완전 치유: removes the debuffs (damage over time, slows, 기절, 속박, marks, 치유불가).
+const DEBUFFS = ["burnStacks", "poisonStacks", "frostStacks", "frozenTime", "frostbiteTime", "shockStacks", "headwindTime", "slowTime", "erosionTime", "curseTime", "targetedTime", "giftWeakTime", "focusFireTime", "bleedTime", "bleedStacks", "weakTime", "whisperStacks", "blindTime", "charmTime", "noHealUntil", "rootedUntil"]
+static func cleanse(unit: BattleUnit) -> void:
+	for key in DEBUFFS:
+		if unit.character_specific_state.has(key):unit.set_state(key, 0.0)
+	unit.stun_remaining = 0;unit.cosmic_marked = false
 static func advance(unit: BattleUnit, delta: float) -> void:
 	for field in ["shield_remaining", "iron_defense_remaining", "parry_cooldown", "parry_remaining", "defense_cooldown", "invincible_remaining", "evade_remaining"]:
 		unit.set(field, maxf(0, float(unit.get(field)) - delta))

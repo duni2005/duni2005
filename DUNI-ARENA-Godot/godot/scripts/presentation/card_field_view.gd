@@ -16,6 +16,7 @@ static func draw_walls(c: CanvasItem, battle, time: float) -> void:
 			"meteor":_draw_meteor(c, center, r, 1 - float(z.life) / maxf(.01, float(z.max_life)), time);continue
 			"execute":_draw_execute(c, center, float(z.life), float(z.max_life), time);continue
 			"gravity_orb":_draw_gravity(c, center, r, fade, time);continue
+			"windstorm":continue
 		var col: Color = Color("7fe0a0")
 		c.draw_circle(center, r, Color(col, .16 * fade));c.draw_arc(center, r, 0, TAU, 48, Color(col, .8 * fade), 2.5,VfxArt.aa)
 		c.draw_arc(center, r * (.4 + .6 * fposmod(time * .6, 1)), 0, TAU, 40, Color(col.lightened(.3), .45 * fade * (1 - fposmod(time * .6, 1))), 2, true)
@@ -172,6 +173,24 @@ static func event(presentation, kind: StringName, point: Vector2, m: Dictionary)
 			presentation.item_fx._mark("beam", from, 1.0, {"to": point, "color": Color("ffc34a")})
 			presentation.add_effect("hero_shock", point, Color("ffc34a"), 70, .5)
 			presentation.particles.burst(from, Color("ffd36b"), 18, 200, 0, "shard", true)
+			return true
+		&"card_windstorm":
+			for p in m.get("points", []):
+				presentation.add_effect("slime_ring", p, Color("bff0e0"), 46, .5)
+				presentation.particles.burst(p, Color("dffff4"), 12, 260, 0, "spark", true)
+			presentation.add_effect("hero_shock", point, Color("9fe8d0"), 320, .6)
+			presentation.camera.impact(5, point)
+			return true
+		&"card_full_heal":
+			presentation.add_effect("hero_shock", point, Color("7fe0a0"), 70, .5)
+			presentation.add_effect("shield_hit", point, Color("c8f0ff"), 44)
+			presentation.particles.burst(point, Color("c8ffd8"), 24, 220, 0, "spark", true)
+			return true
+		&"card_revive":
+			presentation.add_effect("slime_ring", point, Color("ffe08a"), 60, .7)
+			presentation.add_effect("hero_shock", point, Color("fff2a3"), 80, .6)
+			presentation.particles.burst(point, Color("fff2c0"), 28, 240, 0, "spark", true)
+			presentation.item_fx._mark("text", point, 1.3, {"text": "부활", "color": ArenaUI.GOLD})
 			return true
 		&"card_trap_hit":
 			presentation.add_effect("hero_shock", point, Color("e0a060"), 60, .4)

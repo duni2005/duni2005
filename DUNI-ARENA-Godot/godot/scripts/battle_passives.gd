@@ -101,6 +101,17 @@ static func indomitable(u) -> bool:
 
 ## 망고 도시락: a won battle heals the deployed members still standing by 15% of max HP.
 ## Returns member_id -> healed HP (also kept as battle meta "lunchbox_healed" for the result).
+## 매드무비: the strongest living deployed ally gets +amount 공격력 and 궁극기 충전 효율 for every
+## fallen deployed ally of its side.
+static func mad_movie(u) -> float:
+	if u.battle == null or not has(u.battle, &"mad_movie", u.original_team) or u.source_member_id.is_empty():return 1.0
+	var team: int = u.original_team;var best = null;var best_power: float = -1;var fallen: int = 0
+	for v in u.battle.units:
+		if v.original_team != team or v.source_member_id.is_empty():continue
+		if not v.alive:fallen += 1;continue
+		var power: float = UnitStatTable.damage_stat(v, UnitStatTable.main_kind(v.data.type_id)) * v.max_hp
+		if power > best_power:best = v;best_power = power
+	return 1.0 + StrategyCardCatalog.get_card(&"mad_movie").amount * fallen if best == u else 1.0
 ## 지휘관의 리듬: 공격속도 +amount for every active card its side played in this battle.
 static func attack_speed(u) -> float:
 	if u.battle == null or not u.battle.has_meta(key("rhythm_plays", u.original_team)):return 1.0

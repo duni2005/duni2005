@@ -183,7 +183,7 @@ func announce_death(source) -> void:
 		if battle.full_characters_enabled: battle.character_death(self,source)
 		# 거울 분신: its fall is no kill for anyone.
 		if not character_specific_state.has("mirrorOf"):battle.stats.kill(source,self)
-		death_emitted=true
+		death_emitted=true;set_state("diedAt",battle.clock.elapsed)
 		died.emit(self,source)
 
 func team_color() -> Color:

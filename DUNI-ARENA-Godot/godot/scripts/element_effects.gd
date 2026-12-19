@@ -100,6 +100,7 @@ static func outgoing(source, target, spec: Dictionary, options: Dictionary) -> f
 	if source.state_value("giftPowerTime") > 0:factor *= GIFT_FACTOR
 	# 피의 계약 (strategy card): 공격력 +bloodPactPower.
 	if source.state_value("bloodPactTime") > 0:factor *= 1 + source.state_value("bloodPactPower")
+	factor *= BattlePassives.mad_movie(source)
 	if source.state_value("frenzyTime") > 0:factor *= FRENZY_DEALT
 	if source.state_value("parasitized") > 0:factor *= PARASITE_ATTACK
 	return factor

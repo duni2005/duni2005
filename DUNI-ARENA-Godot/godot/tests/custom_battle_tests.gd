@@ -1898,7 +1898,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==41
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==46
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -2243,6 +2243,29 @@ func cards_0116(tree: SceneTree) -> void:
 	verify(BattlePassives.train(b,f.guild,won)==80 and m0.total_exp==exp0+80,"훈련 교본: a won battle gives its units 경험치 +80")
 	b.free()
 	verify(not &"counter" in StrategyCardCatalog.roll_many(RandomNumberGenerator.new(),31,StrategyCardCatalog.banned(f.guild.state)),"역습 준비 never drops outside 멀티 대전")
+	# 손이 미끄러짐, 강풍, 완전 치유, 부활, 매드무비.
+	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
+	var k3: Dictionary={}
+	for k in [&"slip",&"windstorm",&"full_heal",&"revive"]:k3[k]=st.give_strategy_card(k).card_id;tp.hand.append(k3[k])
+	var a0: BattleUnit=b.units[0];var a1: BattleUnit=b.units[1];var e0: BattleUnit=b.units[2];var e1: BattleUnit=b.units[3]
+	verify(tp.play(k3.slip,e0.actor_id()).code==StrategyCardExecutor.Code.OK and WeaponDrop.lost(e0),"손이 미끄러짐: 놓침")
+	var ehp: float=e1.current_hp
+	verify(tp.play(k3.windstorm).code==StrategyCardExecutor.Code.OK and WeaponDrop.lost(e1) and e1.current_hp==ehp,"강풍: 놓침 at once, no damage while paused")
+	a0.current_hp=a0.max_hp*.2;a0.set_state("burnStacks",5.0);a0.set_state("slowTime",3.0);a0.stun_remaining=2
+	verify(tp.play(k3.full_heal,a0.actor_id()).code==StrategyCardExecutor.Code.OK and a0.current_hp==a0.max_hp and is_equal_approx(a0.shield_hp,a0.max_hp*.2) and a0.state_value("burnStacks")==0 and a0.state_value("slowTime")==0 and a0.stun_remaining==0,"완전 치유: HP full, 보호막 20%, debuffs gone")
+	verify(tp.play(k3.revive).code==StrategyCardExecutor.Code.NO_EFFECT,"부활 needs a fallen ally")
+	var php: float=st.player_hp
+	a1.current_hp=0;a1.alive=false;a1.announce_death(e0)
+	verify(a1.state_value("diedAt")>0 and st.player_hp<php,"the fall time is kept; the fall cost player HP")
+	verify(tp.play(k3.revive).code==StrategyCardExecutor.Code.OK and a1.alive and is_equal_approx(a1.current_hp,a1.max_hp*.45) and st.get_strategy_card(k3.revive).consumed and is_equal_approx(st.player_hp,php),"부활: back at HP 45%, the player HP given back, consumed")
+	tp.resolve();e1.current_hp=ehp;CardWalls.advance_zones(b,.016)
+	verify(is_equal_approx(ehp-e1.current_hp,60) and b.card_zones.is_empty(),"…피해 60 once the battle goes on")
+	b.free()
+	f=helper.fixture(false);b=f.battle;b.set_meta("passives",[&"mad_movie"])
+	var s0: BattleUnit=b.units[0];var s1: BattleUnit=b.units[1];s0.max_hp=s1.max_hp*2
+	s1.alive=false
+	verify(is_equal_approx(BattlePassives.mad_movie(s0),1.09) and BattlePassives.mad_movie(s1)==1.0,"매드무비: the strongest ally gets +9% for each fallen ally")
+	b.free()
 func DEFINITIONS_ICONS() -> bool:
 	for k in StrategyCardCatalog.DEFINITIONS:
 		if ArenaIcon.texture(String(k))==null:return false

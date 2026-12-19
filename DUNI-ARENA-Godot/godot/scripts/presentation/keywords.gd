@@ -35,7 +35,7 @@ const TERMS = [
 	["침식", "stat/dark", Color("b08cff")], ["기절", "star", Color("ffb05e")],
 	["둔화", "boots", Color("ffb05e")], ["속박", "iron", Color("ffb05e")],
 	["실명", "weakEye", Color("ff7f8a")], ["매혹", "heart", Color("ff8fc8")],
-	["도발", "taunt", Color("ffb05e")], ["넉백", "boots", Color("ffb05e")],
+	["도발", "taunt", Color("ffb05e")], ["넉백", "boots", Color("ffb05e")], ["놓침", "battle", Color("ffb05e")],
 	# 자원.
 	["마법 토큰", "magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")],
 ]

@@ -43,6 +43,8 @@ static func advance_zones(battle, dt: float) -> void:
 				if target != null and target.alive:z.center = target.position
 				if float(z.life) <= 0 and target != null and target.alive:
 					strike(battle, z, target);battle.emit_combat_event(&"card_execute_hit", target.position, {})
+			"windstorm":
+				for u in foes(battle, z):strike(battle, z, u)
 			"gravity_orb":
 				# Pulls the enemies inside toward the centre, slows them and hurts them every second.
 				for u in foes(battle, z):
@@ -67,7 +69,7 @@ static func strike(battle, z: Dictionary, u) -> void:
 			if v.alive and v.team == int(z.team):source = v;break
 	if source == null:return
 	var big: bool = u.combat_stats != null and u.combat_stats.rank != &"normal"
-	var amount: float = u.max_hp * float(z.big_pct if big else z.pct)
+	var amount: float = float(z.amount) if z.has("amount") else u.max_hp * float(z.big_pct if big else z.pct)
 	battle.damage_resolver.resolve(source, u, amount, {"dmg": StringName("card_" + str(z.kind)), "fixed": true, "plain": true, "critical": false, "transcendent": true, "impulse": 0, "attack_origin": u.position, "visible_hazard": true, "attack_token": "card%s%d" % [str(z.kind), battle.card_zones.find(z)]})
 
 ## A projectile that moved from `from` to `to` through a wall of the other team stops on it.

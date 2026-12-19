@@ -20,7 +20,7 @@ extends Resource
 @export var usage: StringName = &"unit_ally"
 @export var cooldown_type: StringName = &"normal"
 @export var cooldown_wins: int = 0
-## Target conditions: &"melee", &"rush", &"low_hp", &"not_low_hp", &"planning"; situation conditions:
+## Target conditions: &"melee", &"rush", &"low_hp", &"not_low_hp", &"armed", &"planning"; situation conditions:
 ## &"outnumbered", &"enemy_planning", &"element_pair" (passive: two allies of one element).
 @export var conditions: Array[StringName] = []
 @export var disrupt: StringName = &""
@@ -33,7 +33,7 @@ const COOLDOWN_NAMES = {&"consume":"소모", &"normal":"일반", &"cooldown":"�
 const USAGE_NAMES = {&"unit_ally":"유닛 지정(아군)", &"unit_enemy":"유닛 지정(적)", &"unit_any":"유닛 지정(전체)", &"position":"위치 지정", &"instant":"즉시 시전", &"none":""}
 const USAGE_SHORT = {&"unit_ally":"아군", &"unit_enemy":"적", &"unit_any":"전체", &"position":"위치", &"instant":"즉시", &"none":""}
 const USAGE_ICONS = {&"unit_ally":"use_unit", &"unit_enemy":"use_unit", &"unit_any":"use_unit", &"position":"use_place", &"instant":"use_instant", &"none":"card"}
-const CONDITION_NAMES = {&"melee":"근접형", &"rush":"저돌적", &"low_hp":"HP 30% 이하", &"not_low_hp":"HP 30% 초과", &"planning":"특수전략 준비 중인 적", &"outnumbered":"아군 수 열세", &"enemy_planning":"적 특수전략 준비 중", &"element_pair":"같은 속성 아군 2명 이상 출정"}
+const CONDITION_NAMES = {&"melee":"근접형", &"rush":"저돌적", &"low_hp":"HP 30% 이하", &"not_low_hp":"HP 30% 초과", &"armed":"무기를 든 적", &"planning":"특수전략 준비 중인 적", &"outnumbered":"아군 수 열세", &"enemy_planning":"적 특수전략 준비 중", &"element_pair":"같은 속성 아군 2명 이상 출정"}
 const SITUATION = [&"outnumbered", &"enemy_planning", &"element_pair"]
 const DISRUPT_NAMES = {&"normal":"일반 등급", &"danger":"위험 이하", &"high":"고위험 포함"}
 

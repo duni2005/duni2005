@@ -10,7 +10,7 @@ func blocked(u) -> bool:
 	# 붉은 마법서 (금단의 장비): the bearer never charges an ultimate.
 	return ItemEffects.has(u,&"redGrimoire") or StatusController.skill_charge_blocked(u) or not cast.is_empty() or u.character_specific_state.has("mirrorOf")
 func efficiency(u) -> float:
-	return EquipmentCombatEffects.ultimate_power(u)*u.ability.charge_rate(u)*(1+SynergyCatalog.ult_charge(u))*(.2 if (u.data.type_id==3 and u.state_value("shadowTime")>0 or u.data.type_id==4 and u.state_value("guardianUltTime")>0) else 1)
+	return BattlePassives.mad_movie(u)*EquipmentCombatEffects.ultimate_power(u)*u.ability.charge_rate(u)*(1+SynergyCatalog.ult_charge(u))*(.2 if (u.data.type_id==3 and u.state_value("shadowTime")>0 or u.data.type_id==4 and u.state_value("guardianUltTime")>0) else 1)
 func gain(u,amount: float) -> float:
 	if blocked(u) or u.data.ultimate_windup<0 or amount<=0:return 0
 	var before: float=u.ultimate_gauge;u.ultimate_gauge=clampf(before+amount,0,100);return u.ultimate_gauge-before

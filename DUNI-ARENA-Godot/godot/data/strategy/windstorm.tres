@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"windstorm"
+display_name = "강풍"
+description = "강한 폭풍이 불어 모든 적에게 피해 60을 주고 놓침을 건다."
+amount = 60
+duration = 0
+gold_price = 1500
+card_kind = &"active"
+usage = &"instant"
+cooldown_type = &"cooldown"
+cooldown_wins = 2
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

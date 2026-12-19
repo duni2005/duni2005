@@ -44,6 +44,11 @@ const DEFINITIONS = {
 	&"the_tower": preload("res://data/strategy/the_tower.tres"),
 	&"strength": preload("res://data/strategy/strength.tres"),
 	&"counter": preload("res://data/strategy/counter.tres"),
+	&"revive": preload("res://data/strategy/revive.tres"),
+	&"full_heal": preload("res://data/strategy/full_heal.tres"),
+	&"mad_movie": preload("res://data/strategy/mad_movie.tres"),
+	&"slip": preload("res://data/strategy/slip.tres"),
+	&"windstorm": preload("res://data/strategy/windstorm.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
@@ -52,13 +57,13 @@ const RARITY_NAMES = {&"common":"일반", &"rare":"희귀", &"epic":"영웅", &"
 const RARITY_COLORS = {&"common":Color("aab4c8"), &"rare":Color("5fb0ff"), &"epic":Color("b884ff"), &"legendary":Color("ffc34a"), &"trait":Color("39e6c8")}
 const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"trait":2.0}
 const RARITY = {
-	&"mango":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
+	&"mango":&"common", &"slip":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
 	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare", &"fate_dice":&"rare", &"training":&"rare",
 	&"resonance":&"epic", &"block":&"epic", &"iron":&"epic", &"heal_zone":&"epic",
 	&"chain_command":&"epic", &"execute":&"epic", &"meteor":&"epic", &"gravity_orb":&"epic",
 	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic",
-	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary",
+	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary", &"revive":&"legendary", &"full_heal":&"legendary", &"mad_movie":&"legendary", &"windstorm":&"legendary",
 	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait", &"temperance":&"trait", &"the_tower":&"trait", &"strength":&"trait",
 }
 ## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`].
