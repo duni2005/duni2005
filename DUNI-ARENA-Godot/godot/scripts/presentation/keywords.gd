@@ -37,7 +37,7 @@ const TERMS = [
 	["실명", "weakEye", Color("ff7f8a")], ["매혹", "heart", Color("ff8fc8")],
 	["도발", "taunt", Color("ffb05e")], ["넉백", "boots", Color("ffb05e")], ["놓침", "battle", Color("ffb05e")],
 	# 자원.
-	["마법 토큰", "magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")],
+	["마법 토큰", "magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
 ]
 ## Words that start like a term but are not one.
 const NOT_TERMS = ["빛깔", "빛나", "빛난"]

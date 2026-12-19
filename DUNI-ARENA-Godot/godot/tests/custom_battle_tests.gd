@@ -1898,7 +1898,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==57
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==63
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -1944,7 +1944,7 @@ func cards_0980(tree: SceneTree) -> void:
 	# Instant: 망고 연회.
 	for u in b.units:
 		if u.team==0:u.current_hp=u.max_hp*.5;u.ultimate_gauge=10
-	verify(tp.play(ids.feast).code==StrategyCardExecutor.Code.OK and is_equal_approx(warrior.current_hp,warrior.max_hp*.7) and is_equal_approx(warrior.ultimate_gauge,40) and st.get_strategy_card(ids.feast).consumed,"망고 연회: every ally +20% HP and +30 gauge, consumed")
+	verify(tp.play(ids.feast).code==StrategyCardExecutor.Code.OK and is_equal_approx(warrior.current_hp,warrior.max_hp*.8) and is_equal_approx(warrior.ultimate_gauge,60) and st.get_strategy_card(ids.feast).consumed,"망고 연회: every ally +30% HP and +50 gauge, consumed")
 	verify(not tp.hand_cards().any(func(c):return c.card_id==ids.feast),"a consumed card leaves the hand")
 	# 일반 once per battle; a retried battle gives it back.
 	verify(tp.play(ids.shield,warrior.actor_id()).code==StrategyCardExecutor.Code.OK and tp.play(ids.shield,warrior.actor_id()).code==StrategyCardExecutor.Code.USED,"일반: once per battle")
@@ -2037,10 +2037,10 @@ func cards_0990(tree: SceneTree) -> void:
 	verify(tp.is_paused() and allies.all(func(u):return u.current_hp>=u.max_hp*.59),"지휘 깃발: every turning point heals the allies 10%")
 	verify(StrategyCardExecutor.apply(tp,ids[0],"","p1").code==StrategyCardExecutor.Code.PASSIVE,"a passive cannot be played")
 	verify(StatusCatalog.collect(allies[0]).any(func(r):return r.key==&"card_indomitable" and r.value=="준비") and StatusCatalog.collect(allies[0]).any(func(r):return r.key==&"card_command_flag"),"passive effects in the unit's status tab")
-	# 불굴의 의지: the first ally that would fall holds at 30% with 2 s invincibility; once.
-	var first: BattleUnit=allies[0];var second: BattleUnit=allies[1]
+	# 불굴의 의지: the first lethal hit on an ally is ignored, then 5 s invincible; once.
+	var first: BattleUnit=allies[0];var second: BattleUnit=allies[1];var hp_before: float=first.current_hp
 	var got: bool=CharacterLifecycle.intercept_lethal(first,first.current_hp+999)
-	verify(got and is_equal_approx(first.current_hp,first.max_hp*.3) and is_equal_approx(first.invincible_remaining,2) and int(b.combat_event_counts.get(&"passive_indomitable",0))==1,"불굴의 의지: 30% HP and 2 s invincible, with its effect")
+	verify(got and is_equal_approx(first.current_hp,hp_before) and is_equal_approx(first.invincible_remaining,5) and int(b.combat_event_counts.get(&"passive_indomitable",0))==1,"불굴의 의지: the hit is ignored and 5 s invincible, with its effect")
 	verify(not CharacterLifecycle.intercept_lethal(second,second.current_hp+999),"…only for the first ally")
 	verify(float(b.get_meta("passive_fired",{}).get(&"indomitable",-1.0))>=0,"its HUD icon flashes")
 	# 망고 도시락: a won battle heals the deployed survivors by 15%.
@@ -2312,6 +2312,30 @@ func cards_0116_4(tree: SceneTree) -> void:
 	verify(BattlePassives.debt(b,f.guild,BattleEndReason.Value.VICTORY).gold==400 and st.gold==g0+400,"빚 계약: a win pays 골드 +400")
 	hp0=st.player_hp
 	verify(BattlePassives.debt(b,f.guild,BattleEndReason.Value.RETREAT).hp==10 and is_equal_approx(hp0-st.player_hp,10),"…a retreat costs player HP 10 more")
+	b.free()
+	# 하이리스크 하이리턴 / 최정예.
+	f=helper.fixture(false);b=f.battle;st=f.guild.state;b.set_meta("passives",[&"high_risk",&"elite_squad"])
+	var ally: BattleUnit=b.units[0];var g1: int=st.gold;var t1: int=st.tokens
+	verify(is_equal_approx(BattlePassives.taken(ally),1.35) and BattlePassives.taken(b.units[2])==1.0,"하이리스크 하이리턴: allies take +35%")
+	BattlePassives.win_cards(b,f.guild,BattleEndReason.Value.VICTORY)
+	verify(st.gold==g1+650+400 and st.tokens==t1+3,"…a win pays 골드 +650 · 토큰 +2, 최정예 골드 +400 · 토큰 +1")
+	b.free()
+	# 잠입 / 최정예: the sortie limit of the confirmed loadout.
+	var rs:=RunState.new();var inf: int=rs.give_strategy_card(&"infiltrate").card_id;var eli: int=rs.give_strategy_card(&"elite_squad").card_id
+	rs.card_loadout.assign([inf]);var plus: int=StrategyCardCatalog.room_sortie(rs,3)
+	rs.card_loadout.assign([eli]);var minus: int=StrategyCardCatalog.room_sortie(rs,3)
+	rs.card_loadout.assign([eli]);var floor_one: int=StrategyCardCatalog.room_sortie(rs,1)
+	verify(plus==4 and minus==2 and floor_one==1,"잠입 +1, 최정예 -1 출정 (never below 1)")
+	# New mango and shield cards; 무기 가로채기 never on a boss.
+	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
+	var w0: BattleUnit=b.units[0];var big: int=st.give_strategy_card(&"big_mango").card_id;var endless: int=st.give_strategy_card(&"endless_mango").card_id;var sp: int=st.give_strategy_card(&"shield_plus").card_id;tp.hand.append_array([big,endless,sp])
+	w0.current_hp=w0.max_hp*.1
+	verify(tp.play(big,w0.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(w0.current_hp,w0.max_hp*.65) and st.get_strategy_card(big).consumed,"대용량 망고주스!: 최대 HP 55%, consumed")
+	verify(tp.play(endless,w0.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(w0.current_hp,w0.max_hp) and not st.get_strategy_card(endless).consumed,"무제한 망고주스!: 35%, not consumed")
+	verify(tp.play(sp,w0.actor_id()).code==StrategyCardExecutor.Code.OK and is_equal_approx(w0.shield_hp,350),"강화 보호막: 보호막 350")
+	var boss_unit: BattleUnit=b.units[2];WeaponDrop.drop(boss_unit,w0);if boss_unit.combat_stats==null:boss_unit.combat_stats=UnitCombatStats.from_table(boss_unit.data)
+	boss_unit.combat_stats.rank=&"boss"
+	verify(not StrategyCardExecutor.target_condition(tp,StrategyCardCatalog.get_card(&"disarm"),boss_unit),"무기 가로채기: never on a boss")
 	b.free()
 	# 모방 (멀티 대전).
 	f=helper.fixture(false);helper.pause(f);f.tp.current.enemy_plans.clear();tp=f.tp;st=f.guild.state;b=f.battle
@@ -3905,7 +3929,7 @@ func multi_turning(tree: SceneTree) -> void:
 	net.free()
 	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
-	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==7 and StrategyCardCatalog.banned(RunState.new())==[&"counter",&"mimic"],"멀티: no plan-removal card (start cards, and none can be rolled)")
+	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==10 and StrategyCardCatalog.banned(RunState.new())==[&"counter",&"mimic"],"멀티: no plan-removal card (start cards, and none can be rolled)")
 	var rolled: Array=[];var r:=RandomNumberGenerator.new();r.seed=3
 	for i in range(300):rolled.append(StrategyCardCatalog.roll(r,StrategyCardCatalog.banned(p0)))
 	verify(not rolled.any(func(k):return k in [&"disrupt",&"block",&"seal"]),"멀티: rolls never give 특수전략 제거 cards")

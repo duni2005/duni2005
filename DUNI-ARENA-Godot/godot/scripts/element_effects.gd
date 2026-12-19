@@ -117,7 +117,7 @@ const FRENZY_DEALT: float = 1.05
 const FRENZY_TAKEN: float = 1.15
 ## 현상금 (바운티 헌터): a bountied unit takes 5% more damage.
 const BOUNTY_TAKEN: float = 1.05
-static func taken(u) -> float:return (FROSTBITE_TAKEN if u.state_value("frostbiteTime") > 0 else 1.0) * (TARGETED_TAKEN if u.state_value("targetedTime") > 0 else 1.0) * (GIFT_FACTOR if u.state_value("giftWeakTime") > 0 else 1.0) * (BOUNTY_TAKEN if u.character_specific_state.has("bountyBy") else 1.0) * (FRENZY_TAKEN if u.state_value("frenzyTime") > 0 else 1.0) * (1 + u.state_value("focusFireTaken") if u.state_value("focusFireTime") > 0 else 1.0)
+static func taken(u) -> float:return BattlePassives.taken(u) * (FROSTBITE_TAKEN if u.state_value("frostbiteTime") > 0 else 1.0) * (TARGETED_TAKEN if u.state_value("targetedTime") > 0 else 1.0) * (GIFT_FACTOR if u.state_value("giftWeakTime") > 0 else 1.0) * (BOUNTY_TAKEN if u.character_specific_state.has("bountyBy") else 1.0) * (FRENZY_TAKEN if u.state_value("frenzyTime") > 0 else 1.0) * (1 + u.state_value("focusFireTaken") if u.state_value("focusFireTime") > 0 else 1.0)
 static func attack_speed(u) -> float:
 	if u.character_specific_state.is_empty():return 1
 	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)

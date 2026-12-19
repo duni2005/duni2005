@@ -155,7 +155,7 @@ func _build_ui() -> void:
 	var kill_feed:=KillFeed.new();kill_feed.board=board;kill_feed.status=status;add_child(kill_feed)
 	end_overlay=RetreatPresentation.new();add_child(end_overlay)
 	loadout_panel=CardLoadoutPanel.new();loadout_panel.name="CardLoadout";arena_home.add_child(loadout_panel);loadout_panel.hide()
-	loadout_panel.confirmed.connect(func():card_stage=false;_refresh_roster())
+	loadout_panel.confirmed.connect(func():card_stage=false;_fit_sortie();_refresh_roster())
 	recards_button=_button(actions_home,"카드 다시 고르기",func():card_stage=true;loadout_panel.chosen.assign(guild.state.card_loadout);loadout_panel.render())
 	ArenaUI.quiet(recards_button);recards_button.add_theme_font_size_override("font_size",12);ArenaUI.with_icon(recards_button,"card",14)
 	# The sortie count sits right before 전투 시작.
@@ -178,9 +178,10 @@ func begin_deployment() -> void:
 	if guild.state.game_over or room.cleared:
 		return
 	enemies = CombatPersistence.placements(room, guild)
-	super.begin_deployment()
-	# Every entry chooses its cards again (used 소모 cards are gone, 일반 cards are back).
+	# Every entry chooses its cards again (used 소모 cards are gone, 일반 cards are back); cleared
+	# first so the restored formation fits the sortie limit without the last battle's cards.
 	guild.state.card_loadout.clear()
+	super.begin_deployment()
 	card_stage=guild.state.strategy_cards.any(func(c):return not c.consumed)
 	if loadout_panel!=null:loadout_panel.open(guild)
 	retreat_button.disabled = true
@@ -315,7 +316,12 @@ func _trial_warning(member: GuildMemberState) -> Array:
 ## The room's trials in force (좁은 방 sleeps before 출정 확장).
 func _trials() -> Array[StringName]:return TrialCatalog.active(room,guild.state)
 ## 좁은 방: one sortie place fewer; 구조물: their spots are taken.
-func _sortie_limit() -> int:return TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),_trials()) if room!=null else super()
+## 최정예 (card): a loadout with fewer sortie places takes the last placed units back.
+func _fit_sortie() -> void:
+	if plan==null:return
+	while not plan.entries().is_empty() and DeploymentRules.counted(guild,plan.entries())>_sortie_limit():plan.remove(plan.entries()[-1].member_id)
+	if board!=null:board.queue_redraw()
+func _sortie_limit() -> int:return StrategyCardCatalog.room_sortie(guild.state,TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),_trials())) if room!=null else super()
 func _object_blockers() -> Array[Vector2]:return FieldObjects.points(room.field_objects) if room!=null else []
 ## 도망칠 길은 없다.
 func _no_escape() -> bool:return room!=null and &"no_escape" in _trials()

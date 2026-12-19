@@ -4,8 +4,8 @@
 script = ExtResource("1")
 kind = &"feast"
 display_name = "망고 연회"
-description = "아군 전원의 HP를 20% 회복하고 궁극기 게이지를 30% 채운다."
-amount = 0.2
+description = "아군 전원의 HP를 30% 회복하고 궁극기 게이지를 50% 채운다."
+amount = 0.3
 duration = 0
 gold_price = 900
 card_kind = &"active"
@@ -14,5 +14,5 @@ cooldown_type = &"consume"
 cooldown_wins = 0
 conditions = Array[StringName]([])
 disrupt = &""
-extra = 30
+extra = 50
 image = ""

@@ -239,6 +239,8 @@ func _format_result(result: BattleResult) -> void:
 	var bounty_paid: int=int(battle.get_meta("card_bounty_gold",0)) if is_instance_valid(battle) else 0
 	if bounty_paid>0:card_gold.append("현상금 카드 +%d G"%bounty_paid)
 	if int(debt.get("gold",0))>0:card_gold.append("빚 계약 +%d G"%int(debt.gold))
+	var win_cards: Dictionary=battle.get_meta("win_cards",{}) if is_instance_valid(battle) else {}
+	for kind in win_cards:card_gold.append("%s +%d G · 토큰 +%d"%[StrategyCardCatalog.get_card(kind).display_name,int(win_cards[kind].gold),int(win_cards[kind].tokens)])
 	if not card_gold.is_empty():result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+" · ".join(card_gold);result_rewards.visible=true
 	# 망고 도시락 (passive card): the survivors' healing, with a heal effect over the result.
 	var lunch: Dictionary=battle.get_meta("lunchbox_healed",{}) if is_instance_valid(battle) else {}

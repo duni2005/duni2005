@@ -88,13 +88,14 @@ static func outgoing(source) -> float:
 	if battle.clock.elapsed - float(battle.get_meta(key("passive_fired", team), {}).get(&"resonance", -9.0)) > 1.5:fire(battle, &"resonance", team)
 	return 1.0 + StrategyCardCatalog.get_card(&"resonance").amount * n
 
-## 불굴의 의지: the first ally that would fall stays at 30% HP with 2 s invincibility (once).
+## 불굴의 의지: the first lethal hit on an ally is ignored and it is 무적 for 5 s (once).
 static func indomitable(u) -> bool:
 	var battle = u.battle
 	if battle == null or u.team != u.original_team or u.source_member_id.is_empty() or not has(battle, &"indomitable", u.team) or ItemEffects.card_immune(u) or battle.get_meta(key("indomitable_used", u.team), false):return false
 	var data: StrategyCardData = StrategyCardCatalog.get_card(&"indomitable")
 	battle.set_meta(key("indomitable_used", u.team), true)
-	u.current_hp = maxf(1, u.max_hp * data.amount);u.invincible_remaining = maxf(u.invincible_remaining, data.duration)
+	# The lethal hit is ignored (the resolver drops it); then 무적 for its time.
+	u.current_hp = maxf(1, u.current_hp);u.invincible_remaining = maxf(u.invincible_remaining, data.duration)
 	u.velocity = Vector2.ZERO;u.knockback_velocity = Vector2.ZERO
 	battle.emit_combat_event(&"passive_indomitable", u.position, {"actor_id": u.battle_id})
 	fire(battle, &"indomitable", u.team)
@@ -139,6 +140,22 @@ static func after_ultimate(u) -> void:
 	var time: float = u.state_value("overloadStun");u.set_state("overloadStun", 0.0)
 	StatusController.stun(u, time)
 	u.battle.emit_combat_event(&"card_overload_stun", u.position, {"actor_id": u.battle_id})
+## 하이리스크 하이리턴: allies take more damage.
+static func taken(u) -> float:
+	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"high_risk", u.original_team):return 1.0
+	return 1.0 + StrategyCardCatalog.get_card(&"high_risk").amount
+## 하이리스크 하이리턴 / 최정예: a won battle pays gold and tokens (meta "win_cards" for the result).
+const WIN_TOKENS = {&"high_risk": 2, &"elite_squad": 1}
+static func win_cards(battle, guild: GuildManager, reason: int) -> Dictionary:
+	var out: Dictionary = {}
+	if not is_instance_valid(battle) or reason != BattleEndReason.Value.VICTORY:return out
+	for kind in WIN_TOKENS:
+		if not has(battle, kind):continue
+		var gold: int = int(StrategyCardCatalog.get_card(kind).extra)
+		guild.state.gold += gold;guild.state.tokens += int(WIN_TOKENS[kind])
+		out[kind] = {"gold": gold, "tokens": int(WIN_TOKENS[kind])};fire(battle, kind)
+	battle.set_meta("win_cards", out)
+	return out
 ## 보험: the share of player HP a fall costs (1: all of it).
 static func death_share(battle) -> float:
 	return StrategyCardCatalog.get_card(&"insurance").amount if is_instance_valid(battle) and has(battle, &"insurance") else 1.0

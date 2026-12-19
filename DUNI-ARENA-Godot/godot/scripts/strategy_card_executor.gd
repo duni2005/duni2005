@@ -82,7 +82,7 @@ static func _target(manager: TurningPointManager, data: StrategyCardData, condit
 		&"low_hp":return u.current_hp <= u.max_hp * StrategyCardTuning.LOW_HP
 		&"not_low_hp":return u.current_hp > u.max_hp * StrategyCardTuning.LOW_HP
 		&"armed":return WeaponDrop.holds_weapon(u) and not WeaponDrop.lost(u)
-		&"disarmed":return WeaponDrop.lost(u) and not u.lost_sword.get("seized", false)
+		&"disarmed":return WeaponDrop.lost(u) and not u.lost_sword.get("seized", false) and (u.combat_stats == null or u.combat_stats.rank != &"boss")
 		&"debuffed":return StrategyEffects.debuffed(u)
 		&"has_ultimate":return u.data.ultimate_windup >= 0 and not u.character_specific_state.has("mirrorOf")
 		&"planning":
@@ -105,7 +105,7 @@ static func _hint(data: StrategyCardData, condition: StringName, side: String) -
 		&"low_hp":return "HP 30%% 이하인 %s을 선택하세요" % side
 		&"not_low_hp":return "HP 30%% 초과인 %s을 선택하세요" % side
 		&"armed":return "무기를 든 적을 선택하세요"
-		&"disarmed":return "놓침 상태인 적을 선택하세요"
+		&"disarmed":return "놓침 상태인 적(보스 제외)을 선택하세요"
 		&"debuffed":return "디버프가 걸린 적을 선택하세요"
 		&"has_ultimate":return "궁극기가 있는 아군을 선택하세요"
 		&"planning":return "특수전략(%s)을 준비 중인 적을 선택하세요" % StrategyCardData.DISRUPT_NAMES.get(data.disrupt, "") if data.disrupt != &"high" else "특수전략을 준비 중인 적을 선택하세요"
@@ -302,14 +302,14 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra * k) - ally.ultimate_gauge;ally.ultimate_gauge += gained
 				any = any or healed > 0 or gained > 0
 			if not any: return {"code": Code.NO_EFFECT}
-		&"mango":
+		&"mango", &"big_mango", &"endless_mango":
 			if StrategyEffects.heal(unit, unit.max_hp * data.amount * k) <= 0: return {"code": Code.NO_EFFECT}
 		&"charge":
 			if unit.ultimate_gauge >= 100 or (manager.battle.common_combat_enabled and StatusController.skill_charge_blocked(unit)): return {"code": Code.NO_EFFECT}
 			if manager.battle.full_characters_enabled:
 				if unit.ultimate.gain(unit,data.amount*k)<=0:return {"code":Code.NO_EFFECT}
 			else:unit.ultimate_gauge = minf(100, unit.ultimate_gauge + data.amount * k)
-		&"shield":
+		&"shield", &"shield_plus":
 			unit.shield_hp = data.amount * k
 			unit.shield_remaining = data.duration * k
 		&"iron":

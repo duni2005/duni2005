@@ -36,7 +36,7 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 	battle.set_meta("room_type", room.room_type)
 	battle.trials.assign(TrialCatalog.active(room, guild.state));battle.trial_floor = room.floor_index + 1
 	battle.field_layout = room.field_objects.duplicate(true)
-	battle.set_meta("sortie_limit", TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state), battle.trials))
+	battle.set_meta("sortie_limit", StrategyCardCatalog.room_sortie(guild.state, TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state), battle.trials)))
 	var pact: Array = BuildItems.pact_bearers(guild, plan)
 	battle.set_meta("pact_off", pact.slice(floori(float(guild.state.gold) / ItemTuning.PACT_GOLD)) if not pact.is_empty() else [])
 	battle.unit_died.connect(_on_death)
@@ -89,7 +89,7 @@ func _on_death(unit: BattleUnit, _source) -> void:
 
 func _on_finished(result: BattleResult) -> void:
 	settlement_status = settlement.apply_room(result, guild, room)
-	if settlement_status == BattleSettlement.Status.APPLIED:BattlePassives.debt(battle, guild, result.end_reason)
+	if settlement_status == BattleSettlement.Status.APPLIED:BattlePassives.debt(battle, guild, result.end_reason);BattlePassives.win_cards(battle, guild, result.end_reason)
 	# 망고 도시락 (passive card): a won battle heals the survivors after the room settles.
 	BattlePassives.settle(battle, guild, result.end_reason == BattleEndReason.Value.VICTORY and settlement_status == BattleSettlement.Status.APPLIED)
 	settled.emit(result, settlement_status)

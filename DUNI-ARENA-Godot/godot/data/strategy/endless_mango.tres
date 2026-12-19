@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StrategyCardData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/strategy_card_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+kind = &"endless_mango"
+display_name = "무제한 망고주스!"
+description = "아군 1명의 HP를 최대 HP 35%만큼 회복한다."
+amount = 0.35
+duration = 0
+gold_price = 700
+card_kind = &"active"
+usage = &"unit_ally"
+cooldown_type = &"normal"
+cooldown_wins = 0
+conditions = Array[StringName]([])
+disrupt = &""
+extra = 0
+image = ""

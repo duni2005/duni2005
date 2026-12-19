@@ -60,6 +60,12 @@ const DEFINITIONS = {
 	&"insurance": preload("res://data/strategy/insurance.tres"),
 	&"decoy": preload("res://data/strategy/decoy.tres"),
 	&"mimic": preload("res://data/strategy/mimic.tres"),
+	&"big_mango": preload("res://data/strategy/big_mango.tres"),
+	&"endless_mango": preload("res://data/strategy/endless_mango.tres"),
+	&"shield_plus": preload("res://data/strategy/shield_plus.tres"),
+	&"high_risk": preload("res://data/strategy/high_risk.tres"),
+	&"infiltrate": preload("res://data/strategy/infiltrate.tres"),
+	&"elite_squad": preload("res://data/strategy/elite_squad.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
@@ -71,10 +77,10 @@ const RARITY = {
 	&"mango":&"common", &"slip":&"common", &"insurance":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
 	&"focus_fire":&"rare", &"trap":&"rare", &"blood_pact":&"rare", &"loot":&"rare", &"fate_dice":&"rare", &"training":&"rare",
-	&"disarm":&"rare", &"contagion":&"rare", &"overload":&"rare", &"debt":&"rare", &"bounty":&"rare", &"decoy":&"rare",
+	&"disarm":&"rare", &"contagion":&"rare", &"overload":&"rare", &"debt":&"rare", &"bounty":&"rare", &"decoy":&"rare", &"big_mango":&"rare",
 	&"resonance":&"epic", &"block":&"epic", &"iron":&"epic", &"heal_zone":&"epic",
 	&"chain_command":&"epic", &"execute":&"epic", &"meteor":&"epic", &"gravity_orb":&"epic",
-	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic", &"empty_hand":&"epic", &"echo":&"epic", &"mimic":&"epic",
+	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic", &"empty_hand":&"epic", &"echo":&"epic", &"mimic":&"epic", &"endless_mango":&"epic", &"shield_plus":&"epic", &"high_risk":&"epic", &"infiltrate":&"epic", &"elite_squad":&"epic",
 	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary", &"revive":&"legendary", &"full_heal":&"legendary", &"mad_movie":&"legendary", &"windstorm":&"legendary", &"sole_card":&"legendary",
 	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait", &"temperance":&"trait", &"the_tower":&"trait", &"strength":&"trait",
 }
@@ -113,9 +119,21 @@ static func roll_many(rng: RandomNumberGenerator, count: int, exclude: Array = [
 ## 역습 준비 is the other way round: 멀티 대전 only.
 const PVP_ONLY = [&"counter", &"mimic"]
 ## Tower economy cards (gold, player HP): nothing to do in 멀티 대전.
-const TOWER_ONLY = [&"debt", &"bounty", &"insurance"]
+const TOWER_ONLY = [&"debt", &"bounty", &"insurance", &"high_risk", &"infiltrate", &"elite_squad"]
 static func banned(run: RunState) -> Array:
 	if run == null or not run.run_id.begins_with("pvp_"):return PVP_ONLY.duplicate()
 	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"" or k in TOWER_ONLY)
+## 잠입 / 최정예: sortie places the confirmed card loadout adds (+1 / -1).
+static func sortie_bonus(run: RunState) -> int:
+	var n: int = 0
+	if run == null:return 0
+	for id in run.card_loadout:
+		var card: StrategyCardInstance = run.get_strategy_card(id)
+		if card == null or card.consumed:continue
+		if card.kind == &"infiltrate":n += int(get_card(&"infiltrate").amount)
+		elif card.kind == &"elite_squad":n -= int(get_card(&"elite_squad").amount)
+	return n
+## The sortie limit of a battle room: its base (growth, trials) and the card loadout, at least 1.
+static func room_sortie(run: RunState, base: int) -> int:return maxi(1, base + sortie_bonus(run))
 static func get_card(kind: StringName) -> StrategyCardData:
 	return DEFINITIONS.get(kind)
