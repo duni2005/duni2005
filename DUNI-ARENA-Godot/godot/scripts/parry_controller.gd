@@ -3,7 +3,7 @@ extends RefCounted
 var rolls: Dictionary = {}
 var counter_targets: Dictionary = {}
 static func perfect(unit) -> bool:
-	return unit.stun_remaining <= 0 and unit.parry_remaining > .8 + 1e-8
+	return unit.stun_remaining <= 0 and unit.parry_remaining > Growth.perfect_after(unit) + 1e-8
 static func factor(unit) -> float:
 	return 1 if unit.stun_remaining > 0 else 0 if perfect(unit) else .4 if unit.parry_remaining > 0 else 1
 static func available(unit) -> bool:
@@ -15,7 +15,7 @@ func start(unit, source = null) -> bool:
 	if not available(unit) or unit.battle.clock.is_turning_paused(): return false
 	unit.combat.cancel(unit)
 	unit.parry_remaining = 1.2
-	unit.parry_cooldown = ParryReadiness.cooldown_duration(unit)
+	unit.parry_cooldown = ParryReadiness.cooldown_duration(unit) * (Growth.parry_cooldown(unit) if unit.battle.full_characters_enabled else 1.0)
 	if unit.data.type_id == 0: unit.defense_cooldown = unit.parry_cooldown
 	unit.parry_counter_used = false
 	unit.parry_pulse_used = false
@@ -47,7 +47,7 @@ func reprisal(unit, source, power: float, strength: float = 1) -> void:
 	unit.parry_pulse_used = true
 	unit.battle.spawn_combat_wave(&"parry", unit.position, [unit.battle_id], 220, .7, 470, [unit.battle_id, source.battle_id])
 	if source.alive and source.team != unit.team:
-		var amount: float = CombatRules.js_round(clampf(CombatRules.attack(unit) * .65 + power * .1, 10, 30) * strength)
+		var amount: float = CombatRules.js_round(clampf(CombatRules.attack(unit) * .65 + power * .1, 10, 30) * strength * (Growth.counter_factor(unit) if unit.battle.full_characters_enabled else 1.0))
 		unit.battle.damage_resolver.resolve(unit, source, amount, {"parry_recoil": true, "critical": false, "impulse": 0})
 		if source.alive:
 			StatusController.stun(source, 1.3)

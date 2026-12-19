@@ -86,6 +86,29 @@ static func draw_unit(fx, c: CanvasItem, u, p: Vector2, s: float) -> void:
 		var k: float = clampf(u.state_value("lordGain") / 75.0, 0, 1)
 		VfxArt.arc(c, p, 31 * s, 0, TAU, 32, Color("ffd36b", .2 + .5 * k), 1.5 + 2 * k, VfxArt.aa)
 
+## Growth items 15-21 (and the legion's gold rim on summons).
+static func draw_growth(fx, c: CanvasItem, u, p: Vector2, s: float) -> void:
+	var t: float = fx.host.real_age;var now: float = fx.host.battle.clock.elapsed
+	if u.character_specific_state.has("summoner") and Growth.attack_speed(u) > 1:VfxArt.arc(c, p, 26 * s, 0, TAU, 28, Color("ffd36b", .75), 2.5, VfxArt.aa)
+	var stats: UnitCombatStats = u.combat_stats
+	if stats == null or stats.effects.is_empty():return
+	# 검의 경지: the blade goes white → blue → purple → gold.
+	if stats.has(&"swordSaint") and u.state_value("saintStacks") > 0:
+		var tier: int = Growth.saint_tier(u);var col: Color = [Color("f4f6ff"), Color("7fc4ff"), Color("b48cff"), Color("ffd36b"), Color("ffd36b")][tier]
+		var tip: Vector2 = p + Vector2.from_angle(u.facing) * 26 * s
+		VfxArt.glow(c, tip, (10 + tier * 4) * s, col, .35 + tier * .1)
+		c.draw_line(p + Vector2.from_angle(u.facing) * 12 * s, tip + Vector2.from_angle(u.facing) * 8 * s, Color(col, .8), 2 + tier, VfxArt.aa)
+	# 바람 걸음: the faster, the more the body blurs into the wind.
+	if stats.has(&"windGod") and u.velocity.length() > 10:
+		var k: float = Growth.evasion(u) / ItemTuning.WIND_GOD_MAX;var back: Vector2 = -u.velocity.normalized()
+		for i in range(1 + int(k * 3) + int(u.state_value("windSteps")) / 2):VfxArt.glow(c, p + back * (10 + i * 10) * s, 18 * s, Color("d8fff0"), (.18 + .2 * k) * (1 - i * .2))
+	# 끝없는 성장: three steps of light by level.
+	if stats.has(&"growthCrystal"):
+		var tier: int = mini(3, int(stats.growth.get(&"growthCrystal", 0)) / 10)
+		if tier > 0:VfxArt.glow(c, p, (34 + tier * 6) * s, Color("9ff0ff"), .1 + tier * .08 + .05 * sin(t * 3))
+	# 거인의 주먹 / 군단의 깃대 / 폭군의 갑옷 marks.
+	if stats.has(&"legionStaff") and Growth.legion(u) > 0:
+		for i in range(mini(8, Growth.legion(u))):c.draw_circle(p + Vector2(0, -54 * s) + Vector2((i - (mini(8, Growth.legion(u)) - 1) * .5) * 5, 0) * s, 2 * s, Color("ffd36b"))
 ## Short effects of the growth items. True when handled.
 static func event(fx, item: String, m: Dictionary, at: Vector2, g: float) -> bool:
 	var host = fx.host
@@ -97,6 +120,13 @@ static func event(fx, item: String, m: Dictionary, at: Vector2, g: float) -> boo
 			host.add_effect("slime_ring", at, Color("fff0a8"), ItemTuning.NEBULA_RADIUS, .4)
 		"recoilShield":
 			host.add_effect("hero_shock", at, Color("9fd8ff"), ItemTuning.RECOIL_RADIUS * 1.6, .45);host.camera.impact(4, at)
+		"swordSaint":
+			fx._mark("orb", at, .3, {"to": CharacterPersistence.vector(m.get("to", {}), at), "color": Color("ffd36b"), "size": 7.0 * g, "trail": true})
+		"giantFist":
+			var r: float = clampf(float(m.get("size", 1000)) / 4000.0, .3, 1.2)
+			host.add_effect("slime_ring", at, Color("c8a878"), 40 * r + 10, .4);fx._mark("slash", at, .3, {"color": Color("e8d2a8"), "size": r + .5})
+		"tyrantArmor":
+			host.add_effect("shield_hit", at, Color("ffd36b"), 28 * g)
 		"shadowPrints":
 			fx._mark("slash", CharacterPersistence.vector(m.get("to", {}), at), .35, {"color": Color("b48cff"), "size": g})
 		_:return false

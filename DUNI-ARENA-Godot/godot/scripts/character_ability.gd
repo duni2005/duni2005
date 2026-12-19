@@ -86,7 +86,7 @@ static func shoot(u,angle: float,damage: float,settings: Dictionary={}) -> Battl
 	a.impulse=settings.get("impulse",u.data.attack_profile.impulse);a.life=p.lifetime;a.hidden_launch=u.combat.hidden_launch if u.combat_state!=CombatController.State.IDLE else CombatPerception.concealed(u)
 	a.metadata=p.metadata.duplicate(true);a.metadata.kind=p.kind
 	p.attack_instance=a;u.battle.projectiles.append(p);u.battle.add_child(p)
-	if u.battle.full_characters_enabled:BuildItems.twin(u,angle,damage,settings)
+	if u.battle.full_characters_enabled:BuildItems.twin(u,angle,damage,settings);Growth.barrage(u,angle,damage,settings)
 	return p
 static func melee(u,damage: float,overrides: Dictionary={}) -> AttackInstance:
 	var profile: AttackData=u.combat.profile(u).duplicate()

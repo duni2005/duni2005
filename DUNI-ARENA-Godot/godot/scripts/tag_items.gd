@@ -77,7 +77,7 @@ static func after_ultimate(u) -> void:
 	if has(u,&"infiniteMag"):u.set_state("overloadUntil",_now(u)+ItemTuning.OVERLOAD_TIME);ItemEffects.proc(u,&"infiniteMag")
 ## Chance a hit is ignored by 회피 (어둠 속으로 adds PITCH_EVASION for a while).
 static func ignore_chance(u) -> float:
-	var e: float=maxf(0,UnitStatTable.evasion(u.combat_stats)+(ItemTuning.PITCH_EVASION if u.state_value("pitchUntil")>_now(u) else 0.0))
+	var e: float=maxf(0,UnitStatTable.evasion(u.combat_stats)+(ItemTuning.PITCH_EVASION if u.state_value("pitchUntil")>_now(u) else 0.0)+Growth.evasion(u))
 	return lucky(u,e/(e+UnitStatTable.EVASION_SCALE))
 ## 일곱 잎 클로버 [행운의 여신]: a chance rolled twice, the better kept.
 static func lucky(u,chance: float) -> float:

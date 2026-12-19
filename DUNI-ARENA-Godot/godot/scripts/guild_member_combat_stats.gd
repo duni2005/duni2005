@@ -18,6 +18,7 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 		if item==null:continue
 		stats.apply_item(item)
 		if instance.growth>0 and item.effect!=&"":stats.growth[item.effect]=instance.growth
+	Growth.grow_crystal(stats,level)
 	stats.finish_items()
 	# 0.97: 예비대의 휘장, 연승의 띠, 정복자의 왕관, 망고 신자의 염주 grow over the run.
 	BuildItems.run_stats(stats,inventory.run)

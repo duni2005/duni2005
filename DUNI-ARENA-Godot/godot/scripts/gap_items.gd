@@ -38,15 +38,15 @@ static func incoming(target,spec: Dictionary={}) -> float:
 ## 저돌적 with 성향 견장: attack speed.
 static func attack_speed(u) -> float:
 	var k: float=1+ItemTuning.EPAULET_RUSH if u.stance==CombatStance.RUSH and has(u,&"stanceEpaulet") else 1.0
-	return k*(1+u.state_value("collectorStacks")*ItemTuning.COLLECTOR_STEP)
+	return k*(1+u.state_value("collectorStacks")*ItemTuning.COLLECTOR_STEP)*Growth.attack_speed(u)
 ## Attack %: 칼날 다듬기 (parries), 작전 개시 (after a turning point), 카드 공명 (cards played).
 static func attack_factor(u) -> float:
 	var k: float=(1+u.state_value("honeStacks")*ItemTuning.HONE_STEP)*(1+u.state_value("collectorStacks")*ItemTuning.COLLECTOR_STEP)
 	if u.state_value("mapUntil")>_now(u):k*=1+ItemTuning.MAP_ATTACK
-	return k
+	return k*Growth.attack_factor(u)
 ## Move speed: 무거운 걸음 (defense into speed, the defense stays).
 static func move_speed(u) -> float:
-	return 1+heavy_step(u) if has(u,&"ironBoots") else 1.0
+	return (1+heavy_step(u) if has(u,&"ironBoots") else 1.0)*Growth.move_speed(u)
 static func heavy_step(u) -> float:return minf(ItemTuning.HEAVY_MAX,floorf(CombatRules.armor(u)/10.0)*ItemTuning.HEAVY_STEP)
 ## 갑옷 파괴: defense the target has lost.
 static func armor_break(u) -> float:
@@ -63,6 +63,7 @@ static func push_factor(u) -> float:return 1/(1+u.state_value("bulkBonus"))
 ## The bearer hit an enemy with an attack (not item or status damage).
 static func struck(source,target,spec: Dictionary,direct: bool) -> void:
 	if not direct:return
+	Growth.struck(source,target,spec)
 	var tags: Array=spec.get("tags",[]);var now: float=_now(source)
 	if &"projectile" in tags and has(source,&"bullseyeTip"):
 		var n: float=source.state_value("bullseyeCount")+1 if str(source.character_specific_state.get("bullseyeLast",""))==target.actor_id() else 1.0
@@ -136,6 +137,7 @@ static func on_defended(u,parried: bool) -> void:
 static func on_evaded(u) -> void:
 	if not has(u,&"shadowPrints"):return
 	var images: Array=u.character_specific_state.get("afterimages",[])
+	Growth.on_evaded(u)
 	if images.size()>=ItemTuning.AFTERIMAGE_MAX:return
 	images.append({"p":CharacterPersistence.point(u.position),"t":ItemTuning.AFTERIMAGE_TIME,"f":u.facing});u.character_specific_state["afterimages"]=images
 	ItemEffects.proc(u,&"shadowPrints")

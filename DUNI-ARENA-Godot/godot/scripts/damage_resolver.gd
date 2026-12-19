@@ -133,6 +133,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			if not target.duel.is_empty() and source!=null and source.actor_id() not in [target.duel.master,target.duel.target]:amount=CombatRules.js_round(amount*(.2 if target.duel.master==target.actor_id() else .35))
 		# Item damage derived from damage already dealt (메아리 · 출혈 · 처형) lands as it is.
 		if options.get("fixed",false):amount=CombatRules.js_round(raw_damage)
+		else:amount=Growth.inviolable(target,amount)
 	var impulse: float = options.get("impulse", source.data.attack_profile.impulse if is_instance_valid(source) else 0)
 	var angle: float = options.get("angle", (target.position-source.position).angle() if is_instance_valid(source) else 0)
 	if collision:

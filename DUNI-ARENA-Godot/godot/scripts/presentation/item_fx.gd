@@ -323,6 +323,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 		c.draw_line(p + Vector2(0, -34) * s, p + Vector2(0, -20) * s, Color("ff3a4a", .8), 2,VfxArt.aa)
 	BuildItemFx.draw_unit(self, c, u, p, s)
 	GapItemFx.draw_unit(self, c, u, p, s)
+	GapItemFx.draw_growth(self, c, u, p, s)
 	if stats == null or stats.effects.is_empty():return
 	var head: Vector2 = p + Vector2(0, -44 * s)
 	if stats.has(&"berserkerHelm") and ItemEffects.berserk(u):

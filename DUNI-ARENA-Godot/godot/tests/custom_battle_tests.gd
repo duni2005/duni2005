@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -374,7 +374,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==51 and count.get(&"epic")==50 and count.get(&"legendary")==46 and count.get(&"ancient")==39,"item grades 43 / 51 / 50 / 46 / 39 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==51 and count.get(&"epic")==50 and count.get(&"legendary")==50 and count.get(&"ancient")==42,"item grades 43 / 51 / 50 / 50 / 42 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -4209,4 +4209,47 @@ func growth_items_1(tree: SceneTree) -> void:
 	verify(is_equal_approx(Growth.outgoing(u[2],{"tags":[&"bleed"]},true),1.36),"피의 값: 65% HP lost → bleed +36%")
 	var phys: float=u[2].combat_stats.physical_damage;Growth.on_battle_start(u[2],u[2].combat_stats)
 	verify(is_equal_approx(u[2].combat_stats.physical_damage-phys,floorf(CombatRules.armor(u[2])/2)) and CombatRules.armor(u[2])>=25,"철벽 공세: 2 defense → 1 physical damage")
+	b.free()
+
+## 성장형 15~21: 검의 경지, 바람 걸음, 체중 실은 주먹, 군단, 탄막, 끝없는 성장, 불가침.
+func growth_items_2(tree: SceneTree) -> void:
+	for k in [&"swordSaint",&"windGod",&"giantFist",&"legionStaff"]:verify(k in ItemCatalog.LEGENDARY and ArenaIcon.texture(String(k))!=null,"growth legendary %s"%k)
+	for k in [&"barrageHeart",&"growthCrystal",&"tyrantArmor"]:verify(k in ItemCatalog.ANCIENT and ArenaIcon.texture(String(k))!=null,"growth ancient %s"%k)
+	verify(ItemCatalog.cost_text(&"barrageHeart").contains("사거리 -20%") and ItemCatalog.cost_text(&"tyrantArmor").contains("받는 치유 -50%"),"대가 lines")
+	var b: BattleManager=duel(tree,[[0,0,Vector2(200,200)],[1,0,Vector2(200,400)],[0,0,Vector2(200,600)],[0,1,Vector2(600,200)],[0,1,Vector2(600,420)]])
+	var u: Array=b.units.duplicate();var foe: BattleUnit=u[3];foe.position=Vector2(260,200)
+	var gear:=func(who,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(who)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(u[0],[&"swordSaint",&"windGod",&"giantFist"]);gear.call(u[1],[&"barrageHeart",&"legionStaff"]);gear.call(u[2],[&"tyrantArmor"])
+	for i in range(4):Growth.on_parry(u[0])
+	verify(Growth.saint_tier(u[0])==0 and is_equal_approx(Growth.parry_cooldown(u[0]),1.0),"검의 경지: 4 parries, no stage yet")
+	Growth.on_parry(u[0]);verify(Growth.saint_tier(u[0])==1 and is_equal_approx(Growth.parry_cooldown(u[0]),.8),"검의 경지 1: parry cooldown -20%")
+	for i in range(5):Growth.on_parry(u[0])
+	verify(Growth.counter_factor(u[0])==2,"검의 경지 2: counter x2")
+	var hp: float=foe.current_hp
+	for i in range(5):Growth.on_parry(u[0])
+	verify(Growth.saint_tier(u[0])==3 and foe.current_hp<hp,"검의 경지 3: a parry fires a sword wave")
+	for i in range(9):Growth.on_parry(u[0])
+	verify(Growth.saint_tier(u[0])==4 and u[0].state_value("saintStacks")==20 and is_equal_approx(Growth.perfect_after(u[0]),.4),"검의 경지 4: perfect parry window x2, max 20")
+	u[0].parry_remaining=.6;verify(ParryController.perfect(u[0]) and not ParryController.perfect(u[2]) or u[2].parry_remaining<=0,"검의 경지 4: 0.6 s left still perfect")
+	u[0].parry_remaining=0
+	verify(is_equal_approx(Growth.evasion(u[0]),minf(40,floorf(maxf(0,u[0].move_speed-80)/10)*4)),"바람 걸음: evasion from speed over 80")
+	var speed: float=u[0].move_speed;for i in range(7):Growth.on_evaded(u[0])
+	verify(u[0].state_value("windSteps")==5 and u[0].move_speed>speed,"바람 걸음: evades speed up, max 5")
+	foe.current_hp=foe.max_hp;hp=foe.current_hp
+	Growth.struck(u[0],foe,{"skill":&"basic","tags":[]});Growth.struck(u[0],foe,{"skill":&"basic","tags":[]})
+	verify(foe.current_hp<hp and hp-foe.current_hp<=u[0].max_hp*.03+1,"체중 실은 주먹: 3% of max HP, once an attack")
+	verify(is_equal_approx(Growth.attack_factor(u[1]),1.0),"군단: no summons")
+	var shots: int=b.projectiles.size();ItemEffects._own(u[1]).attack_speed=1.32
+	CharacterAbility.shoot(u[1],0,10,{"dmg":&"basic"})
+	verify(b.projectiles.size()-shots==4,"탄막: attack speed +32% → 3 more shots (%d)"%(b.projectiles.size()-shots))
+	verify(is_equal_approx(b.projectiles[-1].damage,3),"탄막: extra shots at 30%")
+	verify(is_equal_approx(u[1].combat_stats.range_multiplier,.8),"탄막 대가: range -20%")
+	var st:=UnitCombatStats.new();st.apply_item(ItemCatalog.get_item(&"growthCrystal"));Growth.grow_crystal(st,12)
+	verify(is_equal_approx(st.all_stats,.27),"끝없는 성장: Lv.12 → +12% on top of +15%")
+	st=UnitCombatStats.new();st.apply_item(ItemCatalog.get_item(&"growthCrystal"));Growth.grow_crystal(st,50);verify(is_equal_approx(st.all_stats,.45),"끝없는 성장: max +30%")
+	var cut: float=minf(30,floorf(CombatRules.armor(u[2])/10))
+	verify(cut>=4 and is_equal_approx(Growth.inviolable(u[2],100),100-cut) and Growth.inviolable(u[2],3)==1,"불가침: -1 per 10 defense, never below 1")
+	verify(u[2].combat_stats.healing_received<1,"폭군의 갑옷 대가: less healing")
 	b.free()
