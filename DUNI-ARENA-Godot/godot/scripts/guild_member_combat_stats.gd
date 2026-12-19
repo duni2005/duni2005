@@ -1,14 +1,16 @@
 class_name GuildMemberCombatStats
 extends RefCounted
-## Integer level growth (UnitCombatStats.leveled: HP +20, physical/magic +3, defense +3 … per
-## level), multiplicative gear, attack % growth from fang kills. Stars multiply HP, damage and
-## every defense (GrowthRules.STAR_BONUS), raise attack and move speed (STAR_ATTACK_SPEED, STAR_SPEED),
+## Integer level growth (UnitCombatStats.leveled: HP +20, physical/magic +3 … per level; defense
+## GrowthRules.LEVEL_DEFENSE), multiplicative gear, attack % growth from fang kills. Stars multiply HP
+## and damage (GrowthRules.STAR_BONUS), every defense less (STAR_DEFENSE_BONUS), raise attack and move speed (STAR_ATTACK_SPEED, STAR_SPEED),
 ## add points to every tag (STAR_POINTS) and add equipment slots.
 static func assemble(data: UnitData,member: GuildMemberState,inventory: InventoryService) -> UnitCombatStats:
 	var level: int=member.level;var star: float=1+GrowthRules.star_bonus(member.stars)
-	var stats:=UnitCombatStats.leveled(data,level,star,star,star,1+GrowthRules.star_speed(member.stars))
+	var guard: float=1+GrowthRules.star_defense_bonus(member.stars)
+	var stats:=UnitCombatStats.leveled(data,level,star,star,guard,1+GrowthRules.star_speed(member.stars))
+	stats.defense=floorf((UnitCombatStats.from_table(data).defense+GrowthRules.LEVEL_DEFENSE*maxi(0,level))*guard+.5)
 	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars)
-	stats.physical_defense=floorf(stats.physical_defense*star+.5);stats.magic_defense=floorf(stats.magic_defense*star+.5)
+	stats.physical_defense=floorf(stats.physical_defense*guard+.5);stats.magic_defense=floorf(stats.magic_defense*guard+.5)
 	if member.stars>0:
 		for key in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS+[UnitStatTable.ULTIMATE_STAT]:stats.flat[key]=float(stats.flat.get(key,0))+GrowthRules.star_points(member.stars)
 	for instance in inventory.equipped(member.member_id):

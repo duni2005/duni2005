@@ -105,7 +105,7 @@ static func _bonus_box() -> PanelContainer:
 	var box := PanelContainer.new();box.add_theme_stylebox_override("panel", ArenaUI.card_style(Color(ArenaUI.GOLD, .4)))
 	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 12);grid.add_theme_constant_override("v_separation", 4);box.add_child(grid)
 	var rows: Array = [["", "★1", "★2"]]
-	for row in [["최대 HP · 피해 · 방어력", GrowthRules.star_bonus], ["공격속도", GrowthRules.star_attack_speed], ["이동속도", GrowthRules.star_speed]]:
+	for row in [["최대 HP · 피해", GrowthRules.star_bonus], ["방어력", GrowthRules.star_defense_bonus], ["공격속도", GrowthRules.star_attack_speed], ["이동속도", GrowthRules.star_speed]]:
 		rows.append([row[0], "+%d%%" % roundi(row[1].call(1) * 100), "+%d%%" % roundi(row[1].call(2) * 100)])
 	rows.append(["모든 태그", "+%d" % roundi(GrowthRules.star_points(1)), "+%d" % roundi(GrowthRules.star_points(2))])
 	for r in rows.size():

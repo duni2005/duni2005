@@ -16,10 +16,12 @@ const LATER_BOSS_DAMAGE: float = .85
 const CHAPTER_POWER = {2: .15, 3: .35, 4: .5}
 ## Enemies get this much more max HP per level than guild units (LEVEL_HP), before the factors.
 const LEVEL_HP_EXTRA: float = 8.0
-## 0.115.2: enemies also get more damage per level, and from chapter 2 their attacks ignore part of
-## the target's defense (starred guild units stack defense much faster than enemies gain damage).
+## 0.115.2: enemies also get more damage per level.
 const LEVEL_DAMAGE_EXTRA: float = 2.0
-const CHAPTER_PEN = {2: .2, 3: .35, 4: .45}
+## 0.115.3: 방어력 관통 grows floor by floor: PEN_PER_FLOOR a floor after PEN_START_FLOOR, at most PEN_MAX.
+const PEN_START_FLOOR: int = 3
+const PEN_PER_FLOOR: float = .025
+const PEN_MAX: float = .5
 ## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter.
 const CHAPTER_BOSS_HP: float = .8
 const CHAPTER_BOSS_DAMAGE: float = .8
@@ -27,6 +29,10 @@ const CHAPTER_BOSS_DAMAGE: float = .8
 static func chapter_of(entry: EnemySpawnEntry) -> int:
 	if not ":" in entry.enemy_id:return 0
 	return int(entry.enemy_id.get_slice(":", 0)) / TowerMapGenerator.CHAPTER_FLOORS + 1
+## 방어력 관통 of a tower enemy (floor 4 2.5% ... floor 20 42.5%); 0 outside the tower.
+static func floor_pen(entry: EnemySpawnEntry) -> float:
+	if not ":" in entry.enemy_id:return 0.0
+	return clampf(PEN_PER_FLOOR * (int(entry.enemy_id.get_slice(":", 0)) + 1 - PEN_START_FLOOR), 0.0, PEN_MAX)
 static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	# Level growth scales the damage stats; elite/boss damage multipliers scale attack % (the
 	# whole hit), defense multipliers every defense.
@@ -36,7 +42,7 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 		var extra: float = LEVEL_DAMAGE_EXTRA * maxi(0, entry.level) * .8
 		if stats.physical_damage > 0:stats.physical_damage += extra
 		if stats.magic_damage > 0:stats.magic_damage += extra
-		stats.defense_pen = float(CHAPTER_PEN.get(mini(chapter_of(entry), 4), 0.0))
+		stats.defense_pen = floor_pen(entry)
 	for kind in entry.items:
 		var item: ItemData = ItemCatalog.get_item(kind)
 		if item != null:stats.apply_item(item)

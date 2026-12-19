@@ -318,7 +318,7 @@ func _stat_sections(body: VBoxContainer, data: UnitData) -> void:
 	# Grouped: 생존, 공격, 기타.
 	var groups: Array = [
 		["생존", Color("7fe0a0"), [["hp", "최대 HP", ArenaUI.number(stats.max_hp)], ["defense", "방어력", ArenaUI.number(stats.defense + stats.armor)], ["armor", "물리 방어력", ArenaUI.number(stats.physical_defense)], ["magic_def", "마법 방어력", ArenaUI.number(stats.magic_defense)], ["evade", "회피", String.num(UnitStatTable.evasion(stats), 1)]]],
-		["공격", Color("ff9f68"), [["attack", "공격력", _pct(stats.attack)], ["physical", "물리 피해", str(roundi(stats.physical_damage))], ["magic", "마법 피해", str(roundi(stats.magic_damage))], ["atk_speed", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["range", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["crit", "치명타 확률", _pct(stats.crit)], ["crit_dmg", "치명타 피해량", _pct(stats.crit_damage)]]],
+		["공격", Color("ff9f68"), [["attack", "공격력", _pct(stats.attack)], ["physical", "물리 피해", str(roundi(stats.physical_damage))], ["magic", "마법 피해", str(roundi(stats.magic_damage))], ["atk_speed", "공격속도", "—" if none else String.num(1.0 / interval, 2)], ["range", "사거리", "—" if none else ArenaUI.number(data.attack_range)], ["crit", "치명타 확률", _pct(stats.crit)], ["crit_dmg", "치명타 피해량", _pct(stats.crit_damage)], ["pierce", "방어력 관통", _pct(stats.defense_pen)]]],
 		["기타", Color("8fd0ff"), [["move", "이동속도", ArenaUI.number(stats.speed)], ["luck", "행운", String.num(stats.luck, 1)]]],
 	]
 	var extra := VBoxContainer.new();extra.add_theme_constant_override("separation", 6);extra.visible = false

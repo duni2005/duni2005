@@ -73,7 +73,8 @@ var items: Array = []
 var rank: StringName = &"normal"
 ## A tower enemy's level (-1: not an enemy).
 var level: int = -1
-## Share of the target's defense this unit's attacks ignore (tower enemies from chapter 2, 0.115.2).
+## 방어력 관통: share of the target's defense this unit's attacks ignore (tower enemies, by floor).
+## Level-up and promotion never raise it.
 var defense_pen: float = 0
 ## 0.97: what an owned item has grown to (effect -> ItemInstance.growth: dragon stage, streak...).
 var growth: Dictionary = {}

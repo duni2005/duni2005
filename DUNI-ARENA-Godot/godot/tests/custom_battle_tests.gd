@@ -612,11 +612,11 @@ func stat_damage(tree: SceneTree) -> void:
 	tgt.combat_stats.physical_defense=0
 	verify(is_equal_approx(UnitStatTable.raw(src,&"self_destruct"),st.physical_damage*2.5) and is_equal_approx(UnitStatTable.raw(b.units[1],&"basic"),tgt.combat_stats.magic_damage),"raw = base + kind damage x ratio")
 	b.queue_free()
-	# Level growth: HP +25, damage and defense +3, defenses +1 per level; elites scale attack %.
+	# Level growth: HP +25, damage +3, defense +2.5, defenses +1 per level; elites scale attack %.
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var m: GuildMemberState=g.create_member(2);m.total_exp=GrowthRules.exp_for_level(5)
 	var grown: UnitCombatStats=g.member_stats(m)
 	var mage_bal: float=UnitBalance.damage(CharacterCatalog.all()[2])
-	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,50) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
+	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,48) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
 	var entry:=EnemySpawnEntry.new();entry.level=0;entry.set_rank(&"elite")
 	var elite: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[2],entry)
 	verify(is_equal_approx(elite.attack,entry.damage_multiplier*TowerEnemyStatsAssembler.RANK_DAMAGE[&"elite"]) and elite.attack>1 and is_equal_approx(elite.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal*.8)),"elite damage multiplier becomes attack %")
@@ -2836,9 +2836,9 @@ func chapter_four() -> void:
 	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
 	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.5) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).attack,plain.attack*1.15) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).attack,plain.attack*1.35) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; floor 6 +15%, floor 11 +35%, chapter 4 +50%")
 	var lowstats: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,low)
-	verify(absf(plain.physical_damage-lowstats.physical_damage-(3+2)*10*.8)<=1 and plain.defense_pen==0.0 and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).defense_pen,.2) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).defense_pen,.35) and is_equal_approx(later.defense_pen,.45),"enemies: damage +2 per level extra; ignore 20/35/45% defense from chapter 2/3/4")
+	verify(absf(plain.physical_damage-lowstats.physical_damage-(3+2)*10*.8)<=1 and TowerEnemyStatsAssembler.assemble(data,boss.call(1,&"normal")).defense_pen==0.0 and is_equal_approx(plain.defense_pen,.05) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).defense_pen,.2) and is_equal_approx(later.defense_pen,.425),"enemies: damage +2 per level extra; 방어력 관통 +2.5% a floor from floor 4 (floor 5 5%, 11 20%, 20 42.5%)")
 	var piercer: BattleUnit=BattleUnit.new();piercer.combat_stats=later
-	verify(is_equal_approx(ItemEffects.defense_pen(piercer,false),.45),"enemy defense pen reaches the damage resolver");piercer.free()
+	verify(is_equal_approx(ItemEffects.defense_pen(piercer,false),.425),"enemy 방어력 관통 reaches the damage resolver");piercer.free()
 	verify(TowerMapGenerator.average_level(19)>TowerMapGenerator.average_level(14)+8 and ItemRewards.odds(19)[&"legendary"]==20.0,"floors 16-20: higher levels, better items")
 
 ## 0.99.41: strategy card rarity, 특성 cards, 추방 refund.
