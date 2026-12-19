@@ -124,6 +124,8 @@ export class Room extends DurableObject {
     let type = "";
     try { type = JSON.parse(message).t || ""; } catch (e) { /* not JSON */ }
     if (type === "bye") { await this.leave(ws); return; }
+    // The phones' heartbeat: answered here, so a phone hears the server even while the other is away.
+    if (type === "ping") { send(ws, { t: "pong" }); return; }
     const other = this.seated(1 - from.seat);
     if (other) {
       try { other.send(message); return; } catch (e) { /* closed */ }
