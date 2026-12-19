@@ -11,8 +11,8 @@ const BUILD_COMMON = [&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassi
 const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard"]
 ## 희귀 ~ 고대 (0.96 아이템 재점검): every item has stat lines plus one effect and no penalty. The
 ## five old ability items keep their kind ids ("a+b") so saves keep them.
-const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm"]
-const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath",&"hawkEye",&"summonScepter",&"stormCore",&"bladeTop",&"pitchCloak",&"goldenHorseshoe",&"crystalShield",&"shieldCapacitor",&"berserkerChain",&"gasolineCan"]
+const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm",&"bullseyeTip",&"shortFuse",&"rippleBell",&"bloodHook",&"runeCloak"]
+const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath",&"hawkEye",&"summonScepter",&"stormCore",&"bladeTop",&"pitchCloak",&"goldenHorseshoe",&"crystalShield",&"shieldCapacitor",&"berserkerChain",&"gasolineCan",&"redHuntKnife",&"stanceEpaulet",&"condenseCore",&"oilyGlove",&"snareChain"]
 ## 전설: one of each per run.
 const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown",&"executionerScope",&"soulBondRing",&"tidalTrident",&"ghostCloak",&"sevenClover",&"immortalBulwark",&"warGodArmor",&"duplicator",&"starCandle",&"chainBomb"]
 ## 고대: custom battles only for now (no tower source).
@@ -131,6 +131,12 @@ const RARE_DEFS = {
 	&"brawlerGauntlet":["투사의 건틀릿",{"tag_bonuses":{&"melee":.15},"effect":&"brawlerGauntlet"}],
 	&"shardMirror":["반사 조각",{"physical_defense_bonus":10.0,"effect":&"shardMirror"}],
 	&"luckyCharm":["행운의 부적",{"luck_bonus":10.0,"evasion_bonus":4.0,"effect":&"luckyCharm"}],
+	# 빈 빌드 채우기 (docs/item_plans/GAP_ITEMS_2026_12.md): 희귀 5, effects in GapItems.
+	&"bullseyeTip":["과녁 관통 화살촉",{"tag_bonuses":{&"projectile":.15},"effect":&"bullseyeTip"}],
+	&"shortFuse":["짧은 도화선",{"tag_bonuses":{&"explosion":.15},"effect":&"shortFuse"}],
+	&"rippleBell":["파문의 종",{"tag_bonuses":{&"area":.15},"effect":&"rippleBell"}],
+	&"bloodHook":["피 묻은 갈고리",{"tag_bonuses":{&"bleed":.15},"effect":&"bloodHook"}],
+	&"runeCloak":["룬 망토",{"magic_defense_bonus":10.0,"max_hp_multiplier":1.05,"effect":&"runeCloak"}],
 }
 const EPIC_DEFS = {
 	&"woodSword+redThorn":["포식자의 엄니",{"physical_bonus":.1,"kill_growth":true,"ability_power":1.0}],
@@ -172,6 +178,12 @@ const EPIC_DEFS = {
 	&"shieldCapacitor":["보호막 축전기",{"max_hp_multiplier":1.1,"armor_bonus":10.0,"effect":&"shieldCapacitor"}],
 	&"berserkerChain":["광전사의 쇠사슬",{"tag_bonuses":{&"melee":.2},"attack_speed_bonus":.08,"effect":&"berserkerChain"}],
 	&"gasolineCan":["휘발유 통",{"tag_bonuses":{&"fire":.2,&"explosion":.1},"effect":&"gasolineCan"}],
+	# 빈 빌드 채우기 (docs/item_plans/GAP_ITEMS_2026_12.md): 영웅 5, effects in GapItems.
+	&"redHuntKnife":["붉은 사냥 칼",{"tag_bonuses":{&"bleed":.2},"attack_speed_bonus":.08,"effect":&"redHuntKnife"}],
+	&"stanceEpaulet":["성향 견장",{"max_hp_multiplier":1.1,"armor_bonus":10.0,"effect":&"stanceEpaulet"}],
+	&"condenseCore":["응축 코어",{"ult_damage_bonus":.4,"ultimate_bonus":.1,"effect":&"condenseCore"}],
+	&"oilyGlove":["기름 묻은 장갑",{"attack_speed_bonus":.08,"luck_bonus":10.0,"effect":&"oilyGlove"}],
+	&"snareChain":["올가미 사슬",{"tag_bonuses":{&"targeting":.2},"effect":&"snareChain"}],
 }
 const LEGENDARY_DEFS = {
 	&"phoenixFeather":["불사조의 깃털",{"max_hp_multiplier":1.15,"phoenix":true}],
@@ -444,6 +456,17 @@ static func body_text(item: ItemData) -> String:
 static func effect_text(effect: StringName) -> String:
 	var p:=func(v: float) -> String:return _num(v*100)+"%"
 	match effect:
+		# 빈 빌드 채우기 아이템.
+		&"bullseyeTip":return "[연속 명중]\n같은 적에게 투사체를 %d번 연속 맞히면 다음 공격 피해 +%s"%[ItemTuning.BULLSEYE_HITS,p.call(ItemTuning.BULLSEYE_DEALT)]
+		&"shortFuse":return "[연쇄 점화]\n폭발 공격 한 번이 적 %d명 이상을 맞히면 궁극기 게이지 +%d%% (쿨타임 %d초)"%[ItemTuning.FUSE_TARGETS,int(ItemTuning.FUSE_GAUGE),int(ItemTuning.FUSE_COOLDOWN)]
+		&"rippleBell":return "[파문]\n범위 공격에 맞은 적 1명당 다음 공격 피해 +%s (최대 +%s)"%[p.call(ItemTuning.RIPPLE_STEP),p.call(ItemTuning.RIPPLE_STEP*ItemTuning.RIPPLE_MAX)]
+		&"bloodHook":return "[갈고리]\n출혈 %d 이상인 적에게 주는 피해 +%s"%[int(ItemTuning.HOOK_BLEED),p.call(ItemTuning.HOOK_DEALT)]
+		&"runeCloak":return "[마력 흡수]\n마법 피해를 받으면 받은 피해의 %s만큼 보호막 (%d초) (쿨타임 %d초)"%[p.call(ItemTuning.RUNE_SHIELD),int(ItemTuning.RUNE_SHIELD_TIME),int(ItemTuning.RUNE_COOLDOWN)]
+		&"redHuntKnife":return "[피의 폭발]\n출혈 %d 이상인 적을 맞히면 출혈이 모두 터져 출혈 1당 물리 피해 %d (적마다 쿨타임 %d초)"%[int(ItemTuning.BLOOD_BURST_STACKS),int(ItemTuning.BLOOD_BURST_DAMAGE),int(ItemTuning.BLOOD_BURST_COOLDOWN)]
+		&"stanceEpaulet":return "[성향 숙련]\n저돌적: 공격속도 +%s · 신중함: 받는 피해 -%s · 엄호: 지키는 아군이 받는 피해 -%s"%[p.call(ItemTuning.EPAULET_RUSH),p.call(ItemTuning.EPAULET_CAUTIOUS),p.call(ItemTuning.EPAULET_COVER)]
+		&"condenseCore":return "[응축]\n궁극기 게이지가 가득 찬 채 %d초마다 다음 궁극기 피해 +%s (최대 +%s)"%[int(ItemTuning.CONDENSE_EVERY),p.call(ItemTuning.CONDENSE_STEP),p.call(ItemTuning.CONDENSE_MAX)]
+		&"oilyGlove":return "[미끄러운 손]\n기본공격이 무기를 든 적을 맞히면 %s 확률로 놓침 (적마다 쿨타임 %d초, 보스 제외)"%[p.call(ItemTuning.OILY_CHANCE),int(ItemTuning.OILY_COOLDOWN)]
+		&"snareChain":return "[올가미]\n타겟팅 공격에 맞은 적 속박 %s초 (적마다 쿨타임 %d초)"%[_num(ItemTuning.SNARE_TIME),int(ItemTuning.SNARE_COOLDOWN)]
 		# 태그 아이템: [효과 이름], then the effect on the next line (docs/ITEM_DESIGN_RULES.md).
 		&"trackArrow":return "[추적 표식]\n타겟팅 공격에 맞은 적은 %d초 동안 받는 피해 +%s (쿨타임 %d초)"%[int(ItemTuning.TRACK_MARK_TIME),p.call(ItemTuning.TRACK_MARK_TAKEN),int(ItemTuning.TRACK_MARK_COOLDOWN)]
 		&"trackerBrand":return "[놓치지 않는 시선]\n타겟팅 공격은 회피되지 않음"

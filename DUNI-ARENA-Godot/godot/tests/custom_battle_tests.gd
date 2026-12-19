@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -374,7 +374,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==41 and count.get(&"epic")==38 and count.get(&"legendary")==40 and count.get(&"ancient")==37,"item grades 43 / 41 / 38 / 40 / 37 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==46 and count.get(&"epic")==43 and count.get(&"legendary")==40 and count.get(&"ancient")==37,"item grades 43 / 46 / 43 / 40 / 37 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -4046,3 +4046,66 @@ func map_resize_build(tree: SceneTree) -> void:
 		verify(cards.all(func(c):return c.visible and c.modulate.a==1 and c.mouse_filter==Control.MOUSE_FILTER_PASS) and m.stairs.visible and m.stairs.modulate.a==1,"every room and the stairs shown and tappable after a squeezed build (%d)"%h)
 		m._start_build();for i in range(3):await tree.process_frame
 	m._finish_build();ui.queue_free()
+
+## 빈 빌드 채우기 아이템 1~10: 연속 명중, 연쇄 점화, 파문, 갈고리, 마력 흡수, 피의 폭발, 성향 숙련, 응축, 미끄러운 손, 올가미.
+func gap_items_1(tree: SceneTree) -> void:
+	verify(ItemCatalog.get_item(&"bullseyeTip").description.begins_with("투사체 +25 · [연속 명중]\n") and ItemCatalog.get_item(&"redHuntKnife").description.contains("출혈 +40") and ItemCatalog.get_item(&"condenseCore").description.contains("궁극기 +40"),"gap items: grade stats, then [effect]")
+	for k in [&"bullseyeTip",&"shortFuse",&"rippleBell",&"bloodHook",&"runeCloak"]:verify(k in ItemCatalog.RARE and ItemCatalog.grade_of(k)==&"rare" and ArenaIcon.texture(String(k))!=null,"rare gap item %s"%k)
+	for k in [&"redHuntKnife",&"stanceEpaulet",&"condenseCore",&"oilyGlove",&"snareChain"]:verify(k in ItemCatalog.EPIC and ItemCatalog.grade_of(k)==&"epic" and ArenaIcon.texture(String(k))!=null,"epic gap item %s"%k)
+	var b: BattleManager=duel(tree,[[0,0,Vector2(200,200)],[0,0,Vector2(200,300)],[0,0,Vector2(200,400)],[0,0,Vector2(200,500)],[0,0,Vector2(200,600)],[0,1,Vector2(600,400)],[0,1,Vector2(650,450)]])
+	var u: Array=b.units;var foe: BattleUnit=u[5]
+	var gear:=func(who,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(who)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(u[0],[&"bullseyeTip"]);gear.call(u[1],[&"shortFuse"]);gear.call(u[2],[&"rippleBell"]);gear.call(u[3],[&"bloodHook",&"redHuntKnife"]);gear.call(u[4],[&"runeCloak",&"stanceEpaulet",&"condenseCore"])
+	gear.call(u[0],[&"oilyGlove",&"snareChain"])
+	var shot: Dictionary={"tags":[&"projectile"]}
+	for i in range(3):GapItems.struck(u[0],foe,shot,true)
+	verify(is_equal_approx(GapItems.outgoing(u[0],foe,{},true),1.0),"연속 명중: not on the hit that arms it")
+	b.clock.elapsed+=.5
+	verify(is_equal_approx(GapItems.outgoing(u[0],foe,{},true),1.3) and is_equal_approx(GapItems.outgoing(u[0],u[6],{},true),1.0),"연속 명중: the next attack on that enemy +30%")
+	b.clock.elapsed+=.5
+	verify(is_equal_approx(GapItems.outgoing(u[0],foe,{},true),1.0),"연속 명중: spent")
+	u[1].ultimate_gauge=0
+	for i in range(2):GapItems.struck(u[1],foe,{"tags":[&"explosion"]},true)
+	verify(u[1].ultimate_gauge==0,"연쇄 점화: not under 3 enemies")
+	GapItems.struck(u[1],u[6],{"tags":[&"explosion"]},true)
+	verify(is_equal_approx(u[1].ultimate_gauge,8),"연쇄 점화: 3 enemies in one explosion +8%")
+	for i in range(3):GapItems.struck(u[1],foe,{"tags":[&"explosion"]},true)
+	verify(is_equal_approx(u[1].ultimate_gauge,8),"연쇄 점화: cooldown")
+	for i in range(7):GapItems.struck(u[2],foe,{"tags":[&"area"]},true)
+	b.clock.elapsed+=.5
+	verify(is_equal_approx(GapItems.outgoing(u[2],foe,{},true),1.15) and is_equal_approx(GapItems.outgoing(u[2],u[6],{},true),1.15),"파문: +3% per enemy, max +15%, every hit of the next attack")
+	b.clock.elapsed+=.5
+	verify(is_equal_approx(GapItems.outgoing(u[2],foe,{},true),1.0),"파문: spent")
+	foe.set_state("bleedStacks",5.0)
+	verify(is_equal_approx(GapItems.outgoing(u[3],foe,{},false),1.1),"갈고리: bleed 5+ takes +10%")
+	foe.set_state("bleedStacks",10.0);var hp: float=foe.current_hp
+	GapItems.struck(u[3],foe,{"tags":[]},true)
+	verify(foe.state_value("bleedStacks")==0 and foe.current_hp<hp,"피의 폭발: 10 bleed burst")
+	foe.current_hp=foe.max_hp;foe.set_state("bleedStacks",10.0);GapItems.struck(u[3],foe,{"tags":[]},true)
+	verify(foe.state_value("bleedStacks")==10,"피의 폭발: cooldown per enemy")
+	foe.set_state("bleedStacks",0.0)
+	var magic: Dictionary={"kind":&"magic"};var out:=DamageOutcome.new();out.hp_damage=100
+	u[4].shield_hp=0;GapItems.was_struck(u[4],out,magic)
+	verify(is_equal_approx(u[4].shield_hp,20),"마력 흡수: 20% of a magic hit as a shield")
+	GapItems.was_struck(u[4],out,magic);verify(is_equal_approx(u[4].shield_hp,20),"마력 흡수: cooldown")
+	u[4].stance=CombatStance.RUSH;verify(is_equal_approx(GapItems.attack_speed(u[4]),1.12),"성향 숙련: 저돌적 attack speed +12%")
+	u[4].stance=CombatStance.CAUTIOUS;verify(is_equal_approx(GapItems.incoming(u[4]),.88),"성향 숙련: 신중함 takes -12%")
+	u[4].stance=CombatStance.COVER;u[4].cover_actor_id=u[3].actor_id()
+	verify(is_equal_approx(GapItems.incoming(u[3]),.9) and is_equal_approx(GapItems.incoming(u[2]),1.0),"성향 숙련: the covered ally takes -10%")
+	u[4].stance=CombatStance.NORMAL
+	u[4].set_state("ultReadyAge",7.0);GapItems.on_cast(u[4])
+	verify(is_equal_approx(GapItems.outgoing(u[4],foe,{"skill":&"ultimate"},true),1.2) and is_equal_approx(GapItems.outgoing(u[4],foe,{"skill":&"basic"},true),1.0),"응축: 7 s full gauge, ultimate +20%")
+	u[4].set_state("ultReadyAge",30.0);GapItems.on_cast(u[4]);verify(is_equal_approx(u[4].state_value("condenseBonus"),.3),"응축: max +30%")
+	b.rng.seed=1;var dropped: bool=false
+	for i in range(200):
+		GapItems.struck(u[0],u[6],{"skill":&"basic","tags":[]},true)
+		if WeaponDrop.lost(u[6]):dropped=true;break
+	verify(dropped and u[6].state_value("oilyReady")>b.clock.elapsed,"미끄러운 손: a basic hit can knock the weapon away")
+	u[6].lost_sword.clear()
+	GapItems.struck(u[0],u[6],{"tags":[&"targeting"]},true)
+	verify(u[6].state_value("rootedUntil")>b.clock.elapsed+1.4,"올가미: a targeting hit roots 1.5 s")
+	u[6].set_state("rootedUntil",0.0);GapItems.struck(u[0],u[6],{"tags":[&"targeting"]},true)
+	verify(u[6].state_value("rootedUntil")==0,"올가미: cooldown per enemy")
+	b.free()

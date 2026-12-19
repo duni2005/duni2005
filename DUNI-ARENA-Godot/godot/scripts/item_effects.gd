@@ -137,7 +137,7 @@ static func outgoing(source,target,options: Dictionary,spec: Dictionary={}) -> f
 		factor*=1+stacks*ItemTuning.DUELIST_STEP
 		if stacks>0:proc(source,&"duelistGlove");fx(source,&"duelistGlove",target.position,{"stacks":stacks})
 	if stats.elementalist and elemental(target):factor*=ItemTuning.ELEMENTALIST_DEALT;proc(source,&"elementTome");fx(source,&"elementTome",target.position)
-	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)*TagItems.outgoing(source,target,spec,direct)
+	if not stats.effects.is_empty():factor*=BuildItems.outgoing(source,target,stats,direct)*TagItems.outgoing(source,target,spec,direct)*GapItems.outgoing(source,target,spec,direct)
 	return factor
 static func elemental(u) -> bool:
 	return u.state_value("burnStacks")>0 or u.state_value("poisonStacks")>0 or u.state_value("frostStacks")>0 or u.state_value("frozenTime")>0 or u.state_value("shockStacks")>0 or u.state_value("erosionTime")>0
@@ -154,7 +154,7 @@ static func incoming(target,spec: Dictionary={}) -> float:
 	if target.state_value("regenTime")>0:factor*=ItemTuning.REGEN_TAKEN
 	if target.state_value("weakTime")>0:factor*=ItemTuning.WEAK_TAKEN
 	if king_blessed(target):factor/=1+ItemTuning.KING_AURA
-	factor*=BuildItems.incoming(target)*TagItems.incoming(target,spec)
+	factor*=BuildItems.incoming(target)*TagItems.incoming(target,spec)*GapItems.incoming(target)
 	for ally in target.battle.units:
 		var lamp: UnitCombatStats=_stats(ally)
 		if lamp!=null and lamp.sanctuary and ally.alive and ally.team==target.team and ally.position.distance_to(target.position)<=ItemTuning.SANCTUARY_RADIUS*ally.combat_scale():
@@ -175,7 +175,7 @@ static func attack_speed(u) -> float:
 	if u.state_value("hunterTime")>0:k*=1+ItemTuning.HUNTER_ATTACK_SPEED
 	if drummed(u):k*=1+(ItemTuning.DRUM_OPENING if _now(u)<ItemTuning.DRUM_OPENING_TIME else ItemTuning.DRUM_SPEED)
 	if king_blessed(u):k*=1+ItemTuning.KING_AURA
-	return k*BuildItems.attack_speed(u)*TagItems.attack_speed(u)
+	return k*BuildItems.attack_speed(u)*TagItems.attack_speed(u)*GapItems.attack_speed(u)
 static func berserk(u) -> bool:return u.alive and u.current_hp<=u.max_hp*ItemTuning.BERSERK_HP
 ## Move-speed factor: 왕의 왕관's aura.
 static func move_speed(u) -> float:return (1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.move_speed(u)
@@ -262,6 +262,7 @@ static func _struck(source,target,out: DamageOutcome,spec: Dictionary,options: D
 	if stats==null or stats.effects.is_empty():return
 	BuildItems.struck(source,target,out,spec,options,stats,direct)
 	TagItems.struck(source,target,spec,out.status==&"" and not options.get("collision",false),out,options)
+	GapItems.struck(source,target,spec,direct)
 	if direct and stats.has(&"piercingAwl"):fx(source,&"piercingAwl",target.position,{"angle":(target.position-source.position).angle()})
 	if direct and stats.has(&"weakEye") and target.alive:
 		if target.state_value("weakTime")<=0:fx(source,&"weakEye",target.position)
@@ -292,6 +293,7 @@ static func _was_struck(target,source,out: DamageOutcome,spec: Dictionary,option
 	if stats==null or stats.effects.is_empty() or not target.alive:return
 	BuildItems.was_struck(target,stats)
 	TagItems.was_struck(target,out)
+	GapItems.was_struck(target,out,spec)
 	var taken: float=out.hp_damage+out.shield_absorbed
 	var direct: bool=ElementEffects.direct(spec,options) and out.status==&""
 	if stats.has(&"thornArmor") and direct and spec.get("tags",[]).has(&"melee") and taken>0 and source.alive:
