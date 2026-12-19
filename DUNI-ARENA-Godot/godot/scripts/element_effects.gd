@@ -133,7 +133,7 @@ static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStack
 ## Healing received only (on top of healing()).
 static func healing_received(u) -> float:return PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0
 ## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
-static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and u.state_value("noHealUntil") > u.battle.clock.elapsed
+static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and (u.state_value("noHealUntil") > u.battle.clock.elapsed or GapItems.no_heal(u))
 
 # ---- Events ----
 ## Called when a unit acts (starts an attack or counter, parries, dodges, casts an ultimate).
@@ -156,7 +156,7 @@ static func on_hit(source, target, out: DamageOutcome, spec: Dictionary, options
 		var stacks: float = target.state_value("bleedStacks");target.set_state("bleedStacks", stacks - 1)
 		_hit(source, target, &"bleed_pop", BLEED_DAMAGE * stacks)
 		battle.emit_combat_event(&"bleed_pop", target.position, {"actor_id": target.battle_id, "stacks": int(stacks)})
-	if tags.has(&"bleed") and status == &"" and target.alive and not out.avoided and out.hp_damage + out.shield_absorbed > 0:add_bleed(target, BLEED_STACKS)
+	if tags.has(&"bleed") and status == &"" and target.alive and not out.avoided and out.hp_damage + out.shield_absorbed > 0:add_bleed(target, BLEED_STACKS * GapItems.bleed_factor(source))
 	if is_direct:
 		# 순풍의 부채 keeps half the gusts, 폭풍의 날개 all of them.
 		if out.hp_damage > 0 and target.state_value("windStacks") > 0:

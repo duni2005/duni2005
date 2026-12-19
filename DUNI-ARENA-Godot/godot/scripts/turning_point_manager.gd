@@ -200,6 +200,8 @@ func repeat(entry: Dictionary) -> void:
 ## 모방: the first card a hand plays in a turning point; a waiting rival 모방 copies it.
 func _played(card_id: int) -> void:
 	var card: StrategyCardInstance = guild.state.get_strategy_card(card_id)
+	if card != null:
+		current.set_meta("cards", int(current.get_meta("cards", 0)) + 1);GapItems.on_card(battle, team)
 	if card == null or current.has_meta("first_card"):return
 	current.set_meta("first_card", card.kind)
 	if pvp and rival != null and rival.mimic_serial == serial:rival.mimic_take(card.kind)
@@ -271,6 +273,7 @@ func resolve() -> bool:
 	if not is_paused() or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0:
 		return false
 	current.resolved = true # Mark BEFORE effects/signals, guarding reentrant resume.
+	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)))
 	_end_copies()
 	if pvp and rival != null:rival._end_copies()
 	current.phase = TurningPointState.Phase.RESOLVED

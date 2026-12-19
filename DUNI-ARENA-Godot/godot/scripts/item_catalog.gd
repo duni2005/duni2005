@@ -11,12 +11,12 @@ const BUILD_COMMON = [&"brawlerBandage",&"apprenticeTome",&"hunterCap",&"assassi
 const NEW_COMMON = [&"finisherCharm",&"quillHead",&"steelKnuckle",&"powderPouch",&"broadBlade",&"rustyNail",&"whetstone",&"ironHelm",&"windBoots",&"prismShard"]
 ## 희귀 ~ 고대 (0.96 아이템 재점검): every item has stat lines plus one effect and no penalty. The
 ## five old ability items keep their kind ids ("a+b") so saves keep them.
-const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm",&"bullseyeTip",&"shortFuse",&"rippleBell",&"bloodHook",&"runeCloak"]
+const RARE = [&"warmNecklace+verdantStone",&"currentOrb+ether",&"woodSword+hawkFeather",&"leatherArmor+hawkFeather",&"duelistGlove",&"vanguardShield",&"elementTome",&"berserkerHelm",&"sniperScope",&"vampireFang",&"hunterShuriken",&"thornArmor",&"bleedBlade",&"lifeChalice",&"firstStrikeRing",&"guardFeather",&"poisonDagger",&"emberFlint",&"fangNecklace",&"frostOrb",&"lightningRod",&"tailwindFan",&"radiantLamp",&"shadowClaw",&"practiceSword",&"wallGlove",&"shieldHammer",&"victoryCup",&"pioneerMap",&"reserveBadge",&"rookieBadge",&"trackArrow",&"trackerBrand",&"spinBlade",&"packLeash",&"luckyHorseshoe",&"shadowStep",&"guardCharm",&"brawlerGauntlet",&"shardMirror",&"luckyCharm",&"bullseyeTip",&"shortFuse",&"rippleBell",&"bloodHook",&"runeCloak",&"ironBoots",&"parryHone",&"shadowPrints",&"bulkBelt"]
 const EPIC = [&"woodSword+redThorn",&"enchantedBlade",&"overchargeCore",&"chainRing",&"echoStaff",&"steelGreatsword",&"counterShield",&"executionScythe",&"rageHorn",&"piercingAwl",&"guardChain",&"weakEye",&"elementStone",&"swiftCloak",&"twinCrossbow",&"powderKeg",&"plagueCenser",&"giantSpear",&"duelCape",&"chargeHorn",&"knightCrest",&"ultScore",&"spiritLantern",&"vengeanceMask",&"huntLicense",&"streakBelt",&"tacticianQuill",&"guardianOath",&"hawkEye",&"summonScepter",&"stormCore",&"bladeTop",&"pitchCloak",&"goldenHorseshoe",&"crystalShield",&"shieldCapacitor",&"berserkerChain",&"gasolineCan",&"redHuntKnife",&"stanceEpaulet",&"condenseCore",&"oilyGlove",&"snareChain"]
 ## 전설: one of each per run.
-const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown",&"executionerScope",&"soulBondRing",&"tidalTrident",&"ghostCloak",&"sevenClover",&"immortalBulwark",&"warGodArmor",&"duplicator",&"starCandle",&"chainBomb"]
+const LEGENDARY = [&"phoenixFeather",&"hourglass",&"dragonHeart",&"sovereignSword",&"giantHeart",&"sanctuaryLamp",&"stormCrown",&"infinityEdge",&"skyBowstring",&"eternalArmor",&"oblivionVeil",&"elderHeart",&"lifeResonance",&"warDrum",&"bloodChalice",&"frostCrown",&"volcanoHeart",&"plagueChalice",&"permafrostScepter",&"thunderHammer",&"stormWings",&"dawnSword",&"abyssScythe",&"overlordGauntlet",&"legionBanner",&"gunnerSight",&"lastStandSeal",&"victoryGrail",&"heroBadge",&"conquerorCrown",&"executionerScope",&"soulBondRing",&"tidalTrident",&"ghostCloak",&"sevenClover",&"immortalBulwark",&"warGodArmor",&"duplicator",&"starCandle",&"chainBomb",&"sunriseGrail",&"armorCrusher",&"battleMap",&"manaFortress"]
 ## 고대: custom battles only for now (no tower source).
-const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass",&"cursedTarget",&"summonGate",&"voidCore",&"shadowTwin",&"fateCoin",&"crystalHeart",&"bareOath",&"fusionStone",&"shieldConverter",&"infiniteMag"]
+const ANCIENT = [&"twinMirror",&"mangoSeed",&"cursedCrown",&"rewindClock",&"invertedHourglass",&"greedPouch",&"overdriveEngine",&"gamblerDice",&"commanderScepter",&"mimicMask",&"soulReaper",&"starShard",&"shadowDoll",&"rainbowStone",&"dragonEgg",&"giantRing",&"thiefWatch",&"soulLantern",&"goldenGoose",&"mirrorShield",&"ultScepter",&"blackHoleOrb",&"beastHide",&"lonelyKingSword",&"pactSeal",&"mangoRosary",&"commanderCompass",&"cursedTarget",&"summonGate",&"voidCore",&"shadowTwin",&"fateCoin",&"crystalHeart",&"bareOath",&"fusionStone",&"shieldConverter",&"infiniteMag",&"cardCollector",&"bloodThrone"]
 ## 특수 (0.99.36): 금단의 장비, only from the 금단의 기술 synergy (never a reward, shop or enemy item;
 ## not sold or enhanced). Each has a strong stat and a 대가.
 const SPECIAL = [&"redGrimoire",&"verdantSerum",&"cursedBlade",&"voidBow"]
@@ -137,6 +137,11 @@ const RARE_DEFS = {
 	&"rippleBell":["파문의 종",{"tag_bonuses":{&"area":.15},"effect":&"rippleBell"}],
 	&"bloodHook":["피 묻은 갈고리",{"tag_bonuses":{&"bleed":.15},"effect":&"bloodHook"}],
 	&"runeCloak":["룬 망토",{"magic_defense_bonus":10.0,"max_hp_multiplier":1.05,"effect":&"runeCloak"}],
+	# 성장형 빌드 (docs/item_plans/GROWTH_ITEMS_2026_12.md): effects in GapItems.
+	&"ironBoots":["철갑 장화",{"armor_bonus":15.0,"effect":&"ironBoots"}],
+	&"parryHone":["칼날 숫돌",{"armor_bonus":10.0,"effect":&"parryHone"}],
+	&"shadowPrints":["그림자 발자국",{"evasion_bonus":8.0,"effect":&"shadowPrints"}],
+	&"bulkBelt":["덩치 허리띠",{"max_hp_multiplier":1.1,"effect":&"bulkBelt"}],
 }
 const EPIC_DEFS = {
 	&"woodSword+redThorn":["포식자의 엄니",{"physical_bonus":.1,"kill_growth":true,"ability_power":1.0}],
@@ -227,6 +232,11 @@ const LEGENDARY_DEFS = {
 	&"duplicator":["복제 장치",{"tag_bonuses":{&"projectile":.25},"attack_speed_bonus":.1,"effect":&"duplicator"}],
 	&"starCandle":["별빛 촛대",{"tag_bonuses":{&"area":.25},"magic_bonus":.2,"effect":&"starCandle"}],
 	&"chainBomb":["연쇄 폭탄",{"tag_bonuses":{&"explosion":.3},"physical_bonus":.2,"effect":&"chainBomb"}],
+	# 빈 빌드 채우기 (docs/item_plans/GAP_ITEMS_2026_12.md): 전설 4, effects in GapItems.
+	&"sunriseGrail":["일출의 성배",{"tag_bonuses":{&"light":.3},"heal_power_bonus":.15,"effect":&"sunriseGrail"}],
+	&"armorCrusher":["갑옷 파쇄 망치",{"physical_bonus":.3,"defense_pen_bonus":.15,"effect":&"armorCrusher"}],
+	&"battleMap":["작전 지도",{"max_hp_multiplier":1.1,"ultimate_bonus":.15,"effect":&"battleMap"}],
+	&"manaFortress":["마력 성채",{"magic_defense_bonus":20.0,"max_hp_multiplier":1.15,"effect":&"manaFortress"}],
 }
 const ANCIENT_DEFS = {
 	&"twinMirror":["쌍둥이의 거울",{"all_stats":ItemTuning.ALL_STATS_SMALL,"effect":&"twinMirror"}],
@@ -267,8 +277,11 @@ const ANCIENT_DEFS = {
 	&"fusionStone":["원소 융합석",{"element_bonus":.2,"effect":&"fusionStone"}],
 	&"shieldConverter":["보호막 변환기",{"armor_bonus":20.0,"max_hp_multiplier":ItemTuning.CONVERTER_HP,"effect":&"shieldConverter"}],
 	&"infiniteMag":["무한 탄창",{"tag_bonuses":{&"projectile":.3,&"targeting":.3},"attack_speed_bonus":.15,"effect":&"infiniteMag"}],
+	# 빈 빌드 채우기 (docs/item_plans/GAP_ITEMS_2026_12.md): 고대 2, effects in GapItems.
+	&"cardCollector":["카드 수집가의 책",{"ultimate_bonus":.2,"attack_speed_bonus":.15,"effect":&"cardCollector"}],
+	&"bloodThrone":["피의 왕좌",{"tag_bonuses":{&"bleed":.4},"physical_bonus":.4,"effect":&"bloodThrone"}],
 }
-const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus"]
+const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus","defense_pen_bonus"]
 const MULTIPLIER_FIELDS = ["max_hp_multiplier","attack_multiplier","speed_multiplier","healing_multiplier","range_multiplier"]
 static var _definitions: Dictionary = {}
 static var _enhanced: Dictionary = {}
@@ -415,6 +428,7 @@ static func describe(item: ItemData) -> String:
 	if item.range_multiplier>1:lines.append("사거리 "+pct.call(item.range_multiplier-1))
 	if item.crit_bonus>0:lines.append("치명타 확률 +%s%%p"%_num(item.crit_bonus*100))
 	if item.crit_damage_bonus>0:lines.append("치명타 피해량 "+pct.call(item.crit_damage_bonus))
+	if item.defense_pen_bonus>0:lines.append("방어력 관통 "+pct.call(item.defense_pen_bonus))
 	if item.ultimate_bonus>0:lines.append("궁극기 충전 "+pct.call(item.ultimate_bonus))
 	if item.ult_damage_bonus>0:lines.append("궁극기 "+pts.call(item.ult_damage_bonus))
 	if item.healing_multiplier>1:lines.append("주는 · 받는 치유 "+pct.call(item.healing_multiplier-1))
@@ -467,6 +481,16 @@ static func effect_text(effect: StringName) -> String:
 		&"condenseCore":return "[응축]\n궁극기 게이지가 가득 찬 채 %d초마다 다음 궁극기 피해 +%s (최대 +%s)"%[int(ItemTuning.CONDENSE_EVERY),p.call(ItemTuning.CONDENSE_STEP),p.call(ItemTuning.CONDENSE_MAX)]
 		&"oilyGlove":return "[미끄러운 손]\n기본공격이 무기를 든 적을 맞히면 %s 확률로 놓침 (적마다 쿨타임 %d초, 보스 제외)"%[p.call(ItemTuning.OILY_CHANCE),int(ItemTuning.OILY_COOLDOWN)]
 		&"snareChain":return "[올가미]\n타겟팅 공격에 맞은 적 속박 %s초 (적마다 쿨타임 %d초)"%[_num(ItemTuning.SNARE_TIME),int(ItemTuning.SNARE_COOLDOWN)]
+		&"sunriseGrail":return "[일출]\n빛 공격이 적을 맞히면 빛 1 (공격 한 번에 1번). 빛 %d이 되면 주변 아군 HP %s 회복, 주변 적 실명 %d초"%[int(ItemTuning.SUNRISE_STACKS),p.call(ItemTuning.SUNRISE_HEAL),int(ItemTuning.SUNRISE_BLIND)]
+		&"armorCrusher":return "[갑옷 파괴]\n기본공격에 맞은 적 방어력 -%d (최대 -%d, %d초)"%[int(ItemTuning.BREAK_ARMOR),int(ItemTuning.BREAK_ARMOR*ItemTuning.BREAK_MAX),int(ItemTuning.BREAK_TIME)]
+		&"battleMap":return "[작전 개시]\n터닝포인트가 끝나면 %d초 동안 공격력 +%s (그 터닝포인트에 전략카드를 %d장 이상 썼으면 %d초)"%[int(ItemTuning.MAP_TIME),p.call(ItemTuning.MAP_ATTACK),ItemTuning.MAP_CARDS,int(ItemTuning.MAP_LONG)]
+		&"manaFortress":return "[마력 장벽]\n%d초마다 주변 아군이 %d초 동안 받는 마법 피해 -%s"%[int(ItemTuning.FORTRESS_EVERY),int(ItemTuning.FORTRESS_TIME),p.call(ItemTuning.FORTRESS_TAKEN)]
+		&"cardCollector":return "[카드 공명]\n액티브 전략카드를 쓸 때마다 공격력과 공격속도 +%s (전투 동안, 최대 +%s)"%[p.call(ItemTuning.COLLECTOR_STEP),p.call(ItemTuning.COLLECTOR_STEP*ItemTuning.COLLECTOR_MAX)]
+		&"bloodThrone":return "[피의 왕]\n아군 전원의 출혈 공격이 출혈을 2배로 쌓음"
+		&"ironBoots":return "[무거운 걸음]\n방어력 10당 이동속도 +%s (최대 +%s)"%[p.call(ItemTuning.HEAVY_STEP),p.call(ItemTuning.HEAVY_MAX)]
+		&"parryHone":return "[칼날 다듬기]\n패링에 성공할 때마다 공격력 +%s (전투 동안, 최대 %d번)"%[p.call(ItemTuning.HONE_STEP),int(ItemTuning.HONE_MAX)]
+		&"shadowPrints":return "[잔상]\n회피할 때마다 그 자리에 잔상이 남아 %d초 안에 가까운 적을 1번 벰 (장착자 공격력 %s, 잔상 최대 %d개)"%[int(ItemTuning.AFTERIMAGE_TIME),p.call(UnitStatTable.ITEM[&"afterimage"][3]),ItemTuning.AFTERIMAGE_MAX]
+		&"bulkBelt":return "[덩치]\n최대 HP %d당 몸집 +%s (최대 +%s). 커진 만큼 넉백을 덜 받음"%[int(ItemTuning.BULK_HP),p.call(ItemTuning.BULK_STEP),p.call(ItemTuning.BULK_MAX)]
 		# 태그 아이템: [효과 이름], then the effect on the next line (docs/ITEM_DESIGN_RULES.md).
 		&"trackArrow":return "[추적 표식]\n타겟팅 공격에 맞은 적은 %d초 동안 받는 피해 +%s (쿨타임 %d초)"%[int(ItemTuning.TRACK_MARK_TIME),p.call(ItemTuning.TRACK_MARK_TAKEN),int(ItemTuning.TRACK_MARK_COOLDOWN)]
 		&"trackerBrand":return "[놓치지 않는 시선]\n타겟팅 공격은 회피되지 않음"
@@ -618,6 +642,8 @@ static func _cost(effect: StringName) -> String:
 		&"redGrimoire":return "대가: 장착 유닛은 궁극기를 쓸 수 없음"
 		&"cursedBlade":return "대가: 장착 유닛은 전략카드 효과를 받을 수 없음"
 		&"shieldConverter":return "대가: 최대 HP -%s%%"%_num((1-ItemTuning.CONVERTER_HP)*100)
+		&"cardCollector":return "대가: 장착 유닛은 패시브 전략카드 효과를 받을 수 없음"
+		&"bloodThrone":return "대가: 장착 유닛은 회복을 받을 수 없음"
 		&"voidBow":return "대가: 장착 유닛의 HP가 %s%% 이하가 되면 즉시 사망"%_num(ItemTuning.VOID_BOW_HP*100)
 	return ""
 ## 15 -> "15", 12.5 -> "12.5".

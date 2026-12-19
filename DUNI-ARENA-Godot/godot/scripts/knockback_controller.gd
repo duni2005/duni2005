@@ -14,6 +14,7 @@ static func apply(unit, force: Vector2, source = null, chain: int = 0) -> void:
 	if ItemEffects.immovable(unit):
 		if force.length()>120:ItemEffects.proc(unit,&"giantHeart");ItemEffects.fx(unit,&"giantHeart",unit.position)
 		return
+	if unit.battle.full_characters_enabled:force *= GapItems.push_factor(unit)
 	unit.knockback_velocity = (unit.knockback_velocity + force).limit_length(MAX_SPEED)
 	if is_instance_valid(source): unit.knockback_source_id = source.battle_id
 	if chain == 0:

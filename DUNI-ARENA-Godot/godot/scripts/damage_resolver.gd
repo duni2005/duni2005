@@ -52,7 +52,7 @@ func resolve_minimal(source, target, raw_damage: float) -> DamageOutcome:
 
 func complete(source, target, outcome: DamageOutcome) -> DamageOutcome:
 	if battle.full_characters_enabled and not outcome.ignored and (outcome.avoided or outcome.parried):StanceRules.grant_counter(target, source);ItemEffects.on_defended(target,outcome.parried)
-	if battle.full_characters_enabled and outcome.avoided and not outcome.invulnerable:TagItems.on_evaded(target,source)
+	if battle.full_characters_enabled and outcome.avoided and not outcome.invulnerable:TagItems.on_evaded(target,source);GapItems.on_evaded(target)
 	if outcome.hp_damage > 0: damage_applied.emit(source, target, outcome.hp_damage, outcome.critical)
 	damage_resolved.emit(source, target, outcome)
 	return outcome

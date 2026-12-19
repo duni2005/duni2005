@@ -52,6 +52,8 @@ extends Resource
 @export var effect: StringName = &""
 @export var tag_bonuses: Dictionary = {}
 @export var ult_damage_bonus: float = 0
+## 방어력 관통: share of the target's defense the bearer's attacks ignore.
+@export var defense_pen_bonus: float = 0
 @export var crit_damage_bonus: float = 0
 @export var element_choice: StringName = &""
 ## 0.96: "모든 스탯 +N%" (max HP, damage, defenses, speeds) and healing given only.

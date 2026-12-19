@@ -73,6 +73,7 @@ static func on_battle_start(battle) -> void:
 		if stats.has(&"commanderScepter"):proc(u,&"commanderScepter");fx(u,&"commanderScepter",u.position)
 		BuildItems.on_battle_start(battle,u,stats)
 		TagItems.on_battle_start(u,stats)
+		GapItems.on_battle_start(u,stats)
 ## 쌍둥이의 거울: a copy at MIRROR_HP / MIRROR_DAMAGE with no item effects and no ultimate.
 static func _spawn_mirror(u) -> void:
 	var stats: UnitCombatStats=u.combat_stats.copy()
@@ -154,7 +155,7 @@ static func incoming(target,spec: Dictionary={}) -> float:
 	if target.state_value("regenTime")>0:factor*=ItemTuning.REGEN_TAKEN
 	if target.state_value("weakTime")>0:factor*=ItemTuning.WEAK_TAKEN
 	if king_blessed(target):factor/=1+ItemTuning.KING_AURA
-	factor*=BuildItems.incoming(target)*TagItems.incoming(target,spec)*GapItems.incoming(target)
+	factor*=BuildItems.incoming(target)*TagItems.incoming(target,spec)*GapItems.incoming(target,spec)
 	for ally in target.battle.units:
 		var lamp: UnitCombatStats=_stats(ally)
 		if lamp!=null and lamp.sanctuary and ally.alive and ally.team==target.team and ally.position.distance_to(target.position)<=ItemTuning.SANCTUARY_RADIUS*ally.combat_scale():
@@ -163,7 +164,7 @@ static func incoming(target,spec: Dictionary={}) -> float:
 ## Attack % from items in battle: 군주의 검 stacks, 영혼 수확자, 왕의 왕관's aura.
 static func attack_factor(u) -> float:
 	var stacks: float=u.state_value("sovereignStacks") if u.state_value("sovereignTime")>0 else 0.0
-	return (1+stacks*ItemTuning.SOVEREIGN_BUFF)*(1+u.state_value("soulStacks")*ItemTuning.SOUL_GROW)*(1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.attack_factor(u)
+	return (1+stacks*ItemTuning.SOVEREIGN_BUFF)*(1+u.state_value("soulStacks")*ItemTuning.SOUL_GROW)*(1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.attack_factor(u)*GapItems.attack_factor(u)
 ## 탐욕의 황금손: attack % from the gold held.
 static func greed_attack(gold: int) -> float:return minf(ItemTuning.GREED_MAX,floorf(float(gold)/ItemTuning.GREED_PER)*ItemTuning.GREED_STEP)
 ## Attack-speed factor: 광전사의 투구, 사냥꾼의 표창, 폭주 기관, 전쟁의 북, 왕의 왕관.
@@ -178,7 +179,7 @@ static func attack_speed(u) -> float:
 	return k*BuildItems.attack_speed(u)*TagItems.attack_speed(u)*GapItems.attack_speed(u)
 static func berserk(u) -> bool:return u.alive and u.current_hp<=u.max_hp*ItemTuning.BERSERK_HP
 ## Move-speed factor: 왕의 왕관's aura.
-static func move_speed(u) -> float:return (1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.move_speed(u)
+static func move_speed(u) -> float:return (1+ItemTuning.KING_AURA if king_blessed(u) else 1.0)*BuildItems.move_speed(u)*GapItems.move_speed(u)
 ## A living bearer of the effect on the unit's side (team auras; one bearer is enough).
 static func _side_has(u,effect: StringName) -> bool:
 	if u.battle==null:return false
@@ -219,6 +220,7 @@ static func _nearest_ally(u):
 static func on_defended(u,parried: bool=false) -> void:
 	if not is_instance_valid(u) or not u.alive:return
 	BuildItems.on_defended(u,parried)
+	GapItems.on_defended(u,parried)
 	if not has(u,&"counterShield"):return
 	u.set_state("counterCritUntil",_now(u)+ItemTuning.COUNTER_SHIELD_TIME);proc(u,&"counterShield");fx(u,&"counterShield",u.position)
 static func sure_crit(source,options: Dictionary,target=null) -> bool:
@@ -474,6 +476,7 @@ static func advance(battle,dt: float) -> void:
 		if stats==null or stats.effects.is_empty() or not u.alive:continue
 		BuildItems.advance(u,stats,dt)
 		TagItems.advance(u,stats,dt)
+		GapItems.advance(u,stats,dt)
 		if stats.has(&"oblivionVeil") and u.data.type_id!=3:
 			u.hidden_from_enemies=u.state_value("shadowTime")>0
 			if u.state_value("shadowTime")<=0:u.set_state("veilHidden",0.0)

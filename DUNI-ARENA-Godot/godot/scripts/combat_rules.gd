@@ -19,7 +19,7 @@ static func defense_sum(unit) -> float:
 	if unit.battle.full_characters_enabled:
 		for friend in unit.battle.units:
 			if friend.alive:aura=maxf(aura,friend.ability.defense_aura(friend,unit))
-	return ((unit.defense_power + unit.additional_defense+EquipmentCombatEffects.armor(unit)+aura) * (1.15 if unit.stance == CombatStance.COVER else 1)*(unit.ability.defense_factor(unit) if unit.battle.full_characters_enabled else 1))
+	return ((unit.defense_power + unit.additional_defense+EquipmentCombatEffects.armor(unit)+aura-(GapItems.armor_break(unit) if unit.battle.full_characters_enabled else 0.0)) * (1.15 if unit.stance == CombatStance.COVER else 1)*(unit.ability.defense_factor(unit) if unit.battle.full_characters_enabled else 1))
 ## Damage left after defense: defense plus physical or magic defense for that kind of hit.
 ## `pen`: share of a positive defense the attack ignores (관통의 송곳, 무한의 칼날).
 static func mitigation(unit, kind: StringName, pen: float = 0) -> float:

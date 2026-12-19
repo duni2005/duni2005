@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -374,7 +374,7 @@ func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
 	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
-	verify(count.get(&"common")==43 and count.get(&"rare")==46 and count.get(&"epic")==43 and count.get(&"legendary")==40 and count.get(&"ancient")==37,"item grades 43 / 46 / 43 / 40 / 37 / 30 / 27 (+10 태그 일반)")
+	verify(count.get(&"common")==43 and count.get(&"rare")==50 and count.get(&"epic")==43 and count.get(&"legendary")==44 and count.get(&"ancient")==39,"item grades 43 / 50 / 43 / 44 / 39 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))
 	verify(is_equal_approx(tagged.summon_damage,1.1) and is_equal_approx(tagged.summon_hp,1.1) and is_equal_approx(tagged.luck,UnitStatTable.BASE_LUCK+15) and is_equal_approx(tagged.evasion,8) and is_equal_approx(float(tagged.flat.get(&"targeting",0)),15) and is_equal_approx(float(tagged.flat.get(&"summon",0)),10),"tag commons: 소환수 피해 · HP, 행운, 회피, 타겟팅, 소환수 points")
@@ -4108,4 +4108,56 @@ func gap_items_1(tree: SceneTree) -> void:
 	verify(u[6].state_value("rootedUntil")>b.clock.elapsed+1.4,"올가미: a targeting hit roots 1.5 s")
 	u[6].set_state("rootedUntil",0.0);GapItems.struck(u[0],u[6],{"tags":[&"targeting"]},true)
 	verify(u[6].state_value("rootedUntil")==0,"올가미: cooldown per enemy")
+	b.free()
+
+## 빈 빌드 채우기 11~16 + 성장형 1~4: 일출, 갑옷 파괴, 작전 개시, 마력 장벽, 카드 공명, 피의 왕, 무거운 걸음, 칼날 다듬기, 잔상, 덩치.
+func gap_items_2(tree: SceneTree) -> void:
+	for k in [&"sunriseGrail",&"armorCrusher",&"battleMap",&"manaFortress"]:verify(k in ItemCatalog.LEGENDARY and ArenaIcon.texture(String(k))!=null,"legendary gap item %s"%k)
+	for k in [&"cardCollector",&"bloodThrone"]:verify(k in ItemCatalog.ANCIENT and ItemCatalog.cost_text(k)!="" and ArenaIcon.texture(String(k))!=null,"ancient gap item %s with a cost"%k)
+	for k in [&"ironBoots",&"parryHone",&"shadowPrints",&"bulkBelt"]:verify(k in ItemCatalog.RARE and ArenaIcon.texture(String(k))!=null,"growth rare %s"%k)
+	verify(ItemCatalog.get_item(&"armorCrusher").description.contains("방어력 관통 +15%") and ItemCatalog.get_item(&"bloodThrone").description.contains("출혈 +65"),"방어력 관통 stat line; ancient tag scale")
+	var b: BattleManager=duel(tree,[[0,0,Vector2(200,200)],[0,0,Vector2(200,300)],[0,0,Vector2(200,400)],[0,0,Vector2(200,500)],[0,0,Vector2(230,560)],[0,1,Vector2(600,400)],[0,1,Vector2(300,250)]])
+	var u: Array=b.units;var foe: BattleUnit=u[5]
+	var gear:=func(who,kinds: Array):
+		var st: UnitCombatStats=ItemEffects._own(who)
+		for k in kinds:st.apply_item(ItemCatalog.get_item(k))
+	gear.call(u[0],[&"sunriseGrail",&"armorCrusher"]);gear.call(u[1],[&"battleMap",&"cardCollector"]);gear.call(u[2],[&"manaFortress",&"bloodThrone"]);gear.call(u[3],[&"ironBoots",&"parryHone",&"shadowPrints",&"bulkBelt"])
+	verify(is_equal_approx(u[0].combat_stats.defense_pen,.15),"방어력 관통 +15%")
+	u[1].current_hp=u[1].max_hp*.5
+	for i in range(10):
+		GapItems.struck(u[0],foe,{"tags":[&"light"]},true);b.clock.elapsed+=.1
+	verify(u[0].state_value("sunStacks")==0 and u[6].state_value("blindTime")>=2 and u[1].current_hp>u[1].max_hp*.5,"일출: 10 light hits heal allies, blind enemies")
+	GapItems.struck(u[0],foe,{"tags":[&"light"]},true);GapItems.struck(u[0],foe,{"tags":[&"light"]},true)
+	verify(u[0].state_value("sunStacks")==1,"일출: one stack per attack")
+	var before: float=CombatRules.defense_sum(foe)
+	for i in range(7):GapItems.struck(u[0],foe,{"skill":&"basic","tags":[]},true)
+	verify(is_equal_approx(before-CombatRules.defense_sum(foe),25),"갑옷 파괴: -5 a hit, max -25")
+	b.clock.elapsed+=9;verify(is_equal_approx(CombatRules.defense_sum(foe),before+0) or GapItems.armor_break(foe)==0,"갑옷 파괴: 8 s")
+	var base: float=GapItems.attack_factor(u[1])
+	GapItems.after_turning(b,0,1);verify(is_equal_approx(GapItems.attack_factor(u[1]),1.25) and u[1].state_value("mapUntil")-b.clock.elapsed<=5.01,"작전 개시: +25% for 5 s")
+	GapItems.after_turning(b,0,2);verify(u[1].state_value("mapUntil")-b.clock.elapsed>9.9,"작전 개시: 10 s after 2 cards")
+	u[1].set_state("mapUntil",0.0)
+	for i in range(12):GapItems.on_card(b,0)
+	verify(is_equal_approx(GapItems.attack_factor(u[1]),1.4) and is_equal_approx(GapItems.attack_speed(u[1]),1.4),"카드 공명: +4% a card, max +40%")
+	u[0].source_member_id="m0";u[1].source_member_id="m1";b.set_meta(BattlePassives.key("passives",0),[&"high_risk"])
+	verify(BattlePassives.taken(u[1])==1.0 and BattlePassives.taken(u[0])>1.0 and not u[1] in BattlePassives.allies(b,0),"카드 공명 대가: passive cards skip the bearer")
+	b.set_meta(BattlePassives.key("passives",0),[])
+	GapItems.advance(u[2],u[2].combat_stats,.1)
+	verify(is_equal_approx(GapItems.incoming(u[3],{"kind":&"magic"}),.7) and is_equal_approx(GapItems.incoming(u[3],{"kind":&"physical"}),1.0),"마력 장벽: nearby allies take -30% magic")
+	verify(GapItems.bleed_factor(u[0])==2 and GapItems.bleed_factor(foe)==1,"피의 왕: the bearer's side stacks bleed twice")
+	u[2].current_hp=10;CharacterAbility.restore_hp(u[2],100);verify(u[2].current_hp==10,"피의 왕좌 대가: no healing")
+	verify(is_equal_approx(GapItems.move_speed(u[3]),1+minf(.2,floorf(CombatRules.armor(u[3])/10)*.02)) and GapItems.move_speed(u[3])>1,"무거운 걸음: defense into move speed")
+	for i in range(12):GapItems.on_defended(u[3],true)
+	GapItems.on_defended(u[3],false)
+	verify(u[3].state_value("honeStacks")==10,"칼날 다듬기: +1 a parry, max 10")
+	var hp: float=u[6].current_hp
+	for i in range(4):GapItems.on_evaded(u[3])
+	verify(u[3].character_specific_state["afterimages"].size()==3,"잔상: max 3")
+	u[3].position=Vector2(300,240);u[3].character_specific_state.erase("afterimages")
+	for i in range(3):GapItems.on_evaded(u[3])
+	for i in range(30):GapItems.advance(u[3],u[3].combat_stats,.05)
+	verify(u[6].current_hp<hp,"잔상: an afterimage slashes the nearest enemy")
+	var big: BattleUnit=u[4];ItemEffects._own(big).max_hp=2600;big.max_hp=2600;var sc: float=big.combat_stats.scale
+	gear.call(big,[&"bulkBelt"]);GapItems.on_battle_start(big,big.combat_stats)
+	verify(is_equal_approx(big.combat_stats.scale,sc*1.2) and is_equal_approx(GapItems.push_factor(big),1/1.2),"덩치: HP 2600 → +20% body, pushed less")
 	b.free()

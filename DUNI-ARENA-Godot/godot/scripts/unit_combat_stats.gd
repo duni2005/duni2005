@@ -135,7 +135,7 @@ func apply_item(item: ItemData) -> void:
 	evasion+=item.evasion_bonus;luck+=item.luck_bonus;summon_damage+=item.summon_damage_bonus;summon_hp+=item.summon_hp_bonus
 	if item.effect!=&"":effects[item.effect]=int(effects.get(item.effect,0))+1
 	for tag in item.tag_bonuses:add_flat(tag,float(item.tag_bonuses[tag]))
-	add_flat(UnitStatTable.ULTIMATE_STAT,item.ult_damage_bonus);crit_damage+=item.crit_damage_bonus
+	add_flat(UnitStatTable.ULTIMATE_STAT,item.ult_damage_bonus);crit_damage+=item.crit_damage_bonus;defense_pen+=item.defense_pen_bonus
 	items.append(item)
 ## A worn item's effect (0.95 items).
 func has(effect: StringName) -> bool:return effects.has(effect)

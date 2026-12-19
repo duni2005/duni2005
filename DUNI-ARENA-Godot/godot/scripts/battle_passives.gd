@@ -45,7 +45,7 @@ static func active(battle, team: int = 0) -> Array:
 static func has(battle, kind: StringName, team: int = 0) -> bool:return kind in active(battle, team)
 ## The deployed guild members still standing.
 static func allies(battle, team: int = 0) -> Array:
-	return battle.units.filter(func(u): return u.alive and u.original_team == team and not u.source_member_id.is_empty() and not ItemEffects.card_immune(u))
+	return battle.units.filter(func(u): return u.alive and u.original_team == team and not u.source_member_id.is_empty() and not ItemEffects.card_immune(u) and not GapItems.passive_immune(u))
 ## 지휘 깃발: every turning point heals the deployed allies by its share of their max HP.
 static func on_turning_point(manager: TurningPointManager) -> void:
 	var battle: BattleManager = manager.battle
@@ -79,7 +79,7 @@ static func fire(battle, kind: StringName, team: int = 0) -> void:
 ## 원소 공명: an ally's damage grows by its share for every living deployed ally of its element
 ## (itself included).
 static func outgoing(source) -> float:
-	if source == null or source.battle == null or source.team != source.original_team or source.source_member_id.is_empty() or not has(source.battle, &"resonance", source.team) or ItemEffects.card_immune(source):return 1.0
+	if source == null or source.battle == null or source.team != source.original_team or source.source_member_id.is_empty() or not has(source.battle, &"resonance", source.team) or ItemEffects.card_immune(source) or GapItems.passive_immune(source):return 1.0
 	var e: StringName = CharacterCatalog.element(source.data.type_id)
 	if e == &"":return 1.0
 	var battle = source.battle;var team: int = source.team
@@ -91,7 +91,7 @@ static func outgoing(source) -> float:
 ## 불굴의 의지: the first lethal hit on an ally is ignored and it is 무적 for 5 s (once).
 static func indomitable(u) -> bool:
 	var battle = u.battle
-	if battle == null or u.team != u.original_team or u.source_member_id.is_empty() or not has(battle, &"indomitable", u.team) or ItemEffects.card_immune(u) or battle.get_meta(key("indomitable_used", u.team), false):return false
+	if battle == null or u.team != u.original_team or u.source_member_id.is_empty() or not has(battle, &"indomitable", u.team) or ItemEffects.card_immune(u) or GapItems.passive_immune(u) or battle.get_meta(key("indomitable_used", u.team), false):return false
 	var data: StrategyCardData = StrategyCardCatalog.get_card(&"indomitable")
 	battle.set_meta(key("indomitable_used", u.team), true)
 	# The lethal hit is ignored (the resolver drops it); then 무적 for its time.
@@ -106,7 +106,7 @@ static func indomitable(u) -> bool:
 ## 매드무비: the strongest living deployed ally gets +amount 공격력 and 궁극기 충전 효율 for every
 ## fallen deployed ally of its side.
 static func mad_movie(u) -> float:
-	if u.battle == null or not has(u.battle, &"mad_movie", u.original_team) or u.source_member_id.is_empty():return 1.0
+	if u.battle == null or not has(u.battle, &"mad_movie", u.original_team) or u.source_member_id.is_empty() or GapItems.passive_immune(u):return 1.0
 	var team: int = u.original_team;var best = null;var best_power: float = -1;var fallen: int = 0
 	for v in u.battle.units:
 		if v.original_team != team or v.source_member_id.is_empty():continue
@@ -116,7 +116,7 @@ static func mad_movie(u) -> float:
 	return 1.0 + StrategyCardCatalog.get_card(&"mad_movie").amount * fallen if best == u else 1.0
 ## 빈손의 지휘관: 공격력 +amount for every empty card slot of the side.
 static func empty_hand(u) -> float:
-	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"empty_hand", u.original_team):return 1.0
+	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"empty_hand", u.original_team) or GapItems.passive_immune(u):return 1.0
 	return 1.0 + StrategyCardCatalog.get_card(&"empty_hand").amount * int(u.battle.get_meta(key("empty_slots", u.original_team), 0))
 ## 비장의 카드: the hand holds a single active card.
 static func sole_card(manager: TurningPointManager) -> bool:
@@ -130,7 +130,7 @@ static func echo(u) -> void:
 	if u.battle == null or not has(u.battle, &"echo", u.original_team) or u.character_specific_state.has("mirrorOf"):return
 	var best = null
 	for v in u.battle.units:
-		if v != u and v.alive and v.original_team == u.original_team and not v.source_member_id.is_empty() and (best == null or v.position.distance_to(u.position) < best.position.distance_to(u.position)):best = v
+		if v != u and v.alive and v.original_team == u.original_team and not v.source_member_id.is_empty() and not GapItems.passive_immune(v) and (best == null or v.position.distance_to(u.position) < best.position.distance_to(u.position)):best = v
 	if best == null:return
 	if best.ultimate.gain(best, StrategyCardCatalog.get_card(&"echo").amount) > 0:
 		fire(u.battle, &"echo", u.original_team);u.battle.emit_combat_event(&"passive_echo", best.position, {"from": u.position})
@@ -142,7 +142,7 @@ static func after_ultimate(u) -> void:
 	u.battle.emit_combat_event(&"card_overload_stun", u.position, {"actor_id": u.battle_id})
 ## 하이리스크 하이리턴: allies take more damage.
 static func taken(u) -> float:
-	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"high_risk", u.original_team):return 1.0
+	if u.battle == null or u.source_member_id.is_empty() or not has(u.battle, &"high_risk", u.original_team) or GapItems.passive_immune(u):return 1.0
 	return 1.0 + StrategyCardCatalog.get_card(&"high_risk").amount
 ## 하이리스크 하이리턴 / 최정예: a won battle pays gold and tokens (meta "win_cards" for the result).
 const WIN_TOKENS = {&"high_risk": 2, &"elite_squad": 1}
@@ -175,7 +175,7 @@ static func debt(battle, guild: GuildManager, reason: int) -> Dictionary:
 	return out
 ## 지휘관의 리듬: 공격속도 +amount for every active card its side played in this battle.
 static func attack_speed(u) -> float:
-	if u.battle == null or not u.battle.has_meta(key("rhythm_plays", u.original_team)):return 1.0
+	if u.battle == null or not u.battle.has_meta(key("rhythm_plays", u.original_team)) or GapItems.passive_immune(u):return 1.0
 	return 1.0 + StrategyCardCatalog.get_card(&"rhythm").amount * int(u.battle.get_meta(key("rhythm_plays", u.original_team)))
 ## 훈련 교본: a won battle gives every unit that fought in it (fallen ones too) EXP. Returns it (0: none).
 static func train(battle, guild: GuildManager, result: BattleResult, team: int = 0) -> int:
