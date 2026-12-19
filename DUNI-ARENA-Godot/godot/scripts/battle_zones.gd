@@ -67,6 +67,14 @@ func risk_hazards(u) -> Array:
 	return out
 ## 화염방사기 oil fire: whether `point` is on a puddle that has caught fire (one hit per tick
 ## however many puddles overlap there).
+## Oil on the ground (landed, lit or not): 기름 불장판 slows the enemies standing in it.
+static func oiled(z: Dictionary,point: Vector2,margin: float=0) -> bool:
+	var age: float=float(z.total)-float(z.life)
+	for puddle in z.puddles:
+		if age>=float(puddle.land) and point.distance_to(CharacterPersistence.vector(puddle))<=float(puddle.r)+margin:return true
+	return false
+const OIL_SLOW_EVERY: float = 1.0
+const OIL_SLOW_TIME: float = 1.0
 static func burning(z: Dictionary,point: Vector2,margin: float=0) -> bool:
 	var age: float=float(z.total)-float(z.life)
 	for puddle in z.puddles:
@@ -110,6 +118,12 @@ func advance(battle,dt: float) -> void:
 		if u==null:entries.erase(z);continue
 		z.life=float(z.life)-dt;z.tick=float(z.tick)+dt
 		var point: Vector2=CharacterPersistence.vector(z.point)
+		if z.kind=="oilFire":
+			z.slow_tick=float(z.get("slow_tick",OIL_SLOW_EVERY))+dt
+			if float(z.slow_tick)>=OIL_SLOW_EVERY:
+				z.slow_tick=float(z.slow_tick)-OIL_SLOW_EVERY
+				for enemy in u.enemies(false):
+					if enemy.alive and not enemy.unavailable() and oiled(z,enemy.position,24*enemy.combat_scale()):enemy.set_state("slowTime",maxf(enemy.state_value("slowTime"),OIL_SLOW_TIME))
 		if z.kind=="galaxy":
 			var target=battle.find_actor(z.get("target",""))
 			if target==null or not target.alive:z.life=0

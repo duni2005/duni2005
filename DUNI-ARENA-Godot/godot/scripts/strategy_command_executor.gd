@@ -4,7 +4,8 @@ static func cancel_intent(unit: BattleUnit) -> void:
 	unit.combat.cancel(unit)
 	if unit.battle.full_characters_enabled:
 		unit.brain.commit_until=0;unit.brain.punish_until=0;unit.brain.attack_decision.clear();unit.brain.heading=Vector2.ZERO;unit.threat_response.response.clear()
-		CharacterLifecycle.cancel_duel(unit);unit.ultimate.cast.clear();unit.dodge_state.clear();unit.evade_remaining=0;unit.knockback_velocity=Vector2.ZERO;unit.set_state("guardRemaining",0)
+		# 0.115.8: a started ultimate goes on (only hard control stops one).
+		CharacterLifecycle.cancel_duel(unit);unit.dodge_state.clear();unit.evade_remaining=0;unit.knockback_velocity=Vector2.ZERO;unit.set_state("guardRemaining",0)
 		for attack in unit.battle.melee_strikes:
 			if attack.source_battle_id==unit.battle_id:attack.life=0
 	unit.strategy_dash.clear()

@@ -1,4 +1,7 @@
 extends CharacterAbility
+## 신성 회복 (0.115.8): each ally in reach heals HEAL_SHARE of its own max HP plus HEAL_OWN of the paladin's.
+const HEAL_SHARE: float = .08
+const HEAL_OWN: float = .05
 var rally_actor: String = ""
 func aura(u) -> float:return 1+.05*u.friends().filter(func(a):return a.position.distance_to(u.position)<200).size()
 func attack_factor(u) -> float:return aura(u)
@@ -33,7 +36,7 @@ func can_ultimate(u,_t) -> bool:return not needs_rally(u) and (([u]+u.friends())
 func release_ultimate(u,_a,_dt: float) -> bool:
 	u.battle.zones.add(u,"holy",u.position,280*u.combat_scale(),10)
 	for ally in [u]+u.friends():
-		if u.position.distance_to(ally.position)<280*u.combat_scale():restore_hp(ally,ally.max_hp*.2,u);ally.set_state("paladinBlessingTime",10)
+		if u.position.distance_to(ally.position)<280*u.combat_scale():restore_hp(ally,ally.max_hp*HEAL_SHARE+u.max_hp*HEAL_OWN,u);ally.set_state("paladinBlessingTime",10)
 	return true
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false
 func defensive_ultimate() -> bool:return true

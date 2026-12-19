@@ -22,7 +22,7 @@ func movement_rate(u) -> float:return 1+u.state_value("guardStacks")*.15
 func on_damage(u,_actual: float,options: Dictionary) -> void:
 	if not u.alive or u.stun_remaining>0 or options.get("parry_recoil",false) or options.get("clash_recoil",false) or options.get("mirror_shard",false):return
 	if u.state_value("guardRemaining")>0:u.set_state("guardStacks",u.state_value("guardStacks")+1)
-	elif u.character_specific_state.get("guardReady",true):
+	elif u.character_specific_state.get("guardReady",true) and u.ultimate.cast.is_empty():
 		u.set_state("guardRemaining",4);u.set_state("guardReady",false);u.set_state("guardStacks",u.state_value("guardStacks")+1);u.guard_anchor=u.position;u.combat.cancel(u);u.ultimate.cast.clear();u.knockback_velocity=Vector2.ZERO
 ## The dropped greatsword flies, lands and is picked up like any 놓침 weapon (WeaponDrop).
 func release_basic(u) -> void:

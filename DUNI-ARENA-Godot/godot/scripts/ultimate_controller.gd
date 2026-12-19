@@ -30,6 +30,14 @@ func advance_action(u,dt: float) -> void:
 	if not cast.is_empty():
 		if not u.alive:cast.clear();return
 		if u.stun_remaining>0:return
+		# The target fell during the windup: the ultimate goes to the next one instead of fizzling.
+		if not str(cast.get("target","")).is_empty():
+			var aimed=u.battle.find_actor(str(cast.target))
+			if aimed==null or not aimed.alive:
+				var next=u.ability.ultimate_target(u)
+				if next!=null and next.alive:
+					var point: Vector2=u.ability.ultimate_point(u,next.position)
+					cast.target=next.actor_id();cast.angle=(point-u.position).angle();cast.point=CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28)))
 		cast.t=float(cast.t)+dt
 		if u.data.type_id!=18:u.facing=float(cast.angle)
 		if float(cast.t)<float(cast.duration):return

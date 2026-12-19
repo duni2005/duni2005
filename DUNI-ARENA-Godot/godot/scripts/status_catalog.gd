@@ -64,7 +64,7 @@ const ENTRIES = {
 	&"frostbite":["동상", &"debuff", "ether", "받는 피해 +10%. 빙결 스택 대신 추가 피해 5를 받는다."],
 	&"shock":["감전", &"debuff", "charge", "5스택이 되면 기절 2초에 걸린다."],
 	&"headwind":["역풍", &"debuff", "hawkFeather", "이동속도 -30%, 공격속도 -20%."],
-	&"slow":["둔화", &"debuff", "boots", "이동속도 -30%. 슬라임의 몸통 박치기에 맞으면 2초간 걸린다."],
+	&"slow":["둔화", &"debuff", "boots", "이동속도 -30%."],
 	&"erosion":["침식", &"debuff", "skull", "이동 외 행동마다 피해를 받고, 받는 치명타 피해 +25%."],
 	&"curse":["축소 저주", &"debuff", "dice", "챌런에게 맞아 몸이 작아졌다. 받는 피해 +15%."],
 	&"cosmic":["우주 표식", &"debuff", "star", "은하에게 찍혀 주는 피해 -30%."],

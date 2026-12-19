@@ -209,10 +209,10 @@ const DAMAGE = {
 		&"slam":[&"ultimate", &"magic", 20, 1.3, [&"lightning", &"targeting"], "자석 충돌"],
 		&"sweep":[&"ultimate", &"magic", 10, 1.0, [&"lightning", &"targeting"], "끌려가며 부딪힘"]},
 	"frost":{
-		&"basic":[&"basic", &"magic", 0, 0.5, [&"ice", &"projectile"], "얼음 수정 (3발)"],
+		&"basic":[&"basic", &"magic", 0, 0.62, [&"ice", &"projectile"], "얼음 수정 (3발)"],
 		&"ult":[&"ultimate", &"magic", 0, 0.6, [&"ice", &"area", &"dot", &"vortex"], "얼음 폭풍 (0.5초마다)"]},
 	"flamethrower":{
-		&"basic":[&"basic", &"magic", 0, 0.22, [&"fire", &"projectile"], "화염 분사 (관통, 0.1초마다)"],
+		&"basic":[&"basic", &"magic", 0, 0.28, [&"fire", &"projectile"], "화염 분사 (관통, 0.1초마다)"],
 		&"fire_zone":[&"ultimate", &"magic", 4, 0.35, [&"fire", &"area", &"dot"], "기름 불장판 (0.5초마다)"]},
 	"griffin":{
 		&"basic":[&"basic", &"magic", 2, 0.42, [&"wind", &"area", &"dot", &"vortex"], "폭풍 (2초, 0.5초마다)"],
