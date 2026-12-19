@@ -48,6 +48,7 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 	for kind in entry.items:
 		var item: ItemData = ItemCatalog.get_item(kind)
 		if item != null:stats.apply_item(item)
+	Growth.grow_crystal(stats, entry.level)
 	stats.finish_items()
 	var chapter_hp: float = 1.0;var chapter_damage: float = 1.0
 	if UnitBalance.enabled:

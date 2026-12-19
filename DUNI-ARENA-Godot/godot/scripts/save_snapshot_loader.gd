@@ -18,7 +18,9 @@ static func restore(document: Dictionary) -> SaveLoadResult:
 			_backfill_trials(room,result.run)
 			for spawn in room.encounter.enemies:
 				var enemy: EnemyRoomState=room.enemy_state[spawn.enemy_id];enemy.spawn=spawn;enemy.combat_stats=TowerEnemyStatsAssembler.assemble(controller.guild.definition(spawn.unit_type_id),spawn)
-				if room.has_meta("trial_backfill"):enemy.current_hp=enemy.combat_stats.max_hp
+				# A room nobody has fought yet starts at full HP: the stats are rebuilt here (an update may
+				# have raised them) while the saved HP is the old full value.
+				if room.has_meta("trial_backfill") or (room.battle_attempt_count==0 and not room.cleared):enemy.current_hp=enemy.combat_stats.max_hp
 			room.remove_meta("trial_backfill")
 	for kind in ["map","content","combat"]:
 		var rng: RandomNumberGenerator=controller.generator.rng if kind=="map" else controller.content_rng if kind=="content" else controller.combat_rng

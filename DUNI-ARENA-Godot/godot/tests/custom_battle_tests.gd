@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4284,3 +4284,17 @@ func artillery(tree: SceneTree) -> void:
 	u.combat_stats.crit=5.0;verify(ab.extra_shells(u)==ab.EXTRA_MAX,"폭격: at most 10 extra shells")
 	ab.tick(u,15.1);verify(u.state_value("bombardTime")==0 and ab.extra_shells(u)==0 and base>0,"폭격 ends")
 	b.queue_free()
+
+## A save whose enemy stats were rebuilt larger (an update): rooms nobody has fought start full,
+## a fought room keeps its enemies' wounds.
+func enemy_reload_hp() -> void:
+	var t:=TowerController.new();t.new_run(19,73)
+	var map: TowerMapState=t.guild.state.tower.map
+	var fresh: RoomState=map.get_room(map.floors[16].room_ids[0]);var fought: RoomState=map.get_room(map.floors[16].room_ids[1])
+	for e in fresh.enemy_state.values():e.current_hp=e.combat_stats.max_hp*.4
+	fought.battle_attempt_count=1
+	for e in fought.enemy_state.values():e.current_hp=e.combat_stats.max_hp*.4
+	var back: SaveLoadResult=SaveSnapshotLoader.restore(JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"hp",1).document)))
+	var bm: TowerMapState=back.run.tower.map
+	verify(bm.get_room(fresh.room_id).enemy_state.values().all(func(e):return is_equal_approx(e.current_hp,e.combat_stats.max_hp)),"reload: an unfought room's enemies start at full HP")
+	verify(bm.get_room(fought.room_id).enemy_state.values().all(func(e):return e.current_hp<e.combat_stats.max_hp*.5),"reload: a fought room keeps its enemies' HP")
