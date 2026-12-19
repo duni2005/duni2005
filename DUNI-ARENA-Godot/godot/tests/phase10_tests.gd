@@ -101,6 +101,13 @@ func recruit_shop() -> void:
 	verify(room.recruit.offers[0].offer_id!=first.offer_id and room.recruit.offers.all(func(o):return not o.purchased),"reroll replaces purchase state")
 	t.guild.state.gold=0;seed=t.content_rng.state;var revision: int=room.recruit.revision
 	verify(not t.content_action(&"reroll").ok and t.content_rng.state==seed and room.recruit.revision==revision,"failed reroll RNG unchanged")
+	# 모집 잠금: the list comes back as it was in the next recruit room, then the lock lifts.
+	t.guild.state.gold=1000;t.guild.state.tokens=99;verify(t.content_action(&"lock_recruit").ok and t.content.recruit_locked() and not t.content_action(&"reroll").ok,"lock blocks reroll")
+	verify(t.content_action(&"recruit",{"offer_id":room.recruit.offers[0].offer_id}).ok and t.guild.state.recruit_lock[0].purchased,"buying while locked is kept")
+	var kept_types: Array=room.recruit.offers.map(func(o):return o.unit_type_id);var next_room:=RoomState.new();next_room.room_id="9:9";next_room.room_type=RoomType.RECRUIT
+	t.content.ensure_recruit(next_room)
+	verify(next_room.recruit.offers.map(func(o):return o.unit_type_id)==kept_types and next_room.recruit.offers[0].purchased and not next_room.recruit.offers[1].purchased and t.guild.state.recruit_lock.is_empty(),"locked list in the next room, lock lifted")
+	verify(t.content_action(&"lock_recruit").ok and t.content_action(&"lock_recruit").ok and not t.content.recruit_locked(),"tap again unlocks");t.guild.state.gold=0
 	# 길드원 추방: gold for a unit; its gear back in the inventory; never the last living unit.
 	var gone: GuildMemberState=t.guild.all_members()[1];var kept: int=t.guild.all_members().size()
 	var gear: ItemInstance=t.content.inventory.give(&"staff");gear.equipped_to_member_id=gone.member_id

@@ -259,7 +259,10 @@ func render_recruit(node: RoomState) -> void:
 		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
 	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
-	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
+	var locked: bool=controller.content.recruit_locked()
+	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=locked or controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
+	# 잠금: keeps these candidates for the next recruit room.
+	var lock: Button=button(reroll_row,"잠김" if locked else "잠금",_action.bind(&"lock_recruit"),"Lock");ArenaUI.quiet(lock,locked);ArenaUI.with_icon(lock,"locked",16);lock.custom_minimum_size.x=84
 	if deal_cards:deal_cards=false;UiMotion.deal(grid.get_children())
 ## 길드원 추방: pick a unit (its own scrolling grid), see what it wears, then pay to send it away;
 ## its gear goes back to the inventory. The last living unit cannot be sent away.

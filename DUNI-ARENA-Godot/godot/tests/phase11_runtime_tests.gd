@@ -29,6 +29,7 @@ func transactions() -> void:
 	verify(not c.content_action(&"recruit",{"offer_id":offer.offer_id}).ok,"repeat rejected")
 	await frames();verify(s.writes==writes and c.content_rng.state==random_state,"failure does not save or consume RNG")
 	c.content_action(&"reroll");await frames();loaded=s.load_controller();verify(loaded.ok() and loaded.controller.current_room().recruit.revision==1,"reroll persisted")
+	c.content_action(&"lock_recruit");await frames();loaded=s.load_controller();verify(loaded.ok() and loaded.controller.content.recruit_locked() and loaded.run.recruit_lock.size()==c.current_room().recruit.offers.size(),"recruit lock persisted");c.content_action(&"lock_recruit")
 	c.return_map();c.select_room("0:1");await frames()
 	var stock: ShopOffer=c.current_room().shop.offers.filter(func(o):return o.category==&"equipment")[0]
 	verify(c.content_action(&"buy",{"offer_id":stock.offer_id}).ok,"shop success")

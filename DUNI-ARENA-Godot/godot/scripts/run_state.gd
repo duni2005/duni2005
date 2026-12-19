@@ -36,6 +36,9 @@ var strategy_use_receipts: Dictionary = {}
 ## StrategyCardTuning.LOADOUT_SIZE) and the last confirmed choice (이전 구성).
 var card_loadout: Array[int] = []
 var last_card_loadout: Array[int] = []
+## 길드원 모집 잠금: the candidates kept for the next recruit room ({type, price, purchased}) and the room that locked them.
+var recruit_lock: Array = []
+var recruit_lock_room: String = ""
 ## Sortie upgrades bought this run (see GrowthRules.sortie_limit).
 var sortie_level: int = 0
 ## Guild expansion: roster size upgrades (GrowthRules.roster_limit) and recruit odds upgrades

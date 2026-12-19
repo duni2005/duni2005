@@ -95,6 +95,23 @@ func create_offers(node: RoomState,revision: int) -> Array[RecruitOffer]:
 func ensure_recruit(node: RoomState) -> void:
 	if node.recruit!=null:return
 	node.recruit=RecruitState.new();node.recruit.offers=create_offers(node,0)
+	# A locked list comes back as it was in the next recruit room, and the lock lifts.
+	var run=guild.state
+	if run.recruit_lock.is_empty() or run.recruit_lock_room==node.room_id:return
+	var offers: Array[RecruitOffer]=[]
+	for i in run.recruit_lock.size():
+		var row: Dictionary=run.recruit_lock[i];var offer:=RecruitOffer.new();offer.offer_id="%s:recruit:0:%d"%[node.room_id,i]
+		offer.unit_type_id=int(row.type);offer.token_price=int(row.price);offer.purchased=bool(row.purchased);offers.append(offer)
+	node.recruit.offers=offers;run.recruit_lock=[];run.recruit_lock_room=""
+## 모집 잠금: this room's candidates are kept for the next recruit room (tap again to unlock).
+func recruit_locked() -> bool:return room()!=null and guild.state.recruit_lock_room==room().room_id and not guild.state.recruit_lock.is_empty()
+func _save_lock() -> void:
+	guild.state.recruit_lock=room().recruit.offers.map(func(o):return {"type":o.unit_type_id,"price":o.token_price,"purchased":o.purchased});guild.state.recruit_lock_room=room().room_id
+func lock_recruit() -> Dictionary:
+	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
+	if recruit_locked():guild.state.recruit_lock=[];guild.state.recruit_lock_room=""
+	else:_save_lock()
+	return success({"locked":recruit_locked()})
 ## The shelf is rolled once per shop room and kept for later visits: ItemTuning.SHOP_ITEMS items
 ## from the floor table (all different, owned 전설 left out) priced by grade, and the strategy
 ## cards as before.
@@ -165,6 +182,7 @@ func recruit(offer_id: String) -> Dictionary:
 	if guild_full():return failure(&"guild_full")
 	ResourceTransaction.spend(guild.state,0,offer.token_price,offer.offer_id)
 	var member: GuildMemberState=guild.create_member(offer.unit_type_id);offer.purchased=true
+	if recruit_locked():_save_lock()
 	TutorialEvents.emit("unit_recruited",{"unit_type":offer.unit_type_id})
 	return success({"member_id":member.member_id,"tokens_spent":offer.token_price})
 ## 길드원 추방 (모집 방): DISMISS_COST gold sends a unit away for good and pays back DISMISS_REFUND
@@ -192,6 +210,7 @@ func dismiss(member_id: String) -> Dictionary:
 	return success({"dismissed":member_id,"type":member.unit_type_id,"returned":returned,"gold_spent":DISMISS_COST,"tokens":refund})
 func reroll() -> Dictionary:
 	if not valid_room(RoomType.RECRUIT):return failure(&"wrong_room")
+	if recruit_locked():return failure(&"locked")
 	var receipt: String="%s:reroll:%d"%[room().room_id,room().recruit.revision+1]
 	if not ResourceTransaction.can_spend(guild.state,REROLL_COST,0,receipt):return failure(&"funds")
 	var offers: Array[RecruitOffer]=create_offers(room(),room().recruit.revision+1)
@@ -587,6 +606,7 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 	match action:
 		&"recruit":return recruit(options.get("offer_id",""))
 		&"reroll":return reroll()
+		&"lock_recruit":return lock_recruit()
 		&"shop_reroll":return shop_reroll()
 		&"buy":return buy(options.get("offer_id",""))
 		&"equip":return equip(options.get("item_id",0),options.get("member_id",""))

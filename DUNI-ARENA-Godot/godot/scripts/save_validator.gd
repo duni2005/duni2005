@@ -111,6 +111,7 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 		if loadout.size()>StrategyCardTuning.LOADOUT_SIZE:return reject("card_loadout")
 		for id in loadout:
 			if not cards.has(id) or loadout.count(id)!=1:return reject("card_loadout")
+	if run.recruit_lock.size()>TowerContentService.RECRUIT_SLOTS or not run.recruit_lock.all(func(row):return row is Dictionary and CharacterCatalog.all().get(int(row.get("type",-1)))!=null and int(row.get("price",-1))>=0):return reject("recruit_lock")
 	var seen: Dictionary={}
 	for entry in run.last_formation.entries:
 		# Removed promotion donors may still occur in last formation: Phase3 ignores them.
