@@ -84,6 +84,7 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 	# The blacksmith and the token shop open again (stock and purchase limits stay as they were left).
 	if room.cleared and reenter and room.event!=null and room.event_type in [BLACKSMITH,&"tokenShop"]:room.event.resolved=false
 	if state.phase==RoomType.SHOP:content.ensure_shop(room)
+	if state.phase==RoomType.RECRUIT:content.apply_recruit_lock(room)
 	if state.phase==&"event_active":
 		content.ensure_event(room)
 	guild.state.strategy_progress.current_depth=room.floor_index

@@ -93,14 +93,15 @@ func create_offers(node: RoomState,revision: int) -> Array[RecruitOffer]:
 		var offer:=RecruitOffer.new();offer.offer_id="%s:recruit:%d:%d"%[node.room_id,revision,slot];offer.unit_type_id=type;offer.token_price=UnitRarity.price(type);offers.append(offer)
 	return offers
 func ensure_recruit(node: RoomState) -> void:
-	if node.recruit!=null:return
-	node.recruit=RecruitState.new();node.recruit.offers=create_offers(node,0)
-	# A locked list comes back as it was in the next recruit room, and the lock lifts.
-	var run=guild.state
+	if node.recruit==null:node.recruit=RecruitState.new();node.recruit.offers=create_offers(node,0)
+## A locked list comes back as it was in the next recruit room entered (its own rolled list is
+## replaced), and the lock lifts.
+func apply_recruit_lock(node: RoomState) -> void:
+	ensure_recruit(node);var run=guild.state
 	if run.recruit_lock.is_empty() or run.recruit_lock_room==node.room_id:return
-	var offers: Array[RecruitOffer]=[]
+	var offers: Array[RecruitOffer]=[];node.recruit.revision+=1
 	for i in run.recruit_lock.size():
-		var row: Dictionary=run.recruit_lock[i];var offer:=RecruitOffer.new();offer.offer_id="%s:recruit:0:%d"%[node.room_id,i]
+		var row: Dictionary=run.recruit_lock[i];var offer:=RecruitOffer.new();offer.offer_id="%s:recruit:%d:%d"%[node.room_id,node.recruit.revision,i]
 		offer.unit_type_id=int(row.type);offer.token_price=int(row.price);offer.purchased=bool(row.purchased);offers.append(offer)
 	node.recruit.offers=offers;run.recruit_lock=[];run.recruit_lock_room=""
 ## 모집 잠금: this room's candidates are kept for the next recruit room (tap again to unlock).
