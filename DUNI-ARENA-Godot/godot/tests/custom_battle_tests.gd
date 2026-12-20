@@ -2615,6 +2615,12 @@ func royal_warrior(tree: SceneTree) -> void:
 	var hp_now: float=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[t],plain).max_hp
 	var hp_ch1: float=hp_now/(1+ChapterBossBuff.hp(2))
 	verify(ChapterBossBuff.hp(2)>0 and hp_now>hp_ch1*1.15,"챕터 보스 버프: chapter 2 boss HP +20%")
+	var mini_ok: bool=true
+	for r in mini_rooms:
+		var ch: int=r.floor_index/5+1;var m: EnemySpawnEntry=r.encounter.enemies[0]
+		if m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch) and m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch)-1 and m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch)+1:mini_ok=false
+		if not is_equal_approx(m.hp_multiplier,2.5*(1+ChapterBossBuff.mini_hp(ch))):mini_ok=false
+	verify(mini_ok,"챕터 보스 버프: 미니보스 levels +1 / +3 / +6, HP +15% / +35% / +65%")
 
 ## Clear rewards never offer the same reward twice (0.99.23).
 func clear_reward_choices() -> void:
