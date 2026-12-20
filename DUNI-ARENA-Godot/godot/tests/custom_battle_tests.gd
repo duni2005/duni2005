@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -3635,7 +3635,7 @@ func fire_spirit(tree: SceneTree) -> void:
 ## the enemies around it; 태초의 폭발 grows the vortex, eats enemy projectiles, then blasts.
 func primal_whale(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.PRIMAL_WHALE;var syn: Array=SynergyCatalog.of(k)
-	verify(UnitRarity.label(k)=="전설" and syn==[SynergyCatalog.WILD,SynergyCatalog.TEMPEST],"태초의 고래: 전설 · 야생 · 폭풍")
+	verify(UnitRarity.label(k)=="전설" and syn==[SynergyCatalog.WILD,SynergyCatalog.RULER,SynergyCatalog.TEMPEST],"태초의 고래: 전설 · 야생 · 지배자 · 폭풍")
 	verify(UnitStatTable.spec(k,&"abyss").tags==[&"area",&"vortex",&"dot",&"dark"] and UnitStatTable.spec(k,&"abyss").kind==&"magic" and UnitStatTable.spec(k,&"ult").tags==[&"explosion",&"dark"],"심연: 범위 · 소용돌이 · 지속 · 어둠 · 마법; 폭발: 폭발 · 어둠")
 	var t:=TowerController.new();t.new_run(19,73)
 	var whale: GuildMemberState=t.guild.create_member(k);var other: GuildMemberState=t.guild.create_member(0)
@@ -4428,4 +4428,23 @@ func flare_synergy(tree: SceneTree) -> void:
 	step(b,.2)
 	verify(is_equal_approx(hp0-foe.current_hp,expect) and far.current_hp==hp_far,"화려한 퇴장!: fixed 40 + physical 50% + magic 45% (x1.1) around it (%d)"%(hp0-foe.current_hp))
 	verify(ally.ultimate_gauge>=10,"…and every ally gets 궁극기 게이지 10")
+	b.queue_free()
+
+## 지배자 (이끌린 영혼): 인형술사 · 태초의 고래; fallen enemies rise as 신자 for a while, a few a battle.
+func ruler_synergy(tree: SceneTree) -> void:
+	var R: StringName=SynergyCatalog.RULER
+	verify(SynergyCatalog.is_main(R) and [25,66].all(func(t):return R in SynergyCatalog.of(t)) and SynergyCatalog.DEFS[R].souls==[2,4,6] and SynergyCatalog.DEFS[R].soul_time==[10,15,25],"지배자: main synergy of 인형술사 · 태초의 고래; 2 / 4 / 6 souls for 10 / 15 / 25 s")
+	var b: BattleManager=duel(tree,[[25,0,Vector2(200,400)],[0,1,Vector2(600,250)],[0,1,Vector2(600,400)],[0,1,Vector2(600,550)],[0,1,Vector2(700,400)]]);b.started=true
+	b.synergy_tiers[0]={R:1}
+	var foes: Array=b.units.slice(1)
+	var hp_max: float=foes[0].max_hp;var items: int=foes[0].combat_stats.items.size() if foes[0].combat_stats!=null and "items" in foes[0].combat_stats else 0
+	foes[0].receive_damage(99999,b.units[0])
+	verify(not foes[0].alive,"…it falls first")
+	step(b,.6)
+	verify(foes[0].alive and foes[0].team==0 and is_equal_approx(foes[0].current_hp,hp_max) and foes[0].state_value("believerTime")>9.5,"이끌린 영혼: it rises as a 신자 of this side at full HP for 10 s")
+	foes[1].receive_damage(99999,b.units[0]);foes[2].receive_damage(99999,b.units[0])
+	step(b,.6)
+	verify(foes[1].alive and foes[1].team==0 and not foes[2].alive,"지배자 2: two souls a battle, the third stays down")
+	step(b,9.5)
+	verify(not foes[0].alive and foes[0].state_value("believerTime")<=0,"신자: gone when its time is up")
 	b.queue_free()

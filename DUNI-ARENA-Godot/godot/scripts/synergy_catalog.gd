@@ -69,6 +69,7 @@ const RESONANCE: StringName = &"resonance"
 const WATCHER: StringName = &"watcher"
 const ECHO: StringName = &"echo_main"
 const FLARE: StringName = &"flare"
+const RULER: StringName = &"ruler"
 ## 메인 시너지: its own units' attack at each step.
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
@@ -136,6 +137,8 @@ const DEFS = {
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 지연 없이 바로 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
+	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
+		"text": "지배자 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
 	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [150, 190, 240],
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 에너지가 모여 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
@@ -184,7 +187,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, BLADE, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -241,6 +244,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
+			if d.has("souls"):text += " · 이끌린 영혼 %d회 · 신자 %d초" % [int(d.souls[i]), int(d.soul_time[i])]
 			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
 			return text
 		&"tag":
@@ -614,6 +618,7 @@ static func tick(battle, delta: float) -> void:
 		if bomb.t > 0:continue
 		battle.synergy_bombs.remove_at(i)
 		if bomb.get("flare", false):_flare_blast(battle, bomb);continue
+		if bomb.get("soul", false):_raise_believer(battle, bomb);continue
 		var side: Array = battle.units.filter(func(u):return u.alive and u.team == int(bomb.team))
 		battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})
 		if side.is_empty():continue
@@ -621,6 +626,10 @@ static func tick(battle, delta: float) -> void:
 			if v.alive and v.team != int(bomb.team) and not v.unavailable() and v.position.distance_to(bomb.point) <= float(bomb.radius) + 20 * v.combat_scale():
 				battle.damage_resolver.resolve(side[0], v, float(bomb.damage), {"fixed": true, "status": &"synergy_bomb", "critical": false, "impulse": 0})
 				if v.alive:KnockbackController.apply(v, (v.position - bomb.point).normalized() * 260, side[0])
+	for u in battle.units:
+		if u.alive and u.state_value("believerTime") > 0:
+			u.set_state("believerTime", maxf(0, u.state_value("believerTime") - delta))
+			if u.state_value("believerTime") <= 0:fade_believer(u)
 	for u in battle.units:
 		if u.alive and u.synergy_hold_until > 0 and battle.clock.elapsed >= u.synergy_hold_until:
 			u.synergy_hold_until = 0;battle.emit_combat_event(&"sword_king_awake", u.position, {"actor_id": u.battle_id, "step": int(u.get_meta("sword_king", 1))})
@@ -636,6 +645,7 @@ static func flare_step(u) -> int:return step_of(u, FLARE) if is_instance_valid(u
 ## Player HP share a fallen unit costs.
 static func death_share(u) -> float:return FLARE_DEATH_SHARE if flare_step(u) > 0 else 1.0
 static func on_death(u) -> void:
+	_call_soul(u)
 	var step: int = flare_step(u)
 	if step <= 0 or u.combat_stats == null or u.character_specific_state.has("mirrorOf"):return
 	var d: Dictionary = DEFS[FLARE];var st: UnitCombatStats = u.combat_stats
@@ -652,6 +662,35 @@ static func _flare_blast(battle, bomb: Dictionary) -> void:
 			if v.alive:KnockbackController.apply(v, (v.position - bomb.point).normalized() * 320, source)
 	for v in battle.units:
 		if v.alive and v.team == int(bomb.team):v.ultimate.gain(v, FLARE_CHARGE)
+## 지배자 (이끌린 영혼): an enemy that falls rises SOUL_DELAY s later as a 신자 of the side with 지배자,
+## with its own stats, items and ultimate gauge, for the step's time; then it fades. A side raises at
+## most the step's count per battle. A 신자 never rises again and its second fall is no kill.
+const SOUL_DELAY: float = .5
+static func _call_soul(u) -> void:
+	if u.state_value("believerOf", -1) >= 0 or u.character_specific_state.has("mirrorOf") or u.data.type_id in CharacterCatalog.SUMMON_TYPES or u.data.type_id in CharacterCatalog.TOWER_TYPES:return
+	for team in u.battle.synergy_tiers:
+		if int(team) == u.team or not u.battle.synergy_tiers[team].has(RULER):continue
+		var i: int = int(u.battle.synergy_tiers[team][RULER]) - 1;var key: String = "ruler_souls_%d" % int(team)
+		if int(u.battle.synergy_counts.get(key, 0)) >= int(DEFS[RULER].souls[i]):return
+		u.battle.synergy_counts[key] = int(u.battle.synergy_counts.get(key, 0)) + 1
+		u.battle.synergy_bombs.append({"t": SOUL_DELAY, "soul": true, "actor": u.actor_id(), "team": int(team), "time": float(DEFS[RULER].soul_time[i])})
+		u.battle.emit_combat_event(&"soul_call", u.position, {"actor_id": u.battle_id})
+		return
+static func _raise_believer(battle, bomb: Dictionary) -> void:
+	var u = battle.find_actor(String(bomb.actor))
+	if u == null or u.alive or battle.finished:return
+	u.set_state("believerOf", u.original_team)
+	u.alive = true;u.current_hp = u.max_hp;u.stun_remaining = 0;u.team = int(bomb.team);u.original_team = int(bomb.team)
+	u.set_state("believerTime", float(bomb.time));u.set_state("diedAt", 0.0);u.lost_sword.clear()
+	CharacterLifecycle.reset_intent(u);u.queue_redraw()
+	battle.emit_combat_event(&"believer_rise", u.position, {"actor_id": u.battle_id})
+## Its time is up (or the battle ends): the 신자 is gone, with no kill, gold or revival.
+static func fade_believer(u) -> void:
+	u.set_state("believerTime", 0.0);u.alive = false;u.current_hp = 0;u.velocity = Vector2.ZERO;u.combat.cancel(u);u.ultimate.cast.clear();u.queue_redraw()
+	u.battle.emit_combat_event(&"believer_fade", u.position, {"actor_id": u.battle_id})
+static func end_believers(battle) -> void:
+	for u in battle.units:
+		if u.alive and u.state_value("believerOf", -1) >= 0:fade_believer(u)
 ## 칠흑 재물: the magic circle in the middle of the ally deployment area (board space).
 const OFFERING_POINT := Vector2(210, 400)
 const OFFERING_RADIUS: float = 52.0

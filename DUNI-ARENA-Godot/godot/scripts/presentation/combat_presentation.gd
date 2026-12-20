@@ -721,6 +721,14 @@ func advance(delta: float) -> void:
 				"bomb_drop":
 					# 폭탄 투하: a warning circle while the bomb falls.
 					add_effect("bomb_warning",e.point,Color("ff6a3a"),float(e.metadata.get("radius",120)),float(e.metadata.get("fuse",1.1)))
+				"soul_call":
+					add_effect("slime_ring",e.point,Color("9c7bff"),60,.5);particles.burst(e.point,Color("c9b6ff"),10,120,-PI*.5,"mote",true)
+				"believer_rise":
+					# 이끌린 영혼: the fallen enemy rises as a 신자 in a violet column.
+					add_effect("hero_call",e.point,Color("9c7bff"),64,.7);add_effect("slime_ring",e.point,Color("d8ccff"),80,.6)
+					particles.burst(e.point,Color("c9b6ff"),18,220,-PI*.5,"mote",true)
+				"believer_fade":
+					particles.burst(e.point,Color("9c7bff"),14,140,-PI*.5,"smoke",true);add_effect("slime_ring",e.point,Color("6a4ab0"),50,.5)
 				"flare_charge":
 					# 화려한 퇴장!: energy gathers where the unit fell until the blast.
 					add_effect("bomb_warning",e.point,Color("ff7a4a"),float(e.metadata.get("radius",150)),float(e.metadata.get("time",1.5)))
@@ -1965,6 +1973,7 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	var badges: Array[String]=[]
 	if u.stun_remaining>0:badges.append("빙결" if u.state_value("frozenTime")>0 else "기절")
 	if u.iron_defense_remaining>0:badges.append("철벽")
+	if u.state_value("believerTime")>0:badges.append("신자 %d"%ceili(u.state_value("believerTime")))
 	if u.hidden_from_enemies:badges.append("은신")
 	if not u.duel.is_empty():badges.append("승부")
 	if u.state_value("reloadRemaining")>0:badges.append("장전")

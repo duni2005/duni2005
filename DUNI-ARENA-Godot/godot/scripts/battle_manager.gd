@@ -330,7 +330,7 @@ func check_outcome() -> void:
 func finish_with_reason(reason: BattleEndReason.Value, winning_team: int) -> bool:
 	if not started or finished:
 		return false
-	if full_characters_enabled: CharacterLifecycle.release_cargo(self)
+	if full_characters_enabled: CharacterLifecycle.release_cargo(self);SynergyCatalog.end_believers(self)
 	finished = true
 	if turning != null:
 		turning.cancel()
