@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 64 64">
-<rect width="64" height="64" fill="#4a4d55"/>
 <g fill="#d6d8de">
 <g transform="translate(24 25)"><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(0)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(45)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(90)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(135)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(180)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(225)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(270)"/><rect x="-2.8" y="-15" width="5.6" height="6" rx="1" transform="rotate(315)"/><path fill-rule="evenodd" d="M-10 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0zM-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"/></g>
-<g transform="translate(42 41) rotate(45)" stroke="#4a4d55" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><rect x="-3.4" y="-17" width="6.8" height="4" rx="1"/><path d="M-3.4 -11.5h6.8v20h-6.8z"/><path d="M-3.4 9.5h6.8l-3.4 6.5z"/></g>
+<g transform="translate(42 41) rotate(45)" stroke="#344063" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><rect x="-3.4" y="-17" width="6.8" height="4" rx="1"/><path d="M-3.4 -11.5h6.8v20h-6.8z"/><path d="M-3.4 9.5h6.8l-3.4 6.5z"/></g>
 </g></svg>
