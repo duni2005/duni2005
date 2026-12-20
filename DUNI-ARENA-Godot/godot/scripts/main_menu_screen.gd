@@ -1,7 +1,7 @@
 class_name MainMenuScreen
 extends Control
 ## Title screen over a layered landscape with the distant tower: the DUNI ARENA wordmark, 플레이 and
-## 도감 / 튜토리얼 / 설정. 플레이 opens a sheet of modes (모험 떠나기 / 멀티 대전 / 전투 예측 / 커스텀 전투).
+## 도감 / 튜토리얼 / 설정. 플레이 opens a window of four picture buttons (모험 떠나기 / 멀티 대전 / 전투 예측 / 커스텀 전투).
 ## With a save, 모험 떠나기 opens a window to continue or start over; without one it starts at once. Entering the tower dives the camera into it.
 ## TowerScreen remains the actual game view.
 var save_manager:=SaveManager.new(SaveManager.DEFAULT_PATH,true)
@@ -94,59 +94,73 @@ func _build_play_sheet() -> void:
 	var dim:=ColorRect.new();dim.color=Color(ArenaUI.BACKGROUND,.72);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);play_sheet.add_child(dim)
 	dim.gui_input.connect(func(e: InputEvent):if e is InputEventMouseButton and e.pressed:close_play())
 	play_panel=PanelContainer.new();play_sheet.add_child(play_panel)
-	var face:=ArenaUI.window_style();face.corner_radius_bottom_left=0;face.corner_radius_bottom_right=0;face.content_margin_bottom=24;face.content_margin_top=8
-	play_panel.add_theme_stylebox_override("panel",ArenaUI.frame(face))
+	play_panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style()))
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",12);play_panel.add_child(column)
-	var handle:=Control.new();handle.custom_minimum_size.y=16;handle.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_child(handle)
-	handle.draw.connect(func():handle.draw_line(Vector2(handle.size.x*.5-20,8),Vector2(handle.size.x*.5+20,8),Color(ArenaUI.MUTED,.6),4,true))
 	var title:=Label.new();title.text="플레이";title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",18);column.add_child(title)
-	tower_button=_mode_card(column,"모험 떠나기","crown","두니 타워를 오르며 길드를 키웁니다",enter_tower)
+	var grid:=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",12);grid.add_theme_constant_override("v_separation",12);column.add_child(grid)
+	tower_button=_mode_card(grid,"모험 떠나기","res://assets/ui/play/adventure.png",Color("6fb6ff"),enter_tower)
 	tower_note=tower_button.get_meta("note")
-	multi_button=_mode_card(column,"멀티 대전","guild","다른 길드와 실시간으로 겨룹니다",open_multi)
-	prediction_button=_mode_card(column,"전투 예측","prediction","어느 쪽이 이길지 예측합니다",open_prediction)
-	custom_button=_mode_card(column,"커스텀 전투","battle","원하는 유닛으로 자유롭게 싸웁니다",open_custom)
-	# Drag down to close.
-	var drag:={"from":-1.0}
-	play_panel.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
-			if e.pressed:drag.from=e.global_position.y
-			elif drag.from>=0:
-				var moved: float=e.global_position.y-drag.from;drag.from=-1.0
-				if moved>80:close_play()
-				else:_place_sheet()
-		elif e is InputEventMouseMotion and drag.from>=0:
-			_place_sheet(maxf(0,e.global_position.y-drag.from)))
+	multi_button=_mode_card(grid,"멀티 대전","res://assets/ui/play/multi.png",Color("ff6fae"),open_multi)
+	prediction_button=_mode_card(grid,"전투 예측","res://assets/ui/play/prediction.png",Color("b884ff"),open_prediction)
+	custom_button=_mode_card(grid,"커스텀 전투","res://assets/ui/play/custom.svg",Color("8fa6e8"),open_custom)
 	resized.connect(_place_sheet)
-## One mode: icon, name and a one-line description in a tall button.
-func _mode_card(parent: Container,name_text: String,icon: String,note: String,callback: Callable) -> Button:
-	var card:=Button.new();card.custom_minimum_size.y=64;card.tooltip_text=name_text;parent.add_child(card);ArenaUI.style_button(card,Color("1b2644"));ArenaUI.bind(card,func():close_play();callback.call())
-	var row:=HBoxContainer.new();row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);row.offset_left=16;row.offset_right=-16;row.add_theme_constant_override("separation",12);row.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(row)
-	var picture:=TextureRect.new();picture.texture=ArenaIcon.texture(icon);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;picture.custom_minimum_size=Vector2(36,36);picture.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(picture)
-	var texts:=VBoxContainer.new();texts.alignment=BoxContainer.ALIGNMENT_CENTER;texts.add_theme_constant_override("separation",2);texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(texts)
-	var label:=Label.new();label.text=name_text;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);texts.add_child(label)
-	var line:=Label.new();line.text=note;line.add_theme_font_size_override("font_size",11);line.add_theme_color_override("font_color",ArenaUI.MUTED);line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;texts.add_child(line)
-	for node in [picture,texts,label,line]:node.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	card.set_meta("note",line)
+## One mode: a square picture button (a thicker rim along its bottom so it reads as raised), its
+## name under it. It sinks while held.
+func _mode_card(parent: Container,name_text: String,picture_path: String,rim: Color,callback: Callable) -> Button:
+	var card:=Button.new();card.tooltip_text=name_text;card.flat=true;parent.add_child(card);ArenaUI.bind(card,func():close_play();callback.call())
+	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:card.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	var box:=VBoxContainer.new();box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);box.add_theme_constant_override("separation",6);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(box)
+	var tile:=Panel.new();tile.name="Tile";tile.clip_children=CanvasItem.CLIP_CHILDREN_AND_DRAW;tile.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(tile)
+	var mask:=StyleBoxFlat.new();mask.bg_color=Color.WHITE;mask.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);tile.add_theme_stylebox_override("panel",mask)
+	var picture:=TextureRect.new();picture.texture=load(picture_path);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);picture.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(picture)
+	# The rim: the mode's colour, 2 round and 6 along the bottom (shaded darker), over the picture.
+	var edge:=Panel.new();edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(edge)
+	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;line.border_color=ArenaUI.rim_shade(rim);line.anti_aliasing=true
+	edge.add_theme_stylebox_override("panel",line);card.set_meta("rim",line)
+	var label:=Label.new();label.text=name_text;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);label.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(label)
+	var note:=Label.new();note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;note.add_theme_font_size_override("font_size",11);note.add_theme_color_override("font_color",ArenaUI.MUTED);note.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;note.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(note)
+	card.set_meta("note",note)
+	card.button_down.connect(func():_press_card(card,true))
+	card.button_up.connect(func():_press_card(card,false))
 	return card
-## Sheet width: the whole phone, at most 480 on wide screens; `drop` pulls it down while dragged.
-func _place_sheet(drop: float=0.0) -> void:
+## Held: the picture sinks a little and its bottom rim thins; let go and it springs back.
+func _press_card(card: Button,down: bool) -> void:
+	var tile: Control=card.find_child("Tile",true,false);var line: StyleBoxFlat=card.get_meta("rim")
+	line.border_width_bottom=3 if down else 6
+	tile.pivot_offset=tile.size*.5
+	if not UiMotion.enabled:tile.scale=Vector2.ONE*(.96 if down else 1.0);return
+	create_tween().set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(tile,"scale",Vector2.ONE*(.95 if down else 1.0),.1 if down else .22)
+## The window in the middle: as wide as the phone allows (16 from the edges, 420 at most), the
+## pictures square.
+func _place_sheet() -> void:
 	if play_panel==null:return
-	var view: Vector2=size;var width: float=minf(view.x,480)
-	# Clear of the phone's navigation bar.
-	var face: StyleBox=play_panel.get_theme_stylebox("panel");if face is ArenaFrame:face.set_content_margin(SIDE_BOTTOM,24+ArenaUI.safe_bottom(self))
+	var view: Vector2=size;var width: float=minf(view.x-32,420)
+	var side: float=floorf((width-32-12)*.5)
+	for card in [tower_button,multi_button,prediction_button,custom_button]:
+		card.custom_minimum_size=Vector2(side,0);card.find_child("Tile",true,false).custom_minimum_size=Vector2(side,side)
+		card.custom_minimum_size.y=card.get_child(0).get_combined_minimum_size().y
 	play_panel.custom_minimum_size.x=width;play_panel.reset_size()
-	play_panel.position=Vector2((view.x-width)*.5,view.y-play_panel.size.y+drop)
+	play_panel.position=((view-play_panel.size)*.5).round();play_panel.pivot_offset=play_panel.size*.5
 func open_play() -> void:
-	tower_note.text="두니 타워를 오르며 길드를 키웁니다"
+	tower_note.text=""
 	var saved: SaveLoadResult=SaveMenuPreview.read(save_manager.path)
 	if saved.ok() and String(saved.metadata.get("phase",""))!="gameover":tower_note.text="이어하기 · 챕터 %d · %d층"%[saved.metadata.chapter,saved.metadata.floor]
 	play_sheet.show();_place_sheet()
 	if not UiMotion.enabled:return
-	play_sheet.modulate.a=0;var rest: float=play_panel.position.y;play_panel.position.y+=80
-	var t:=create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(play_sheet,"modulate:a",1.0,.18);t.tween_property(play_panel,"position:y",rest,.24)
+	# The window grows out from the middle, then the four buttons pop up one after another.
+	play_sheet.modulate.a=0;play_panel.scale=Vector2.ONE*.9
+	var t:=create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(play_sheet,"modulate:a",1.0,.16).set_trans(Tween.TRANS_LINEAR);t.tween_property(play_panel,"scale",Vector2.ONE,.26)
+	var cards: Array=[tower_button,multi_button,prediction_button,custom_button]
+	for i in cards.size():
+		var box: Control=cards[i].get_child(0);box.modulate.a=0;box.position.y=18
+		t.tween_property(box,"modulate:a",1.0,.18).set_delay(.08+i*.05).set_trans(Tween.TRANS_LINEAR);t.tween_property(box,"position:y",0.0,.3).set_delay(.08+i*.05)
 func close_play() -> void:
-	play_sheet.hide()
+	if not play_sheet.visible:return
+	if not UiMotion.enabled:play_sheet.hide();return
+	var t:=create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.tween_property(play_sheet,"modulate:a",0.0,.12);t.tween_property(play_panel,"scale",Vector2.ONE*.94,.12)
+	t.chain().tween_callback(func():play_sheet.hide();play_sheet.modulate.a=1;play_panel.scale=Vector2.ONE)
 ## Android back at the lobby.
 func ask_quit() -> void:
 	if quit_dialog==null:
