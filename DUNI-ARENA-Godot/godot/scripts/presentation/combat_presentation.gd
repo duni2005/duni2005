@@ -339,6 +339,7 @@ func _death(u,source) -> void:
 	if u.data.type_id==13 and u.state_value("bomberFuse",1)<=0:_explosion_once(-u.battle_id,u.position,165*u.combat_scale())
 	add_effect("death",u.position,u.team_color(),115*u.combat_scale(),.72)
 	effects[-1]["type"]=u.data.type_id;effects[-1]["scale"]=u.combat_scale()
+	if SynergyCatalog.flare_step(u)>0:effects[-1]["leaps"]=true
 	particles.burst(u.position,u.team_color(),52,380,0,"shard",true)
 	# 거울 분신: it shatters without a kill notice.
 	if u.character_specific_state.has("mirrorOf"):particles.burst(u.position,Color("a8fff0") if u.character_specific_state.has("spiritOf") else Color("e8eef8"),20,220,0,"mote" if u.character_specific_state.has("spiritOf") else "shard",true);return
@@ -733,10 +734,13 @@ func advance(delta: float) -> void:
 				"believer_fade":
 					particles.burst(e.point,Color("9c7bff"),14,140,-PI*.5,"smoke",true);add_effect("slime_ring",e.point,Color("6a4ab0"),50,.5)
 				"flare_charge":
-					# 화려한 퇴장!: energy gathers where the unit fell until the blast.
-					add_effect("bomb_warning",e.point,Color("ff7a4a"),float(e.metadata.get("radius",150)),float(e.metadata.get("time",1.5)))
-					add_effect("hero_call",e.point,Color("ffd27a"),46,float(e.metadata.get("time",1.5)))
-					particles.burst(e.point,Color("ffbf72"),14,140,0,"ember",true)
+					# 화려한 퇴장!: the fallen unit leaps, burning, to where the enemies crowd; energy gathers there until the blast.
+					var flare_t: float=float(e.metadata.get("time",1.5));var from: Vector2=e.metadata.get("from",e.point)
+					add_effect("bomb_warning",e.point,Color("ff7a4a"),float(e.metadata.get("radius",150)),flare_t)
+					add_effect("hero_call",e.point,Color("ffd27a"),46,flare_t)
+					add_effect("flare_leap",from,Color("ff7a4a"),40,flare_t)
+					effects[-1]["to"]=e.point;effects[-1]["type"]=int(e.metadata.get("type",0));effects[-1]["scale"]=float(e.metadata.get("scale",1))
+					particles.burst(from,Color("ffbf72"),14,180,(e.point-from).angle(),"ember",true)
 				"bomb_blast":
 					var bomb_r: float=float(e.metadata.get("radius",120))
 					add_effect("fireball",e.point,Color("ff8a3a"),bomb_r,.9,randf()*TAU);add_effect("hero_shock",e.point,Color("ffd27a"),bomb_r*1.3,.6)
@@ -1416,7 +1420,7 @@ func _draw_battle() -> void:
 		var t: float=float(e.age)/float(e.life);var c: Color=Color(e.color,1-t);var radius: float=float(e.radius)*(.25+t)
 		if e.kind=="death":
 			VfxArt.effect(self,e)
-			UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2(52,52)*float(e.get("scale",1))),int(e.get("type",0)),1-t)
+			if not e.get("leaps",false):UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2(52,52)*float(e.get("scale",1))),int(e.get("type",0)),1-t)
 			for i in range(5):draw_line(e.point+Vector2(-25,-20+i*10),e.point+Vector2(25+t*30,-20+i*10),Color(e.color,.5*(1-t)),2)
 		elif e.kind=="hero_shock":
 			for k in range(0 if use_shader_fx else 3):
@@ -1796,6 +1800,16 @@ func _draw_battle() -> void:
 				var a: float=i*TAU/16+t*2.4+(i%2)*.4;var r: float=float(e.radius)*(1-t)*(.75+.25*((i*7)%5)/4.0)+6
 				draw_circle(e.point+Vector2.from_angle(a)*r,2.5+2*t,Color("3fd6a0") if i%2==0 else Color("2f5fb0"))
 			VfxArt.glow(self,e.point,20+30*t,Color("3fd6a0"),.25+.45*t)
+		elif e.kind=="flare_leap":
+			# The unit's icon arcs over (FLARE_LEAP_TIME), then glows and shakes on the spot until it blows.
+			var lt: float=minf(1,float(e.age)/SynergyCatalog.FLARE_LEAP_TIME);var to: Vector2=e.get("to",e.point);var sc: float=float(e.get("scale",1))
+			var at: Vector2=e.point.lerp(to,lt)+Vector2(0,-sin(lt*PI)*90);var heat: float=clampf((float(e.age)-SynergyCatalog.FLARE_LEAP_TIME)/maxf(.01,float(e.life)-SynergyCatalog.FLARE_LEAP_TIME),0,1)
+			if lt<1:
+				for k in range(4):VfxArt.glow(self,e.point.lerp(to,maxf(0,lt-k*.08))+Vector2(0,-sin(maxf(0,lt-k*.08)*PI)*90),18-k*3,Color("ff9a4a"),.35-k*.07)
+			else:at+=Vector2(randf_range(-1,1),randf_range(-1,1))*4*heat
+			VfxArt.glow(self,at,30*sc+20*heat,Color("ff7a4a"),.4+.4*heat)
+			UnitIcon.draw(self,Rect2(at-Vector2(26,26)*sc,Vector2(52,52)*sc),int(e.get("type",0)),1)
+			draw_circle(at,24*sc,Color(1,.55,.25,.25+.45*heat))
 		elif e.kind=="soul_wave":
 			for k in range(2):
 				var tk: float=clampf(t*1.3-k*.25,0,1)
@@ -1804,7 +1818,7 @@ func _draw_battle() -> void:
 		elif ToonFx.draw(self,e,t):pass
 		elif VfxArt.effect(self,e):pass
 		else:draw_arc(e.point,radius,0,TAU,32,c,2)
-		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring","soul_gather","soul_wave"] and not String(e.kind).begins_with("toon"):
+		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring","soul_gather","soul_wave","flare_leap"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
 		if e.kind=="echo_cast":
@@ -2731,7 +2745,7 @@ func _draw_ending() -> void:
 		if e.kind=="death":
 			VfxArt.effect(self,e)
 			var t: float=clampf(float(e.age)/float(e.life),0,1)
-			UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2.ONE*52*float(e.get("scale",1))),int(e.get("type",0)),1-t)
+			if not e.get("leaps",false):UnitIcon.draw(self,Rect2(e.point-Vector2(26,26)*float(e.get("scale",1))+Vector2(0,t*12),Vector2.ONE*52*float(e.get("scale",1))),int(e.get("type",0)),1-t)
 		# The last blasts and rings play out instead of vanishing.
 		elif not e.kind in ["gift_text","ultimate"]:VfxArt.effect(self,e)
 	particles.draw(self)

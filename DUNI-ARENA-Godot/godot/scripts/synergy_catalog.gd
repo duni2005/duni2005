@@ -139,8 +139,8 @@ const DEFS = {
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 아주 잠깐 뒤 준비 동작 없이 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
 	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
 		"text": "지배자 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
-	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [150, 190, 240],
-		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 에너지가 모여 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
+	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
+		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
@@ -633,14 +633,26 @@ static func tick(battle, delta: float) -> void:
 	for u in battle.units:
 		if u.alive and u.synergy_hold_until > 0 and battle.clock.elapsed >= u.synergy_hold_until:
 			u.synergy_hold_until = 0;battle.emit_combat_event(&"sword_king_awake", u.position, {"actor_id": u.battle_id, "step": int(u.get_meta("sword_king", 1))})
-## 산화 (화려한 퇴장!): a fallen 산화 unit gathers energy, then blows up FLARE_DELAY s later for fixed
-## damage around where it fell, and every ally gets 궁극기 게이지. Its death costs less player HP.
+## 산화 (화려한 퇴장!): a fallen 산화 unit leaps (up to FLARE_LEAP) toward where the most enemies stand,
+## then blows up FLARE_DELAY s after its fall for fixed damage around where it landed, and every ally
+## gets 궁극기 게이지. Its death costs less player HP.
 const FLARE_DELAY: float = 1.5
 const FLARE_BASE: float = 40.0
 const FLARE_PHYSICAL: float = .5
 const FLARE_MAGIC: float = .45
 const FLARE_CHARGE: float = 10.0
 const FLARE_DEATH_SHARE: float = .2
+const FLARE_LEAP: float = 380.0
+const FLARE_LEAP_TIME: float = .45
+## Where a 산화 unit falling at `from` leaps: toward the enemy with the most enemies within `radius`
+## of it (ties: the nearer), at most FLARE_LEAP away. No enemy: where it fell.
+static func flare_point(u, radius: float) -> Vector2:
+	var from: Vector2 = u.position;var best: Vector2 = from;var most: int = 0;var near: float = INF
+	var foes: Array = u.battle.units.filter(func(v):return v.alive and v.team != u.team and not v.unavailable())
+	for f in foes:
+		var n: int = foes.filter(func(v):return v.position.distance_to(f.position) <= radius).size();var d: float = from.distance_to(f.position)
+		if n > most or (n == most and d < near):most = n;near = d;best = f.position
+	return from + (best - from).limit_length(FLARE_LEAP * u.combat_scale())
 static func flare_step(u) -> int:return step_of(u, FLARE) if is_instance_valid(u) and FLARE in of(u.data.type_id) else 0
 ## Player HP share a fallen unit costs.
 static func death_share(u) -> float:return FLARE_DEATH_SHARE if flare_step(u) > 0 else 1.0
@@ -650,8 +662,9 @@ static func on_death(u) -> void:
 	if step <= 0 or u.combat_stats == null or u.character_specific_state.has("mirrorOf"):return
 	var d: Dictionary = DEFS[FLARE];var st: UnitCombatStats = u.combat_stats
 	var damage: float = roundf((FLARE_BASE + st.physical_damage * FLARE_PHYSICAL + st.magic_damage * FLARE_MAGIC) * float(d.blast[step - 1]))
-	u.battle.synergy_bombs.append({"t": FLARE_DELAY, "point": u.position, "team": u.team, "damage": damage, "radius": float(d.radius[step - 1]), "flare": true, "actor": u.actor_id()})
-	u.battle.emit_combat_event(&"flare_charge", u.position, {"radius": float(d.radius[step - 1]), "time": FLARE_DELAY})
+	var radius: float = float(d.radius[step - 1]);var point: Vector2 = flare_point(u, radius)
+	u.battle.synergy_bombs.append({"t": FLARE_DELAY, "point": point, "team": u.team, "damage": damage, "radius": radius, "flare": true, "actor": u.actor_id()})
+	u.battle.emit_combat_event(&"flare_charge", point, {"radius": radius, "time": FLARE_DELAY, "from": u.position, "type": u.data.type_id, "scale": u.combat_scale()})
 static func _flare_blast(battle, bomb: Dictionary) -> void:
 	var source = battle.find_actor(String(bomb.actor))
 	battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})

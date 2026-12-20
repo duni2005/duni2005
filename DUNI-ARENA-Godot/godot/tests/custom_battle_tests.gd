@@ -4416,8 +4416,14 @@ func flare_synergy(tree: SceneTree) -> void:
 	verify([13,19,53].all(func(t):return F in SynergyCatalog.of(t)) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3,6],"산화: sub synergy of 폭탄 · 광신도 · 홀리우드 (2 / 3 / 6)")
 	var b: BattleManager=duel(tree,[[19,0,Vector2(300,400)],[0,0,Vector2(120,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
 	var u: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
-	foe.position=Vector2(360,400);far.position=Vector2(760,400)
+	foe.position=Vector2(360,400);far.position=Vector2(1000,400)
 	b.synergy_tiers[0]={F:2}
+	verify(SynergyCatalog.DEFS[F].radius==[190,260,380],"산화: blast radius 190 / 260 / 380")
+	var lone: BattleManager=duel(tree,[[19,0,Vector2(200,400)],[0,1,Vector2(320,400)],[0,1,Vector2(500,700)],[0,1,Vector2(540,720)],[0,1,Vector2(520,760)]])
+	lone.synergy_tiers[0]={F:1}
+	var land: Vector2=SynergyCatalog.flare_point(lone.units[0],190)
+	verify(land.distance_to(Vector2(500,700))<5 or land.distance_to(lone.units[0].position)>=SynergyCatalog.FLARE_LEAP*lone.units[0].combat_scale()-1 and (land-lone.units[0].position).angle_to(Vector2(500,700)-lone.units[0].position)<.05,"화려한 퇴장!: it leaps toward the crowd, not the nearest lone enemy (%s)"%land)
+	lone.queue_free()
 	verify(is_equal_approx(SynergyCatalog.flat_points(u,{"tags":[],"kind":&"physical"}).y,15) and is_equal_approx(SynergyCatalog.flat_points(ally,{"tags":[],"kind":&"physical"}).y,0),"산화 3: its own units physical · magic +15")
 	verify(is_equal_approx(SynergyCatalog.death_share(u),.2) and is_equal_approx(SynergyCatalog.death_share(ally),1.0),"화려한 퇴장!: its fall costs 80% less player HP")
 	var st: UnitCombatStats=u.combat_stats
