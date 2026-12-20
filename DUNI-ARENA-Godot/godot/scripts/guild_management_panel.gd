@@ -120,9 +120,9 @@ func _ready() -> void:
  promote_button=Button.new();promote_button.text="승급";promote_button.custom_minimum_size=Vector2(56,44);ArenaUI.secondary(promote_button);promote_button.add_theme_font_size_override("font_size",13);ArenaUI.bind(promote_button,_open_promotion);promote_button.custom_minimum_size.y=38;exp_row.add_child(promote_button)
  ArenaUI.why(promote_button,"같은 유닛·같은 성급 3명이 모이면 승급할 수 있습니다")
  var expansion_title:=Label.new();expansion_title.text="길드 확장";expansion_title.add_theme_font_override("font",ArenaUI.heading_font());expansion_title.add_theme_font_size_override("font_size",14);expansion_title.add_theme_color_override("font_color",Color("e8d6a6"));growth_column.add_child(expansion_title)
- var sortie: Array=_growth_row(growth_column,"flag","출정 가능 수",_expand.bind(&"sortie_upgrade"));sortie_button=sortie[0];sortie_caption=sortie[1]
- var roster_row: Array=_growth_row(growth_column,"guild","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
- var odds: Array=_growth_row(growth_column,"recruit","높은 유닛 영입 확률",_expand.bind(&"odds_upgrade"));odds_button=odds[0];odds_caption=odds[1]
+ var sortie: Array=_growth_row(growth_column,"sortie","출정 가능 수",_expand.bind(&"sortie_upgrade"));sortie_button=sortie[0];sortie_caption=sortie[1]
+ var roster_row: Array=_growth_row(growth_column,"roster","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
+ var odds: Array=_growth_row(growth_column,"recruit_odds","높은 유닛 영입 확률",_expand.bind(&"odds_upgrade"));odds_button=odds[0];odds_caption=odds[1]
  inventory_grid=GridContainer.new();inventory_grid.columns=4;inventory_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_grid.add_theme_constant_override("h_separation",6);inventory_grid.add_theme_constant_override("v_separation",6);inventory_scroll.add_child(inventory_grid)
  promotion_dialog=PromotionDialog.new();promotion_dialog.controller=controller;add_child(promotion_dialog);ArenaModalBackdrop.new().connect_window(promotion_dialog,self)
  promotion_dialog.promoted.connect(func(event):status.text="";modified.emit();call_deferred("render");promoted.emit(event))

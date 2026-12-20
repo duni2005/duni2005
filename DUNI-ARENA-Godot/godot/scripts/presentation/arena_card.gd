@@ -493,9 +493,8 @@ func _draw() -> void:
 		var center: Vector2=size*.5
 		if kind=="close":
 			draw_line(center+Vector2(-6,-6),center+Vector2(6,6),ArenaUI.MUTED,1.5,true);draw_line(center+Vector2(-6,6),center+Vector2(6,-6),ArenaUI.MUTED,1.5,true)
-		elif kind=="menu":
-			for y in [-6,0,6]:draw_line(center+Vector2(-8,y),center+Vector2(8,y),Color("e5dfc3"),2,true)
-		elif kind=="guild":ArenaIcon.draw(self,center,"guild",24,Color("9ac8df"))
+		elif kind=="menu":ArenaIcon.draw(self,center,"nav_menu",26,Color.WHITE)
+		elif kind=="guild":ArenaIcon.draw(self,center,"nav_guild",28,Color.WHITE)
 		else:ArenaIcon.draw(self,center,kind,minf(size.x,size.y)*.46,Color(1,1,1,.35 if disabled else 1))
 		return
 	if card_type=="prediction_team":
