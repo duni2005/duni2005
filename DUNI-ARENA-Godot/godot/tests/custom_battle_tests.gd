@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4494,3 +4494,13 @@ func tutorial_affordable() -> void:
 	for r in world.floors[1].rooms[0].recruits:
 		if int(r.type) in [0,3]:tokens-=int(r.get("price",UnitRarity.price(int(r.type))))
 	verify(tokens>=0,"튜토리얼: tokens cover the warrior and assassin recruits (left %d)"%tokens)
+
+## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
+## 모집 잠금 from the last room) shape the list.
+func recruit_rolls_on_entry() -> void:
+	var c:=TowerController.new();c.new_run(19,73)
+	var rooms: Array=c.guild.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.RECRUIT)
+	verify(not rooms.is_empty() and rooms.all(func(r):return r.recruit==null),"recruit rooms are not rolled when the run starts")
+	c.guild.state.odds_level=GrowthRules.ODDS_COSTS.size();var top: Dictionary=GrowthRules.recruit_odds(c.guild.state)
+	c.content.apply_recruit_lock(rooms[0])
+	verify(rooms[0].recruit!=null and rooms[0].recruit.offers.size()==TowerContentService.RECRUIT_SLOTS and rooms[0].recruit.offers.all(func(o):return int(top.get(c.guild.definition(o.unit_type_id).recruit_tokens,0))>0),"a recruit room rolls on entry with the guild's current odds")

@@ -186,7 +186,8 @@ var item_ghost: DragGhost
 func _input(event: InputEvent) -> void:
  var press: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch
  if item_hold.is_empty():
-  if press and event.pressed and active_tab == "inventory" and inventory_scroll.is_visible_in_tree() and inventory_scroll.get_global_rect().has_point(event.position) and controller.content.can_manage():
+  # The tutorial teaches equipping with the info sheet's button; a drag would skip its steps.
+  if press and event.pressed and TutorialManager.active == null and active_tab == "inventory" and inventory_scroll.is_visible_in_tree() and inventory_scroll.get_global_rect().has_point(event.position) and controller.content.can_manage():
    for card in inventory_grid.get_children():
     if card is ArenaCard and String(card.name).begins_with("item_") and card.slot_kind != "equipped" and card.get_global_rect().has_point(event.position):
      item_hold = {"item": int(String(card.name).trim_prefix("item_")), "card": card, "origin": event.position, "point": event.position, "held": 0.0, "active": false}

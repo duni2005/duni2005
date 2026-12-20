@@ -52,8 +52,6 @@ func new_run(map_seed: int=1,combat_seed: int=2) -> bool:
 	for kind in [&"mango",&"evade",&"shield",&"shield",&"disrupt"]:run.give_strategy_card(kind)
 	run.tower.map=generator.generate(map_seed,run.run_id);combat_rng.seed=combat_seed;session=null;battle=null
 	content_rng.seed=map_seed^0x628da7;content=TowerContentService.new(guild,content_rng);prediction_battle=null
-	for node in run.tower.map.rooms.values():
-		if node.room_type==RoomType.RECRUIT:content.ensure_recruit(node)
 	recovery_checkpoint={};_autosave();changed.emit();return true
 func current_room() -> RoomState:
 	return guild.state.tower.map.get_room(guild.state.tower.selected_room_id)
