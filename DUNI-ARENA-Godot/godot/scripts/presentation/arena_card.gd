@@ -491,8 +491,8 @@ func _draw() -> void:
 		var center: Vector2=size*.5
 		if kind=="close":
 			draw_line(center+Vector2(-6,-6),center+Vector2(6,6),ArenaUI.MUTED,1.5,true);draw_line(center+Vector2(-6,6),center+Vector2(6,-6),ArenaUI.MUTED,1.5,true)
-		elif kind=="menu":ArenaIcon.draw(self,center+Vector2(0,-4),"nav_menu",34,Color.WHITE)
-		elif kind=="guild":ArenaIcon.draw(self,center,"nav_guild",36,Color.WHITE)
+		elif kind=="menu":ArenaIcon.draw(self,center+Vector2(0,-2),"nav_menu",28,Color.WHITE)
+		elif kind=="guild":ArenaIcon.draw(self,center,"nav_guild",31,Color.WHITE)
 		else:ArenaIcon.draw(self,center,kind,minf(size.x,size.y)*.46,Color(1,1,1,.35 if disabled else 1))
 		return
 	if card_type=="prediction_team":
@@ -806,15 +806,16 @@ func _draw_dungeon_room() -> void:
 		draw_circle(at,r*.62,Color(0,0,.04,.62))
 		ArenaIcon.draw(self,at+Vector2(r*.03,r*.05),"locked",r*.7,Color("1f2342",.85));ArenaIcon.draw(self,at,"locked",r*.7,Color("f4ecd8"))
 	if not hidden:
-		var icon_at: Vector2=at+Vector2(0,-r*.08)
+		var icon_at: Vector2=at+Vector2(0,-r*.16)
 		# Painted room icons (.png) carry their own dark outline: drawn once and larger.
 		var painted: bool=ArenaIcon.painted(kind)
 		VfxArt.glow(self,icon_at,r*1.2,icon_glow(kind) if painted else base.lightened(.2),.25 if spent else .95)
-		if painted:ArenaIcon.draw(self,icon_at,kind,r*1.45,Color(1,1,1,.5 if spent else 1))
+		if painted:ArenaIcon.draw(self,icon_at,kind,r*1.55,Color(1,1,1,.5 if spent else 1))
 		else:
 			ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
 			ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
-	_ribbon(Vector2(at.x,at.y+r*.86),title,base,spent)
+	# The name sits just under the icon, over the circle's lower edge.
+	_ribbon(Vector2(at.x,at.y+r*.62+9),title,base,spent)
 	if sold:
 		# Cleared: a green check while the room can still be entered, a grey one once it is spent.
 		var tick: Color=Color("9aa3b5") if spent else ArenaUI.HP
@@ -824,7 +825,7 @@ func _draw_dungeon_room() -> void:
 ## Unexplored rooms show a "?".
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,unexplored: bool=false) -> void:
 	if active:VfxArt.glow(self,at,r*1.6,Color.WHITE,.3)
-	draw_circle(at,r,Color("2e323c",.62 if active else .45))
+	draw_circle(at,r,Color("2e323c",.85 if active else .72))
 	if unexplored:write(at+Vector2(-r,r*.32),"?",int(r*.95),Color("d7dbe4"),r*2,true)
 ## Glow colour of each painted room icon: the average of its bright, colourful pixels, made vivid.
 static var icon_glows: Dictionary={}
