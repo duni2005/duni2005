@@ -493,8 +493,8 @@ func _draw() -> void:
 		var center: Vector2=size*.5
 		if kind=="close":
 			draw_line(center+Vector2(-6,-6),center+Vector2(6,6),ArenaUI.MUTED,1.5,true);draw_line(center+Vector2(-6,6),center+Vector2(6,-6),ArenaUI.MUTED,1.5,true)
-		elif kind=="menu":ArenaIcon.draw(self,center,"nav_menu",26,Color.WHITE)
-		elif kind=="guild":ArenaIcon.draw(self,center,"nav_guild",28,Color.WHITE)
+		elif kind=="menu":ArenaIcon.draw(self,center+Vector2(0,-4),"nav_menu",34,Color.WHITE)
+		elif kind=="guild":ArenaIcon.draw(self,center,"nav_guild",36,Color.WHITE)
 		else:ArenaIcon.draw(self,center,kind,minf(size.x,size.y)*.46,Color(1,1,1,.35 if disabled else 1))
 		return
 	if card_type=="prediction_team":
@@ -820,8 +820,11 @@ func _draw_dungeon_room() -> void:
 		ArenaIcon.draw(self,at+Vector2(r*.03,r*.05),"locked",r*.7,Color("1f2342",.85));ArenaIcon.draw(self,at,"locked",r*.7,Color("f4ecd8"))
 	if not hidden:
 		var icon_at: Vector2=at+Vector2(0,-r*.02)
-		ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
-		ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
+		# Painted room icons (.png) carry their own dark outline: drawn once and larger.
+		if ArenaIcon.painted(kind):ArenaIcon.draw(self,icon_at,kind,r*1.05,Color(1,1,1,.5 if spent else 1))
+		else:
+			ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
+			ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
 	# Number on the rim, upper left.
 	var badge: Vector2=at+Vector2.from_angle(PI*1.25)*r*.9;var badge_r: float=clampf(r*.24,7,8.5)
 	draw_circle(badge,badge_r,Color("1d2333"));draw_arc(badge,badge_r,0,TAU,20,ring if active else Color("e9dfc6"),1.5,true);write(badge+Vector2(-9,3.5),subtitle,10 if badge_r>7.5 else 9,Color.WHITE,18,true)

@@ -447,7 +447,7 @@ func render_mango(node: RoomState) -> void:
 func render_gambler(node: RoomState) -> void:
 	var run: RunState=controller.guild.state;var cost: int=TowerContentService.GAMBLE_COST
 	var grid: GridContainer=_event_choices(2)
-	var rows: Array=[[&"roulette","룰렛","8칸 중 무작위 보상\n꽝 · 골드 · 토큰 · 아이템 · 카드","event"],[&"dice","주사위","주사위 3개 합이 도박꾼보다\n높으면 2배 · 같으면 반환","dice"]]
+	var rows: Array=[[&"roulette","룰렛","8칸 중 무작위 보상\n꽝 · 골드 · 토큰 · 아이템 · 카드","event"],[&"dice","주사위","주사위 3개 합이 도박꾼보다\n높으면 2배 · 같으면 반환","gambler"]]
 	for row in rows:
 		var played: bool=int(node.event.purchases.get(String(row[0]),0))>=int(TowerContentService.GAMBLE_LIMITS[row[0]].limit)
 		var card: ArenaCard=_choice(grid,"Gamble_"+String(row[0]),row[1],"사용 완료" if played else row[2],row[3],_action.bind(&"gamble",{"choice":row[0]}),"%d G"%cost)
@@ -605,7 +605,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		gamble_fresh=StringName(outcome.choice);wallet.updates_suspended=true
 		var reward: String=GambleShow.SLOT_LABELS.get(outcome.get("reward",&""),"") if outcome.choice==&"roulette" else {&"win":"승리",&"draw":"무승부",&"lose":"패배"}[outcome.result]
 		if outcome.has("item_id") or outcome.has("card_id"):reward=_event_reward_text(outcome)
-		gamble_toast=event.merged({"title":"룰렛" if outcome.choice==&"roulette" else "주사위","icon":"dice","detail":reward});return
+		gamble_toast=event.merged({"title":"룰렛" if outcome.choice==&"roulette" else "주사위","icon":"gambler","detail":reward});return
 	elif action==&"mango":
 		match StringName(outcome.get("choice",&"")):
 			&"revive":event.merge({"title":"유닛 부활","icon":"mango","detail":"망고나무 아래에서 되살아났습니다"})

@@ -3,7 +3,7 @@ extends RefCounted
 ## Local vector pictograms. No emoji font, no dependency on OS glyph rendering.
 static var textures: Dictionary={}
 static func texture(kind: String) -> Texture2D:
-	var key: String={"boss":"crown","miniboss":"skull","heal":"heart","vital":"heart","conquest":"crown","chapterConquest":"crown","promotion":"star","ironDefense":"iron","lightning":"charge","tokens":"gem","token":"gem","tokenShop":"gem","blacksmith":"anvil","enhance":"anvil","mangoSapling":"mango","gambler":"dice","warmNecklace+verdantStone":"vigorTotem","currentOrb+ether":"chargeTotem","woodSword+redThorn":"predatorFang","woodSword+hawkFeather":"thickAwl","leatherArmor+hawkFeather":"goldToken"}.get(kind,kind)
+	var key: String={"boss":"room_boss","miniboss":"room_miniboss","recruit":"room_recruit","shop":"room_shop","rest":"room_rest","supply":"room_supply","hotSpring":"room_hotspring","prediction":"room_gambler","heal":"heart","vital":"heart","conquest":"crown","chapterConquest":"crown","promotion":"star","ironDefense":"iron","lightning":"charge","tokens":"gem","token":"gem","tokenShop":"gem","blacksmith":"room_blacksmith","enhance":"anvil","mangoSapling":"room_mango","gambler":"room_gambler","warmNecklace+verdantStone":"vigorTotem","currentOrb+ether":"chargeTotem","woodSword+redThorn":"predatorFang","woodSword+hawkFeather":"thickAwl","leatherArmor+hawkFeather":"goldToken"}.get(kind,kind)
 	if not textures.has(key):
 		if "+" in key:textures[key]=_combined(key.get_slice("+",0),key.get_slice("+",1));return textures[key]
 		# Painted art (a .png, e.g. gold and gem) wins over the vector symbol of the same name.
@@ -11,6 +11,9 @@ static func texture(kind: String) -> Texture2D:
 		if not ResourceLoader.exists(path):path=path.get_basename()+".svg"
 		textures[key]=load(path) if ResourceLoader.exists(path) else null
 	return textures[key]
+## A painted icon (a .png with its own outline), not a vector symbol.
+static func painted(kind: String) -> bool:
+	var t: Texture2D=texture(kind);return t!=null and t.resource_path.ends_with(".png")
 ## Combined item icon: its two basic components overlapped on a diagonal.
 static func _combined(a: String,b: String) -> Texture2D:
 	var first: Texture2D=texture(a);var second: Texture2D=texture(b)
