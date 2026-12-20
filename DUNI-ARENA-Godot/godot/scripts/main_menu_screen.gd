@@ -50,7 +50,7 @@ func _ready() -> void:
 	menu=VBoxContainer.new();margin.add_child(menu);menu.add_theme_constant_override("separation",14)
 	# The logo, then 플레이 (the one main button) with 도감 / 튜토리얼 / 설정 under it; 플레이 opens
 	# a sheet with the four ways to play.
-	var lift:=Control.new();lift.custom_minimum_size.y=72;menu.add_child(lift)
+	var lift:=Control.new();lift.custom_minimum_size.y=24;menu.add_child(lift)
 	menu.add_child(_wordmark())
 	var open:=Control.new();open.size_flags_vertical=Control.SIZE_EXPAND_FILL;open.size_flags_stretch_ratio=1.4;menu.add_child(open)
 	play_button=_menu_button(menu,"플레이","battle",open_play,true);play_button.custom_minimum_size.y=64;play_button.add_theme_font_size_override("font_size",22);ArenaUI.with_icon(play_button,"battle",28)
@@ -74,22 +74,12 @@ func _ready() -> void:
 		splash_shown=true;scenery.entry=0;menu.modulate.a=0
 		var splash:=SplashOverlay.new();add_child(splash);splash.fading.connect(_reveal)
 	else:_reveal()
-## "DUNI ARENA" in the condensed display font, ARENA in the accent colour, a slim outline and a
-## soft shadow, with a thin gold rule and diamond underneath.
-func _wordmark() -> VBoxContainer:
-	var lockup:=VBoxContainer.new();lockup.add_theme_constant_override("separation",2)
-	var row:=HBoxContainer.new();row.alignment=BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation",10);lockup.add_child(row)
-	for part in [["DUNI",Color("f4f6ff")],["ARENA",Color("ffb867")]]:
-		var label:=Label.new();label.text=part[0];label.add_theme_font_override("font",ArenaUI.numbers_font());label.add_theme_font_size_override("font_size",54)
-		label.add_theme_color_override("font_color",part[1]);label.add_theme_color_override("font_outline_color",Color("13213d"));label.add_theme_constant_override("outline_size",7)
-		label.add_theme_color_override("font_shadow_color",Color(.02,.05,.14,.32));label.add_theme_constant_override("shadow_offset_y",4);label.add_theme_constant_override("shadow_offset_x",0);label.add_theme_constant_override("shadow_outline_size",7)
-		row.add_child(label)
-	var rule:=Control.new();rule.custom_minimum_size.y=12;rule.mouse_filter=Control.MOUSE_FILTER_IGNORE;lockup.add_child(rule)
-	rule.draw.connect(func():
-		var c:=Vector2(rule.size.x*.5,rule.size.y*.5);var reach: float=minf(120,rule.size.x*.36)
-		for side in [-1,1]:rule.draw_line(c+Vector2(side*9,0),c+Vector2(side*reach,0),Color(ArenaUI.GOLD,.85),1.5,true)
-		rule.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-5),c+Vector2(5,0),c+Vector2(0,5),c+Vector2(-5,0)]),ArenaUI.GOLD))
-	return lockup
+## The DUNI ARENA logo, as wide as the menu column.
+const LOGO := "res://assets/ui/title_logo.png"
+func _wordmark() -> TextureRect:
+	var logo:=TextureRect.new();logo.texture=load(LOGO);logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size=Vector2(0,COLUMN*577.0/1000.0);logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return logo
 func _menu_button(parent: Container,text: String,icon: String,callback: Callable,primary: bool) -> Button:
 	var button:=Button.new();button.text=text;button.custom_minimum_size.y=48;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.add_theme_font_override("font",ArenaUI.heading_font());button.add_theme_font_size_override("font_size",16)
 	ArenaUI.with_icon(button,icon,24);parent.add_child(button);ArenaUI.bind(button,callback)
