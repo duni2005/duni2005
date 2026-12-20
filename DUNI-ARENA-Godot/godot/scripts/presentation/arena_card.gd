@@ -29,8 +29,6 @@ var sold: bool=false
 var spent: bool=false
 ## A room that cannot be entered (tutorial): its button is dimmed under a padlock.
 var locked: bool=false
-## A map room not entered yet: a dashed gold ring.
-var fresh: bool=false
 var selected: bool=false
 var source_id: String=""
 var equipment_kinds: Array[String]=[]
@@ -795,8 +793,8 @@ func _draw_tp_member() -> void:
 	ArenaIcon.draw(self,badge,kind,9,ArenaUI.GOLD if on else Color("c9d0e6"))
 ## Floor colour of each room kind on the tower map.
 const ROOM_COLORS={"battle":"d9634f","miniboss":"ee9a3a","boss":"e8443c","recruit":"9f7ae6","shop":"4f9be0","blacksmith":"e3803f","rest":"4fb87a","hidden":"55607e"}
-## A room on the tower map: a round button in the room's colour, its icon and a name ribbon
-## across the bottom. Unexplored rooms show "?"; boss rooms glow; cleared rooms get a check.
+## A room on the tower map: a flat dark grey round button, its icon and a name ribbon across the
+## bottom. Unexplored rooms show "?"; cleared rooms get a check.
 func _draw_dungeon_room() -> void:
 	var active: bool=button_pressed or ArenaUI.is_held(self);var hidden: bool=kind=="hidden";var boss: bool=kind in ["boss","miniboss"]
 	var base: Color=Color(ROOM_COLORS.get(kind,"3fb3ad"))
@@ -804,12 +802,6 @@ func _draw_dungeon_room() -> void:
 	var at:=Vector2(size.x*.5,size.y*.46);var r: float=minf(size.x,size.y*.92)*.46
 	var ring: Color=ArenaUI.GOLD if active else TowerArt.STONE_LIT if not boss else base.lightened(.25)
 	_dais(at,r,base,ring,boss,active,hidden)
-	if fresh and not active:
-		# Twelve gold dashes as one batch of short segments (an arc each cost three draw calls).
-		var dashes:=PackedVector2Array()
-		for i in range(12):
-			for j in range(6):dashes.append_array([at+Vector2.from_angle(i*TAU/12+j*TAU/144)*r*1.07,at+Vector2.from_angle(i*TAU/12+(j+1)*TAU/144)*r*1.07])
-		draw_multiline(dashes,Color(ArenaUI.GOLD,.9),2,true)
 	if locked:
 		draw_circle(at,r*.62,Color(0,0,.04,.62))
 		ArenaIcon.draw(self,at+Vector2(r*.03,r*.05),"locked",r*.7,Color("1f2342",.85));ArenaIcon.draw(self,at,"locked",r*.7,Color("f4ecd8"))
@@ -826,28 +818,19 @@ func _draw_dungeon_room() -> void:
 		var tick: Color=Color("9aa3b5") if spent else ArenaUI.HP
 		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("1d2333") if spent else Color("12301f"));draw_arc(stamp,9,0,TAU,20,tick,2,true)
 		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),tick,2.2,true)
-## Clean round button with a little depth: a soft shadow, a darker lip below, the face in the
-## room's colour (lighter at the top, with a gloss), a light top rim, and a gold ring when selected.
-## Unexplored rooms get a slate face with a "?".
+## Plain round button: one flat dark grey circle, no rim, a soft glow when selected.
+## Unexplored rooms show a "?".
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,unexplored: bool=false) -> void:
-	var face: Color=Color("4a5272") if unexplored else floor.darkened(.18)
-	draw_circle(at+Vector2(0,r*.16),r*1.02,Color(0,0,0,.28))
-	if active:VfxArt.glow(self,at,r*1.6,ArenaUI.GOLD,.35)
-	elif boss:VfxArt.glow(self,at,r*1.5,floor,.3)
-	draw_circle(at+Vector2(0,r*.09),r,face.darkened(.5))
-	draw_circle(at,r,face)
-	draw_circle(at+Vector2(0,-r*.12),r*.86,face.lightened(.1))
-	draw_circle(at+Vector2(0,-r*.22),r*.68,face.lightened(.17))
-	draw_arc(at,r*.97,PI*1.1,PI*1.9,24,Color(1,1,1,.35),r*.05,true)
-	draw_arc(at,r,0,TAU,48,face.darkened(.6),1.5,true)
-	if unexplored:write(at+Vector2(-r,r*.32),"?",int(r*.95),Color("e6ebf7"),r*2,true)
-	if active:draw_arc(at,r*1.06,0,TAU,48,ArenaUI.GOLD,2.5,true)
+	draw_circle(at+Vector2(0,r*.08),r,Color(0,0,0,.18))
+	if active:VfxArt.glow(self,at,r*1.6,Color.WHITE,.3)
+	draw_circle(at,r,Color("3a3f4b").lightened(.08 if active else 0))
+	if unexplored:write(at+Vector2(-r,r*.32),"?",int(r*.95),Color("d7dbe4"),r*2,true)
 ## Name ribbon across the bottom of a dais.
 func _ribbon(center: Vector2,text: String,color: Color,dim: bool) -> void:
 	var font_size: int=10 if size.x<80 else 11
 	var w: float=minf(size.x*1.7,get_theme_default_font().get_string_size(ArenaUI.plain(text),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+16)
 	var plate:=Rect2(Vector2(center.x-w*.5,center.y-8),Vector2(w,16))
-	var style: StyleBoxFlat=ArenaUI.box(Color("1d2333",.94),Color(color.lightened(.3),.9));style.set_corner_radius_all(8);style.set_border_width_all(1);draw_style_box(style,plate)
+	var style: StyleBoxFlat=ArenaUI.box(Color("1d2333",.94),Color("1d2333",.94));style.set_corner_radius_all(8);style.set_border_width_all(0);draw_style_box(style,plate)
 	write(Vector2(plate.position.x,plate.end.y-4),text,font_size,ArenaUI.MUTED if dim else Color.WHITE,plate.size.x,true)
 ## The stairway to the next floor: a gold dais with a spiral stair winding down into light.
 func _draw_stairs() -> void:
