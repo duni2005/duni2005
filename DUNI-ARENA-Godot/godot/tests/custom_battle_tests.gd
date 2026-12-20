@@ -4407,6 +4407,7 @@ func echo_synergy(tree: SceneTree) -> void:
 	verify(hearts==5,"메아리 7: one heart and 4 more at once (%d)"%hearts)
 	verify(not echoes.is_empty() and is_equal_approx(echoes[0],plain*.8),"메아리: an extra cast deals 20% less")
 	verify(u.ultimate.cast.is_empty() and u.ultimate_gauge<100,"메아리: one gauge for all the casts")
+	verify(is_equal_approx(UltimateController.ECHO_GAP,.2),"메아리: each extra cast a moment (0.2 s) after the last")
 	b.queue_free()
 
 ## 산화 (화려한 퇴장!): 폭탄 · 광신도 · 홀리우드; a fallen one blows up 1.5 s later and charges allies.
@@ -4433,6 +4434,11 @@ func flare_synergy(tree: SceneTree) -> void:
 ## 지배자 (이끌린 영혼): 인형술사 · 태초의 고래; fallen enemies rise as 신자 for a while, a few a battle.
 func ruler_synergy(tree: SceneTree) -> void:
 	var R: StringName=SynergyCatalog.RULER
+	# 암흑기사: an armed enemy in reach comes before a nearer unarmed one.
+	var dk: BattleManager=duel(tree,[[64,0,Vector2(200,400)],[13,1,Vector2(600,300)],[0,1,Vector2(600,500)]])
+	dk.units[1].position=Vector2(260,400);dk.units[2].position=Vector2(400,400)
+	verify(not WeaponDrop.holds_weapon(dk.units[1]) and dk.units[0].ability.ultimate_target(dk.units[0])==dk.units[2],"암흑기사 저지: an armed enemy in reach first")
+	dk.queue_free()
 	verify(SynergyCatalog.is_main(R) and [25,66].all(func(t):return R in SynergyCatalog.of(t)) and SynergyCatalog.DEFS[R].souls==[2,4,6] and SynergyCatalog.DEFS[R].soul_time==[10,15,25],"지배자: main synergy of 인형술사 · 태초의 고래; 2 / 4 / 6 souls for 10 / 15 / 25 s")
 	var b: BattleManager=duel(tree,[[25,0,Vector2(200,400)],[0,1,Vector2(600,250)],[0,1,Vector2(600,400)],[0,1,Vector2(600,550)],[0,1,Vector2(700,400)]]);b.started=true
 	b.synergy_tiers[0]={R:1}

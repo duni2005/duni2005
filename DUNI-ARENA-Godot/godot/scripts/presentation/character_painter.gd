@@ -60,6 +60,12 @@ static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash
 	var alpha: float=.24 if u.hidden_from_enemies else .65 if u.evade_remaining>0 else 1
 	var portrait:=Rect2(body-Vector2(25*sx,25*sy)*scale,Vector2(50*sx,50*sy)*scale)
 	draw_battle_portrait(canvas,portrait,u.data.type_id,alpha)
+	# 신자: a cold blue tint over the portrait and motes drifting around it.
+	if u.state_value("believerTime")>0:
+		canvas.draw_circle(body,23*scale,Color(.25,.5,1,.3*alpha))
+		for i in range(6):
+			var a: float=elapsed*1.6+i*TAU/6;var r: float=(30+4*sin(elapsed*3+i))*scale
+			canvas.draw_circle(body+Vector2.from_angle(a)*r+Vector2(0,-6*sin(elapsed*2+i)),2.2*scale,Color(Color("3fd6a0") if i%2==0 else Color("6f9cff"),.85*alpha))
 	# The rim shows the team, not the character's own colour.
 	UnitIcon.draw_ring(canvas,portrait,u.team_color(),alpha)
 	if flash>0:

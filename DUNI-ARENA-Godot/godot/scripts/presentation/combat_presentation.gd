@@ -722,11 +722,14 @@ func advance(delta: float) -> void:
 					# 폭탄 투하: a warning circle while the bomb falls.
 					add_effect("bomb_warning",e.point,Color("ff6a3a"),float(e.metadata.get("radius",120)),float(e.metadata.get("fuse",1.1)))
 				"soul_call":
-					add_effect("slime_ring",e.point,Color("9c7bff"),60,.5);particles.burst(e.point,Color("c9b6ff"),10,120,-PI*.5,"mote",true)
+					# 이끌린 영혼: dark blue and green energy gathers where the enemy fell.
+					add_effect("soul_gather",e.point,Color("3fd6a0"),90,SynergyCatalog.SOUL_DELAY)
 				"believer_rise":
-					# 이끌린 영혼: the fallen enemy rises as a 신자 in a violet column.
-					add_effect("hero_call",e.point,Color("9c7bff"),64,.7);add_effect("slime_ring",e.point,Color("d8ccff"),80,.6)
-					particles.burst(e.point,Color("c9b6ff"),18,220,-PI*.5,"mote",true)
+					# …and it rises as a 신자 with a wave.
+					add_effect("soul_wave",e.point,Color("3fd6a0"),170,.7)
+					if use_shader_fx:shader_fx.shock(e.point,160,.55,Color("2f5fb0"))
+					particles.burst(e.point,Color("3fd6a0"),18,260,0,"spark",true);particles.burst(e.point,Color("2f5fb0"),14,180,-PI*.5,"mote",true)
+					camera.impact(5,e.point)
 				"believer_fade":
 					particles.burst(e.point,Color("9c7bff"),14,140,-PI*.5,"smoke",true);add_effect("slime_ring",e.point,Color("6a4ab0"),50,.5)
 				"flare_charge":
@@ -1787,10 +1790,21 @@ func _draw_battle() -> void:
 		elif e.kind=="ult_flash":
 			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.06*pow(1-t,2)))
 			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.3*(1-t)),3*(1-t)+1,true)
+		elif e.kind=="soul_gather":
+			# Motes spiral in from all around, dark blue and green, a glow growing at the middle.
+			for i in range(16):
+				var a: float=i*TAU/16+t*2.4+(i%2)*.4;var r: float=float(e.radius)*(1-t)*(.75+.25*((i*7)%5)/4.0)+6
+				draw_circle(e.point+Vector2.from_angle(a)*r,2.5+2*t,Color("3fd6a0") if i%2==0 else Color("2f5fb0"))
+			VfxArt.glow(self,e.point,20+30*t,Color("3fd6a0"),.25+.45*t)
+		elif e.kind=="soul_wave":
+			for k in range(2):
+				var tk: float=clampf(t*1.3-k*.25,0,1)
+				if tk>0 and tk<1:VfxArt.arc(self,e.point,float(e.radius)*(.15+.85*(1-pow(1-tk,2.4))),0,TAU,64,Color(Color("3fd6a0") if k==0 else Color("2f5fb0"),.9*(1-tk)),6*(1-tk)+1.5,true)
+			VfxArt.glow(self,e.point,60*(1-t)+10,Color("8ff0d0"),.5*(1-t))
 		elif ToonFx.draw(self,e,t):pass
 		elif VfxArt.effect(self,e):pass
 		else:draw_arc(e.point,radius,0,TAU,32,c,2)
-		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring"] and not String(e.kind).begins_with("toon"):
+		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring","soul_gather","soul_wave"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
 		if e.kind=="echo_cast":

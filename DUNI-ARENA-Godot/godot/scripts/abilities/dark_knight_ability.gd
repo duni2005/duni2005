@@ -1,6 +1,6 @@
 extends CharacterAbility
 ## 암흑기사 (희귀, 검투사 · 파멸자). Basic 암흑검술: a two-hit combo, a sword swing then a big
-## swing (physical · melee). Ultimate 저지: leaps at the nearest enemy and stabs it (physical ·
+## swing (physical · melee). Ultimate 저지: leaps at the nearest enemy (an armed one in reach first) and stabs it (physical ·
 ## targeting · melee); a weapon holder drops its weapon (놓침, WeaponDrop).
 const LEAP_SPEED: float = 1400
 const LEAP_TIME: float = .45
@@ -14,7 +14,11 @@ func next_profile(u) -> AttackData:
 func release_basic(u) -> void:
 	var key: StringName=&"basic_2" if int(u.combat.attack_metadata.get("combo",0))==1 else &"basic"
 	melee(u,UnitStatTable.raw(u,key),{"dmg":key})
-func ultimate_target(u):return nearest(u,u.enemies().filter(func(e):return e.alive and not e.unavailable()))
+## An enemy holding a weapon within the leap comes first (it can be made to drop it).
+func ultimate_target(u):
+	var open: Array=u.enemies().filter(func(e):return e.alive and not e.unavailable())
+	var armed: Array=open.filter(func(e):return WeaponDrop.holds_weapon(e) and not WeaponDrop.lost(e) and u.position.distance_to(e.position)<420*u.combat_scale())
+	return nearest(u,armed if not armed.is_empty() else open)
 func can_ultimate(u,t) -> bool:return t!=null and u.position.distance_to(t.position)<420*u.combat_scale()
 func release_ultimate(u,a: Dictionary,dt: float) -> bool:
 	if not a.has("target"):

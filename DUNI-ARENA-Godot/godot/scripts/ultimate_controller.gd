@@ -67,13 +67,14 @@ func request(u,target) -> bool:
 	BattlePassives.echo(u)
 	ElementEffects.on_action(u)
 	return true
-## 메아리 (울림): the ultimate goes again at once, with no windup, at a fresh target. It is the
+## 메아리 (울림): the ultimate goes again a moment later (ECHO_GAP), with no windup, at a fresh target. It is the
 ## same ultimate (one gauge, the after-ultimate effects once at the end) for less damage.
+const ECHO_GAP: float = .2
 func echo(u,left: int) -> bool:
 	var target=u.ability.ultimate_target(u)
 	if target==null or not target.alive:return false
 	var point: Vector2=u.ability.ultimate_point(u,target.position)
 	serial+=1
-	cast={"t":0.0,"duration":0.0,"target":target.actor_id(),"angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28))),"echo":true,"echo_left":left}
+	cast={"t":0.0,"duration":ECHO_GAP,"target":target.actor_id(),"angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28))),"echo":true,"echo_left":left}
 	u.battle.emit_combat_event(&"echo_cast",u.position,{"actor_id":u.battle_id})
 	return true
