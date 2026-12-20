@@ -2,7 +2,7 @@
 	"id": "chapter0",
 	"world": {
 		"chapter": 0,
-		"gold": 750,
+		"gold": 825,
 		"tokens": 4,
 		"guild": [{"type": 0, "level": 1}, {"type": 0, "level": 1}, {"type": 5, "level": 1}, {"type": 1, "level": 1}],
 		"floors": [

@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4479,3 +4479,18 @@ func unit_icon_rims() -> void:
 		var ok: bool=s<.3 if UnitRarity.tier(t)==1 else (s>=.3 and dh<.06)
 		if not ok:wrong.append(t)
 	verify(wrong.is_empty(),"아이콘 규칙: every unit icon rim is its grade colour (wrong: %s)"%[wrong])
+
+## The tutorial's gold and tokens cover every purchase it asks for: the sortie upgrade, then the
+## warrior's level-ups to its goal (prices change with balance, so they are worked out here).
+func tutorial_affordable() -> void:
+	var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial/chapter0.json"))
+	var world: Dictionary=data.world;var gold: int=int(world.gold)-GrowthRules.SORTIE_COSTS[0]
+	var goal: Dictionary=data.steps.filter(func(s):return s.get("goal_id","")=="warrior_lv3" and s.type=="goal")[0]
+	var e: int=GrowthRules.exp_for_level(int(goal.start))
+	while GrowthRules.level_for_exp(e)<int(goal.goal):
+		var packs: int=GrowthRules.packs_to_level(e);gold-=packs*GrowthRules.pack_cost(GrowthRules.level_for_exp(e));e+=packs*GrowthRules.EXP_PACK
+	verify(gold>=0,"튜토리얼: gold covers the sortie upgrade and the warrior's level-ups (left %d)"%gold)
+	var tokens: int=int(world.tokens)
+	for r in world.floors[1].rooms[0].recruits:
+		if int(r.type) in [0,3]:tokens-=int(r.get("price",UnitRarity.price(int(r.type))))
+	verify(tokens>=0,"튜토리얼: tokens cover the warrior and assassin recruits (left %d)"%tokens)
