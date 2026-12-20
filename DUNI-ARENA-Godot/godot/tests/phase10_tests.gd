@@ -59,7 +59,7 @@ func golden() -> void:
 		# The web grew 1.5% per kill; 0.99.68 grows UnitCombatStats.FANG_RATE, so its kill share is rescaled.
 		var rate: float=stats.fang_rate();var web_rate: float=rate*.015/UnitCombatStats.FANG_RATE
 		verify(is_equal_approx(stats.attack,row.stats.dmg/(g.definition(row.type).attack*grow)/(1+row.kills*web_rate)*(1+row.kills*rate)),"executed JS gear/fang attack golden as attack %")
-		# 정수 레벨업 (스텟 개편 7단계): +3 physical / magic, +2.5 defense (0.115.3), +25 HP, +1 speed a level.
+		# 정수 레벨업 (스텟 개편 7단계): +3 physical / magic, +1.5 defense (0.116.14), +25 HP, +1 speed a level.
 		var lv: UnitCombatStats=UnitCombatStats.leveled(g.definition(row.type),row.level)
 		verify(is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(row.type)+3*row.level)+UnitCombatStats.flat_damage_of(stats.physical_power-1)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(row.type)+GrowthRules.LEVEL_DEFENSE*row.level)),"table damage/defense with integer level growth")
 		verify(absf(stats.max_hp-lv.max_hp*row.stats.hp/(g.definition(row.type).max_hp*(1+row.level*.12)))<=1 and absf(stats.speed-lv.speed*row.stats.speed/(g.definition(row.type).move_speed*(1+row.level*.02)))<.01,"web gear multipliers on top of the integer level growth")
@@ -178,7 +178,7 @@ func equipment_growth() -> void:
 	while member.level<10:verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok,"level-up repeats")
 	verify(member.level==10 and 10000-t.guild.state.gold>member.total_exp and member.total_exp>=1700 and member.total_exp<1800,"packs cost more as the level rises; overshoot stays as progress")
 	var stats: UnitCombatStats=t.guild.member_stats(member)
-	verify(stats.max_hp==350 and is_equal_approx(stats.attack,1) and is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(0)+30)) and is_equal_approx(stats.magic_damage,roundf(UnitStatTable.base_magic(0)+30)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(0)+25)) and is_equal_approx(stats.speed,base.move_speed+10) and stats.physical_defense==10 and stats.flat.get(&"melee",0)==10 and stats.flat.get(&"ultimate",0)==10,"integer growth: hp +20, damage +3, defense +2.5, defenses / tags / 궁극기 +1, speed +1")
+	verify(stats.max_hp==350 and is_equal_approx(stats.attack,1) and is_equal_approx(stats.physical_damage,roundf(UnitStatTable.base_physical(0)+30)) and is_equal_approx(stats.magic_damage,roundf(UnitStatTable.base_magic(0)+30)) and is_equal_approx(stats.defense,roundf(UnitStatTable.base_defense(0)+GrowthRules.LEVEL_DEFENSE*10)) and is_equal_approx(stats.speed,base.move_speed+10) and stats.physical_defense==10 and stats.flat.get(&"melee",0)==10 and stats.flat.get(&"ultimate",0)==10,"integer growth: hp +20, damage +3, defense +1.5, defenses / tags / 궁극기 +1, speed +1")
 	var gold: int=t.guild.state.gold;var packs: int=GrowthRules.packs_to_level(member.total_exp)
 	verify(t.content_action(&"level_up",{"member_id":member.member_id}).ok and member.level==11 and gold-t.guild.state.gold==packs*GrowthRules.pack_cost(10),"no level cap; level-up spends packs x 150 G at Lv.10")
 	verify(t.guild.member_stats(member).max_hp==370,"growth keeps going past 10 (hp +20/level)")

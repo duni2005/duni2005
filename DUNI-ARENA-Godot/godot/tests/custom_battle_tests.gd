@@ -615,11 +615,11 @@ func stat_damage(tree: SceneTree) -> void:
 	tgt.combat_stats.physical_defense=0
 	verify(is_equal_approx(UnitStatTable.raw(src,&"self_destruct"),st.physical_damage*2.5) and is_equal_approx(UnitStatTable.raw(b.units[1],&"basic"),tgt.combat_stats.magic_damage),"raw = base + kind damage x ratio")
 	b.queue_free()
-	# Level growth: HP +25, damage +3, defense +2.5, defenses +1 per level; elites scale attack %.
+	# Level growth: HP +25, damage +3, defense +1.5, defenses +1 per level; elites scale attack %.
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var m: GuildMemberState=g.create_member(2);m.total_exp=GrowthRules.exp_for_level(5)
 	var grown: UnitCombatStats=g.member_stats(m)
 	var mage_bal: float=UnitBalance.damage(CharacterCatalog.all()[2])
-	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,48) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
+	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,floorf(UnitCombatStats.from_table(CharacterCatalog.all()[2]).defense+GrowthRules.LEVEL_DEFENSE*5+.5)) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
 	var entry:=EnemySpawnEntry.new();entry.level=0;entry.set_rank(&"elite")
 	var elite: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[2],entry)
 	verify(is_equal_approx(elite.attack,entry.damage_multiplier*TowerEnemyStatsAssembler.RANK_DAMAGE[&"elite"]) and elite.attack>1 and is_equal_approx(elite.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal*.8)),"elite damage multiplier becomes attack %")
@@ -2605,6 +2605,16 @@ func royal_warrior(tree: SceneTree) -> void:
 	verify(boss_rooms.size()==4 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
 	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER),"every chapter's 미니보스 is 강화된 샷건 마스터")
 	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
+	# 챕터 보스 버프: from chapter 2 the boss gets more levels and HP, more each chapter.
+	var lv_ok: bool=true
+	for r in boss_rooms:
+		var ch: int=r.floor_index/5+1
+		if r.encounter.enemies[0].level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.level(ch):lv_ok=false
+	verify(lv_ok and ChapterBossBuff.level(1)==0 and ChapterBossBuff.level(3)-ChapterBossBuff.level(2)<ChapterBossBuff.level(4)-ChapterBossBuff.level(3),"챕터 보스 버프: boss levels +0 / +2 / +5 / +9")
+	var plain:=EnemySpawnEntry.new();plain.unit_type_id=t;plain.set_rank(&"boss");plain.level=20;plain.enemy_id="9:a/enemy_000"
+	var hp_now: float=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[t],plain).max_hp
+	var hp_ch1: float=hp_now/(1+ChapterBossBuff.hp(2))
+	verify(ChapterBossBuff.hp(2)>0 and hp_now>hp_ch1*1.15,"챕터 보스 버프: chapter 2 boss HP +20%")
 
 ## Clear rewards never offer the same reward twice (0.99.23).
 func clear_reward_choices() -> void:

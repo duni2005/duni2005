@@ -17,7 +17,8 @@ static func star_bonus(stars: int) -> float:return STAR_BONUS[clampi(stars, 0, M
 ## 0.115.3: every defense grows less by star (★1 +50%, ★2 +160%) and by level (LEVEL_DEFENSE).
 const STAR_DEFENSE_BONUS: Array[float] = [0.0, .5, 1.6]
 static func star_defense_bonus(stars: int) -> float:return STAR_DEFENSE_BONUS[clampi(stars, 0, MAX_STARS)]
-const LEVEL_DEFENSE: float = 2.5
+## 0.116.14: guild units gain less defense by level (2.5 -> 1.5).
+const LEVEL_DEFENSE: float = 1.5
 ## Extra attack speed by star rank (★1 +15%, ★2 +35%).
 const STAR_ATTACK_SPEED: Array[float] = [0.0, .15, .35]
 static func star_attack_speed(stars: int) -> float:return STAR_ATTACK_SPEED[clampi(stars, 0, MAX_STARS)]

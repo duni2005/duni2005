@@ -163,6 +163,7 @@ func encounter_for(room: RoomState) -> EncounterState:
 	var placed: Array[EnemySpawnEntry]=[]
 	for i in range(count):
 		var e: EnemySpawnEntry=encounter.enemies[i];e.level=levels[i];e.enemy_id="%s/enemy_%03d"%[room.room_id,i]
+		if UnitBalance.enabled and e.rank==&"boss":e.level+=ChapterBossBuff.level(chapter)
 		# Items from a generator of their own, so the rest of the map rolls as before (part of the
 		# balance layer: off for the source-parity tests).
 		if UnitBalance.enabled:

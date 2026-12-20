@@ -93,7 +93,7 @@ static func from_table(data: UnitData,hp_factor: float=1,damage_factor: float=1,
 ## big base values (전설) no longer grow the most. 공격력 % does not grow; item slots are unchanged.
 const LEVEL_HP: float = 20.0
 const LEVEL_DAMAGE: float = 3.0
-const LEVEL_DEFENSE: float = 3.0
+const LEVEL_DEFENSE: float = 2.5
 const LEVEL_RESIST: float = 1.0
 const LEVEL_POINTS: float = 1.0
 const LEVEL_SPEED: float = 1.0

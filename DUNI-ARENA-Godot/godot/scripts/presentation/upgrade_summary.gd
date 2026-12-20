@@ -31,7 +31,7 @@ func _draw() -> void:
 	ArenaUI.bar(self,Rect2(at,Vector2(bar_width,6)),clampf(float(exp_progress)/maxf(1,exp_needed),0,1),Color("c49dff"))
 	draw_string(font,Vector2(bar_width+45,73),"%d / %d · 누적 %d"%[exp_progress,exp_needed,total_exp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	if compact:return
-	var labels: Array=["최대 HP","물리·마법","방어","이동"];var values: Array=["+%d"%UnitCombatStats.LEVEL_HP,"+%d"%UnitCombatStats.LEVEL_DAMAGE,"+%d"%UnitCombatStats.LEVEL_DEFENSE,"+%d"%UnitCombatStats.LEVEL_SPEED]
+	var labels: Array=["최대 HP","물리·마법","방어","이동"];var values: Array=["+%d"%UnitCombatStats.LEVEL_HP,"+%d"%UnitCombatStats.LEVEL_DAMAGE,"+%s"%String.num(GrowthRules.LEVEL_DEFENSE),"+%d"%UnitCombatStats.LEVEL_SPEED]
 	# Four stat chips, then the item-slot chip on the right.
 	var gap: float=6;var slot_cell: float=minf(76,(size.x-gap*4)/5);var cell: float=(size.x-gap*4-slot_cell)/4
 	var slot_rect:=Rect2(size.x-slot_cell,86,slot_cell,32);var gained: bool=slot_gain>0
