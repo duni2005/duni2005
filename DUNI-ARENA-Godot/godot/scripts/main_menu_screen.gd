@@ -98,24 +98,24 @@ func _build_play_sheet() -> void:
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",12);play_panel.add_child(column)
 	var title:=Label.new();title.text="플레이";title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",18);column.add_child(title)
 	var grid:=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",12);grid.add_theme_constant_override("v_separation",12);column.add_child(grid)
-	tower_button=_mode_card(grid,"모험 떠나기","res://assets/ui/play/adventure.png",Color("6fb6ff"),enter_tower)
+	tower_button=_mode_card(grid,"모험 떠나기","res://assets/ui/play/adventure.png",enter_tower)
 	tower_note=tower_button.get_meta("note")
-	multi_button=_mode_card(grid,"멀티 대전","res://assets/ui/play/multi.png",Color("ff6fae"),open_multi)
-	prediction_button=_mode_card(grid,"전투 예측","res://assets/ui/play/prediction.png",Color("b884ff"),open_prediction)
-	custom_button=_mode_card(grid,"커스텀 전투","res://assets/ui/play/custom.svg",Color("808080"),open_custom)
+	multi_button=_mode_card(grid,"멀티 대전","res://assets/ui/play/multi.png",open_multi)
+	prediction_button=_mode_card(grid,"전투 예측","res://assets/ui/play/prediction.png",open_prediction)
+	custom_button=_mode_card(grid,"커스텀 전투","res://assets/ui/play/custom.svg",open_custom)
 	resized.connect(_place_sheet)
 ## One mode: a square picture button (a thicker rim along its bottom so it reads as raised), its
 ## name under it. It sinks while held.
-func _mode_card(parent: Container,name_text: String,picture_path: String,rim: Color,callback: Callable) -> Button:
+func _mode_card(parent: Container,name_text: String,picture_path: String,callback: Callable) -> Button:
 	var card:=Button.new();card.tooltip_text=name_text;card.flat=true;parent.add_child(card);ArenaUI.bind(card,func():close_play();callback.call())
 	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:card.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	var box:=VBoxContainer.new();box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);box.add_theme_constant_override("separation",6);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(box)
 	var tile:=Panel.new();tile.name="Tile";tile.clip_children=CanvasItem.CLIP_CHILDREN_AND_DRAW;tile.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(tile)
 	var mask:=StyleBoxFlat.new();mask.bg_color=Color.WHITE;mask.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);tile.add_theme_stylebox_override("panel",mask)
 	var picture:=TextureRect.new();picture.texture=load(picture_path);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);picture.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(picture)
-	# The rim: a dark, nearly grey shade of the mode's colour, 2 round and 6 along the bottom, over the picture.
+	# The rim: the colour round the picture's edge (a little darker), 2 round and 6 along the bottom, over it.
 	var edge:=Panel.new();edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(edge)
-	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;line.border_color=Color.from_hsv(rim.h,rim.s*.18,.26);line.anti_aliasing=true
+	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;line.border_color=_edge_color(picture.texture).darkened(.3);line.anti_aliasing=true
 	edge.add_theme_stylebox_override("panel",line);card.set_meta("rim",line)
 	var label:=Label.new();label.text=name_text;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);label.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(label)
 	var note:=Label.new();note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;note.add_theme_font_size_override("font_size",11);note.add_theme_color_override("font_color",ArenaUI.MUTED);note.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;note.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(note)
@@ -123,6 +123,15 @@ func _mode_card(parent: Container,name_text: String,picture_path: String,rim: Co
 	card.button_down.connect(func():_press_card(card,true))
 	card.button_up.connect(func():_press_card(card,false))
 	return card
+## The average colour of a picture's outer band (6 px in), for the rim round it.
+static func _edge_color(texture: Texture2D) -> Color:
+	var img: Image=texture.get_image();if img.is_compressed():img.decompress()
+	var w: int=img.get_width();var h: int=img.get_height();var sum:=Color(0,0,0,0);var n: int=0
+	for i in range(0,w,4):
+		for y in [6,h-7]:sum+=img.get_pixel(i,y);n+=1
+	for i in range(0,h,4):
+		for x in [6,w-7]:sum+=img.get_pixel(x,i);n+=1
+	return Color(sum.r/n,sum.g/n,sum.b/n)
 ## Held: the picture sinks a little and its bottom rim thins; let go and it springs back.
 func _press_card(card: Button,down: bool) -> void:
 	var tile: Control=card.find_child("Tile",true,false);var line: StyleBoxFlat=card.get_meta("rim")
