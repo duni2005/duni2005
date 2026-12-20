@@ -146,7 +146,7 @@ func show_notice(text: String) -> void:
 func make_nav_button(parent: Node,kind: String,callback: Callable) -> Button:
 	var button:=ArenaUI.nav_button(kind,callback);parent.add_child(button);return button
 func make_button(parent: Node,text: String,callback: Callable) -> Button:
-	var button:=Button.new();button.text=text;button.custom_minimum_size=Vector2(0,44);var symbol: String={"새 런":"reengrave","탐험 포기":"flag","저장":"save","메인으로":"home"}.get(text,"");
+	var button:=Button.new();button.text=text;button.custom_minimum_size=Vector2(0,44);var symbol: String={"새 런":"restart","탐험 포기":"give_up","저장":"save","메인으로":"home"}.get(text,"");
 	if not symbol.is_empty():ArenaUI.with_icon(button,symbol)
 	ArenaUI.bind(button,callback);parent.add_child(button);return button
 func new_run() -> void:
@@ -264,7 +264,7 @@ func select_room(id: String) -> void:
 	TutorialEvents.emit("room_entered",{"room_id":id})
 	if discovered and target!=null:
 		_update_fx_context()
-		fx.enqueue({"kind":"entry","room_id":id,"key":"entry:"+id,"icon":String(target.room_type) if target.room_type!=RoomType.EVENT else String(target.event_type),"title":RoomType.LABELS[target.room_type],"word":TypeArt.room_word(target),"detail":"%d층 · %d번 방"%[target.floor_index+1,target.lane+1]})
+		fx.enqueue({"kind":"entry","room_id":id,"key":"entry:"+id,"icon":{"battle":"room_battle"}.get(String(target.room_type),String(target.room_type)) if target.room_type!=RoomType.EVENT else String(target.event_type),"title":RoomType.LABELS[target.room_type],"word":TypeArt.room_word(target),"detail":"%d층 · %d번 방"%[target.floor_index+1,target.lane+1]})
 		_discovery_flight(id,origin)
 func _show_selected_room() -> void:
 	if is_instance_valid(battle_screen) or is_instance_valid(content_screen):return

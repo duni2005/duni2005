@@ -34,7 +34,7 @@ func _ready() -> void:
 	choices = VBoxContainer.new();choices.add_theme_constant_override("separation",10);cover.add_child(choices)
 	choices.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);choices.grow_horizontal = Control.GROW_DIRECTION_BOTH;choices.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	choices.custom_minimum_size.x = 260;choices.offset_left = -130;choices.offset_right = 130;choices.offset_bottom = -64
-	for row in [["결과 확인","flag",_open_summary],["메인화면","home",func():main_menu.emit()],["다시하기","reengrave",func():retry.emit()]]:
+	for row in [["결과 확인","flag",_open_summary],["메인화면","home",func():main_menu.emit()],["다시하기","restart",func():retry.emit()]]:
 		var button := Button.new();button.text = row[0];button.name = row[0];button.custom_minimum_size.y = 52;button.add_theme_font_override("font",ArenaUI.heading_font());button.add_theme_font_size_override("font_size",17)
 		ArenaUI.with_icon(button,row[1],18);ArenaUI.bind(button,row[2]);choices.add_child(button)
 		if row[0] == "다시하기":ArenaUI.primary(button)

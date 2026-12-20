@@ -102,7 +102,7 @@ func _ready() -> void:
 	abandon_button=button(menu_actions,"탐험 포기",func():content_menu.hide();abandon_requested.emit())
 	var home: Button=button(menu_actions,"메인화면",func():if not _watch_running():content_menu.hide();main_menu_requested.emit())
 	# Same icons as the map menu.
-	ArenaUI.with_icon(abandon_button,"flag",16);ArenaUI.with_icon(home,"home",16)
+	ArenaUI.with_icon(abandon_button,"give_up",16);ArenaUI.with_icon(home,"home",16)
 	if controller.save_manager!=null:
 		storage_status=Label.new();storage_status.text="";storage_status.add_theme_font_size_override("font_size",11);storage_status.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;storage_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);storage_status.offset_left=-250;storage_status.offset_top=-20;add_child(storage_status)
 		controller.save_manager.status_changed.connect(_storage_status)
