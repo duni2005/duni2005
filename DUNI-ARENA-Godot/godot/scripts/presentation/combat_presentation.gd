@@ -721,6 +721,11 @@ func advance(delta: float) -> void:
 				"bomb_drop":
 					# 폭탄 투하: a warning circle while the bomb falls.
 					add_effect("bomb_warning",e.point,Color("ff6a3a"),float(e.metadata.get("radius",120)),float(e.metadata.get("fuse",1.1)))
+				"flare_charge":
+					# 화려한 퇴장!: energy gathers where the unit fell until the blast.
+					add_effect("bomb_warning",e.point,Color("ff7a4a"),float(e.metadata.get("radius",150)),float(e.metadata.get("time",1.5)))
+					add_effect("hero_call",e.point,Color("ffd27a"),46,float(e.metadata.get("time",1.5)))
+					particles.burst(e.point,Color("ffbf72"),14,140,0,"ember",true)
 				"bomb_blast":
 					var bomb_r: float=float(e.metadata.get("radius",120))
 					add_effect("fireball",e.point,Color("ff8a3a"),bomb_r,.9,randf()*TAU);add_effect("hero_shock",e.point,Color("ffd27a"),bomb_r*1.3,.6)

@@ -68,6 +68,7 @@ const DESTROY: StringName = &"destroy"
 const RESONANCE: StringName = &"resonance"
 const WATCHER: StringName = &"watcher"
 const ECHO: StringName = &"echo_main"
+const FLARE: StringName = &"flare"
 ## 메인 시너지: its own units' attack at each step.
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
@@ -135,6 +136,8 @@ const DEFS = {
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 지연 없이 바로 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
+	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [150, 190, 240],
+		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 에너지가 모여 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
@@ -181,7 +184,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, BLADE, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -263,6 +266,10 @@ static func step_text(key: StringName, step: int) -> String:
 		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
+		&"flare":
+			var text: String = "%s 물리 · 마법 +%d" % [d.name, int(d.stat[i])]
+			if float(d.blast[i]) > 1:text += " · 화려한 퇴장 피해 +%d%% · 범위 +%d%%" % [roundi((float(d.blast[i]) - 1) * 100), roundi((float(d.radius[i]) / float(d.radius[0]) - 1) * 100)]
+			return text
 	return "준비 중"
 
 ## Battle start: the player's side (guild members) gets its active synergies; `guild` (when the
@@ -427,6 +434,8 @@ static func flat_points(source, spec: Dictionary) -> Vector2:
 				if &"dot" in tags:points += roundf(float(d.dot[i]) * 100)
 			&"area":
 				if &"area" in tags:points += roundf(float(d.area[i]) * 100)
+			&"flare":
+				if key in of(source.data.type_id) and kind in [&"physical", &"magic"]:kind_add += float(d.stat[i])
 	return Vector2(points, kind_add)
 ## The side's step of `key` for `unit` (0: none).
 static func step_of(unit, key: StringName) -> int:
@@ -604,6 +613,7 @@ static func tick(battle, delta: float) -> void:
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
 		if bomb.t > 0:continue
 		battle.synergy_bombs.remove_at(i)
+		if bomb.get("flare", false):_flare_blast(battle, bomb);continue
 		var side: Array = battle.units.filter(func(u):return u.alive and u.team == int(bomb.team))
 		battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})
 		if side.is_empty():continue
@@ -614,6 +624,34 @@ static func tick(battle, delta: float) -> void:
 	for u in battle.units:
 		if u.alive and u.synergy_hold_until > 0 and battle.clock.elapsed >= u.synergy_hold_until:
 			u.synergy_hold_until = 0;battle.emit_combat_event(&"sword_king_awake", u.position, {"actor_id": u.battle_id, "step": int(u.get_meta("sword_king", 1))})
+## 산화 (화려한 퇴장!): a fallen 산화 unit gathers energy, then blows up FLARE_DELAY s later for fixed
+## damage around where it fell, and every ally gets 궁극기 게이지. Its death costs less player HP.
+const FLARE_DELAY: float = 1.5
+const FLARE_BASE: float = 40.0
+const FLARE_PHYSICAL: float = .5
+const FLARE_MAGIC: float = .45
+const FLARE_CHARGE: float = 10.0
+const FLARE_DEATH_SHARE: float = .2
+static func flare_step(u) -> int:return step_of(u, FLARE) if is_instance_valid(u) and FLARE in of(u.data.type_id) else 0
+## Player HP share a fallen unit costs.
+static func death_share(u) -> float:return FLARE_DEATH_SHARE if flare_step(u) > 0 else 1.0
+static func on_death(u) -> void:
+	var step: int = flare_step(u)
+	if step <= 0 or u.combat_stats == null or u.character_specific_state.has("mirrorOf"):return
+	var d: Dictionary = DEFS[FLARE];var st: UnitCombatStats = u.combat_stats
+	var damage: float = roundf((FLARE_BASE + st.physical_damage * FLARE_PHYSICAL + st.magic_damage * FLARE_MAGIC) * float(d.blast[step - 1]))
+	u.battle.synergy_bombs.append({"t": FLARE_DELAY, "point": u.position, "team": u.team, "damage": damage, "radius": float(d.radius[step - 1]), "flare": true, "actor": u.actor_id()})
+	u.battle.emit_combat_event(&"flare_charge", u.position, {"radius": float(d.radius[step - 1]), "time": FLARE_DELAY})
+static func _flare_blast(battle, bomb: Dictionary) -> void:
+	var source = battle.find_actor(String(bomb.actor))
+	battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})
+	if source == null:return
+	for v in battle.units.duplicate():
+		if v.alive and v.team != int(bomb.team) and not v.unavailable() and v.position.distance_to(bomb.point) <= float(bomb.radius) + 20 * v.combat_scale():
+			battle.damage_resolver.resolve(source, v, float(bomb.damage), {"fixed": true, "status": &"flare_out", "critical": false, "impulse": 0})
+			if v.alive:KnockbackController.apply(v, (v.position - bomb.point).normalized() * 320, source)
+	for v in battle.units:
+		if v.alive and v.team == int(bomb.team):v.ultimate.gain(v, FLARE_CHARGE)
 ## 칠흑 재물: the magic circle in the middle of the ally deployment area (board space).
 const OFFERING_POINT := Vector2(210, 400)
 const OFFERING_RADIUS: float = 52.0

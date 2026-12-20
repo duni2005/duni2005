@@ -60,7 +60,8 @@ func record_member_death(unit: BattleUnit, guild: GuildManager, room: RoomState)
 	if receipts.has(member.member_id) or guild.state.settled_battle_ids.has(result_id):
 		return 0.0
 	# 보험 (strategy card): the fall costs a share of it.
-	var loss: float = death_loss(guild, member) * BattlePassives.death_share(unit.battle)
+	# 산화 (화려한 퇴장!): a 산화 unit's fall costs less.
+	var loss: float = death_loss(guild, member) * BattlePassives.death_share(unit.battle) * SynergyCatalog.death_share(unit)
 	receipts[member.member_id] = loss
 	guild.state.death_losses_by_result_id[result_id] = receipts
 	SynergyCatalog.light_event(guild.state, &"death", 1, unit.battle)

@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -2682,7 +2682,7 @@ func synergy(tree: SceneTree) -> void:
 
 ## 0.99.28 synergies: 압박, 특수부대, 서리, 몬스터, 강인한 결의, 사수, 짜릿한 힘.
 func synergy_more(tree: SceneTree) -> void:
-	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.RESOLVE,SynergyCatalog.FOCUS] and SynergyCatalog.of(13)==[SynergyCatalog.GEAR,SynergyCatalog.BOOM] and SynergyCatalog.of(15).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 · 강인한 결의 · 집중; 폭탄 장비 · 폭발!; 소형 위성 특수부대; 놓침 none")
+	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.RESOLVE,SynergyCatalog.FOCUS] and SynergyCatalog.of(13)==[SynergyCatalog.FLARE,SynergyCatalog.GEAR,SynergyCatalog.BOOM] and SynergyCatalog.of(15).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 · 강인한 결의 · 집중; 폭탄 산화 · 장비 · 폭발!; 소형 위성 특수부대; 놓침 none")
 	var side:=func(b: BattleManager):
 		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	# 압박 2 (은하 + 금단의 연구원): damage over time +8%.
@@ -3162,7 +3162,7 @@ func hollywood(tree: SceneTree) -> void:
 	b.queue_free()
 	# 홀리우드 with an ally: latches onto the strongest enemy at once.
 	var k: int=CharacterCatalog.HOLLYWOOD
-	verify(CharacterCatalog.all()[k].display_name=="홀리우드" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)==[SynergyCatalog.FORBIDDEN,SynergyCatalog.CHRISTMAS],"홀리우드: 희귀, 금단의 기술 · 크리스마스")
+	verify(CharacterCatalog.all()[k].display_name=="홀리우드" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)==[SynergyCatalog.FORBIDDEN,SynergyCatalog.FLARE,SynergyCatalog.CHRISTMAS],"홀리우드: 희귀, 금단의 기술 · 산화 · 크리스마스")
 	b=duel(tree,[[k,0,Vector2(150,400)],[4,0,Vector2(150,600)],[18,1,Vector2(700,300)],[1,1,Vector2(700,600)]])
 	var h: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var tank: BattleUnit=b.units[2];var archer: BattleUnit=b.units[3]
 	verify(is_equal_approx(CharacterCatalog.weakness_factor(h,[&"light"]),1.5),"약점: 빛 +50%")
@@ -4407,4 +4407,25 @@ func echo_synergy(tree: SceneTree) -> void:
 	verify(hearts==5,"메아리 7: one heart and 4 more at once (%d)"%hearts)
 	verify(not echoes.is_empty() and is_equal_approx(echoes[0],plain*.8),"메아리: an extra cast deals 20% less")
 	verify(u.ultimate.cast.is_empty() and u.ultimate_gauge<100,"메아리: one gauge for all the casts")
+	b.queue_free()
+
+## 산화 (화려한 퇴장!): 폭탄 · 광신도 · 홀리우드; a fallen one blows up 1.5 s later and charges allies.
+func flare_synergy(tree: SceneTree) -> void:
+	var F: StringName=SynergyCatalog.FLARE
+	verify([13,19,53].all(func(t):return F in SynergyCatalog.of(t)) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3,6],"산화: sub synergy of 폭탄 · 광신도 · 홀리우드 (2 / 3 / 6)")
+	var b: BattleManager=duel(tree,[[19,0,Vector2(300,400)],[0,0,Vector2(120,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
+	var u: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
+	foe.position=Vector2(360,400);far.position=Vector2(760,400)
+	b.synergy_tiers[0]={F:2}
+	verify(is_equal_approx(SynergyCatalog.flat_points(u,{"tags":[],"kind":&"physical"}).y,15) and is_equal_approx(SynergyCatalog.flat_points(ally,{"tags":[],"kind":&"physical"}).y,0),"산화 3: its own units physical · magic +15")
+	verify(is_equal_approx(SynergyCatalog.death_share(u),.2) and is_equal_approx(SynergyCatalog.death_share(ally),1.0),"화려한 퇴장!: its fall costs 80% less player HP")
+	var st: UnitCombatStats=u.combat_stats
+	var expect: float=roundf((40+st.physical_damage*.5+st.magic_damage*.45)*1.1)
+	ally.ultimate_gauge=0;var hp0: float=foe.current_hp;var hp_far: float=far.current_hp
+	u.receive_damage(99999,foe)
+	step(b,1.4)
+	verify(foe.current_hp==hp0,"…the energy gathers first")
+	step(b,.2)
+	verify(is_equal_approx(hp0-foe.current_hp,expect) and far.current_hp==hp_far,"화려한 퇴장!: fixed 40 + physical 50% + magic 45% (x1.1) around it (%d)"%(hp0-foe.current_hp))
+	verify(ally.ultimate_gauge>=10,"…and every ally gets 궁극기 게이지 10")
 	b.queue_free()
