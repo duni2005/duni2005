@@ -1875,6 +1875,17 @@ func draw_bars(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,paint: bool=
 	if u.shield_hp>0:
 		round_rect.call(Rect2(1,-4,w,3).grow(1),2,Color(0,0,0,.6))
 		round_rect.call(Rect2(1,-4,roundf(w*minf(1,u.shield_hp/100)),3),1,Color("7ddfff"))
+	# Parry: a round mark right of the bars, filling as the cooldown runs, bright when ready.
+	var pr: float=maxf(4,roundf(plate_h*.5));var pc: Vector2=corner+Vector2(w+3+pr,plate_h*.5)
+	canvas.draw_circle(pc,pr+1,Color(0,0,0,.75))
+	var left: float=clampf(u.parry_cooldown/maxf(.01,u.parry.cooldown_total),0,1)
+	if left<=0:
+		canvas.draw_circle(pc,pr,Color("8fe9ff"));canvas.draw_arc(pc,pr*.5,0,TAU,12,Color("ffffff"),maxf(1,pr*.3),true)
+	else:
+		canvas.draw_circle(pc,pr,Color("1c2433"))
+		var pie:=PackedVector2Array([pc])
+		for i in range(17):pie.append(pc+Vector2.from_angle(-PI/2+TAU*(1-left)*i/16.0)*pr)
+		if left<1:canvas.draw_colored_polygon(pie,Color("4f8aa0"))
 	canvas.draw_set_transform_matrix(parent)
 	return hp_rect
 ## Above the HP bar: 출혈 stacks (left) and 치유불가 (right). On a 홀리우드 host the bar wears a

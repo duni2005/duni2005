@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -158,6 +158,8 @@ func duel(tree: SceneTree,rows: Array,seed: int=5) -> BattleManager:
 	SynergyCatalog.enabled=false
 	b.start_battle(setup.placements(),seed);b.set_physics_process(false)
 	SynergyCatalog.enabled=true
+	# Parrying is automatic: hits land as written unless a test readies the parry itself.
+	for u in b.units:u.parry_cooldown=999
 	return b
 func step(b: BattleManager,seconds: float) -> void:
 	for i in range(roundi(seconds*60)):
@@ -4231,7 +4233,7 @@ func growth_items_2(tree: SceneTree) -> void:
 	for i in range(5):Growth.on_parry(u[0])
 	verify(Growth.saint_tier(u[0])==3 and foe.current_hp<hp,"검의 경지 3: a parry fires a sword wave")
 	for i in range(9):Growth.on_parry(u[0])
-	verify(Growth.saint_tier(u[0])==4 and u[0].state_value("saintStacks")==20 and is_equal_approx(Growth.perfect_after(u[0]),.4),"검의 경지 4: perfect parry window x2, max 20")
+	verify(Growth.saint_tier(u[0])==4 and u[0].state_value("saintStacks")==20 and is_equal_approx(Growth.parry_bonus(u[0]),.2),"검의 경지 4: parry success +20%, max 20")
 	u[0].parry_remaining=.6;verify(ParryController.perfect(u[0]) and not ParryController.perfect(u[2]) or u[2].parry_remaining<=0,"검의 경지 4: 0.6 s left still perfect")
 	u[0].parry_remaining=0
 	verify(is_equal_approx(Growth.evasion(u[0]),minf(40,floorf(maxf(0,u[0].move_speed-80)/10)*4)),"바람 걸음: evasion from speed over 80")
@@ -4334,4 +4336,24 @@ func watch_towers(tree: SceneTree) -> void:
 	var sp: float=ElementEffects.attack_speed(far)
 	bk.ability.dealt_damage(bk,far,10,{"dmg":&"basic"})
 	verify(far.state_value("towerSlowTime")==5 and is_equal_approx(ElementEffects.attack_speed(far),sp*.6),"후열: the hit enemy attacks 40% slower for 5 s")
+	b.queue_free()
+
+## 패링: automatic on any hit but damage over time, 10 s cooldown, 30% at defense = power,
+## the counter only reaches an attacker in range.
+func parry_rules(tree: SceneTree) -> void:
+	var b: BattleManager=duel(tree,[[0,0,Vector2(300,400)],[1,1,Vector2(600,300)],[1,1,Vector2(600,500)]])
+	var w: BattleUnit=b.units[0];var near: BattleUnit=b.units[1];var far: BattleUnit=b.units[2]
+	near.position=Vector2(340,400);far.position=Vector2(760,400)
+	verify(is_equal_approx(ParryController.success_chance(w,CombatRules.defense(w)),.3),"패링: 30% when defense = power")
+	w.parry_cooldown=0
+	b.damage_resolver.resolve(near,w,20,{"status":&"burn"})
+	verify(w.parry_cooldown==0,"패링: never against damage over time")
+	b.damage_resolver.resolve(near,w,20,{"attack_token":"p1"})
+	verify(is_equal_approx(w.parry_cooldown,10),"패링: a ready unit parries the next hit, success or not; cooldown 10 s")
+	var hp_far: float=far.current_hp;w.parry.counter_targets.clear()
+	w.parry.reprisal(w,far,40)
+	verify(far.current_hp==hp_far and far.stun_remaining<=0,"패링: an attacker out of range takes no counter, stun or push")
+	var hp_near: float=near.current_hp;w.parry.counter_targets.clear()
+	w.parry.reprisal(w,near,40)
+	verify(near.current_hp<hp_near and near.stun_remaining>1,"패링: an attacker in range is countered and stunned")
 	b.queue_free()

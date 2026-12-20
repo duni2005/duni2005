@@ -110,8 +110,8 @@ static func advance(u,stats: UnitCombatStats,dt: float) -> void:
 static func saint_tier(u) -> int:return mini(4,int(u.state_value("saintStacks")/ItemTuning.SAINT_STEP)) if has(u,&"swordSaint") else 0
 static func parry_cooldown(u) -> float:return 1-ItemTuning.SAINT_COOLDOWN if saint_tier(u)>=1 else 1.0
 static func counter_factor(u) -> float:return ItemTuning.SAINT_COUNTER if saint_tier(u)>=2 else 1.0
-## The perfect-parry window (ParryController: parry_remaining above this).
-static func perfect_after(u) -> float:return ItemTuning.SAINT_PERFECT if u.battle!=null and u.battle.full_characters_enabled and saint_tier(u)>=4 else .8
+## 검의 경지 4: parry success up.
+static func parry_bonus(u) -> float:return ItemTuning.SAINT_PARRY if saint_tier(u)>=4 else 0.0
 ## 바람 걸음: evasion from move speed.
 static func evasion(u) -> float:
 	if not has(u,&"windGod"):return 0.0

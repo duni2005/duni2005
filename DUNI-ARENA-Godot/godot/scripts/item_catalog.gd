@@ -521,7 +521,7 @@ static func effect_text(effect: StringName) -> String:
 		&"bloodContract":return "[피의 값]\n잃은 HP 10%%당 출혈 공격 피해 +%s (최대 +%s)"%[p.call(ItemTuning.CONTRACT_STEP),p.call(ItemTuning.CONTRACT_MAX)]
 		&"shieldLord":return "[철벽 공세]\n전투 시작 시 방어력 2당 물리 피해 +1"
 		&"nebulaCrown":return "[성운]\n궁극기를 쓰면 마법 피해 %d당 별똥별 1개가 적에게 떨어짐 (개당 장착자 마법 피해 %s, 최대 %d개 · 빛 · 범위)"%[int(ItemTuning.NEBULA_PER),p.call(UnitStatTable.ITEM[&"nebula_star"][3]),ItemTuning.NEBULA_MAX]
-		&"swordSaint":return "[검의 경지]\n패링에 성공하면 경지 1 (최대 %d, 전투 동안). 경지 %d마다 한 단계: 패링 쿨타임 -%s → 패링 반격 피해 %d배 → 패링 성공 시 검기 발사 → 완벽 패링 시간 2배"%[int(ItemTuning.SAINT_MAX),int(ItemTuning.SAINT_STEP),p.call(ItemTuning.SAINT_COOLDOWN),int(ItemTuning.SAINT_COUNTER)]
+		&"swordSaint":return "[검의 경지]\n패링에 성공하면 경지 1 (최대 %d, 전투 동안). 경지 %d마다 한 단계: 패링 쿨타임 -%s → 패링 반격 피해 %d배 → 패링 성공 시 검기 발사 → 패링 성공률 +%s"%[int(ItemTuning.SAINT_MAX),int(ItemTuning.SAINT_STEP),p.call(ItemTuning.SAINT_COOLDOWN),int(ItemTuning.SAINT_COUNTER),p.call(ItemTuning.SAINT_PARRY)]
 		&"windGod":return "[바람 걸음]\n이동속도 %d 초과 10당 회피 +%d (최대 +%d). 회피할 때마다 %d초 동안 이동속도 +%s (최대 %d번)"%[int(ItemTuning.WIND_GOD_BASE),int(ItemTuning.WIND_GOD_STEP),int(ItemTuning.WIND_GOD_MAX),int(ItemTuning.WIND_GOD_TIME),p.call(ItemTuning.WIND_GOD_SPEED),int(ItemTuning.WIND_GOD_STEPS)]
 		&"giantFist":return "[체중 실은 주먹]\n기본공격에 장착자 최대 HP %s만큼 물리 피해 추가 (보스·미니보스 %s)"%[p.call(ItemTuning.FIST_HP),p.call(ItemTuning.FIST_BOSS)]
 		&"legionStaff":return "[군단]\n살아 있는 소환수 1마리당 공격력 +%s (최대 +%s). 소환수 %d마리 이상이면 소환수 전원 공격속도 +%s"%[p.call(ItemTuning.LEGION_STEP),p.call(ItemTuning.LEGION_MAX),ItemTuning.LEGION_FULL,p.call(ItemTuning.LEGION_SPEED)]

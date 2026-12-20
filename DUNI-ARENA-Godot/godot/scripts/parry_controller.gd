@@ -2,15 +2,26 @@ class_name ParryController
 extends RefCounted
 var rolls: Dictionary = {}
 var counter_targets: Dictionary = {}
+## The cooldown the last parry started (for the ring next to the HP bar).
+var cooldown_total: float = ParryReadiness.NORMAL_COOLDOWN
+## Around the parrying unit: enemies are knocked back; the attacker is answered only inside it.
+const RANGE: float = 220.0
 static func perfect(unit) -> bool:
-	return unit.stun_remaining <= 0 and unit.parry_remaining > Growth.perfect_after(unit) + 1e-8
+	return unit.stun_remaining <= 0 and unit.parry_remaining > .8 + 1e-8
 static func factor(unit) -> float:
 	return 1 if unit.stun_remaining > 0 else 0 if perfect(unit) else .4 if unit.parry_remaining > 0 else 1
 static func available(unit) -> bool:
 	if unit.battle.full_characters_enabled and (unit.unavailable() or not unit.frog_action.is_empty() or not unit.hero_rescue.is_empty() or not unit.machine_dash.is_empty() or not unit.ultimate.cast.is_empty() or not unit.duel.is_empty()):return false
 	return unit.alive and not unit.battle.finished and unit.stun_remaining <= 0 and unit.parry_cooldown <= 0 and unit.parry_remaining <= 0 and unit.evade_remaining <= 0 and unit.dodge_state.is_empty() and unit.strategy_dash.is_empty() and unit.combat_state in [CombatController.State.IDLE, CombatController.State.WINDUP]
+## Ready to parry: off cooldown and free to act (stunned or mid-ultimate units cannot).
+static func can_parry(unit) -> bool:
+	if unit.battle.full_characters_enabled and (unit.unavailable() or not unit.frog_action.is_empty() or not unit.hero_rescue.is_empty() or not unit.machine_dash.is_empty() or not unit.ultimate.cast.is_empty() or not unit.duel.is_empty()):return false
+	return unit.alive and not unit.battle.finished and unit.stun_remaining <= 0 and unit.parry_cooldown <= 0 and unit.dodge_state.is_empty() and unit.strategy_dash.is_empty()
+## 30% when defense equals the attack's power.
+const BASE_SUCCESS: float = .3
 static func success_chance(unit, power: float) -> float:
-	return minf(1, clampf(pow(CombatRules.defense(unit) / maxf(1, power), 1.2), .08, 1) * StanceRules.pick(unit, 1.0, StanceRules.CAUTIOUS_PARRY_SUCCESS, 1.0) + (BuildItems.parry_bonus(unit) if unit.battle != null and unit.battle.full_characters_enabled else 0.0))
+	var full: bool = unit.battle != null and unit.battle.full_characters_enabled
+	return minf(1, clampf(BASE_SUCCESS * pow(CombatRules.defense(unit) / maxf(1, power), 1.2), .05, 1) * StanceRules.pick(unit, 1.0, StanceRules.CAUTIOUS_PARRY_SUCCESS, 1.0) + (BuildItems.parry_bonus(unit) + Growth.parry_bonus(unit) if full else 0.0))
 func start(unit, source = null) -> bool:
 	if not available(unit) or unit.battle.clock.is_turning_paused(): return false
 	unit.combat.cancel(unit)
@@ -28,25 +39,40 @@ func start(unit, source = null) -> bool:
 	unit.battle.emit_combat_event(&"parry_start", unit.position, {"actor_id": unit.battle_id})
 	ElementEffects.on_action(unit)
 	return true
+## A ready unit parries any hit but damage over time on its own: the cooldown starts and the
+## success roll decides. Every contact of the same attack gets the same answer.
 func try_block(unit, source, power: float, token: Variant) -> bool:
-	if not perfect(unit): return false
 	var key: String = str(token) if token != null else "%d:%d:%s" % [source.battle_id, source.combat.attack_serial, power]
-	if not rolls.has(key): rolls[key] = unit.battle.rng.randf() < success_chance(unit, power) * unit.mind.parry_factor(unit)
-	if not rolls[key]:
-		unit.parry_remaining = minf(unit.parry_remaining, .8)
+	if rolls.has(key): return rolls[key]
+	if not can_parry(unit) or unit.battle.clock.is_turning_paused(): return false
+	rolls.clear()
+	cooldown_total = ParryReadiness.cooldown_duration(unit) * (Growth.parry_cooldown(unit) if unit.battle.full_characters_enabled else 1.0)
+	unit.parry_cooldown = cooldown_total
+	var ok: bool = unit.battle.rng.randf() < success_chance(unit, power) * unit.mind.parry_factor(unit)
+	rolls[key] = ok
+	if not ok:
+		unit.battle.emit_combat_event(&"parry_fail", unit.position, {"actor_id": unit.battle_id})
 		return false
+	counter_targets.clear()
+	unit.parry_counter_used = false
+	unit.parry_pulse_used = false
+	if is_instance_valid(source) and (not unit.battle.full_characters_enabled or unit.data.type_id!=18): unit.facing = (source.position - unit.position).angle()
 	reprisal(unit, source, power)
-	if unit.data.type_id == 0 and not unit.parry_counter_used:
+	if unit.data.type_id == 0 and not unit.parry_counter_used and in_range(unit, source):
 		unit.parry_counter_used = true
 		unit.combat.start_counter(unit, source)
 	unit.battle.emit_combat_event(&"parry_success", unit.position, {"actor_id": unit.battle_id, "source_id": source.battle_id})
+	ElementEffects.on_action(unit)
 	return true
+static func in_range(unit, source) -> bool:
+	return is_instance_valid(source) and source.alive and unit.position.distance_to(source.position) <= RANGE
 func reprisal(unit, source, power: float, strength: float = 1) -> void:
 	if counter_targets.has(source.battle_id): return
 	counter_targets[source.battle_id] = true
 	unit.parry_pulse_used = true
-	unit.battle.spawn_combat_wave(&"parry", unit.position, [unit.battle_id], 220, .7, 470, [unit.battle_id, source.battle_id])
-	if source.alive and source.team != unit.team:
+	# Enemies nearby are only pushed away; the attacker is answered only when it is close.
+	unit.battle.spawn_combat_wave(&"parry", unit.position, [unit.battle_id], RANGE, 0, 470, [unit.battle_id, source.battle_id])
+	if in_range(unit, source) and source.team != unit.team:
 		var amount: float = CombatRules.js_round(clampf(CombatRules.attack(unit) * .65 + power * .1, 10, 30) * strength * (Growth.counter_factor(unit) if unit.battle.full_characters_enabled else 1.0))
 		unit.battle.damage_resolver.resolve(unit, source, amount, {"parry_recoil": true, "critical": false, "impulse": 0})
 		if source.alive:

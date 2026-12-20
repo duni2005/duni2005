@@ -27,7 +27,7 @@ func advance(battle, delta: float) -> void:
 				break
 		if source == null: continue
 		hit_ids[unit.battle_id] = true
-		StatusController.stun(unit,stun_duration)
+		if stun_duration>0:StatusController.stun(unit,stun_duration)
 		var direction: Vector2 = (unit.position-origin).normalized()
 		KnockbackController.apply(unit,direction*force*(1-.25*clampf(origin.distance_to(unit.position)/radius,0,1)),source)
-		battle.emit_combat_event(&"wave_stun",unit.position,{"kind":kind,"actor_id":unit.battle_id,"duration":stun_duration})
+		if stun_duration>0:battle.emit_combat_event(&"wave_stun",unit.position,{"kind":kind,"actor_id":unit.battle_id,"duration":stun_duration})

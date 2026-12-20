@@ -18,7 +18,8 @@ func initialize(rng: RandomNumberGenerator) -> void:
 	side = -1 if rng.randf() < .5 else 1
 static func chances(unit) -> Dictionary:
 	var low: float = 1-clampf(unit.current_hp/unit.max_hp, 0, 1)
-	var ready: bool = ParryController.available(unit)
+	# Parrying happens on its own when a hit lands (ParryController.try_block): the AI never picks it.
+	var ready: bool = false
 	var shift: Vector3 = StanceRules.reaction(unit)
 	var p: float = clampf(.36+low*.32+shift.x, .12, .66) if ready else 0
 	var d: float = clampf((.12 if ready else .18)+low*(.12 if ready else .2)+shift.y, .04, .26 if ready else .42)

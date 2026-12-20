@@ -111,7 +111,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		var interception: Dictionary=CharacterCombat.intercept(target,source,damage,options)
 		if not interception.is_empty():out.reflected_damage=interception.get("reflected",0);return complete(source,target,out)
 	var power: float = options.get("attack_power", damage)
-	if not collision and not recoil and not transcend and target.parry.try_block(target, source, power, options.get("attack_token")):
+	if not collision and not recoil and not transcend and not &"dot" in spec.get("tags", []) and target.parry.try_block(target, source, power, options.get("attack_token")):
 		out.parried = true
 		return complete(source, target, out)
 	var reducing: bool = not recoil and not collision and not status and target.stun_remaining <= 0 and target.parry_remaining > 0
@@ -169,22 +169,6 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		DodgeController.start(target, source)
 		out.avoided = true
 		return complete(source, target, out)
-	var warrior_defended: bool = not transcend and not duel_result and not collision and not recoil and not reducing and target.stun_remaining <= 0 and target.data.type_id == 0 and target.defense_cooldown <= 0 and target.parry_cooldown <= 0
-	if warrior_defended:
-		target.defense_cooldown = ParryReadiness.cooldown_duration(target)
-		target.parry_cooldown = target.defense_cooldown
-		target.facing = angle+PI
-		var perfect: bool = rng.randf() < .2*ParryController.success_chance(target,power)
-		target.parry.counter_targets.clear()
-		target.parry_pulse_used = false
-		target.parry.reprisal(target,source,power,1 if perfect else .75)
-		amount = 0 if perfect else ceilf(amount*.5)
-		impulse *= .05 if perfect else .3
-		target.combat.cancel(target)
-		out.parried = perfect
-		out.damage_reduced = not perfect
-		battle.emit_combat_event(&"warrior_parry",target.position,{"actor_id":target.battle_id,"perfect":perfect})
-		ElementEffects.on_action(target)
 	var shares: Array[Dictionary]=[]
 	var executed: bool=false
 	if battle.full_characters_enabled:
@@ -221,7 +205,6 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	if battle.full_characters_enabled:
 		CharacterCombat.apply_shares(target,shares)
 		target.ability.after_damage(target,source,out.hp_damage,options)
-	if warrior_defended and target.alive: target.combat.start_counter(target,source)
 	if full and not collision and (out.hp_damage > 0 or out.shield_absorbed > 0):
 		ElementEffects.on_hit(source,target,out,spec,options);ItemEffects.after_hit(source,target,out,spec,options)
 		if is_instance_valid(source) and source.team!=target.team:SynergyCatalog.after_hit(source,target,spec,options)
