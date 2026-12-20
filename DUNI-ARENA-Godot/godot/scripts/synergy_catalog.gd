@@ -66,6 +66,7 @@ const BLADE: StringName = &"blade"
 const DARKNESS: StringName = &"darkness"
 const DESTROY: StringName = &"destroy"
 const RESONANCE: StringName = &"resonance"
+const WATCHER: StringName = &"watcher"
 ## 메인 시너지: its own units' attack at each step.
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
@@ -129,6 +130,8 @@ const DEFS = {
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
 	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_wait": [.08, .15, .30], "lost": [.008, .015, .03],
 		"text": "몬스터 유닛의 공격력이 증가합니다.\n참전하지 않고 대기 중인 길드원 수만큼, 그리고 자신이 잃은 HP에 비례해 몬스터 유닛의 피해량이 증가합니다.", "later": ""},
+	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
+		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
@@ -175,7 +178,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -230,6 +233,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
 			if d.has("volley"):text += " · 일제사격 %d회" % int(d.volley[i])
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
+			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
 			return text
 		&"tag":
@@ -335,7 +339,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
 		# 몬스터: the guild's living units left out of the battle.
 		if active.has(MONSTER) and g != null:
-			battle.synergy_waiting[team] = maxi(0, g.living_members().size() - units.size())
+			battle.synergy_waiting[team] = maxi(0, g.living_members().filter(func(m):return not m.unit_type_id in CharacterCatalog.TOWER_TYPES).size() - units.filter(func(v):return not v.data.type_id in CharacterCatalog.TOWER_TYPES).size())
 ## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
 const BEAST_HP = [1.3, 2.2, 3.5]
 const BEAST_ATTACK = [1.3, 1.8, 2.6]
@@ -984,3 +988,28 @@ static func trait_points(source, tags: Array) -> float:
 	for kind in BattlePassives.active(source.battle, source.team):
 		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:points += roundf(StrategyCardCatalog.get_card(kind).amount * 100)
 	return points
+
+## 감시탑 front row: board x past this (the deployment zone's right half, toward the enemy).
+const TOWER_SPLIT: float = 210.0
+## A 감시탑 at `point` (arena) of `team` stands in the front row.
+static func tower_front(point: Vector2, team: int) -> bool:
+	return side_point(point * ArenaMap.BOARD / ArenaMap.side, team).x > TOWER_SPLIT
+## 백색 눈 (감시자): how many 감시탑 the step allows (0 when off).
+static func tower_count(step: int) -> int:return int(DEFS[WATCHER].towers[step - 1]) if step > 0 else 0
+## The 감시자 step of the units in `entries` (deployment entries; 감시탑 never count).
+static func watcher_step(guild: GuildManager, entries: Array) -> int:
+	var types: Array = []
+	for e in entries:
+		var m: GuildMemberState = guild.get_member(e.member_id)
+		if m != null:types.append(m.unit_type_id)
+	return tier(WATCHER, int(counts(types).get(WATCHER, 0)))
+## 백색 눈: the guild gets 감시탑 up to the step's count (kept once won, with their levels and gear).
+## Returns the newly made members.
+static func sync_watch(guild: GuildManager, step: int) -> Array:
+	var made: Array = []
+	var have: int = guild.all_members().filter(func(m):return m.unit_type_id == CharacterCatalog.WATCH_TOWER).size()
+	for i in range(maxi(0, tower_count(step) - have)):
+		var m: GuildMemberState = guild.create_member(CharacterCatalog.WATCH_TOWER)
+		if m != null:made.append(m)
+	return made
+

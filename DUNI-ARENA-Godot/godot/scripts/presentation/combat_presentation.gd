@@ -998,6 +998,11 @@ func advance(delta: float) -> void:
 					add_effect("griffin_gust",e.point-Vector2.from_angle(ta)*20,Color("c8f7e6"),70 if boosted else 52,.3,ta);effects[-1]["cone"]=.7
 					particles.burst(e.point,Color("ffb070") if boosted else Color("e8fff6"),10 if boosted else 7,280,ta,"spark",true)
 					if boosted:camera.impact(4,e.point)
+				"tower_shot":
+					# 감시탑 후열: a violet flash from the tower's eye.
+					var ta2: float=float(e.metadata.get("angle",0));var eye: Vector2=e.point+Vector2.from_angle(ta2)*26
+					add_effect("griffin_gust",eye,Color("c9b8ff"),46,.22,ta2);effects[-1]["cone"]=.5
+					particles.burst(eye,Color("b9a8ff"),8,240,ta2,"spark",true)
 				"artillery_fire":
 					# 포격: a muzzle flash and smoke from the cannon's mouth.
 					var fa: float=float(e.metadata.get("angle",0));var mouth: Vector2=e.point+Vector2.from_angle(fa)*44
@@ -1361,7 +1366,7 @@ func _draw_battle() -> void:
 				if u.synergy_hold_until>0:
 					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
 					VfxArt.arc(self,u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);VfxArt.arc(self,u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
-	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed();_draw_artillery()
+	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed();_draw_artillery();_draw_watch_towers()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
 	# glow from step 2 and rising sparks at step 3.
 	if not battle.finished:
@@ -2929,3 +2934,23 @@ func _draw_artillery() -> void:
 			VfxArt.glow(self,Vector2(-9,-7),6+6*k,Color("ffb347"),.3+.5*k)
 		draw_set_transform_matrix(parent_transform)
 
+
+
+## 감시탑: a stone base under it; the front row's beam runs to its target (white-gold, flickering),
+## the back row's eye glows violet.
+func _draw_watch_towers() -> void:
+	for u in battle.units:
+		if not u.alive or u.data.type_id!=CharacterCatalog.WATCH_TOWER:continue
+		var s: float=u.combat_scale();var front: bool=u.state_value("towerFront")>0
+		var col: Color=Color("fff0b0") if front else Color("b9a8ff")
+		draw_set_transform_matrix(parent_transform*Transform2D(0,Vector2(1,.42),0,u.position+Vector2(0,22)*s))
+		draw_circle(Vector2.ZERO,30*s,Color("3a3f4a",.55));VfxArt.arc(self,Vector2.ZERO,30*s,0,TAU,40,Color(col,.6),2.5,true)
+		draw_set_transform_matrix(parent_transform)
+		VfxArt.glow(self,u.position+Vector2(0,-34)*s,12*s,col,.35+.15*sin(real_age*4+u.battle_id))
+		if not front:continue
+		var t=battle.find_actor(str(u.character_specific_state.get("beamTarget","")))
+		if t==null or not t.alive:continue
+		var from: Vector2=u.position+Vector2(0,-30)*s;var to: Vector2=t.position
+		var w: float=(5+1.5*sin(real_age*30))*s
+		draw_line(from,to,Color("ffd36b",.35),w*2.4,true);draw_line(from,to,Color("fff4d1",.9),w,true);draw_line(from,to,Color(1,1,1),w*.35,true)
+		VfxArt.glow(self,to,16*s,Color("ffe08a"),.6)

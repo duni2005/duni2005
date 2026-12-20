@@ -48,6 +48,15 @@ func remove(member_id: String) -> bool:
 			return true
 	return false
 
+## 백색 눈: 감시탑 beyond what the 감시자 step allows are taken off (the last placed first).
+func trim_towers() -> Array:
+	var removed: Array = []
+	var allow: int = SynergyCatalog.tower_count(SynergyCatalog.watcher_step(guild, _entries))
+	for i in range(_entries.size() - 1, -1, -1):
+		if DeploymentRules.towers(guild, _entries) <= allow:break
+		if GuildManager.is_tower(guild.get_member(_entries[i].member_id)):removed.append(_entries[i].member_id);_entries.remove_at(i)
+	return removed
+
 func clear() -> void:
 	_entries.clear()
 
@@ -55,7 +64,10 @@ func restore(formation: FormationState) -> int:
 	clear()
 	if formation == null:
 		return 0
-	for saved in formation.snapshot():
+	# 감시탑 last: they need the 감시자 units placed before them.
+	var saved_rows: Array = formation.snapshot()
+	saved_rows.sort_custom(func(a, b):return int(GuildManager.is_tower(guild.get_member(a.member_id))) < int(GuildManager.is_tower(guild.get_member(b.member_id))))
+	for saved in saved_rows:
 		var member: GuildMemberState = guild.get_member(saved.member_id)
 		if member == null or not member.is_alive() or get_entry(saved.member_id) != null:
 			continue

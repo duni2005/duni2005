@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -164,7 +164,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==76 and CharacterCatalog.playable().size()==69,"76 characters in the catalog (one test unit, two boss units, four summons)")
+	verify(CharacterCatalog.all().size()==77 and CharacterCatalog.playable().size()==69,"77 characters in the catalog (one test unit, two boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -582,7 +582,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==76,"all 76 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==77,"all 77 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -4298,3 +4298,40 @@ func enemy_reload_hp() -> void:
 	var bm: TowerMapState=back.run.tower.map
 	verify(bm.get_room(fresh.room_id).enemy_state.values().all(func(e):return is_equal_approx(e.current_hp,e.combat_stats.max_hp)),"reload: an unfought room's enemies start at full HP")
 	verify(bm.get_room(fought.room_id).enemy_state.values().all(func(e):return e.current_hp<e.combat_stats.max_hp*.5),"reload: a fought room keeps its enemies' HP")
+
+func watch_towers(tree: SceneTree) -> void:
+	var W: StringName=SynergyCatalog.WATCHER;var T: int=CharacterCatalog.WATCH_TOWER
+	verify(SynergyCatalog.is_main(W) and W in SynergyCatalog.of(17) and W in SynergyCatalog.of(38) and SynergyCatalog.of(T).is_empty(),"감시자: main synergy of 히어로 · 역병; 감시탑 has none")
+	verify([1,2,3].map(func(s):return SynergyCatalog.tower_count(s))==[1,2,5] and SynergyCatalog.tower_count(0)==0,"백색 눈: 1 / 2 / 5 감시탑")
+	verify(not T in CharacterCatalog.playable(),"감시탑: never recruited or an enemy")
+	var g:=GuildManager.new()
+	var hero: GuildMemberState=g.create_member(17);var plague: GuildMemberState=g.create_member(38)
+	var before: int=g.roster_count()
+	verify(SynergyCatalog.sync_watch(g,1).size()==1 and SynergyCatalog.sync_watch(g,1).is_empty() and SynergyCatalog.sync_watch(g,2).size()==1,"백색 눈: 감시탑 are given up to the step, once")
+	var towers: Array=g.all_members().filter(func(m):return m.unit_type_id==T)
+	verify(towers.size()==2 and g.roster_count()==before,"감시탑 take no guild place")
+	verify(not TowerContentService.new(g,RandomNumberGenerator.new()).promotion_eligible(towers[0]),"감시탑 cannot promote")
+	var plan:=DeploymentPlan.new(g)
+	verify(plan.place(towers[0].member_id,Vector2(300,300))==DeploymentRules.Code.TOWER_LOCKED,"감시탑: locked without 감시자")
+	plan.place(hero.member_id,Vector2(100,200));plan.place(plague.member_id,Vector2(100,400))
+	verify(plan.place(towers[0].member_id,Vector2(300,300))==DeploymentRules.Code.OK and DeploymentRules.counted(g,plan.entries())==2,"감시탑: placed with 감시자 (2), no sortie place")
+	verify(plan.place(towers[1].member_id,Vector2(100,600))==DeploymentRules.Code.TOWER_LOCKED,"감시자 2: one 감시탑 only")
+	verify(DeploymentRules.validate_all(g,plan.entries(),[])==DeploymentRules.Code.OK,"validate_all: 감시탑 after the 감시자 units")
+	plan.remove(plague.member_id)
+	verify(plan.trim_towers()==[towers[0].member_id] and plan.get_entry(towers[0].member_id)==null,"감시자 off: the placed 감시탑 is taken off")
+	# Battle: a front-row tower (right half) beams, a back-row one shells.
+	var b: BattleManager=duel(tree,[[T,0,Vector2(320,300)],[T,0,Vector2(120,500)],[0,1,Vector2(600,300)],[0,1,Vector2(700,600)]])
+	var fr: BattleUnit=b.units[0];var bk: BattleUnit=b.units[1];var near: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
+	verify(fr.state_value("towerFront")==1 and bk.state_value("towerFront")==0,"앞열 / 후열 from where it stands")
+	verify(fr.max_hp>=fr.data.max_hp*1.4 and ItemEffects.immovable(fr) and ItemEffects.immovable(bk),"앞열: max HP +50%; both immovable")
+	var def0: float=CombatRules.defense_sum(near);var hp0: float=near.current_hp
+	for i in range(6):fr.ability.tick(fr,.1)
+	verify(near.current_hp<hp0 and CombatRules.defense_sum(near)<def0*.7 and fr.character_specific_state.get("beamTarget","")==near.actor_id(),"앞열: beam on the nearest enemy, defense -40%")
+	var shots: int=b.projectiles.size()
+	bk.ability.tick(bk,3.1)
+	var shell=b.projectiles.back()
+	verify(b.projectiles.size()==shots+1 and shell.kind=="towerShell" and shell.metadata.get("lock","")==far.actor_id(),"후열: a shell at the farthest enemy")
+	var sp: float=ElementEffects.attack_speed(far)
+	bk.ability.dealt_damage(bk,far,10,{"dmg":&"basic"})
+	verify(far.state_value("towerSlowTime")==5 and is_equal_approx(ElementEffects.attack_speed(far),sp*.6),"후열: the hit enemy attacks 40% slower for 5 s")
+	b.queue_free()

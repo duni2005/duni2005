@@ -65,3 +65,7 @@ func member_stats(member: GuildMemberState) -> UnitCombatStats:
 	return GuildMemberCombatStats.assemble(definition(member.unit_type_id),member,InventoryService.new(state))
 func member_max_hp(member: GuildMemberState) -> float:
 	return member_stats(member).max_hp if state.tower!=null else definition(member.unit_type_id).max_hp
+## 감시탑 (감시자 synergy) do not take a guild place.
+static func is_tower(member: GuildMemberState) -> bool:return member != null and member.unit_type_id in CharacterCatalog.TOWER_TYPES
+func roster_count() -> int:return all_members().filter(func(m):return not is_tower(m)).size()
+

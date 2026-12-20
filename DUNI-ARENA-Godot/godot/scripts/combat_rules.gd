@@ -14,12 +14,14 @@ static func attack_factor(unit) -> float:
 static func defense(unit) -> float:
 	return maxf(1, defense_sum(unit))
 ## Defense before the legacy floor of 1; the new mitigation curve also handles negative values.
+## 감시탑 앞열: the enemy under its beam has less defense.
+const WATCH_TOWER = preload("res://scripts/abilities/watch_tower_ability.gd")
 static func defense_sum(unit) -> float:
 	var aura: float=0
 	if unit.battle.full_characters_enabled:
 		for friend in unit.battle.units:
 			if friend.alive:aura=maxf(aura,friend.ability.defense_aura(friend,unit))
-	return ((unit.defense_power + unit.additional_defense+EquipmentCombatEffects.armor(unit)+aura-(GapItems.armor_break(unit) if unit.battle.full_characters_enabled else 0.0)) * (1.15 if unit.stance == CombatStance.COVER else 1)*(unit.ability.defense_factor(unit) if unit.battle.full_characters_enabled else 1))
+	return ((unit.defense_power + unit.additional_defense+EquipmentCombatEffects.armor(unit)+aura-(GapItems.armor_break(unit) if unit.battle.full_characters_enabled else 0.0)) * (1.15 if unit.stance == CombatStance.COVER else 1)*(unit.ability.defense_factor(unit) if unit.battle.full_characters_enabled else 1))*(1-WATCH_TOWER.BEAM_DEFENSE if WATCH_TOWER.beamed(unit) else 1.0)
 ## Damage left after defense: defense plus physical or magic defense for that kind of hit.
 ## `pen`: share of a positive defense the attack ignores (관통의 송곳, 무한의 칼날).
 static func mitigation(unit, kind: StringName, pen: float = 0) -> float:

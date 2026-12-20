@@ -178,7 +178,10 @@ func _rebuild_roster() -> void:
 		# 사냥 허가증: dimmed in a chapter boss room, with the reason on the card.
 		var locked: bool=DeploymentRules.boss_locked(guild,member)
 		if locked:button.status_text="사냥 허가증 · 보스 방 불가";button.tooltip_text="사냥 허가증을 낀 유닛은 챕터 보스 방에 출정할 수 없습니다."
-		button.disabled = not board.editing or not member.is_alive() or locked
+		# 감시탑: only while the 감시자 step allows one more (a placed one can still move).
+		var tower_off: bool=GuildManager.is_tower(member) and not placed and DeploymentRules.towers(guild,plan.entries())>=tower_allow
+		if tower_off:button.status_text="감시자 필요";button.tooltip_text="감시자 시너지 단계만큼 배치할 수 있습니다."
+		button.disabled = not board.editing or not member.is_alive() or locked or tower_off
 		button.queue_redraw()
 	for child in roster.get_children():
 		if child.name not in ids:roster.remove_child(child);child.queue_free()
@@ -383,6 +386,7 @@ func _update_synergies() -> void:
 	if jet!=board.offering_circle:board.offering_circle=jet;board.queue_redraw()
 	var king: bool=synergy_tracker.rows.any(func(r):return r.key==SynergyCatalog.GLADIATOR and r.tier>0)
 	if king!=board.king_spot:board.king_spot=king;board.queue_redraw()
+	_sync_towers()
 	# 금단의 기술: its 특수 gear follows the placed units' step.
 	if guild.state.tower!=null:
 		var forbidden: Array=synergy_tracker.rows.filter(func(r):return r.key==SynergyCatalog.FORBIDDEN)
@@ -392,6 +396,18 @@ func _update_synergies() -> void:
 	synergy_tracker.position=Vector2(view.x-synergy_tracker.size.x-6,board.get_global_rect().position.y+28)
 	if is_instance_valid(battle) and battle.started and not battle.finished:
 		status.text = "전투 %.1f초 · %d×" % [battle.clock.elapsed,int(battle.clock.speed)]
+
+## 백색 눈 (감시자): the guild gets its 감시탑, the roster opens them, and 감시탑 beyond the step's count
+## leave the field.
+var tower_allow: int = 0
+func _sync_towers() -> void:
+	var step: int=SynergyCatalog.watcher_step(guild,plan.entries())
+	var made: Array=SynergyCatalog.sync_watch(guild,step)
+	var removed: Array=plan.trim_towers()
+	var allow: int=SynergyCatalog.tower_count(step)
+	if not removed.is_empty():status.text="감시자 단계가 내려가 감시탑 %d개의 배치가 취소되었습니다."%removed.size();board.queue_redraw()
+	if board.tower_line!=(allow>0):board.tower_line=allow>0;board.queue_redraw()
+	if not made.is_empty() or not removed.is_empty() or allow!=tower_allow:tower_allow=allow;_refresh_roster()
 
 ## 금단의 장비 came or went: the roster shows the new gear; one won for the first time is shown off.
 func _on_forbidden_gear(first: Array) -> void:

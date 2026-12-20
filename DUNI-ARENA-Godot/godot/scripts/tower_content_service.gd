@@ -306,7 +306,7 @@ func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
 func token_offer(choice: StringName) -> Dictionary:return PVP_TOKEN_SHOP[choice] if pvp() and PVP_TOKEN_SHOP.has(choice) else TOKEN_SHOP[choice]
 func token_revive_hp() -> float:return PVP_TOKEN_REVIVE_HP if pvp() else REST_REVIVE_HP
 func token_heal() -> float:return PVP_TOKEN_HEAL if pvp() else .05
-func guild_full() -> bool:return guild.all_members().size()>=GrowthRules.roster_limit(guild.state)
+func guild_full() -> bool:return guild.roster_count()>=GrowthRules.roster_limit(guild.state)
 func upgrade_sortie() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")
 	var cost: int=GrowthRules.sortie_cost(guild.state)
@@ -564,7 +564,7 @@ func event(choice: StringName) -> Dictionary:
 const GEAR_PRIORITY = ItemTuning.GEAR_PRIORITY
 ## A unit can promote with two more living units of the same character and star rank.
 func promotion_eligible(member: GuildMemberState) -> bool:
-	if member==null or not member.is_alive() or member.stars>=GrowthRules.MAX_STARS:return false
+	if member==null or not member.is_alive() or member.stars>=GrowthRules.MAX_STARS or GuildManager.is_tower(member):return false
 	return guild.living_members().filter(func(m):return m.unit_type_id==member.unit_type_id and m.stars==member.stars).size()>=3
 ## The lead stays and gains a star; the two materials are consumed. Experience is pooled with a
 ## bonus, HP becomes the three units' average, and the materials' gear fills the lead's free slots
@@ -577,7 +577,7 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 	for id in material_ids:
 		if seen.has(id):return failure(&"invalid_selection")
 		seen[id]=true;members.append(guild.get_member(id))
-	if members.any(func(m):return m==null or not m.is_alive()) or lead.stars>=GrowthRules.MAX_STARS:return failure(&"ineligible")
+	if members.any(func(m):return m==null or not m.is_alive() or GuildManager.is_tower(m)) or lead.stars>=GrowthRules.MAX_STARS:return failure(&"ineligible")
 	if members.any(func(m):return m.unit_type_id!=lead.unit_type_id or m.stars!=lead.stars):return failure(&"ineligible")
 	var total_exp: int=GrowthRules.PROMOTION_BONUS_EXP
 	for member in members:total_exp+=member.total_exp

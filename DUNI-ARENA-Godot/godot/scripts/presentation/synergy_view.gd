@@ -51,6 +51,13 @@ class Mini extends Control:
 		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
 			accept_event();SynergyView.open_detail(self, row.key, row.count)
 ## 검투사's 검의 왕 spot on the deployment field (board space): a golden ring of blades.
+## 감시탑: the back row (left) and front row (right) of the deployment zone, split by a dashed line.
+static func draw_tower_line(canvas: CanvasItem, x: float) -> void:
+	var col := Color("dfe6f2")
+	for y in range(48, 752, 24):canvas.draw_line(Vector2(x, y), Vector2(x, y + 12), Color(col, .8), 4, true)
+	var font: Font = ArenaUI.heading_font()
+	canvas.draw_string(font, Vector2(x - 166, 76), "후열", HORIZONTAL_ALIGNMENT_CENTER, 156, 30, Color(col, .9))
+	canvas.draw_string(font, Vector2(x + 10, 76), "앞열", HORIZONTAL_ALIGNMENT_CENTER, 156, 30, Color(col, .9))
 static func draw_king_spot(canvas: CanvasItem, at: Vector2, radius: float, time: float) -> void:
 	var col := Color("ffd36b")
 	canvas.draw_circle(at, radius, Color(Color("3a2a10"), .45))

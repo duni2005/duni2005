@@ -108,6 +108,7 @@ const STATS = {
 	"hound":[&"physical", 25, 0, 0, 18, 0],
 	"void_nova":[&"magic", 25, 0, 10, 0, 36],
 	"artillery":[&"physical", 26, 0, 0, 40, 10],
+	"watch_tower":[&"magic", 34, 10, 10, 40, 40],
 }
 
 const DAMAGE = {
@@ -347,6 +348,9 @@ const DAMAGE = {
 	"hound":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"bleed", &"summon"], "물기 (출혈 1)"],
 		&"hunt":[&"basic", &"physical", 0, 1.6, [&"melee", &"bleed", &"summon"], "사냥시간 물기 (출혈 2)"]},
+	"watch_tower":{
+		&"basic":[&"basic", &"physical", 0, 1.8, [&"dark", &"projectile"], "감시 포탄 (후열)"],
+		&"beam":[&"basic", &"magic", 0, 0.14, [&"dot", &"light"], "감시 광선 (앞열 · 0.25초마다)"]},
 	"artillery":{
 		&"basic":[&"basic", &"physical", 0, 1.2, [&"explosion", &"projectile"], "포탄 (치명타 시 폭발 크기 1.6배)"]},
 	"void_nova":{

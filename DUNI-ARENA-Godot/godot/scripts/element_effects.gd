@@ -113,6 +113,8 @@ const GIFT_FACTOR: float = 1.5
 ## 금단의 연구원: 억제 약물 (suppressTime) cuts attack speed; 광란 (frenzyTime) +5% damage dealt and
 ## +15% damage taken.
 const SUPPRESS_ATTACK_SPEED: float = .7
+## 감시탑 후열: its shell slows the enemy it hits (towerSlowTime).
+const TOWER_SLOW: float = .4
 const FRENZY_DEALT: float = 1.05
 const FRENZY_TAKEN: float = 1.15
 ## 현상금 (바운티 헌터): a bountied unit takes 5% more damage.
@@ -120,7 +122,7 @@ const BOUNTY_TAKEN: float = 1.05
 static func taken(u) -> float:return BattlePassives.taken(u) * (FROSTBITE_TAKEN if u.state_value("frostbiteTime") > 0 else 1.0) * (TARGETED_TAKEN if u.state_value("targetedTime") > 0 else 1.0) * (GIFT_FACTOR if u.state_value("giftWeakTime") > 0 else 1.0) * (BOUNTY_TAKEN if u.character_specific_state.has("bountyBy") else 1.0) * (FRENZY_TAKEN if u.state_value("frenzyTime") > 0 else 1.0) * (1 + u.state_value("focusFireTaken") if u.state_value("focusFireTime") > 0 else 1.0)
 static func attack_speed(u) -> float:
 	if u.character_specific_state.is_empty():return 1
-	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0)
+	return (1 + WIND_ATTACK_SPEED * u.state_value("windStacks")) * (HEADWIND_ATTACK_SPEED if u.state_value("headwindTime") > 0 else 1.0) * (SUPPRESS_ATTACK_SPEED if u.state_value("suppressTime") > 0 else 1.0) * (1 - TOWER_SLOW if u.state_value("towerSlowTime") > 0 else 1.0)
 static func move_speed(u) -> float:return (HEADWIND_MOVE if u.state_value("headwindTime") > 0 else 1.0) * (SLOW_MOVE if u.state_value("slowTime") > 0 else 1.0) * (GALE_MOVE if gale(u) else 1.0)
 ## 거센 바람 (폭풍의 기사): a standing storm knight on the other side slows the unit.
 const GALE_MOVE: float = .85
@@ -283,7 +285,7 @@ static func advance(battle, dt: float) -> void:
 		if u.state_value("frozenTime") > 0:
 			u.set_state("frozenTime", maxf(0, u.state_value("frozenTime") - dt))
 			if u.state_value("frozenTime") <= 0:u.set_state("frostbiteTime", FROSTBITE_TIME)
-		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime", "seizeTime", "cardBountyTime"]:
+		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "towerSlowTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime", "seizeTime", "cardBountyTime"]:
 			if u.state_value(key) > 0:u.set_state(key, maxf(0, u.state_value(key) - dt))
 		if u.state_value("frenzyTime") <= 0 and u.character_specific_state.has("frenzyTeam"):end_frenzy(u)
 		for pair in [["frostbitePending", "frostbiteSource", &"frostbite", FROSTBITE_HIT], ["erodePending", "erosionSource", &"erosion", EROSION_DAMAGE]]:

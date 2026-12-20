@@ -257,7 +257,7 @@ func render_recruit(node: RoomState) -> void:
 			buy.disabled=controller.guild.state.tokens<offer.token_price;ArenaUI.price_button(buy,"","gem",offer.token_price,14);buy.custom_minimum_size.x=width*.78
 			ArenaUI.bind(buy,_action.bind(&"recruit",{"offer_id":offer.offer_id}));buy.custom_minimum_size.y=32
 		TutorialTargets.add("recruit_buy:%d"%unit_type,buy)
-	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.all_members().size();var limit: int=GrowthRules.roster_limit(controller.guild.state)
+	var count:=Label.new();count.name="GuildCount";var members: int=controller.guild.roster_count();var limit: int=GrowthRules.roster_limit(controller.guild.state)
 	count.text="길드 %d/%d"%[members,limit];count.add_theme_font_size_override("font_size",13);count.add_theme_color_override("font_color",ArenaUI.DANGER if members>=limit else ArenaUI.MUTED);reroll_row.add_child(count)
 	var locked: bool=controller.content.recruit_locked()
 	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=locked or controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
