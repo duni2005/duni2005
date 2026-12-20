@@ -4348,12 +4348,26 @@ func parry_rules(tree: SceneTree) -> void:
 	w.parry_cooldown=0
 	b.damage_resolver.resolve(near,w,20,{"status":&"burn"})
 	verify(w.parry_cooldown==0,"패링: never against damage over time")
-	b.damage_resolver.resolve(near,w,20,{"attack_token":"p1"})
-	verify(is_equal_approx(w.parry_cooldown,10),"패링: a ready unit parries the next hit, success or not; cooldown 10 s")
+	# Fails and successes until both were seen: a failure starts the cooldown at half.
+	var seen: Dictionary={}
+	for i in range(60):
+		w.parry_cooldown=0;w.current_hp=w.max_hp;near.current_hp=near.max_hp;near.stun_remaining=0
+		var out=b.damage_resolver.resolve(near,w,20,{"attack_token":"p%d"%i})
+		seen[out.parried]=w.parry_cooldown
+	verify(is_equal_approx(float(seen.get(true,0)),10) and is_equal_approx(float(seen.get(false,0)),5),"패링: used on the next hit; cooldown 10 s, a failed one starts at 5 s")
 	var hp_far: float=far.current_hp;w.parry.counter_targets.clear()
 	w.parry.reprisal(w,far,40)
 	verify(far.current_hp==hp_far and far.stun_remaining<=0,"패링: an attacker out of range takes no counter, stun or push")
 	var hp_near: float=near.current_hp;w.parry.counter_targets.clear()
 	w.parry.reprisal(w,near,40)
 	verify(near.current_hp<hp_near and near.stun_remaining>1,"패링: an attacker in range is countered and stunned")
+	# 완벽 패링: the attacker is reached farther out and hit twice as hard.
+	far.position=Vector2(300+ParryController.RANGE*1.3,400);var hp1: float=far.current_hp;w.parry.counter_targets.clear()
+	w.parry.reprisal(w,far,40,ParryController.PERFECT_DAMAGE,true)
+	verify(far.current_hp<hp1 and far.stun_remaining>1,"완벽 패링: a wider reach (x1.5)")
+	far.position=Vector2(330,400);far.stun_remaining=0;var hp2: float=far.current_hp;w.parry.counter_targets.clear()
+	w.parry.reprisal(w,far,40)
+	var normal: float=hp2-far.current_hp;far.stun_remaining=0;hp2=far.current_hp;w.parry.counter_targets.clear()
+	w.parry.reprisal(w,far,40,ParryController.PERFECT_DAMAGE,true)
+	verify(normal>0 and hp2-far.current_hp>=normal*1.8,"완벽 패링: counter damage x2 (%d / %d)"%[normal,hp2-far.current_hp])
 	b.queue_free()

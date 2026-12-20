@@ -6,6 +6,13 @@ var counter_targets: Dictionary = {}
 var cooldown_total: float = ParryReadiness.NORMAL_COOLDOWN
 ## Around the parrying unit: enemies are knocked back; the attacker is answered only inside it.
 const RANGE: float = 220.0
+## 완벽 패링: rolled after a success. A wider push, a bigger flash and a harder counter.
+const PERFECT_CHANCE: float = .3
+const PERFECT_RANGE: float = 1.5
+const PERFECT_DAMAGE: float = 2.0
+const PERFECT_FORCE: float = 1.5
+## A failed parry starts the cooldown half run.
+const FAIL_COOLDOWN: float = .5
 static func perfect(unit) -> bool:
 	return unit.stun_remaining <= 0 and unit.parry_remaining > .8 + 1e-8
 static func factor(unit) -> float:
@@ -47,8 +54,8 @@ func try_block(unit, source, power: float, token: Variant) -> bool:
 	if not can_parry(unit) or unit.battle.clock.is_turning_paused(): return false
 	rolls.clear()
 	cooldown_total = ParryReadiness.cooldown_duration(unit) * (Growth.parry_cooldown(unit) if unit.battle.full_characters_enabled else 1.0)
-	unit.parry_cooldown = cooldown_total
 	var ok: bool = unit.battle.rng.randf() < success_chance(unit, power) * unit.mind.parry_factor(unit)
+	unit.parry_cooldown = cooldown_total * (1.0 if ok else FAIL_COOLDOWN)
 	rolls[key] = ok
 	if not ok:
 		unit.battle.emit_combat_event(&"parry_fail", unit.position, {"actor_id": unit.battle_id})
@@ -57,24 +64,25 @@ func try_block(unit, source, power: float, token: Variant) -> bool:
 	unit.parry_counter_used = false
 	unit.parry_pulse_used = false
 	if is_instance_valid(source) and (not unit.battle.full_characters_enabled or unit.data.type_id!=18): unit.facing = (source.position - unit.position).angle()
-	reprisal(unit, source, power)
-	if unit.data.type_id == 0 and not unit.parry_counter_used and in_range(unit, source):
+	var flawless: bool = unit.battle.rng.randf() < PERFECT_CHANCE
+	reprisal(unit, source, power, PERFECT_DAMAGE if flawless else 1.0, flawless)
+	if unit.data.type_id == 0 and not unit.parry_counter_used and in_range(unit, source, flawless):
 		unit.parry_counter_used = true
 		unit.combat.start_counter(unit, source)
-	unit.battle.emit_combat_event(&"parry_success", unit.position, {"actor_id": unit.battle_id, "source_id": source.battle_id})
+	unit.battle.emit_combat_event(&"parry_success", unit.position, {"actor_id": unit.battle_id, "source_id": source.battle_id, "perfect": flawless})
 	ElementEffects.on_action(unit)
 	return true
-static func in_range(unit, source) -> bool:
-	return is_instance_valid(source) and source.alive and unit.position.distance_to(source.position) <= RANGE
-func reprisal(unit, source, power: float, strength: float = 1) -> void:
+static func in_range(unit, source, flawless: bool = false) -> bool:
+	return is_instance_valid(source) and source.alive and unit.position.distance_to(source.position) <= RANGE * (PERFECT_RANGE if flawless else 1.0)
+func reprisal(unit, source, power: float, strength: float = 1, flawless: bool = false) -> void:
 	if counter_targets.has(source.battle_id): return
 	counter_targets[source.battle_id] = true
 	unit.parry_pulse_used = true
 	# Enemies nearby are only pushed away; the attacker is answered only when it is close.
-	unit.battle.spawn_combat_wave(&"parry", unit.position, [unit.battle_id], RANGE, 0, 470, [unit.battle_id, source.battle_id])
-	if in_range(unit, source) and source.team != unit.team:
+	unit.battle.spawn_combat_wave(&"parry", unit.position, [unit.battle_id], RANGE * (PERFECT_RANGE if flawless else 1.0), 0, 470 * (PERFECT_FORCE if flawless else 1.0), [unit.battle_id, source.battle_id])
+	if in_range(unit, source, flawless) and source.team != unit.team:
 		var amount: float = CombatRules.js_round(clampf(CombatRules.attack(unit) * .65 + power * .1, 10, 30) * strength * (Growth.counter_factor(unit) if unit.battle.full_characters_enabled else 1.0))
 		unit.battle.damage_resolver.resolve(unit, source, amount, {"parry_recoil": true, "critical": false, "impulse": 0})
 		if source.alive:
 			StatusController.stun(source, 1.3)
-			KnockbackController.apply(source, (source.position - unit.position).normalized() * 640, unit)
+			KnockbackController.apply(source, (source.position - unit.position).normalized() * 640 * (PERFECT_FORCE if flawless else 1.0), unit)

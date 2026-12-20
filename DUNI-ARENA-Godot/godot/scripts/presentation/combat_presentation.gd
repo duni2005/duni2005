@@ -1216,6 +1216,10 @@ func advance(delta: float) -> void:
 				if kind in ["parry_success","warrior_parry"]:
 					var defender: BattleUnit=battle.units.filter(func(u):return u.position.distance_to(e.point)<2).front() if battle.units.any(func(u):return u.position.distance_to(e.point)<2) else null
 					if defender!=null:effects[-1].angle=defender.facing;effects[-1].radius=135*defender.combat_scale()
+					# 완벽 패링: a wider, longer flash and a harder shake.
+					if e.metadata.get("perfect",false):
+						effects[-1].radius*=ParryController.PERFECT_RANGE*1.2;effects[-1].life=.8;effects[-1]["perfect"]=true
+						particles.burst(e.point,Color("efffff"),30,380,0,"spark",true);camera.impact(12,e.point)
 				if kind=="ultimate":
 					effects[-1]["actor"]=String(e.metadata.get("actor",""));effects[-1]["type"]=int(e.metadata.get("type",0));effects[-1].life=.9
 					add_effect("ult_flash",e.point,tint,0,.35)
@@ -1774,7 +1778,7 @@ func _draw_battle() -> void:
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
 		if e.kind in ["parry_success","warrior_parry","clash"]:
-			MirrorView.begin(self,e.point.x);draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),{"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind],HORIZONTAL_ALIGNMENT_LEFT,-1,18,c);MirrorView.end(self)
+			MirrorView.begin(self,e.point.x);draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),("완벽 패링" if e.get("perfect",false) else {"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind]),HORIZONTAL_ALIGNMENT_LEFT,-1,18,c);MirrorView.end(self)
 	for n in numbers:
 		MirrorView.begin(self,n.point.x)
 		var prefix: String="+" if n.kind=="heal" else "흡수 " if n.kind=="shield" else ""
