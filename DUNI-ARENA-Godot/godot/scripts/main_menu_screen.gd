@@ -102,7 +102,7 @@ func _build_play_sheet() -> void:
 	tower_note=tower_button.get_meta("note")
 	multi_button=_mode_card(grid,"멀티 대전","res://assets/ui/play/multi.png",Color("ff6fae"),open_multi)
 	prediction_button=_mode_card(grid,"전투 예측","res://assets/ui/play/prediction.png",Color("b884ff"),open_prediction)
-	custom_button=_mode_card(grid,"커스텀 전투","res://assets/ui/play/custom.svg",Color("8fa6e8"),open_custom)
+	custom_button=_mode_card(grid,"커스텀 전투","res://assets/ui/play/custom.svg",Color("808080"),open_custom)
 	resized.connect(_place_sheet)
 ## One mode: a square picture button (a thicker rim along its bottom so it reads as raised), its
 ## name under it. It sinks while held.
@@ -113,9 +113,9 @@ func _mode_card(parent: Container,name_text: String,picture_path: String,rim: Co
 	var tile:=Panel.new();tile.name="Tile";tile.clip_children=CanvasItem.CLIP_CHILDREN_AND_DRAW;tile.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(tile)
 	var mask:=StyleBoxFlat.new();mask.bg_color=Color.WHITE;mask.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);tile.add_theme_stylebox_override("panel",mask)
 	var picture:=TextureRect.new();picture.texture=load(picture_path);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);picture.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(picture)
-	# The rim: the mode's colour, muted and dark, 2 round and 6 along the bottom, over the picture.
+	# The rim: a dark, nearly grey shade of the mode's colour, 2 round and 6 along the bottom, over the picture.
 	var edge:=Panel.new();edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(edge)
-	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;var shade: Color=ArenaUI.rim_shade(rim);line.border_color=Color.from_hsv(shade.h,shade.s*.45,shade.v*.75);line.anti_aliasing=true
+	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;line.border_color=Color.from_hsv(rim.h,rim.s*.18,.26);line.anti_aliasing=true
 	edge.add_theme_stylebox_override("panel",line);card.set_meta("rim",line)
 	var label:=Label.new();label.text=name_text;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);label.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(label)
 	var note:=Label.new();note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;note.add_theme_font_size_override("font_size",11);note.add_theme_color_override("font_color",ArenaUI.MUTED);note.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;note.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(note)
