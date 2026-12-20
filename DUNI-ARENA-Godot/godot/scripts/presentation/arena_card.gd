@@ -793,8 +793,8 @@ func _draw_tp_member() -> void:
 	ArenaIcon.draw(self,badge,kind,9,ArenaUI.GOLD if on else Color("c9d0e6"))
 ## Floor colour of each room kind on the tower map.
 const ROOM_COLORS={"battle":"d9634f","miniboss":"ee9a3a","boss":"e8443c","recruit":"9f7ae6","shop":"4f9be0","blacksmith":"e3803f","rest":"4fb87a","hidden":"55607e"}
-## A room on the tower map: a flat dark grey round button, its icon and a name ribbon across the
-## bottom. Unexplored rooms show "?"; cleared rooms get a check.
+## A room on the tower map: a see-through dark grey round button, its icon with a soft glow in the
+## icon's colour, and a name ribbon across the bottom. Unexplored rooms show "?"; cleared rooms get a check.
 func _draw_dungeon_room() -> void:
 	var active: bool=button_pressed or ArenaUI.is_held(self);var hidden: bool=kind=="hidden";var boss: bool=kind in ["boss","miniboss"]
 	var base: Color=Color(ROOM_COLORS.get(kind,"3fb3ad"))
@@ -808,7 +808,9 @@ func _draw_dungeon_room() -> void:
 	if not hidden:
 		var icon_at: Vector2=at+Vector2(0,-r*.08)
 		# Painted room icons (.png) carry their own dark outline: drawn once and larger.
-		if ArenaIcon.painted(kind):ArenaIcon.draw(self,icon_at,kind,r*1.3,Color(1,1,1,.5 if spent else 1))
+		var painted: bool=ArenaIcon.painted(kind)
+		VfxArt.glow(self,icon_at,r*1.2,icon_glow(kind) if painted else base.lightened(.2),.25 if spent else .95)
+		if painted:ArenaIcon.draw(self,icon_at,kind,r*1.45,Color(1,1,1,.5 if spent else 1))
 		else:
 			ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
 			ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
@@ -818,13 +820,27 @@ func _draw_dungeon_room() -> void:
 		var tick: Color=Color("9aa3b5") if spent else ArenaUI.HP
 		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("1d2333") if spent else Color("12301f"));draw_arc(stamp,9,0,TAU,20,tick,2,true)
 		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),tick,2.2,true)
-## Plain round button: one flat dark grey circle, no rim, a soft glow when selected.
+## Plain round button: one see-through dark grey circle, no rim, a soft glow when selected.
 ## Unexplored rooms show a "?".
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,unexplored: bool=false) -> void:
-	draw_circle(at+Vector2(0,r*.08),r,Color(0,0,0,.18))
 	if active:VfxArt.glow(self,at,r*1.6,Color.WHITE,.3)
-	draw_circle(at,r,Color("3a3f4b").lightened(.08 if active else 0))
+	draw_circle(at,r,Color("2e323c",.62 if active else .45))
 	if unexplored:write(at+Vector2(-r,r*.32),"?",int(r*.95),Color("d7dbe4"),r*2,true)
+## Glow colour of each painted room icon: the average of its bright, colourful pixels, made vivid.
+static var icon_glows: Dictionary={}
+static func icon_glow(kind: String) -> Color:
+	if icon_glows.has(kind):return icon_glows[kind]
+	var image: Image=ArenaIcon.texture(kind).get_image()
+	if image.is_compressed():image.decompress()
+	var sum:=Color(0,0,0,0);var weight: float=0
+	for y in range(0,image.get_height(),4):
+		for x in range(0,image.get_width(),4):
+			var c: Color=image.get_pixel(x,y)
+			if c.a<.8 or c.v<.35:continue
+			var w: float=c.s*c.v;sum+=Color(c.r*w,c.g*w,c.b*w,0);weight+=w
+	var glow: Color=Color.WHITE if weight<=0 else Color(sum.r/weight,sum.g/weight,sum.b/weight)
+	glow=Color.from_hsv(glow.h,minf(glow.s*1.3,.85),1.0) if weight>0 else glow
+	icon_glows[kind]=glow;return glow
 ## Name ribbon across the bottom of a dais.
 func _ribbon(center: Vector2,text: String,color: Color,dim: bool) -> void:
 	var font_size: int=10 if size.x<80 else 11
