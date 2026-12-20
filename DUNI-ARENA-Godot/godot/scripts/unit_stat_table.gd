@@ -502,7 +502,9 @@ static func _short(v: float) -> String:return str(roundi(v)) if is_equal_approx(
 static func raw(u, key: StringName) -> float:
 	var s: Dictionary = spec(spec_type(u, key), key)
 	var kind: StringName = s.kind
-	return s.base + damage_stat(u, kind) * s.ratio
+	# 메아리: an extra cast of the ultimate hits for less.
+	var echo: float = SynergyCatalog.ECHO_DAMAGE if u is BattleUnit and s.get("skill", &"") == &"ultimate" and u.ultimate.cast.get("echo", false) else 1.0
+	return (s.base + damage_stat(u, kind) * s.ratio) * echo
 static func has_element(tags: Array) -> bool:
 	return tags.any(func(t):return t in ELEMENTS)
 ## Damage before mitigation and critical hits: raw x attack % x (1 + bonuses) x element % x ultimate %.

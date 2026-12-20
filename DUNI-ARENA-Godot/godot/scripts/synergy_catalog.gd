@@ -67,6 +67,7 @@ const DARKNESS: StringName = &"darkness"
 const DESTROY: StringName = &"destroy"
 const RESONANCE: StringName = &"resonance"
 const WATCHER: StringName = &"watcher"
+const ECHO: StringName = &"echo_main"
 ## 메인 시너지: its own units' attack at each step.
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
@@ -132,6 +133,8 @@ const DEFS = {
 		"text": "몬스터 유닛의 공격력이 증가합니다.\n참전하지 않고 대기 중인 길드원 수만큼, 그리고 자신이 잃은 HP에 비례해 몬스터 유닛의 피해량이 증가합니다.", "later": ""},
 	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
+	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
+		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 지연 없이 바로 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
@@ -178,7 +181,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, BLADE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -234,6 +237,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("volley"):text += " · 일제사격 %d회" % int(d.volley[i])
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
+			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
 			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
 			return text
 		&"tag":
@@ -428,6 +432,11 @@ static func flat_points(source, spec: Dictionary) -> Vector2:
 static func step_of(unit, key: StringName) -> int:
 	if not is_instance_valid(unit) or not is_instance_valid(unit.battle):return 0
 	return int(unit.battle.synergy_tiers.get(unit.team, {}).get(key, 0))
+## 메아리 (울림): extra ultimate casts of a 메아리 unit, and the damage each extra cast keeps.
+const ECHO_DAMAGE: float = .8
+static func echo_casts(unit) -> int:
+	if not is_instance_valid(unit) or not unit.data.type_id in DEFS[ECHO].units:return 0
+	var step: int = step_of(unit, ECHO);return int(DEFS[ECHO].echoes[step - 1]) if step > 0 else 0
 ## 집행자 critical chance; 집중 ultimate charge.
 static func crit_chance(unit) -> float:
 	var step: int = step_of(unit, EXECUTOR);return float(DEFS[EXECUTOR].crit[step - 1]) if step > 0 else 0.0

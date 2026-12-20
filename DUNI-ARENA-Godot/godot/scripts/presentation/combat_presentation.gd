@@ -586,6 +586,9 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("c8f7e6"),14,220,0,"spark",false);particles.burst(e.point,Color("9fb9ae"),6,60,0,"smoke",false)
 				"targeted":
 					add_effect("targeted",e.point,Color("ff6a5a"),40,.5)
+				"echo_cast":
+					add_effect("slime_ring",e.point,Color("8ad6c8"),70,.45);add_effect("echo_cast",e.point,Color("bff3e8"),0,.7)
+					particles.burst(e.point,Color("bff3e8"),12,200,0,"spark",true)
 				"charmed":
 					add_effect("targeted",e.point,Color("ff6fb0"),36,.5)
 					particles.burst(e.point,Color("ff8cc4"),12,180,0,"spark",true)
@@ -1777,6 +1780,8 @@ func _draw_battle() -> void:
 		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
+		if e.kind=="echo_cast":
+			MirrorView.begin(self,e.point.x);draw_string(ThemeDB.fallback_font,e.point+Vector2(-24,-56-t*18),"메아리",HORIZONTAL_ALIGNMENT_LEFT,-1,17,c);MirrorView.end(self)
 		if e.kind in ["parry_success","warrior_parry","clash"]:
 			MirrorView.begin(self,e.point.x);draw_string(ThemeDB.fallback_font,e.point+Vector2(-26,-50-t*18),("완벽 패링" if e.get("perfect",false) else {"parry_success":"패링","warrior_parry":"반격","clash":"상쇄"}[e.kind]),HORIZONTAL_ALIGNMENT_LEFT,-1,18,c);MirrorView.end(self)
 	for n in numbers:

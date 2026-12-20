@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -2638,7 +2638,7 @@ func clear_reward_choices() -> void:
 func synergy(tree: SceneTree) -> void:
 	var glad: StringName=SynergyCatalog.GLADIATOR
 	verify(CharacterCatalog.playable().all(func(t):return SynergyCatalog.of(t).filter(func(k):return SynergyCatalog.is_main(k)).size()<=3) and SynergyCatalog.of(CharacterCatalog.ROYAL_WARRIOR).is_empty(),"0~3 메인 synergies per unit (bosses none)")
-	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad,SynergyCatalog.BLADE] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 용병단 + 타오르는 힘; 검객 용병단 · 검술; 화염방사기 타오르는 힘")
+	verify(SynergyCatalog.of(40).has(glad) and SynergyCatalog.of(40).has(SynergyCatalog.BLAZE) and SynergyCatalog.of(14)==[glad,SynergyCatalog.ECHO,SynergyCatalog.BLADE] and SynergyCatalog.of(32).has(SynergyCatalog.BLAZE),"불의 검사: 용병단 + 타오르는 힘; 검객 용병단 · 검술; 화염방사기 타오르는 힘")
 	verify(SynergyCatalog.counts([0,0,0,1]).get(glad,0)==1 and SynergyCatalog.counts([0,10,14,0]).get(glad,0)==3 and SynergyCatalog.tier(glad,1)==0 and SynergyCatalog.tier(glad,2)==1 and SynergyCatalog.tier(glad,6)==2 and SynergyCatalog.tier(glad,7)==3,"the same unit counts once; 검투사 steps 2 / 4 / 7")
 	# 용병단 · 검술 2: melee hits +10% for allies, +15% for 검술 units; enemies untouched.
 	var b:=duel(tree,[[14,0,Vector2(200,300)],[64,0,Vector2(200,500)],[1,0,Vector2(150,400)],[0,0,Vector2(250,650)],[0,1,Vector2(600,400)],[1,1,Vector2(650,450)]])
@@ -2648,7 +2648,7 @@ func synergy(tree: SceneTree) -> void:
 	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
 	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.flat_points(warrior,melee).x,30) and is_equal_approx(SynergyCatalog.flat_points(archer,melee).x,22),"검술 2: melee +15% on its units, +10% on other allies")
 	verify(is_equal_approx(SynergyCatalog.flat_points(archer,{"tags":[&"projectile"],"kind":&"physical"}).x,0) and is_equal_approx(SynergyCatalog.flat_points(foe,melee).x,0),"…other hits and the enemies unchanged")
-	verify(int(b.combat_event_counts.get(&"synergy",0))==2 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.3) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 검술); shown in the unit's status; 용병단 공격력 +10% on its units")
+	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.69) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 · 메아리 공격력 ×1.3 each on their units (%s)"%warrior.synergy_attack)
 	b.free()
 	# 활력 2 (힐러 + 슬라임): healing received +12% on them, +8% on the others.
 	var w:=duel(tree,[[5,0,Vector2(200,300)],[35,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
@@ -3589,7 +3589,7 @@ func wraith(tree: SceneTree) -> void:
 ## 0.99.99: 암흑기사 — a two-hit combo; 저지 leaps, stabs and knocks the weapon away (놓침).
 func dark_knight(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.DARK_KNIGHT;var syn: Array=SynergyCatalog.of(k)
-	verify(UnitRarity.label(k)=="희귀" and syn==[SynergyCatalog.RUIN,SynergyCatalog.BLADE],"암흑기사: 희귀 · 파멸자 · 검술")
+	verify(UnitRarity.label(k)=="희귀" and syn==[SynergyCatalog.RUIN,SynergyCatalog.ECHO,SynergyCatalog.BLADE],"암흑기사: 희귀 · 파멸자 · 메아리 · 검술")
 	verify(UnitStatTable.spec(k,&"basic").tags==[&"melee"] and UnitStatTable.spec(k,&"basic_2").tags==[&"melee"] and UnitStatTable.spec(k,&"ult").tags==[&"targeting",&"melee"] and UnitStatTable.spec(k,&"ult").kind==&"physical","암흑검술: 물리 · 근접; 저지: 타겟팅 · 물리 · 근접")
 	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[0,1,Vector2(480,400)]])
 	var d: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1];b.started=true
@@ -4027,7 +4027,7 @@ func multi_turning(tree: SceneTree) -> void:
 ## 무력 (0.107.0): every ally's physical damage grows; 무력 units grow more.
 func might(tree: SceneTree) -> void:
 	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MIGHT]
-	verify(d.steps==[2,4,6] and d.ally==[.22,.45,1.3] and d.own==[.30,.70,2.1] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.BLADE],"무력: 2/4/6 · 10/25/80% · 무력 15/40/140%")
+	verify(d.steps==[2,4,6] and d.ally==[.22,.45,1.3] and d.own==[.30,.70,2.1] and SynergyCatalog.of(14)==[SynergyCatalog.GLADIATOR,SynergyCatalog.ECHO,SynergyCatalog.BLADE],"무력: 2/4/6 · 10/25/80% · 무력 15/40/140%")
 	var b: BattleManager=duel(tree,[[0,0,Vector2(150,300)],[7,0,Vector2(150,500)],[2,0,Vector2(150,650)],[1,1,Vector2(650,400)]])
 	b.synergy_tiers[0]={SynergyCatalog.MIGHT:1}
 	var phys: Dictionary={"kind":&"physical","tags":[&"melee"]};var mag: Dictionary={"kind":&"magic","tags":[]}
@@ -4386,4 +4386,25 @@ func parry_rules(tree: SceneTree) -> void:
 	var normal: float=hp2-far.current_hp;far.stun_remaining=0;hp2=far.current_hp;w.parry.counter_targets.clear()
 	w.parry.reprisal(w,far,40,ParryController.PERFECT_DAMAGE,true)
 	verify(normal>0 and hp2-far.current_hp>=normal*1.8,"완벽 패링: counter damage x2 (%d / %d)"%[normal,hp2-far.current_hp])
+	b.queue_free()
+
+## 메아리: 검객 · 속삭이는 자 · 암흑기사; the ultimate goes again at once, each extra cast -20%.
+func echo_synergy(tree: SceneTree) -> void:
+	var E: StringName=SynergyCatalog.ECHO
+	verify(SynergyCatalog.is_main(E) and [14,37,64].all(func(t):return E in SynergyCatalog.of(t)),"메아리: main synergy of 검객 · 속삭이는 자 · 암흑기사")
+	verify(SynergyCatalog.DEFS[E].echoes==[1,2,4],"메아리: 1 / 2 / 4 extra casts")
+	var b: BattleManager=duel(tree,[[37,0,Vector2(200,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
+	var u: BattleUnit=b.units[0]
+	b.synergy_tiers[0]={E:3}
+	verify(SynergyCatalog.echo_casts(u)==4 and SynergyCatalog.echo_casts(b.units[1])==0,"메아리 7: 4 extra casts, only for its own units")
+	var plain: float=UnitStatTable.raw(u,&"ult")
+	u.ultimate_gauge=100;u.ultimate.request(u,b.units[1])
+	var hearts: int=0;var echoes: Array=[]
+	for i in range(240):
+		b.simulate(1.0/60)
+		if u.ultimate.cast.get("echo",false) and echoes.is_empty():echoes.append(UnitStatTable.raw(u,&"ult"))
+		hearts=maxi(hearts,b.projectiles.filter(func(p):return p.kind=="heart").size())
+	verify(hearts==5,"메아리 7: one heart and 4 more at once (%d)"%hearts)
+	verify(not echoes.is_empty() and is_equal_approx(echoes[0],plain*.8),"메아리: an extra cast deals 20% less")
+	verify(u.ultimate.cast.is_empty() and u.ultimate_gauge<100,"메아리: one gauge for all the casts")
 	b.queue_free()

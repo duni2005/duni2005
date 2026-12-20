@@ -42,6 +42,7 @@ func advance_action(u,dt: float) -> void:
 		if u.data.type_id!=18:u.facing=float(cast.angle)
 		if float(cast.t)<float(cast.duration):return
 		u.battle.ultimate_actor=u;var done: bool=u.ability.release_ultimate(u,cast,dt);u.battle.ultimate_actor=null
+		if done and int(cast.get("echo_left",0))>0 and u.alive and echo(u,int(cast.echo_left)-1):return
 		if done:
 			cast.clear();EquipmentCombatEffects.after_ultimate(u);ItemEffects.after_ultimate(u);BattlePassives.after_ultimate(u);u.combat.cooldown=maxf(u.combat.cooldown,.6);u.brain.disengage_until=u.battle.clock.elapsed+u.battle.rng.randf_range(.45,.95)
 		return
@@ -59,9 +60,20 @@ func request(u,target) -> bool:
 	serial+=1
 	cast={"t":0.0,"duration":u.data.ultimate_windup,"target":target.actor_id() if target!=null else "","angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28)))}
 	GapItems.on_cast(u)
+	cast["echo_left"]=SynergyCatalog.echo_casts(u)
 	u.ultimate_gauge=0;u.set_state("ultReadyAge",0);u.set_state("ultUses",u.state_value("ultUses")+1);u.set_state("strategyUltimateReady",false)
 	u.velocity=Vector2.ZERO;u.knockback_velocity*=.2
 	u.battle.emit_combat_event(&"ultimate",u.position,{"actor":u.actor_id(),"type":u.data.type_id})
 	BattlePassives.echo(u)
 	ElementEffects.on_action(u)
+	return true
+## 메아리 (울림): the ultimate goes again at once, with no windup, at a fresh target. It is the
+## same ultimate (one gauge, the after-ultimate effects once at the end) for less damage.
+func echo(u,left: int) -> bool:
+	var target=u.ability.ultimate_target(u)
+	if target==null or not target.alive:return false
+	var point: Vector2=u.ability.ultimate_point(u,target.position)
+	serial+=1
+	cast={"t":0.0,"duration":0.0,"target":target.actor_id(),"angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28))),"echo":true,"echo_left":left}
+	u.battle.emit_combat_event(&"echo_cast",u.position,{"actor_id":u.battle_id})
 	return true
