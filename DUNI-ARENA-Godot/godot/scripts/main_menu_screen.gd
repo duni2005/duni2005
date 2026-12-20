@@ -59,6 +59,8 @@ func _ready() -> void:
 	tutorial_button=_menu_button(row,"튜토리얼","flag",_tutorial_pressed,false)
 	settings_button=_menu_button(row,"설정","settings",open_settings,false)
 	for button in [codex_button,tutorial_button,settings_button]:button.add_theme_font_size_override("font_size",14);button.add_theme_constant_override("icon_max_width",18)
+	# The menu's own glowing icons (assets/ui/menu).
+	for pair in [[play_button,"battle"],[codex_button,"codex"],[tutorial_button,"tutorial"],[settings_button,"settings"]]:pair[0].icon=load("res://assets/ui/menu/%s.png"%pair[1])
 	tutorial_button.visible=TutorialManager.is_completed() # a first player meets it through 플레이
 	# The buttons sit a little below the middle, not at the very bottom.
 	var under:=Control.new();under.size_flags_vertical=Control.SIZE_EXPAND_FILL;menu.add_child(under)
@@ -113,10 +115,18 @@ func _mode_card(parent: Container,name_text: String,picture_path: String,callbac
 	var tile:=Panel.new();tile.name="Tile";tile.clip_children=CanvasItem.CLIP_CHILDREN_AND_DRAW;tile.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(tile)
 	var mask:=StyleBoxFlat.new();mask.bg_color=Color.WHITE;mask.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);tile.add_theme_stylebox_override("panel",mask)
 	var picture:=TextureRect.new();picture.texture=load(picture_path);picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);picture.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(picture)
-	# The rim: the colour round the picture's edge (darker), 2 round and 6 along the bottom, over it.
-	var edge:=Panel.new();edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(edge)
-	var line:=StyleBoxFlat.new();line.draw_center=false;line.set_corner_radius_all(ArenaUI.RADIUS_BUTTON);line.set_border_width_all(2);line.border_width_bottom=6;line.border_color=_edge_color(picture.texture).darkened(.5);line.anti_aliasing=true
-	edge.add_theme_stylebox_override("panel",line);card.set_meta("rim",line)
+	# The rim: the colour round the picture's edge, darker than the window, darkening a little toward
+	# the bottom; 2 round and a 6 lip along the bottom (the tile's rounded clip shapes it).
+	var edge:=Control.new();edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;tile.add_child(edge)
+	var top: Color=_edge_color(picture.texture).darkened(.68);var bottom: Color=top.darkened(.4)
+	card.set_meta("lip",6.0);card.set_meta("rim",edge)
+	edge.draw.connect(func():
+		var r:=Rect2(Vector2.ZERO,edge.size);var lip: float=card.get_meta("lip")
+		var points:=PackedVector2Array();var colors:=PackedColorArray()
+		for i in range(73):
+			var at: Vector2=Motion.perimeter_point(r.grow(-1),ArenaUI.RADIUS_BUTTON-1,i/72.0);points.append(at);colors.append(top.lerp(bottom,clampf(at.y/maxf(1,r.size.y),0,1)))
+		edge.draw_polyline_colors(points,colors,2.0,true)
+		edge.draw_rect(Rect2(0,r.size.y-lip,r.size.x,lip),bottom))
 	var label:=Label.new();label.text=name_text;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",17);label.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(label)
 	var note:=Label.new();note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;note.add_theme_font_size_override("font_size",11);note.add_theme_color_override("font_color",ArenaUI.MUTED);note.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;note.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(note)
 	card.set_meta("note",note)
@@ -134,8 +144,8 @@ static func _edge_color(texture: Texture2D) -> Color:
 	return Color(sum.r/n,sum.g/n,sum.b/n)
 ## Held: the picture sinks a little and its bottom rim thins; let go and it springs back.
 func _press_card(card: Button,down: bool) -> void:
-	var tile: Control=card.find_child("Tile",true,false);var line: StyleBoxFlat=card.get_meta("rim")
-	line.border_width_bottom=3 if down else 6
+	var tile: Control=card.find_child("Tile",true,false)
+	card.set_meta("lip",3.0 if down else 6.0);card.get_meta("rim").queue_redraw()
 	tile.pivot_offset=tile.size*.5
 	if not UiMotion.enabled:tile.scale=Vector2.ONE*(.96 if down else 1.0);return
 	create_tween().set_trans(Tween.TRANS_BACK if not down else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(tile,"scale",Vector2.ONE*(.95 if down else 1.0),.1 if down else .22)
