@@ -1,6 +1,6 @@
 class_name Keywords
 extends RefCounted
-## 설명 규칙 (docs/DESCRIPTION_RULES.md): game terms in item, strategy card and unit descriptions
+## 설명 규칙 (docs/rules/DESCRIPTION_RULES.md): game terms in item, strategy card and unit descriptions
 ## are drawn in their own colour with their icon in front; a number written right after the
 ## term ("보호막 20", "물리 피해 +5", "기절 1.5초") is coloured with it.
 ## Descriptions write the terms exactly as listed here (no "공격 속도", "실드", "체력").

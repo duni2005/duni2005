@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -3661,7 +3661,7 @@ func primal_whale(tree: SceneTree) -> void:
 ## 0.103.0: 저주받은 자 — allies heal it half; healing from its side (itself too) hurts the enemies
 ## around it by that much; 저주받은 힘 heals it every second for 6 s.
 ## 스텟 개편: flat points per tag add 1% of the skill's Lv.1 damage each (a multiplier on the hit).
-## 설명 규칙 (docs/DESCRIPTION_RULES.md): every description uses the listed term names, and the
+## 설명 규칙 (docs/rules/DESCRIPTION_RULES.md): every description uses the listed term names, and the
 ## terms come out coloured with their icons.
 const BANNED_WORDS = ["공격 속도", "이동 속도", "물리피해", "마법피해", "실드", "쉴드", "체력", "데미지", "근접 공격"]
 func description_rules() -> void:
@@ -4460,3 +4460,22 @@ func ruler_synergy(tree: SceneTree) -> void:
 	step(b,9.5)
 	verify(not foes[0].alive and foes[0].state_value("believerTime")<=0,"신자: gone when its time is up")
 	b.queue_free()
+
+## 아이콘 규칙 (docs/rules/ICON_RULES.md): every unit icon's rim is its grade colour (UnitRarity.COLORS).
+func unit_icon_rims() -> void:
+	var wrong: Array=[]
+	for t in CharacterCatalog.all().keys():
+		if not ResourceLoader.exists("res://assets/ui/unit-icons/%02d.png"%t):continue
+		var img: Image=UnitIcon.texture(t).get_image()
+		if img.is_compressed():img.decompress()
+		var hues: Array=[];var sats: Array=[]
+		for a in range(36):
+			var c: Color=img.get_pixel(int(48+45*cos(a*TAU/36)),int(48+45*sin(a*TAU/36)))
+			if c.a>.8:hues.append(c.h);sats.append(c.s)
+		if hues.is_empty():wrong.append(t);continue
+		hues.sort();sats.sort()
+		var want: Color=UnitRarity.color(t);var h: float=hues[hues.size()/2];var s: float=sats[sats.size()/2]
+		var dh: float=absf(h-want.h);dh=minf(dh,1-dh)
+		var ok: bool=s<.3 if UnitRarity.tier(t)==1 else (s>=.3 and dh<.06)
+		if not ok:wrong.append(t)
+	verify(wrong.is_empty(),"아이콘 규칙: every unit icon rim is its grade colour (wrong: %s)"%[wrong])

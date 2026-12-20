@@ -68,12 +68,16 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## DUNI ARENA UI rules
 
+- **Rules folder.** All making rules live in `docs/rules/` (start at `docs/rules/README.md`): workflow, UI, icons, units, ultimates, synergies, strategy cards, items, descriptions, balance. Read the matching rule file before making or changing that kind of thing, and add every new rule the user sets to the matching file there.
+
+- **Icon rules.** Unit icon rims use the unit's grade colour (`UnitRarity.COLORS`); see `docs/rules/ICON_RULES.md`.
+
 - **No screen scrolling.** Design every screen and dialog so it fits without scrolling on a phone (check 360×740 and 390×844) and on 1280×720. Only genuine lists may scroll: unit lists/strips, inventories, card hands, the character library. If content does not fit, change the layout (columns, compact cards, shorter text, one result at a time), never add a scroll.
 
-- **UI rules (ArenaUI v2).** Follow `docs/UI_RULES.md` for every new or changed screen. The no-scroll rule above wins over it.
+- **UI rules (ArenaUI v2).** Follow `docs/rules/UI_RULES.md` for every new or changed screen. The no-scroll rule above wins over it.
 
 - **Design document.** `docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md` is the reference design doc. Do not update it while making game changes; update it only when the user asks for a design-doc update.
 
-- **Description rules.** Every item, strategy card, unit and status description follows `docs/DESCRIPTION_RULES.md`: game terms written exactly as listed there (their colour and icon come from `scripts/presentation/keywords.gd`), the number right after the term ("보호막 20"). Add a new stat or status to `Keywords.TERMS`.
+- **Description rules.** Every item, strategy card, unit and status description follows `docs/rules/DESCRIPTION_RULES.md`: game terms written exactly as listed there (their colour and icon come from `scripts/presentation/keywords.gd`), the number right after the term ("보호막 20"). Add a new stat or status to `Keywords.TERMS`.
 
-- **Item rules.** Every new or changed item, and every item plan, follows `docs/ITEM_DESIGN_RULES.md`: stat lines on every item, a named effect (`[이름]` then the text on the next line), grade budgets, cooldowns on on-hit effects, and effects that match the real game systems (tags never change an attack's shape).
+- **Item rules.** Every new or changed item, and every item plan, follows `docs/rules/ITEM_DESIGN_RULES.md`: stat lines on every item, a named effect (`[이름]` then the text on the next line), grade budgets, cooldowns on on-hit effects, and effects that match the real game systems (tags never change an attack's shape).

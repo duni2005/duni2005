@@ -528,7 +528,7 @@ static func effect_text(effect: StringName) -> String:
 		&"barrageHeart":return "[탄막]\n공격속도 10%%당 기본공격 투사체 1발 추가 (최대 +%d발, 추가 발 피해 %s)"%[ItemTuning.BARRAGE_MAX,p.call(ItemTuning.BARRAGE_SHARE)]
 		&"growthCrystal":return "[끝없는 성장]\n장착 유닛 레벨 1당 모든 스탯 +%s (최대 +%s)"%[p.call(ItemTuning.CRYSTAL_GROW_STEP),p.call(ItemTuning.CRYSTAL_GROW_MAX)]
 		&"tyrantArmor":return "[불가침]\n받는 피해가 방어력 10당 1씩 줄어듦 (최소 1, 최대 -%d)"%int(ItemTuning.TYRANT_MAX)
-		# 태그 아이템: [효과 이름], then the effect on the next line (docs/ITEM_DESIGN_RULES.md).
+		# 태그 아이템: [효과 이름], then the effect on the next line (docs/rules/ITEM_DESIGN_RULES.md).
 		&"trackArrow":return "[추적 표식]\n타겟팅 공격에 맞은 적은 %d초 동안 받는 피해 +%s (쿨타임 %d초)"%[int(ItemTuning.TRACK_MARK_TIME),p.call(ItemTuning.TRACK_MARK_TAKEN),int(ItemTuning.TRACK_MARK_COOLDOWN)]
 		&"trackerBrand":return "[놓치지 않는 시선]\n타겟팅 공격은 회피되지 않음"
 		&"spinBlade":return "[칼날 바람]\n소용돌이 공격에 맞은 적에게 출혈 %d (적마다 쿨타임 %d초)"%[ItemTuning.BLADE_WIND_BLEED,int(ItemTuning.BLADE_WIND_COOLDOWN)]

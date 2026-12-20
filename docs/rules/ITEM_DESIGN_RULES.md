@@ -1,7 +1,7 @@
 # 아이템 제작 규칙
 
 새 아이템을 기획하거나 만들 때, 기존 아이템을 고칠 때 모두 이 규칙을 따릅니다.
-설명 문장은 `docs/DESCRIPTION_RULES.md`를 함께 따릅니다.
+설명 문장은 `docs/rules/DESCRIPTION_RULES.md`를 함께 따릅니다.
 
 ## 1. 모양
 ```
