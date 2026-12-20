@@ -27,8 +27,6 @@ const TOWER_IN: float = .5
 const ROOM_GAP: float = .2
 const BOSS_GAP: float = .42
 const POP: float = .4
-const PATH_GAP: float = .12
-const PATH_DRAW: float = .4
 const ZOOM_IN: float = .8
 var floor_index: int = -1
 var shown_depth: int = -1
@@ -64,7 +62,6 @@ var pending: bool = false
 var build_t: float = -1 # seconds into the build, -1 when idle
 var build_end: float = 0
 var appear: Dictionary = {} # id -> build time it rises
-var path_start: Array = [] # per edge: build time its path starts drawing
 var zoom_from: float = 1
 var shake: float = 0
 var clouds: Array = [] # [position 0..1, scale, speed]
@@ -253,7 +250,7 @@ func _hold_after_skip() -> void:
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _start_build() -> void:
-	pending = false;appear.clear();path_start.clear()
+	pending = false;appear.clear()
 	var order: Array = layout_rects.keys().filter(func(k):return k != "stairs" and not _big(k))
 	order.sort_custom(func(a, b):return room_cards[a].subtitle.to_int() < room_cards[b].subtitle.to_int())
 	var t: float = TOWER_IN
@@ -261,14 +258,7 @@ func _start_build() -> void:
 	for id in layout_rects:
 		if _big(id):t += BOSS_GAP - ROOM_GAP;appear[id] = t;t += BOSS_GAP
 	t += .15
-	for i in range(edges.size()):
-		if not "stairs" in edges[i]:path_start.append(t);t += PATH_GAP
-		else:path_start.append(-1.0)
-	t += PATH_DRAW
-	if stairs_open:
-		appear["stairs"] = t;t += .5
-		for i in range(edges.size()):
-			if "stairs" in edges[i]:path_start[i] = appear["stairs"] - .1
+	if stairs_open:appear["stairs"] = t;t += .5
 	build_end = t + ZOOM_IN;zoom_from = fit_zoom();build_t = 0;cam = rest_cam();zoom = zoom_from
 	for card in _cards():card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -464,34 +454,9 @@ func _draw_world() -> void:
 	VfxArt.glow(world, Vector2(isle.size.x * .04, isle.end.y - isle.size.y * .08), isle.size.x * .62, Color(.04, .16, .38), .35)
 	world.draw_texture_rect(ISLAND, isle, false)
 	TowerArt.spirits(world, Rect2(-rx * .8, -rx * .7, rx * 1.6, rx * 1.4), age, 12, clampf(rx / 200, .6, 1.2))
-	# Paved roads between the rooms (under the cards), drawn in as the floor builds.
-	for i in range(edges.size()):
-		var e: Array = edges[i]
-		if not layout_rects.has(e[0]) or not layout_rects.has(e[1]) or "stairs" in e and not stairs_open:continue
-		var amount: float = 1.0 if build_t < 0 else Motion.out_quint(Motion.phase(build_t, path_start[i], PATH_DRAW)) if i < path_start.size() and path_start[i] >= 0 else 0.0
-		if unlock_t >= 0 and "stairs" in e:amount = Motion.out_quint(Motion.phase(unlock_t, 1.0, PATH_DRAW))
-		if amount > 0:_path(_curve(e), amount)
 	if stairs_open and layout_rects.has("stairs") and (build_t < 0 or build_t >= appear.get("stairs", INF)) and (unlock_t < 0 or unlock_t >= .9):
 		var at: Vector2 = layout_rects["stairs"].get_center()
 		VfxArt.glow(world, at, rx * .5 + 8 * sin(age * 3), Color("ffd27a"), .3 + .1 * sin(age * 3))
-func _curve(e: Array) -> PackedVector2Array:
-	var p: Vector2 = layout_rects[e[0]].get_center();var q: Vector2 = layout_rects[e[1]].get_center()
-	var bend: Vector2 = (p + q) * .5 + (q - p).orthogonal() * float(e[2]);var out := PackedVector2Array()
-	for k in range(25):
-		var s: float = k / 24.0;out.append(p.lerp(bend, s).lerp(bend.lerp(q, s), s))
-	return out
-func _path(curve: PackedVector2Array, amount: float) -> void:
-	var count: int = maxi(2, int(ceil(amount * (curve.size() - 1))) + 1);var part: PackedVector2Array = curve.slice(0, count)
-	part[part.size() - 1] = curve[count - 2].lerp(curve[count - 1], fmod(amount * (curve.size() - 1), 1.0) if amount < 1 else 1.0)
-	# The cutscenes' sandy path: a soft shadow, a darker verge and a pale worn middle.
-	var k_w: float = clampf(meadow_radius() / 220, .55, 1.2)
-	world.draw_polyline(part, Color(0, .12, 0, .16), 20 * k_w, true)
-	world.draw_polyline(part, Color("d9c79c"), 16 * k_w, true)
-	world.draw_polyline(part, Color("f1e6c4"), 11 * k_w, true)
-	for k in range(1, part.size() - 1, 2):world.draw_line(part[k], part[k].lerp(part[k + 1], .55), Color(1, .98, .9, .5), 2 * k_w, true)
-	if amount < 1:
-		VfxArt.glow(world, part[part.size() - 1], 26, Color("fff1c4"), .9);world.draw_circle(part[part.size() - 1], 4, Color("fffbe8"))
-
 # Build bursts over the rooms: a ring and dust as each room lands; boss rooms add a light pillar,
 # a turning rune circle and a jolt.
 func _draw_fx() -> void:

@@ -794,7 +794,7 @@ func _draw_tp_member() -> void:
 ## Floor colour of each room kind on the tower map.
 const ROOM_COLORS={"battle":"d9634f","miniboss":"ee9a3a","boss":"e8443c","recruit":"9f7ae6","shop":"4f9be0","blacksmith":"e3803f","rest":"4fb87a","hidden":"55607e"}
 ## A room on the tower map: a see-through dark grey round button, its icon with a soft glow in the
-## icon's colour, and a name ribbon across the bottom. Unexplored rooms show "?"; cleared rooms get a check.
+## icon's colour, and a name ribbon across the bottom. Unexplored rooms show "?"; cleared rooms keep their icon and get a check.
 func _draw_dungeon_room() -> void:
 	var active: bool=button_pressed or ArenaUI.is_held(self);var hidden: bool=kind=="hidden";var boss: bool=kind in ["boss","miniboss"]
 	var base: Color=Color(ROOM_COLORS.get(kind,"3fb3ad"))
@@ -805,28 +805,26 @@ func _draw_dungeon_room() -> void:
 	if locked:
 		draw_circle(at,r*.62,Color(0,0,.04,.62))
 		ArenaIcon.draw(self,at+Vector2(r*.03,r*.05),"locked",r*.7,Color("1f2342",.85));ArenaIcon.draw(self,at,"locked",r*.7,Color("f4ecd8"))
-	if not hidden:
-		var icon_at: Vector2=at+Vector2(0,-r*.16)
-		# Painted room icons (.png) carry their own dark outline: drawn once and larger.
-		var painted: bool=ArenaIcon.painted(kind)
-		VfxArt.glow(self,icon_at,r*1.2,icon_glow(kind) if painted else base.lightened(.2),.25 if spent else .95)
-		if painted:ArenaIcon.draw(self,icon_at,kind,r*1.55,Color(1,1,1,.5 if spent else 1))
-		else:
-			ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),kind,r*.68,Color("1f2342",.85 if not spent else .4))
-			ArenaIcon.draw(self,icon_at,kind,r*.68,Color(1,1,1,.5 if spent else 1))
+	var icon_at: Vector2=at+Vector2(0,-r*.16)
+	# Painted room icons (.png) carry their own dark outline: drawn once and larger.
+	var icon_kind: String={"battle":"room_battle","hidden":"room_hidden"}.get(kind,kind)
+	var painted: bool=ArenaIcon.painted(icon_kind)
+	VfxArt.glow(self,icon_at,r*1.2,icon_glow(icon_kind) if painted else base.lightened(.2),.95)
+	if painted:ArenaIcon.draw(self,icon_at,icon_kind,r*1.55,Color.WHITE)
+	else:
+		ArenaIcon.draw(self,icon_at+Vector2(r*.03,r*.05),icon_kind,r*.68,Color("1f2342",.85))
+		ArenaIcon.draw(self,icon_at,icon_kind,r*.68,Color.WHITE)
 	# The name sits just under the icon, over the circle's lower edge.
-	_ribbon(Vector2(at.x,at.y+r*.62+9),title,base,spent)
+	_ribbon(Vector2(at.x,at.y+r*.62+9),title,base,false)
 	if sold:
 		# Cleared: a green check while the room can still be entered, a grey one once it is spent.
 		var tick: Color=Color("9aa3b5") if spent else ArenaUI.HP
 		var stamp: Vector2=at+Vector2.from_angle(-PI*.25)*r*.86;draw_circle(stamp,9,Color("1d2333") if spent else Color("12301f"));draw_arc(stamp,9,0,TAU,20,tick,2,true)
 		draw_polyline(PackedVector2Array([stamp+Vector2(-4.5,0),stamp+Vector2(-1,3.5),stamp+Vector2(5,-4)]),tick,2.2,true)
-## Plain round button: one see-through dark grey circle, no rim, a soft glow when selected.
-## Unexplored rooms show a "?".
+## Plain round button: one see-through dark grey-green circle, no rim, a soft glow when selected.
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,unexplored: bool=false) -> void:
 	if active:VfxArt.glow(self,at,r*1.6,Color.WHITE,.3)
-	draw_circle(at,r,Color("2e323c",.85 if active else .72))
-	if unexplored:write(at+Vector2(-r,r*.32),"?",int(r*.95),Color("d7dbe4"),r*2,true)
+	draw_circle(at,r,Color("2c3a31",.75 if active else .62))
 ## Glow colour of each painted room icon: the average of its bright, colourful pixels, made vivid.
 static var icon_glows: Dictionary={}
 static func icon_glow(kind: String) -> Color:
@@ -854,14 +852,8 @@ func _draw_stairs() -> void:
 	var pulse: float=.5+.5*sin(Time.get_ticks_msec()*.004);var at:=Vector2(size.x*.5,size.y*.46);var r: float=minf(size.x,size.y*.92)*.46
 	VfxArt.glow(self,at,r*1.7,Color("ffd27a"),.25+.2*pulse)
 	_dais(at,r,Color("3a3550"),Color("e3c27a"),false,false)
-	# Spiral steps: wedges turning inwards, brighter towards the lit centre.
-	for i in range(10):
-		var a0: float=i*TAU/10+Time.get_ticks_msec()*.0003;var k: float=i/10.0
-		var outer: float=r*(.68-k*.3);var inner: float=outer-r*.14
-		var pts:=PackedVector2Array()
-		for j in range(4):pts.append(at+Vector2.from_angle(a0+j*TAU/10/3)*outer)
-		for j in range(3,-1,-1):pts.append(at+Vector2.from_angle(a0+j*TAU/10/3)*inner)
-		draw_colored_polygon(pts,Color("b9b0c8").lerp(Color("ffe3a0"),k))
-	VfxArt.glow(self,at,r*.35,Color("fff3cf"),.7+.3*pulse)
-	_ribbon(Vector2(at.x,at.y+r*.86),"다음 층  ▲",Color("e3c27a"),false)
+	var icon_at: Vector2=at+Vector2(0,-r*.16)
+	VfxArt.glow(self,icon_at,r*1.2,Color("ffe3a0"),.95)
+	ArenaIcon.draw(self,icon_at,"room_stairs",r*1.55,Color.WHITE)
+	_ribbon(Vector2(at.x,at.y+r*.62+9),"다음 층  ▲",Color("e3c27a"),false)
 	queue_redraw()
