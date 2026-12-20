@@ -824,7 +824,7 @@ func _draw_dungeon_room() -> void:
 ## Plain round button: one see-through dark grey-green circle, no rim, a soft glow when selected.
 func _dais(at: Vector2,r: float,floor: Color,ring: Color,boss: bool,active: bool,unexplored: bool=false) -> void:
 	if active:VfxArt.glow(self,at,r*1.6,Color.WHITE,.3)
-	draw_circle(at,r,Color("27452f",.75 if active else .62))
+	draw_circle(at,r,Color("3b5a22",.75 if active else .62))
 ## Glow colour of each painted room icon: the average of its bright, colourful pixels, made vivid.
 static var icon_glows: Dictionary={}
 static func icon_glow(kind: String) -> Color:
