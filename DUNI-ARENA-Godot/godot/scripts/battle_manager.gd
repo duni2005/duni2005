@@ -60,8 +60,8 @@ var finished: bool = false
 var result: BattleResult
 ## The fight's last moments in slow motion (a battle on screen only): when it is decided, the result
 ## is taken at once, then attacks, effects and ultimates play on at AFTERMATH_SPEED for AFTERMATH
-## real seconds with no more HP lost, and only then does the battle finish (finished, the signal).
-const AFTERMATH: float = 1.5
+## real seconds (2 s) with no more HP lost, and only then does the battle finish (finished, the signal).
+const AFTERMATH: float = 2.0
 const AFTERMATH_SPEED: float = .3
 var aftermath_enabled: bool = false
 var ending: bool = false

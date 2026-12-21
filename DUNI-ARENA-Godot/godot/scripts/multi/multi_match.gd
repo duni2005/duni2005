@@ -229,7 +229,14 @@ func launch(on: BattleManager, seed_value: int) -> bool:
 		for f in formations[i]:kept.entries.append(DeploymentEntry.new(f.member_id, f.position, 0))
 		players[i].guild.state.last_formation = kept
 	battle.battle_finished.connect(settle)
+	battle.unit_died.connect(_card_bounty)
 	return true
+
+## 현상금 (strategy card): a unit killed in its time pays the card's player its gold (paid at the
+## result, from the fallen unit's snapshot).
+func _card_bounty(unit, _source) -> void:
+	if unit.alive or unit.state_value("cardBountyTime") <= 0:return
+	unit.set_state("cardBountyPaid", unit.state_value("cardBountyPaid") + unit.state_value("cardBountyGold"));unit.set_state("cardBountyTime", 0.0)
 
 ## Turning points for both players: each has its hand (team 0 first, the same on both phones);
 ## this phone's player drives them (battle.turning). Over the network the host decides each
@@ -284,6 +291,8 @@ func outcome() -> Array:
 	for unit in battle.units:
 		if unit.team in [0, 1] and not unit.source_member_id.is_empty() and not unit.data.type_id in CharacterCatalog.SUMMON_TYPES:
 			var snap: Dictionary = UnitStateCodec.snapshot(unit)
+			# 현상금 and 탐욕 gold this unit earned.
+			if not snap.is_empty():snap.bounty = int(unit.state_value("bountyGold"));snap.greed = ItemEffects.greed_gold(unit);snap.card_bounty = int(unit.state_value("cardBountyPaid"))
 			if not snap.is_empty():out[unit.team][unit.source_member_id] = snap
 	return out
 
@@ -296,7 +305,7 @@ func _settle(won: int, units: Array = [{}, {}]) -> void:
 			var member: GuildMemberState = players[i].guild.get_member(id)
 			if member != null:UnitStateCodec.restore(member, units[i][id])
 		players[i].guild.clamp_member_hp()
-		_settle_synergies(i, units[i].keys())
+		_settle_synergies(i, units)
 		# A battle brings every strategy card cooldown one round closer (not the cards it took in).
 		state.count_card_win(state.card_loadout)
 		state.card_loadout.clear();state.tower.phase = &"route"
@@ -319,15 +328,29 @@ func _settle(won: int, units: Array = [{}, {}]) -> void:
 
 ## The synergies that pay after a battle (열정 EXP, 크리스마스 선물, 도시 월급, 마법 토큰, 행운), for
 ## player `i` (team i). Their draws use a generator of their own, the same on both phones.
-func _settle_synergies(i: int, fought: Array) -> void:
+func _settle_synergies(i: int, units: Array) -> void:
+	var fought: Dictionary = units[i]
 	synergy_notes[i] = []
 	if not is_instance_valid(battle):return
 	var guild: GuildManager = players[i].guild
 	var won: bool = last_winner == i
 	var result := BattleResult.new();result.end_reason = BattleEndReason.Value.VICTORY if won else BattleEndReason.Value.DEFEAT
-	result.participating_member_ids.assign(fought)
+	result.participating_member_ids.assign(fought.keys())
+	result.surviving_member_ids.assign(fought.keys().filter(func(id):return float(fought[id].current_hp) > 0))
 	var draw := RandomNumberGenerator.new();draw.seed = battle_seed + 7919 * (i + 1)
 	var notes: Array = []
+	# 현상금 · 탐욕 gold, and the items that grow or pay after a battle (승전의 술잔, 황금 거위...).
+	var bounty: int = 0;var greed: int = 0
+	for id in fought:bounty += int(fought[id].get("bounty", 0));greed += int(fought[id].get("greed", 0))
+	guild.state.gold += bounty + greed
+	if bounty > 0:notes.append("현상금 +%d G" % bounty)
+	if greed > 0:notes.append("탐욕 +%d G" % greed)
+	var card_gold: int = 0
+	for id in units[1 - i]:card_gold += int(units[1 - i][id].get("card_bounty", 0))
+	guild.state.gold += card_gold
+	if card_gold > 0:notes.append("현상금 카드 +%d G" % card_gold)
+	var items: Dictionary = BuildItems.settle(guild, result)
+	if int(items.gold) > 0:notes.append("황금 거위 +%d G" % int(items.gold))
 	var exp: int = SynergyCatalog.settle_victory(guild, result, battle, i)
 	var trained: int = BattlePassives.train(battle, guild, result, i)
 	if exp > 0:notes.append("열정 EXP +%d" % exp)

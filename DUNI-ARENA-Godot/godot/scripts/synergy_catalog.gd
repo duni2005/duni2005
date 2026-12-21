@@ -798,7 +798,9 @@ static func settle_magic(guild: GuildManager, battle, end_reason: int, room: Roo
 		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
 		out.text = "마법 토큰 +%d (%d)" % [add, magic_tokens(run)]
 	if step > 0 and magic_tokens(run) > 0:
-		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, room.floor_index, rng)}
+		# 멀티 대전 has no room: the round's floor.
+		var floor_index: int = room.floor_index if room != null else run.tower.unlocked_floor
+		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, floor_index, rng)}
 		out.shop = true
 	return out
 static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGenerator) -> Array:

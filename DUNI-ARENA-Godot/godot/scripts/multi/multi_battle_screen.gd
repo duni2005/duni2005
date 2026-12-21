@@ -15,6 +15,8 @@ var chat_row: HBoxContainer
 ## The round whose result duel has played.
 var duel_round: int = 0
 var duel: MultiDuel
+## 마법 토큰 상점 (학회), as on the tower's result page.
+var shop_button: Button
 
 func _ready() -> void:
 	guild = game.players[me].guild
@@ -35,6 +37,9 @@ func _ready() -> void:
 	character_debug_row.hide();retreat_button.hide()
 	reward_box = VBoxContainer.new();reward_box.add_theme_constant_override("separation", 6)
 	result_actions.get_parent().add_child(reward_box);result_actions.get_parent().move_child(reward_box, result_actions.get_index())
+	shop_button = Button.new();shop_button.name = "MagicShop";shop_button.text = "마법 토큰 상점";shop_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;shop_button.hide();ArenaUI.with_icon(shop_button, "magic_token", 18)
+	ArenaUI.bind(shop_button, func():MagicShop.open(self, game.players[me]).bought.connect(_show_result))
+	result_actions.get_parent().add_child(shop_button);result_actions.get_parent().move_child(shop_button, result_actions.get_index() + 1)
 	# No battle speed in 멀티 대전.
 	speed_row.hide()
 	game.changed.connect(_sync)
@@ -113,6 +118,8 @@ func _show_result() -> void:
 
 ## The loser's reward: pick one, or 리롤 for gold first.
 func _render_reward() -> void:
+	shop_button.custom_minimum_size = Vector2(minf(420, get_viewport_rect().size.x - 56), 48)
+	shop_button.visible = game.phase == MultiMatch.Phase.RESULT and SynergyCatalog.magic_shop(guild.state).get("open", false)
 	for child in reward_box.get_children():reward_box.remove_child(child);child.queue_free()
 	if game.phase != MultiMatch.Phase.RESULT or game.rewards[me].is_empty():return
 	reward_box.custom_minimum_size.x = minf(420, get_viewport_rect().size.x - 56)

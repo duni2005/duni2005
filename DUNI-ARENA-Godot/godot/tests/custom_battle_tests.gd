@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4544,3 +4544,16 @@ func multi_resend() -> void:
 	g._received({"t":"back"})
 	verify(g.pending.size()==1 and g.pending[0].t=="submit","멀티: the guest sends its last phase message again when the host is back")
 	g.free()
+
+## 멀티 대전 (0.116.50): after a battle the 마법 토큰 상점 opens with 학회 on, and 현상금 · 탐욕 gold, the
+## 현상금 card's gold and the items that pay after a battle (황금 거위) come as in the tower.
+func multi_after_battle() -> void:
+	var m:=MultiMatch.new(61);var g: GuildManager=m.players[0].guild
+	var b:=BattleManager.new();b.synergy_tiers={0:{SynergyCatalog.MAGIC:1}};m.battle=b;m.last_winner=0
+	var ids: Array=g.all_members().map(func(x):return x.member_id)
+	var goose:=InventoryService.new(g.state).give(&"goldenGoose");goose.equipped_to_member_id=ids[0]
+	var gold: int=g.state.gold
+	m._settle_synergies(0,[{ids[0]:{"current_hp":10.0,"bounty":30,"greed":20},ids[1]:{"current_hp":0.0}},{"x":{"current_hp":0.0,"card_bounty":40}}])
+	verify(SynergyCatalog.magic_shop(g.state).get("open",false) and not SynergyCatalog.magic_shop(g.state).offers.is_empty(),"멀티: 학회 opens the 마법 토큰 상점 after a battle")
+	verify(g.state.gold-gold==90+ItemTuning.GOOSE_GOLD,"멀티: 현상금, 탐욕, the 현상금 card and 황금 거위 pay their gold")
+	b.free()
