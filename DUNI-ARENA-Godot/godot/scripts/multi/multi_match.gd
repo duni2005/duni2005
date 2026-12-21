@@ -381,7 +381,8 @@ func follow(message: Dictionary) -> void:
 			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE;host_clock = []
 			changed.emit()
 		"result":
-			if phase == Phase.BATTLE:_settle(int(message.winner), message.get("units", [{}, {}]))
+			# A result sent again after a rejoin settles only the battle it belongs to.
+			if phase == Phase.BATTLE and int(message.get("round", round_no)) == round_no:_settle(int(message.winner), message.get("units", [{}, {}]))
 		"over":
 			if phase != Phase.OVER:_finish(int(message.winner))
 

@@ -56,6 +56,14 @@ var rejoin_wait: float = 0
 var pending: Array = []
 ## Guest: its last phase message, sent again after a rejoin if the phase is still the same.
 var last_guest: Dictionary = {}
+## Host: the last round's result and the last turning point log, sent again when either phone comes
+## back (a socket that died without a close lost what was relayed to it, and the server keeps only
+## what came while the seat was known to be away).
+var last_result: Dictionary = {}
+var last_tp: Dictionary = {}
+## A (re)connect that hangs is dropped after CONNECT_TIMEOUT s and tried again.
+const CONNECT_TIMEOUT: float = 8
+var connecting: float = 0
 
 ## The player's 멀티 대전 profile: {icon (a unit type, -1: none), name}.
 static func saved_profile() -> Dictionary:
@@ -110,6 +118,7 @@ func _open_room() -> void:
 
 func _open(path: String) -> void:
 	close()
+	connecting = 0
 	ws = WebSocketPeer.new();ws.inbound_buffer_size = BUFFER;ws.outbound_buffer_size = BUFFER;ws.max_queued_packets = 4096
 	if ws.connect_to_url(server + path) != OK:ended.emit("서버에 연결할 수 없습니다")
 
@@ -153,6 +162,17 @@ func _process(dt: float) -> void:
 		var data = JSON.parse_string(peer.get_packet().get_string_from_utf8())
 		if data is Dictionary:_received(data)
 	if ws != peer:return
+	# The rejoin time also runs while a reconnect is under way; one that hangs is tried again.
+	if _rejoining():
+		rejoin_left -= dt
+		if rejoin_left <= 0:_gone("연결이 끊겨 대전이 끝났습니다");return
+	if now == WebSocketPeer.STATE_CONNECTING:
+		connecting += dt
+		if connecting >= CONNECT_TIMEOUT and seat >= 0 and key != "" and game != null and game.phase != MultiMatch.Phase.OVER:
+			peer.close()
+			if _rejoining():ws = null;open_state = WebSocketPeer.STATE_CLOSED;rejoin_wait = 0
+			else:_rejoin_start()
+			return
 	if now == WebSocketPeer.STATE_OPEN and quick and create and seat < 0 and not code.is_empty():
 		quick_wait += dt
 		if quick_wait >= QUICK_WAIT:_requeue();return
@@ -196,7 +216,11 @@ func _received(m: Dictionary) -> void:
 		"start":key = String(m.get("key", ""));_start(int(m.seat), int(m.seed))
 		"resumed":_resumed()
 		"away":link.emit("상대 연결 대기 중")
-		"back":link.emit("")
+		"back":
+			link.emit("")
+			# The other phone is back: what it may have missed goes again.
+			if seat == 0:_host_resend()
+			else:_guest_resend()
 		"left":_lost()
 		"chat":if game != null:game.say(1 - seat, int(m.get("line", -1)))
 		"profile":
@@ -214,7 +238,9 @@ func _start(at: int, seed_value: int) -> void:
 	seat = at
 	game = MultiMatch.new(seed_value);game.local = seat
 	game.said.connect(func(i, line):if i == seat:send({"t": "chat", "line": line}))
-	game.turning_sent.connect(send)
+	game.turning_sent.connect(func(m):
+		if String(m.get("t", "")) == "tp_resolve":last_tp = m
+		send(m))
 	var mine: Dictionary = saved_profile();send({"t": "profile", "icon": mine.icon, "name": mine.name, "v": version()})
 	if seat == 0:game.remote = 1;game.changed.connect(_host_changed)
 	else:game.follower = true;game.sent.connect(_guest_sent)
@@ -226,8 +252,17 @@ func _resumed() -> void:
 	var queued: Array = pending;pending = []
 	for message in queued:send(message)
 	if game == null:return
-	if seat == 0:last_sent = {};_host_changed()
-	elif not last_guest.is_empty() and last_guest.get("phase") == game.phase and game.ready[seat]:send(last_guest.message)
+	if seat == 0:_host_resend()
+	else:_guest_resend()
+## Host: the current phase (and the last result and turning point log, which carry their round).
+func _host_resend() -> void:
+	if game == null:return
+	if not last_result.is_empty() and game.phase != MultiMatch.Phase.RESULT:send(last_result)
+	last_sent = {};_host_changed()
+	if not last_tp.is_empty():send(last_tp)
+## Guest: its last phase message, if it is still waiting on it.
+func _guest_resend() -> void:
+	if game != null and not last_guest.is_empty() and last_guest.get("phase") == game.phase and game.ready[seat]:send(last_guest.message)
 
 static func version() -> String:return str(ProjectSettings.get_setting("application/config/version", "dev"))
 ## The other phone has gone: the match is won.
@@ -244,7 +279,8 @@ func _host_changed() -> void:
 			MultiMatch.Phase.ROOMS:send({"t": "round", "round": game.round_no, "time": game.time_left})
 			MultiMatch.Phase.PREP:send({"t": "prep", "time": game.time_left})
 			MultiMatch.Phase.BATTLE:send({"t": "battle", "seed": game.battle_seed, "formations": [encode(game.formations[0]), encode(game.formations[1])], "state": game.snapshot(0)})
-			MultiMatch.Phase.RESULT:send({"t": "result", "winner": game.last_winner, "units": game.outcome()})
+			MultiMatch.Phase.RESULT:
+				last_result = {"t": "result", "round": game.round_no, "winner": game.last_winner, "units": game.outcome()};send(last_result)
 			MultiMatch.Phase.OVER:send({"t": "over", "winner": game.winner})
 	if last_sent.get("ready", []) != game.ready:
 		# The host's run goes along, so the guest's view of it (HP, units) stays current.

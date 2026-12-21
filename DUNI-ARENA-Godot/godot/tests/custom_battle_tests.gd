@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4519,3 +4519,21 @@ func multi_recruit_lock() -> void:
 	verify(c.content_action(&"lock_recruit").ok and c.content.recruit_locked(),"멀티: lock the recruit list");c.return_map()
 	m._open_round();var next: RoomState=find.call();c.select_room(next.room_id)
 	verify(next!=first and next.recruit.offers.map(func(o):return o.unit_type_id)==kept and c.guild.state.recruit_lock.is_empty(),"멀티: locked list comes back in the next round's recruit room")
+
+## 멀티: a phone whose socket died without a close lost what was relayed to it; when it comes back
+## the host sends the last result, its phase and the last turning point log again, and a result
+## of an older round settles nothing.
+func multi_resend() -> void:
+	var net:=MultiNet.new();net.seat=0;net.game=MultiMatch.new(51);net.game.remote=1;net.rejoin_left=1 # sends wait in `pending`
+	net.last_result={"t":"result","round":0,"winner":0,"units":[{},{}]};net.last_tp={"t":"tp_resolve","serial":3,"log":[]}
+	net._received({"t":"back"})
+	var kinds: Array=net.pending.map(func(m):return String(m.t))
+	verify(kinds.size()>=3 and kinds[0]=="result" and "round" in kinds and kinds[-1]=="tp_resolve","멀티: the host sends the last result, its phase and the last turning point log again when the guest is back")
+	net.free()
+	var guest:=MultiMatch.new(52);guest.follower=true;guest.local=1;guest.phase=MultiMatch.Phase.BATTLE;guest.round_no=3
+	guest.follow({"t":"result","round":2,"winner":0,"units":[{},{}]})
+	verify(guest.phase==MultiMatch.Phase.BATTLE,"멀티: a result sent again from an older round settles nothing")
+	var g:=MultiNet.new();g.seat=1;g.game=guest;g.rejoin_left=1;guest.ready=[true,true];g.last_guest={"phase":guest.phase,"message":{"t":"submit"}}
+	g._received({"t":"back"})
+	verify(g.pending.size()==1 and g.pending[0].t=="submit","멀티: the guest sends its last phase message again when the host is back")
+	g.free()
