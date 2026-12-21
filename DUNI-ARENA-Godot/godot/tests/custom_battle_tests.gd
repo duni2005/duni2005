@@ -835,6 +835,13 @@ func custom_result_flow(tree: SceneTree) -> void:
 	cs.start_battle();await tree.process_frame
 	verify(not cs.watch_paused and cs.board.presentation.is_processing(),"a rematch resumes a paused view")
 	cs.battle.finish_with_reason(BattleEndReason.Value.VICTORY,1)
+	verify(cs.battle.ending and not cs.battle.finished and cs.battle.result!=null,"an on-screen battle plays its last moments slowly, its result already taken")
+	var hp: float=cs.battle.units[0].current_hp
+	verify(cs.battle.units[0].receive_damage(50,null)==0 and cs.battle.units[0].current_hp==hp,"no HP is lost in the slow ending")
+	cs.battle.simulate(BattleManager.AFTERMATH*.5)
+	verify(not cs.battle.finished,"the slow ending lasts its full time")
+	cs.battle.simulate(BattleManager.AFTERMATH*.5+.01)
+	verify(cs.battle.finished and not cs.battle.ending,"then the battle stops")
 	cs._process(.8);cs._process(.7)
 	verify(cs.winner_panel.visible,"the result shows about 1.4 s after the end")
 	cs.queue_free();await tree.process_frame

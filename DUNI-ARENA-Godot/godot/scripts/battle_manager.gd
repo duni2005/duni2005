@@ -58,6 +58,16 @@ var damage_resolver: DamageResolver
 var started: bool = false
 var finished: bool = false
 var result: BattleResult
+## The fight's last moments in slow motion (a battle on screen only): when it is decided, the result
+## is taken at once, then attacks, effects and ultimates play on at AFTERMATH_SPEED for AFTERMATH
+## real seconds with no more HP lost, and only then does the battle finish (finished, the signal).
+const AFTERMATH: float = 1.5
+const AFTERMATH_SPEED: float = .3
+var aftermath_enabled: bool = false
+var ending: bool = false
+var aftermath_left: float = 0
+var _ending_reason: BattleEndReason.Value
+var _ending_team: int = -1
 var battle_result_id: String = ""
 var source_run_id: String = ""
 var room_id: String = ""
@@ -175,6 +185,15 @@ func _physics_process(delta: float) -> void:
 
 func simulate(real_delta: float) -> void:
 	if not started or finished:
+		return
+	if ending:
+		aftermath_left -= real_delta
+		if aftermath_left <= 0:_finish_now(_ending_reason, _ending_team);return
+		# A set slow pace whatever the battle speed (1×/2×/4×).
+		var slow: float = clock.advance(real_delta, real_delta * AFTERMATH_SPEED / maxf(clock.speed, .01))
+		if slow > 0.0:
+			if common_combat_enabled:simulate_common(slow)
+			else:advance_attacks(slow)
 		return
 	if transcendence!=null and transcendence.advance(real_delta):return
 	var simulation_real_delta: float = real_delta
@@ -310,7 +329,7 @@ func _on_unit_died(unit: BattleUnit, source) -> void:
 	# Never decide victory during individual damage: other contacts may still kill.
 
 func check_outcome() -> void:
-	if not started or finished:
+	if not started or finished or ending:
 		return
 	if run_end_requested:
 		finish_with_reason(BattleEndReason.Value.RUN_ENDED, -1)
@@ -328,13 +347,20 @@ func check_outcome() -> void:
 	finish_with_reason(reason, winning_team)
 
 func finish_with_reason(reason: BattleEndReason.Value, winning_team: int) -> bool:
-	if not started or finished:
+	if not started or finished or ending:
 		return false
 	if full_characters_enabled: CharacterLifecycle.release_cargo(self);SynergyCatalog.end_believers(self)
-	finished = true
 	if turning != null:
 		turning.cancel()
-	clock.stop()
+	if aftermath_enabled and reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT, BattleEndReason.Value.DRAW]:
+		_capture_result(reason, winning_team)
+		ending = true;aftermath_left = AFTERMATH;_ending_reason = reason;_ending_team = winning_team
+		return true
+	_capture_result(reason, winning_team)
+	_finish_now(reason, winning_team)
+	return true
+## The result as the fight stands at its decision (before the slow-motion ending plays on).
+func _capture_result(reason: BattleEndReason.Value, winning_team: int) -> void:
 	# Room-owned victory recovery happens once, after cargo release and before
 	# detached snapshots. Combat is already stopped so no new attacks can occur.
 	battle_finalizing.emit(reason)
@@ -358,6 +384,10 @@ func finish_with_reason(reason: BattleEndReason.Value, winning_team: int) -> boo
 		result.capture_member(unit)
 		if not unit.source_member_id.is_empty():result.bounty_gold += int(unit.state_value("bountyGold"));result.greed_gold += ItemEffects.greed_gold(unit)
 		result.capture_enemy(unit)
+## Stops the battle: combat is cancelled, attacks and zones cleared, and battle_finished goes out.
+func _finish_now(reason: BattleEndReason.Value, winning_team: int) -> void:
+	ending = false;finished = true
+	clock.stop()
 	# Discard runtime execution AFTER detached persistence snapshots are captured.
 	for unit in units:
 		unit.combat.cancel(unit)
@@ -376,7 +406,6 @@ func finish_with_reason(reason: BattleEndReason.Value, winning_team: int) -> boo
 		unit.threat_response.response.clear()
 	battle_finished.emit(result)
 	queue_redraw()
-	return true
 
 func _draw() -> void:
 	var side: float = ArenaMap.SIDES[map]

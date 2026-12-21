@@ -153,7 +153,7 @@ func initialize(id: int, faction: int, definition: UnitData, at: Vector2, rng: R
 
 func receive_damage(amount: float, source, defer_death: bool = false) -> float:
 	# Final HP-loss stage only. Attacks MUST use DamageResolver for shield/crit.
-	if not battle.started or battle.finished or battle.clock.is_turning_paused() or not alive or not is_finite(amount) or amount <= 0.0:
+	if not battle.started or battle.finished or battle.ending or battle.clock.is_turning_paused() or not alive or not is_finite(amount) or amount <= 0.0:
 		return 0.0
 	var previous: float = current_hp
 	# Tutorial battle modifiers (none in a normal battle): damage scaled by side, allies keep 1 HP.

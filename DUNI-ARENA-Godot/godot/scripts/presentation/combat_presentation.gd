@@ -141,6 +141,7 @@ func attach(value: BattleManager) -> void:
 	# 설정 · 셰이더 이펙트 off: shapes instead of shader effects.
 	if not GameSettings.shader_effects:use_shader_fx=false
 	if not is_instance_valid(battle):return
+	battle.aftermath_enabled=true
 	map_side=ArenaMap.SIDES[battle.map];camera.side=map_side;camera.view=ArenaMap.VIEWS[battle.map];camera.reset()
 	show()
 	battle.hide()
@@ -455,7 +456,7 @@ func advance(delta: float) -> void:
 		_advance_ending(maxf(0,delta));return
 	# Kill notices are UI and keep real time; combat effects follow the chosen battle speed (1×/2×/4×).
 	var ui_delta: float=delta
-	if is_instance_valid(battle) and not battle.finished:delta*=battle.clock.speed
+	if is_instance_valid(battle) and not battle.finished:delta*=BattleManager.AFTERMATH_SPEED if battle.ending else battle.clock.speed
 	real_age+=maxf(0,delta);last_dt=delta
 	stance_marks.track(battle if is_instance_valid(battle) else null,real_age)
 	for i in range(kill_notices.size()-1,-1,-1):
