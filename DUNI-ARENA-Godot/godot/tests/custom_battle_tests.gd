@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock()
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4504,3 +4504,18 @@ func recruit_rolls_on_entry() -> void:
 	c.guild.state.odds_level=GrowthRules.ODDS_COSTS.size();var top: Dictionary=GrowthRules.recruit_odds(c.guild.state)
 	c.content.apply_recruit_lock(rooms[0])
 	verify(rooms[0].recruit!=null and rooms[0].recruit.offers.size()==TowerContentService.RECRUIT_SLOTS and rooms[0].recruit.offers.all(func(o):return int(top.get(c.guild.definition(o.unit_type_id).recruit_tokens,0))>0),"a recruit room rolls on entry with the guild's current odds")
+
+## 멀티: recruit rooms roll on entry too, so a 모집 잠금 comes back in the next round's recruit room.
+func multi_recruit_lock() -> void:
+	var m:=MultiMatch.new(41);var c: TowerController=m.players[0]
+	var find:=func() -> RoomState:
+		var map: TowerMapState=c.guild.state.tower.map
+		for id in map.floors[map.floors.size()-1].room_ids:
+			if map.get_room(id).room_type==RoomType.RECRUIT:return map.get_room(id)
+		return null
+	var first: RoomState=find.call()
+	verify(first!=null and first.recruit==null,"멀티: recruit room not rolled before entry")
+	c.select_room(first.room_id);var kept: Array=first.recruit.offers.map(func(o):return o.unit_type_id)
+	verify(c.content_action(&"lock_recruit").ok and c.content.recruit_locked(),"멀티: lock the recruit list");c.return_map()
+	m._open_round();var next: RoomState=find.call();c.select_room(next.room_id)
+	verify(next!=first and next.recruit.offers.map(func(o):return o.unit_type_id)==kept and c.guild.state.recruit_lock.is_empty(),"멀티: locked list comes back in the next round's recruit room")

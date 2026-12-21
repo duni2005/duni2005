@@ -126,7 +126,6 @@ func _open_round() -> void:
 			room.event_type = event if ROOMS[lane][1] == &"random" else ROOMS[lane][1];room.trials_set = true
 			room.publicly_visible = true # every room of the round is shown from the start
 			map.rooms[room.room_id] = room;floor.room_ids.append(room.room_id)
-			if room.room_type == RoomType.RECRUIT:c.content.ensure_recruit(room)
 		map.floors.append(floor)
 		state.tower.unlocked_floor = floor.floor_index;state.strategy_progress.current_depth = floor.floor_index
 		state.tower.phase = &"route";state.tower.selected_room_id = ""
