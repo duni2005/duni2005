@@ -71,6 +71,11 @@ var log: Array = []
 var inbox: Array = []
 ## Guest: cards sent to the host this turning point (shown as used until it resolves).
 var sent_cards: Dictionary = {}
+## Guest: the host's log entries already repeated this turning point (sent live, tp_log), so both
+## phones show each card as it is played, not only on resume.
+var relayed: int = 0
+## Guest: why the host turned down this phone's last card (shown once by the panel, then cleared).
+var refused_note: String = ""
 ## 커스텀 전투: a turning point opened by hand (터닝포인트 button, sandbox_request) with every card,
 ## no time limit and no fixed side. Unit cards go on any unit: an ally card plays for the unit's
 ## side, an enemy card against it; position and instant cards play for the chosen unit's side.
@@ -132,7 +137,7 @@ func advance(real_delta: float) -> void:
 			current.remaining_real_time = maxf(0, (PVP_DURATION if pvp else DURATION) - extra)
 			current.enemy_plans = build_plans()
 			if pvp:
-				ready_sides.clear();log.clear();sent_cards.clear()
+				ready_sides.clear();log.clear();sent_cards.clear();relayed = 0
 				rival._open(self)
 				# The two sides in team order, the same on both phones.
 				for side in sides():BattlePassives.on_turning_point(side)
@@ -192,16 +197,26 @@ func _drain() -> void:
 		if at < serial or not is_paused():continue
 		var point: Vector2 = Vector2(float(m.p[0]), float(m.p[1])) if m.get("p") is Array else Vector2.INF
 		match String(m.get("t", "")):
-			"tp_play":if not follower:rival.play(int(m.card), String(m.get("target", "")), point)
+			"tp_play":
+				if not follower:
+					# A card the host cannot apply goes back to the guest's hand at once.
+					var r: Dictionary = rival.play(int(m.card), String(m.get("target", "")), point)
+					if r.get("code") != StrategyCardExecutor.Code.OK and remote:sent.emit({"t": "tp_refused", "serial": serial, "card": int(m.card), "code": int(r.get("code", -1))})
 			"tp_stance":if not follower:rival.change_stance(String(m.member), StringName(String(m.value)))
 			"tp_copy":if follower:mimic_take(StringName(String(m.kind)), int(m.card))
 			"tp_ready":
 				if not follower:
 					ready_sides[rival.team] = true
 					if ready_sides.has(team):resolve()
+			"tp_refused":
+				if follower:
+					sent_cards.erase(int(m.card));copies.erase(int(m.card))
+					refused_note = "지금은 효과가 없습니다" if int(m.code) == StrategyCardExecutor.Code.NO_EFFECT else "사용할 수 없습니다"
+			"tp_log":
+				if follower:_side(int(m.entry.team)).repeat(m.entry);relayed += 1
 			"tp_resolve":
 				if follower:
-					for e in m.get("log", []):_side(int(e.team)).repeat(e)
+					for e in m.get("log", []).slice(relayed):_side(int(e.team)).repeat(e)
 					resolve()
 
 ## The guest repeats a play from the host's log on this hand.
@@ -268,7 +283,7 @@ func change_stance(member_id: String, value: StringName) -> bool:
 	if not _set_stance(member_id, value):return false
 	if pvp:
 		if follower:sent.emit({"t": "tp_stance", "serial": serial, "member": member_id, "value": String(value)})
-		else:log.append({"team": team, "stance": member_id, "value": String(value)})
+		else:log.append({"team": team, "stance": member_id, "value": String(value)});_relay(log[-1])
 	return true
 
 func _set_stance(member_id: String, value: StringName) -> bool:
@@ -442,7 +457,7 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 		if sandbox:
 			var again: StrategyCardInstance = guild.state.get_strategy_card(card_id)
 			again.consumed = false;again.wins_left = 0;used_cards.erase(card_id)
-		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request})
+		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request});_relay(log[-1])
 		SynergyCatalog.light_event(guild.state, &"card", 1, battle, team)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
 		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
@@ -460,6 +475,11 @@ func _sandbox_side(card_id: int, target_actor_id: String) -> void:
 	team = target.team + 1
 	for u in battle.units:
 		if u.alive and u.team != target.team:team = u.team;break
+
+## Host: a play (or stance) goes to the guest at once (tp_log); tp_resolve still carries the log.
+func _relay(entry: Dictionary) -> void:
+	var driver: TurningPointManager = battle.turning
+	if driver != null and driver.remote and not driver.follower:driver.sent.emit({"t": "tp_log", "serial": serial, "entry": entry})
 
 func select_card(id: int) -> bool:
 	if not is_paused(): return false

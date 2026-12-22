@@ -123,6 +123,7 @@ func refresh(value: TurningPointManager) -> void:
 	plans.get_parent().visible = paused and debug_enabled
 	hand.visible = paused;card_result.visible = paused
 	hand.row_mode = manager.sandbox
+	if not manager.refused_note.is_empty():hand.refuse(0, manager.refused_note);manager.refused_note = ""
 	if not paused:
 		detail.hide();_clear_focus()
 		return
@@ -154,9 +155,9 @@ func refresh(value: TurningPointManager) -> void:
 	plans.text = "\n".join(lines)
 	# The hand: the cards taken into this battle; used 일반 / 쿨타임 cards face down.
 	var hand_rows: Array = []
-	# The hand by grade (일반 → 전설, then 특성), in the order taken in within a grade.
+	# The hand by grade (전설 → 일반, then 특성), in the order taken in within a grade.
 	var by_grade: Array = manager.hand_cards()
-	by_grade.sort_custom(func(a, b): return StrategyCardCatalog.rarity_rank(a.kind) * 1000 + manager.hand.find(a.card_id) < StrategyCardCatalog.rarity_rank(b.kind) * 1000 + manager.hand.find(b.card_id))
+	by_grade.sort_custom(func(a, b): return StrategyCardCatalog.grade_order(a.kind) * 1000 + manager.hand.find(a.card_id) < StrategyCardCatalog.grade_order(b.kind) * 1000 + manager.hand.find(b.card_id))
 	for card in by_grade:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 		var state: StringName = StrategyCardExecutor.hand_state(manager, card)

@@ -90,6 +90,8 @@ static func rarity_of(kind: StringName) -> StringName:return RARITY.get(kind, &"
 static func rarity_name(kind: StringName) -> String:return RARITY_NAMES[rarity_of(kind)]
 static func color_of(kind: StringName) -> Color:return RARITY_COLORS[rarity_of(kind)]
 static func rarity_rank(kind: StringName) -> int:return RARITIES.find(rarity_of(kind))
+## Where a card stands when cards are sorted by grade: 전설 first, 일반 last, then 특성.
+static func grade_order(kind: StringName) -> int:return [&"legendary", &"epic", &"rare", &"common", &"trait"].find(rarity_of(kind))
 ## One card: a rarity by ODDS (among rarities with a card left), then one of its cards.
 static func roll(rng: RandomNumberGenerator, exclude: Array = []) -> StringName:
 	var pools: Dictionary = {}

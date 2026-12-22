@@ -89,10 +89,10 @@ func render() -> void:
 		t.pressed.connect(_owned_pressed.bind(card.card_id));t.swiped.connect(_owned_swiped.bind(card.card_id));owned.add_child(t)
 		TutorialTargets.add("loadout_card:%s" % card.kind, t)
 
-## By grade (일반 → 전설, then 특성), then 액티브 before 패시브, ready before waiting, the order
+## By grade (전설 → 일반, then 특성), then 액티브 before 패시브, ready before waiting, the order
 ## they were got.
 static func _before(a: StrategyCardInstance, b: StrategyCardInstance) -> bool:
-	var ra: int = StrategyCardCatalog.rarity_rank(a.kind);var rb: int = StrategyCardCatalog.rarity_rank(b.kind)
+	var ra: int = StrategyCardCatalog.grade_order(a.kind);var rb: int = StrategyCardCatalog.grade_order(b.kind)
 	if ra != rb:return ra < rb
 	var pa: bool = StrategyCardCatalog.get_card(a.kind).passive();var pb: bool = StrategyCardCatalog.get_card(b.kind).passive()
 	if pa != pb:return pb

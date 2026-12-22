@@ -2064,10 +2064,11 @@ func cards_0990(tree: SceneTree) -> void:
 	if panel.owned==null:panel._ready() # The test tree is not running yet.
 	panel.open(guild)
 	verify(not panel.add(ids[4]) and not panel.add(ids[2]) and panel.add(ids[0]),"after a retreat: 망고 도시락 is gone, 지휘 깃발 still on cooldown, 전열 정비 ready")
-	# Selection order and tabs: 액티브 → 패시브.
-	st.give_strategy_card(&"shield");panel.render()
-	var order: Array=panel.owned.get_children().map(func(t):return StrategyCardCatalog.get_card(t.card_kind).passive())
-	verify(order.has(false) and order.has(true) and order.find(true)>order.rfind(false),"owned cards: active first, then passive")
+	# Selection order (0.116.53): by grade, 전설 first; within a grade 액티브 → 패시브.
+	st.give_strategy_card(&"shield");st.give_strategy_card(&"windstorm");panel.render()
+	var grades: Array=panel.owned.get_children().map(func(t):return StrategyCardCatalog.grade_order(t.card_kind))
+	var sorted_grades: Array=grades.duplicate();sorted_grades.sort()
+	verify(grades==sorted_grades and StrategyCardCatalog.rarity_of(panel.owned.get_child(0).card_kind)==&"legendary","owned cards: by grade, 전설 first")
 	panel.set_filter(&"passive");verify(panel.owned.get_child_count()>0 and panel.owned.get_children().all(func(t):return StrategyCardCatalog.get_card(t.card_kind).passive()),"패시브 tab shows passives only")
 	panel.set_filter(&"active");verify(panel.owned.get_children().all(func(t):return not StrategyCardCatalog.get_card(t.card_kind).passive()),"액티브 tab shows actives only")
 	panel.queue_free()
@@ -4021,6 +4022,7 @@ func multi_turning(tree: SceneTree) -> void:
 	verify(hb.turning.play(cards[0][0],h_unit.actor_id()).code==StrategyCardExecutor.Code.OK,"the host plays its card")
 	both.call(2,func():return false)
 	verify(hb.find_actor(g_unit.actor_id()).shield_hp>0 and hb.turning.log.size()==2,"the host applies the guest's card")
+	verify(gb.turning.is_paused() and g_unit.shield_hp>0 and gb.find_actor(h_unit.actor_id()).shield_hp>0 and gb.turning.relayed==2,"…and the guest sees both cards at once, before the resume")
 	gb.turning.press_resume();both.call(2,func():return false)
 	verify(hb.turning.is_paused() and hb.turning.ready_sides.has(1),"the host waits for its own 전투 재개")
 	hb.turning.press_resume();both.call(3,func():return false)

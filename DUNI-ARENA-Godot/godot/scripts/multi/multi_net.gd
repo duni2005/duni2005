@@ -231,7 +231,7 @@ func _received(m: Dictionary) -> void:
 			if game != null:game.set_profile(1 - seat, int(m.get("icon", -1)), String(m.get("name", "")))
 		"ping", "pong":pass
 		"tick":if game != null:game.clock_message(m)
-		"tp_play", "tp_stance", "tp_ready", "tp_resolve":if game != null:game.turning_message(m)
+		"tp_play", "tp_stance", "tp_ready", "tp_log", "tp_refused", "tp_resolve":if game != null:game.turning_message(m)
 		_:_play(m)
 
 func _start(at: int, seed_value: int) -> void:
