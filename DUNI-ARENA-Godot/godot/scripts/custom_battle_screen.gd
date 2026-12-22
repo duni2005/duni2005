@@ -8,7 +8,7 @@ var setup := CustomBattleSetup.new()
 var battle: BattleManager
 var board: CustomBattleBoard
 var selected_type: int = -1
-var selected_team: int = 0
+var selected_team: int = CustomBattleSetup.SOLO
 var erasing: bool = false
 var trans_press: Dictionary = {}
 var watch_paused: bool = false
@@ -25,6 +25,8 @@ var synergy_row: HFlowContainer
 var eraser_button: Button
 var clear_button: Button
 var library_row: HBoxContainer
+## The library's cards (two to a column, 전설 first).
+var library_cards: Array[ArenaCard] = []
 var summary: Label
 var validation: Label
 var start_button: Button
@@ -51,6 +53,7 @@ var records_label: Label
 var turning_button: Button
 var turning_panel: TurningPointPanel
 
+const LIBRARY_CARD := Vector2(66,80)
 func _ready() -> void:
 	ArenaUI.install(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,13 +91,18 @@ func _ready() -> void:
 		var b:=_button(tools,CustomBattleSetup.TEAM_NAMES[team] if get_viewport_rect().size.x<440 else "%d %s"%[i+1,CustomBattleSetup.TEAM_NAMES[team]],_select_team.bind(team));b.toggle_mode=true;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",12);b.clip_text=true;b.custom_minimum_size.x=36;_team_style(b,team);team_buttons[team]=b
 	eraser_button=_button(tools,"",_toggle_eraser);eraser_button.toggle_mode=true;eraser_button.tooltip_text="지우개 · 유닛을 눌러 삭제";eraser_button.custom_minimum_size.x=44;ArenaUI.with_icon(eraser_button,"eraser",18);ArenaUI.quiet(eraser_button)
 	clear_button=_button(tools,"",_clear);clear_button.tooltip_text="전체 삭제";clear_button.custom_minimum_size.x=44;ArenaUI.with_icon(clear_button,"clear_all",18);ArenaUI.quiet(clear_button)
-	var library:=ScrollContainer.new();library.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;library.custom_minimum_size.y=96;setup_controls.add_child(library)
+	# The character library: two rows, by grade (전설 first), scrolled sideways.
+	var library:=ScrollContainer.new();library.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;library.custom_minimum_size.y=LIBRARY_CARD.y*2+6;setup_controls.add_child(library)
 	library_row=HBoxContainer.new();library_row.add_theme_constant_override("separation",6);library.add_child(library_row)
 	var catalog: Dictionary=CharacterCatalog.all()
-	for type in range(catalog.size()):
+	var types: Array=range(catalog.size())
+	types.sort_custom(func(a,b):return [-UnitRarity.tier(a),a]<[-UnitRarity.tier(b),b])
+	var column_box: VBoxContainer
+	for type in types:
 		var data: UnitData=catalog[type]
-		var card:=ArenaCard.new();card.card_type="library";card.type_id=type;card.title=data.display_name;card.price=str(int(data.base_gold_cost));card.text="%s 선택 · %d G"%[data.display_name,int(data.base_gold_cost)];card.custom_minimum_size=Vector2(72,88);card.toggle_mode=true;card.name="type_%d"%type
-		ArenaUI.bind(card,_select_type.bind(type));library_row.add_child(card)
+		if library_cards.size()%2==0:column_box=VBoxContainer.new();column_box.add_theme_constant_override("separation",6);library_row.add_child(column_box)
+		var card:=ArenaCard.new();card.card_type="library";card.type_id=type;card.title=data.display_name;card.price=str(int(data.base_gold_cost));card.text="%s 선택 · %d G"%[data.display_name,int(data.base_gold_cost)];card.custom_minimum_size=LIBRARY_CARD;card.toggle_mode=true;card.name="type_%d"%type
+		ArenaUI.bind(card,_select_type.bind(type));column_box.add_child(card);library_cards.append(card)
 	var footer:=HBoxContainer.new();setup_controls.add_child(footer)
 	var texts:=VBoxContainer.new();texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;texts.add_theme_constant_override("separation",0);footer.add_child(texts)
 	summary=Label.new();summary.add_theme_font_size_override("font_size",13);texts.add_child(summary)
@@ -196,7 +204,7 @@ func refresh() -> void:
 	_refresh_synergies()
 	for team in team_buttons:team_buttons[team].set_pressed_no_signal(team==selected_team and not erasing)
 	eraser_button.set_pressed_no_signal(erasing);clear_button.disabled=setup.entries.is_empty()
-	for card in library_row.get_children():card.set_pressed_no_signal(card.type_id==selected_type and not erasing);card.queue_redraw()
+	for card in library_cards:card.set_pressed_no_signal(card.type_id==selected_type and not erasing);card.queue_redraw()
 	summary.text="%d명 · %d개 진영"%[setup.entries.size(),setup.faction_count()]
 	map_button.text="맵 %s"%["소","중","대"][setup.map];map_button.tooltip_text=ArenaMap.label(setup.map)
 	if validation.get_meta("sticky",false):validation.set_meta("sticky",false)
