@@ -17,10 +17,11 @@ static func execute_all(manager: TurningPointManager) -> void:
 	# Web: enemy forecasts first, then allied UNIT order, evade BEFORE taunt.
 	for unit in manager.battle.units:
 		if manager.battle.finished: return
-		if not unit.alive or unit.source_member_id.is_empty(): continue
+		var key: String = manager.member_key(unit)
+		if not unit.alive or key.is_empty(): continue
 		for kind in [&"evade", &"taunt"]:
 			for command in manager.current.pending_commands:
-				if command.executed or command.member_id != unit.source_member_id or command.command_type != kind: continue
+				if command.executed or command.member_id != key or command.command_type != kind: continue
 				command.executed = true
 				if kind == &"evade":
 					# 전투 회피: invincible for its duration while it dashes to the spot farthest from the enemies.
@@ -38,6 +39,6 @@ static func execute_all(manager: TurningPointManager) -> void:
 						if enemy == null or not enemy.alive: continue
 						cancel_intent(enemy)
 						enemy.command_retreat_until = 0
-						enemy.taunted_member_id = unit.source_member_id
+						enemy.taunted_member_id = key
 						enemy.taunted_until = manager.battle.clock.elapsed + command.duration
 						enemy.target = unit

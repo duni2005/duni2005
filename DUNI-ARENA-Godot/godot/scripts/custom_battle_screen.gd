@@ -47,6 +47,9 @@ var info_dialog: AcceptDialog
 var info_label: Label
 var records_dialog: AcceptDialog
 var records_label: Label
+## 터닝포인트 (by hand): every active card, no time limit, any unit as the target.
+var turning_button: Button
+var turning_panel: TurningPointPanel
 
 func _ready() -> void:
 	ArenaUI.install(self)
@@ -73,6 +76,9 @@ func _ready() -> void:
 	board.unit_info_requested.connect(func(unit_type,_member,_stats,subject):UnitInfoSheet.open(self,unit_type,subject.combat_stats if subject is BattleUnit else null,null,subject))
 	var field:=ArenaFieldBackdrop.new();field.board=board;add_child(field)
 	board.empty_tapped.connect(_place);board.unit_tapped.connect(_unit_tapped);board.unit_moved.connect(_move)
+	turning_panel=TurningPointPanel.new();turning_panel.name="TurningPointPanel";turning_panel.board=board;turning_panel.size_flags_vertical=Control.SIZE_FILL;column.add_child(turning_panel)
+	board.battle_unit_selected.connect(func(actor_id):
+		if is_instance_valid(battle) and battle.turning!=null and battle.turning.is_paused():turning_panel.select_actor(actor_id))
 	# Setup controls: teams, tools, character library, footer.
 	setup_controls=VBoxContainer.new();setup_controls.add_theme_constant_override("separation",8);column.add_child(setup_controls)
 	var tools:=HBoxContainer.new();tools.add_theme_constant_override("separation",4);setup_controls.add_child(tools)
@@ -368,6 +374,7 @@ func start_battle() -> void:
 	battle.battle_finished.connect(_battle_ended.bind(battle))
 	for child in trans_row.get_children():trans_row.remove_child(child);child.queue_free()
 	var refill:=_button(trans_row,"초월 충전",_refill);refill.custom_minimum_size=Vector2(60,56);refill.add_theme_font_size_override("font_size",11);refill.tooltip_text="생존 유닛의 초월 게이지 충전";ArenaUI.quiet(refill)
+	turning_button=_button(trans_row,"터닝\n포인트",open_turning_point);turning_button.name="TurningPoint";turning_button.custom_minimum_size=Vector2(60,56);turning_button.add_theme_font_size_override("font_size",11);turning_button.tooltip_text="모든 전략카드를 쓰는 터닝포인트";ArenaUI.quiet(turning_button)
 	for u in battle.units:
 		var card:=ArenaCard.new();card.card_type="party";card.type_id=u.data.type_id;card.title=u.data.display_name;card.custom_minimum_size=Vector2(48,56);card.set_meta("actor",u.actor_id());trans_row.add_child(card)
 		card.gui_input.connect(_trans_input.bind(u.actor_id(),card))
@@ -389,7 +396,7 @@ func _dispose_battle() -> void:
 	if is_instance_valid(battle):
 		if battle.get_parent()!=null:battle.get_parent().remove_child(battle)
 		battle.queue_free()
-	battle=null;board.battle=null;winner_panel.hide()
+	battle=null;board.battle=null;winner_panel.hide();turning_panel.refresh(null)
 func return_setup() -> void:
 	UiTransition.play("back",TypeArt.word(&"custom"))
 	_dispose_battle();board.editing=true;trans_press.clear();_set_phase(false);refresh()
@@ -408,6 +415,21 @@ func _toggle_pause() -> void:
 	watch_paused=not watch_paused
 	battle.set_physics_process(not watch_paused);board.presentation.set_process(not watch_paused)
 	pause_button.text="▶" if watch_paused else "Ⅱ";status_line.spectator_paused=watch_paused
+## 터닝포인트: the battle slows to a hold with every active card in hand (each stays playable),
+## no time limit and no fixed side (TurningPointManager.sandbox); 전투 재개 goes on.
+func open_turning_point() -> void:
+	if not is_instance_valid(battle) or battle.finished or battle.ending:return
+	if watch_paused:_toggle_pause()
+	if battle.turning==null:
+		var guild:=GuildManager.new()
+		for kind in StrategyCardCatalog.DEFINITIONS:
+			var data: StrategyCardData=StrategyCardCatalog.get_card(kind)
+			if not data.passive() and not kind in SANDBOX_OFF:guild.state.card_loadout.append(guild.state.give_strategy_card(kind).card_id)
+		battle.turning=TurningPointManager.new(battle,guild);battle.turning.sandbox=true;battle.turning.no_time_limit=true
+	battle.turning.sandbox_request=true
+## Cards with nothing to work on here: enemy special strategies (교란, 차단, 해제 마법서, 역이용)
+## and the other player of 멀티 대전 (역습 준비, 모방).
+const SANDBOX_OFF: Array[StringName]=[&"disrupt",&"block",&"seal",&"usurp",&"counter",&"mimic"]
 func _refill() -> void:
 	if not is_instance_valid(battle):return
 	for u in battle.units:
@@ -434,6 +456,12 @@ func _show_records() -> void:
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(battle) or board.editing:return
+	var turning: TurningPointManager=battle.turning
+	turning_panel.refresh(turning)
+	var holding: bool=turning_panel.visible
+	trans_scroll.visible=not holding;battle_toolbar.visible=not holding
+	if is_instance_valid(turning_button):turning_button.disabled=battle.finished or battle.ending or turning!=null and turning.current!=null and not turning.current.resolved
+	if holding and turning.is_paused() and turning.current!=null:board.selected_actor_id=turning.current.selected_actor_id
 	if winner_for!=null:
 		if winner_for!=battle or not battle.finished:winner_for=null
 		else:

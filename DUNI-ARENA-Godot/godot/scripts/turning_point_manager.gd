@@ -71,6 +71,11 @@ var log: Array = []
 var inbox: Array = []
 ## Guest: cards sent to the host this turning point (shown as used until it resolves).
 var sent_cards: Dictionary = {}
+## 커스텀 전투: a turning point opened by hand (터닝포인트 button, sandbox_request) with every card,
+## no time limit and no fixed side. Unit cards go on any unit: an ally card plays for the unit's
+## side, an enemy card against it; position and instant cards play for the chosen unit's side.
+var sandbox: bool = false
+var sandbox_request: bool = false
 
 func _init(owner: BattleManager, manager: GuildManager, side: int = 0) -> void:
 	battle = owner
@@ -90,9 +95,18 @@ func pair(other: TurningPointManager) -> void:
 
 ## Enemy units of this hand's side: the tower's enemies; in 멀티 대전 the other player's units.
 func is_foe(u) -> bool:
+	if sandbox:return u.team != team
 	return u.team != team and (not u.source_enemy_id.is_empty() or pvp and not u.source_member_id.is_empty())
 
+## A unit of this hand's side: a deployed guild member (커스텀 전투: any unit of the side).
+func mine(u, original: bool = false) -> bool:
+	return (u.original_team if original else u.team) == team and (sandbox or not u.source_member_id.is_empty())
+## The id a card play records for the unit (커스텀 전투 units have no member id: their actor id).
+func member_key(u) -> String:
+	return u.source_member_id if not u.source_member_id.is_empty() else (u.actor_id() if sandbox else "")
+
 func can_trigger() -> bool:
+	if sandbox:return enabled and battle.started and not battle.finished and battle.clock.state == BattleClock.State.NORMAL and battle.units.any(func(u): return u.alive) and (current == null or current.resolved)
 	if not enabled or not battle.started or battle.finished or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0 or battle.clock.state != BattleClock.State.NORMAL:
 		return false
 	var allies: bool = battle.units.any(func(u): return u.alive and u.team == team and not u.source_member_id.is_empty()) if pvp else battle.units.any(func(u): return u.alive and not u.source_member_id.is_empty())
@@ -102,7 +116,8 @@ func can_trigger() -> bool:
 func advance(real_delta: float) -> void:
 	if not enabled or not is_finite(real_delta) or real_delta <= 0 or battle.finished:
 		return
-	if can_trigger() and battle.clock.elapsed >= next_at:
+	if can_trigger() and (sandbox_request if sandbox else battle.clock.elapsed >= next_at):
+		sandbox_request = false
 		serial += 1
 		current = TurningPointState.new()
 		current.turning_point_id = battle.battle_result_id + "_tp_%03d" % serial
@@ -143,8 +158,8 @@ func advance(real_delta: float) -> void:
 ## The first living unit of this side is selected when a turning point opens.
 func _select_first() -> void:
 	for unit in battle.units:
-		if unit.alive and not unit.source_member_id.is_empty() and (not pvp or unit.team == team):
-			current.selected_member_id = unit.source_member_id
+		if unit.alive and (sandbox or not unit.source_member_id.is_empty() and (not pvp or unit.team == team)):
+			current.selected_member_id = member_key(unit)
 			current.selected_actor_id = unit.actor_id()
 			break
 
@@ -220,7 +235,7 @@ func press_resume() -> bool:
 ## the room: battle, miniboss or chapter boss.
 func build_plans() -> Array[EnemyTurningPlan]:
 	var plans: Array[EnemyTurningPlan] = []
-	if pvp:return plans
+	if pvp or sandbox:return plans
 	var tower: TowerRunState = guild.state.tower
 	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
 	var room_type: StringName = room.room_type if room != null else RoomType.BATTLE
@@ -419,14 +434,32 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 			sent.emit({"t": "tp_play", "serial": serial, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null})
 		current.last_card_result = check
 		return check
+	if sandbox:_sandbox_side(card_id, target_actor_id)
 	current.last_card_result = StrategyCardExecutor.apply(self, card_id, target_actor_id, request, point)
 	if current.last_card_result.get("code") == StrategyCardExecutor.Code.OK:
 		_played(card_id)
+		# 커스텀 전투: every card stays in hand.
+		if sandbox:
+			var again: StrategyCardInstance = guild.state.get_strategy_card(card_id)
+			again.consumed = false;again.wins_left = 0;used_cards.erase(card_id)
 		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request})
 		SynergyCatalog.light_event(guild.state, &"card", 1, battle, team)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
 		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
 	return current.last_card_result
+
+## 커스텀 전투: the side a card plays for: an ally card the target's, an enemy card any other side
+## than the target's, other cards the chosen unit's.
+func _sandbox_side(card_id: int, target_actor_id: String) -> void:
+	var card: StrategyCardInstance = guild.state.get_strategy_card(card_id)
+	var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind) if card != null else null
+	if data == null:return
+	var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else battle.find_actor(current.selected_actor_id)
+	if target == null:return
+	if data.usage != &"unit_enemy":team = target.team;return
+	team = target.team + 1
+	for u in battle.units:
+		if u.alive and u.team != target.team:team = u.team;break
 
 func select_card(id: int) -> bool:
 	if not is_paused(): return false

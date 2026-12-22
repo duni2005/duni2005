@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle()
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4557,3 +4557,34 @@ func multi_after_battle() -> void:
 	verify(SynergyCatalog.magic_shop(g.state).get("open",false) and not SynergyCatalog.magic_shop(g.state).offers.is_empty(),"멀티: 학회 opens the 마법 토큰 상점 after a battle")
 	verify(g.state.gold-gold==90+ItemTuning.GOOSE_GOLD,"멀티: 현상금, 탐욕, the 현상금 card and 황금 거위 pay their gold")
 	b.free()
+
+## 커스텀 전투 터닝포인트 (0.116.51): opened by hand, every active card, no time limit, each card
+## playable again, ally and enemy cards on any unit.
+func custom_turning(tree: SceneTree) -> void:
+	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(0,1,Vector2(200,400));cs.setup.add(1,1,Vector2(220,480));cs.setup.add(0,2,Vector2(600,400))
+	cs.start_battle();var b: BattleManager=cs.battle;b.set_physics_process(false)
+	cs.open_turning_point()
+	for i in 200:
+		b.simulate(1.0/60)
+		if b.turning.is_paused():break
+	var tp: TurningPointManager=b.turning
+	verify(tp.is_paused() and tp.sandbox and tp.no_time_limit and tp.current.enemy_plans.is_empty(),"커스텀: 터닝포인트 opens by hand, no time limit")
+	b.simulate(100);tp.advance(100)
+	verify(tp.is_paused(),"…and waits however long it takes")
+	var ids: Dictionary={}
+	for id in tp.hand:ids[tp.guild.state.get_strategy_card(id).kind]=id
+	verify(ids.has(&"windstorm") and ids.has(&"meteor") and not ids.has(&"disrupt"),"every active card is in hand")
+	var a: BattleUnit=b.units[0];var e: BattleUnit=b.units[2]
+	a.current_hp=a.max_hp*.5;e.current_hp=e.max_hp*.5
+	verify(tp.play(ids.mango,e.actor_id()).code==StrategyCardExecutor.Code.OK and e.current_hp>e.max_hp*.5,"an ally card on a unit of any team")
+	verify(tp.play(ids.mango,a.actor_id()).code==StrategyCardExecutor.Code.OK and a.current_hp>a.max_hp*.5,"…played again: every card stays in hand")
+	verify(tp.play(ids.bounty,b.units[1].actor_id()).code==StrategyCardExecutor.Code.OK and b.units[1].state_value("cardBountyTime")>0,"an enemy card on a unit of any team")
+	tp.current.selected_actor_id=a.actor_id()
+	var ehp: float=e.current_hp;var bhp: float=b.units[1].current_hp
+	verify(tp.play(ids.windstorm).code==StrategyCardExecutor.Code.OK,"instant cards play for the chosen unit's side")
+	verify(tp.play(ids.evade,a.actor_id()).code==StrategyCardExecutor.Code.OK,"전투 회피 on a custom unit")
+	verify(tp.press_resume() and not b.clock.is_turning_paused(),"전투 재개")
+	b.simulate(1.0/60)
+	verify(e.current_hp<ehp and is_equal_approx(b.units[1].current_hp,bhp) and a.invincible_remaining>0,"강풍 hits the other side only; 전투 회피 dashes")
+	cs.queue_free()

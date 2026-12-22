@@ -118,7 +118,8 @@ func refresh(value: TurningPointManager) -> void:
 	resume_button.disabled = not paused or waiting
 	resume_button.text = "상대 대기" if waiting else "전투 재개"
 	allies.get_parent().visible = paused
-	stances.visible = paused
+	# 커스텀 전투: no guild members, so no stance buttons.
+	stances.visible = paused and not manager.sandbox
 	plans.get_parent().visible = paused and debug_enabled
 	hand.visible = paused;card_result.visible = paused
 	if not paused:
@@ -126,7 +127,7 @@ func refresh(value: TurningPointManager) -> void:
 		return
 	var rows: Array[String] = []
 	for unit in manager.battle.units:
-		if unit.alive and (not unit.source_member_id.is_empty() or not unit.source_enemy_id.is_empty()):
+		if unit.alive and (manager.sandbox or not unit.source_member_id.is_empty() or not unit.source_enemy_id.is_empty()):
 			rows.append(unit.actor_id())
 	var new_signature: String = "|".join(rows) + manager.current.turning_point_id
 	if signature != new_signature:
@@ -136,7 +137,7 @@ func refresh(value: TurningPointManager) -> void:
 	for button in allies.get_children():
 		if not button is ArenaCard:continue
 		var unit: BattleUnit=manager.battle.find_actor(String(button.get_meta("actor","")))
-		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if unit.team==manager.team else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(unit.stance,"normal")
+		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if manager.sandbox or unit.team==manager.team else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(unit.stance,"normal")
 		button.set_pressed_no_signal(String(button.get_meta("actor",""))==manager.current.selected_actor_id);button.queue_redraw()
 	var selected: BattleUnit = EnemyPlanExecutor.find_member(manager.battle, manager.current.selected_member_id)
 	var target: BattleUnit = manager.battle.find_actor(manager.current.selected_actor_id) if not manager.current.selected_actor_id.is_empty() else null
@@ -168,7 +169,7 @@ func refresh(value: TurningPointManager) -> void:
 		if not command.executed:pending.append(StrategyCardCatalog.get_card(command.command_type).display_name)
 	# Only what the player needs: the chosen unit and commands waiting for the resume.
 	var parts: Array[String] = []
-	if target != null:parts.append("선택: %s%s" % ["아군 " if target.team == manager.team else "적 ", target.data.display_name])
+	if target != null:parts.append("선택: %s%s" % ["" if manager.sandbox else "아군 " if target.team == manager.team else "적 ", target.data.display_name])
 	if not pending.is_empty():parts.append("대기: " + ",".join(pending))
 	card_result.text = " · ".join(parts)
 
@@ -184,14 +185,15 @@ func _rebuild_allies() -> void:
 	for side in [0, 1]:
 		for unit in manager.battle.units:
 			# 멀티 대전: this player's units, then the other player's.
-			var mine: bool = not unit.source_member_id.is_empty() and (not manager.pvp or unit.team == manager.team)
+			# 커스텀 전투: every unit in one row.
+			var mine: bool = manager.sandbox or not unit.source_member_id.is_empty() and (not manager.pvp or unit.team == manager.team)
 			if not unit.alive or (side == 0 and not mine) or (side == 1 and (mine or not manager.is_foe(unit))):
 				continue
 			if side == 1 and not gap_added:
 				var gap := VSeparator.new();gap.custom_minimum_size.x = 8;allies.add_child(gap);gap_added = true
 			var actor: String = unit.actor_id()
 			var button := ArenaCard.new()
-			if side == 0:button.show_member(manager.guild,manager.guild.get_member(unit.source_member_id))
+			if side == 0 and not manager.sandbox:button.show_member(manager.guild,manager.guild.get_member(unit.source_member_id))
 			button.card_type="tp_member";button.type_id=unit.data.type_id;button.title=unit.data.display_name
 			button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if side == 0 else "적";button.kind=STANCE_ICONS.get(unit.stance,"normal")
 			button.description=(ArenaUI.member_label(unit.source_member_id)+" · "+ArenaUI.stance(unit.stance)) if side == 0 else "적 · " + unit.data.display_name
@@ -201,6 +203,8 @@ func _rebuild_allies() -> void:
 			button.custom_minimum_size = Vector2(50, 54)
 			button.toggle_mode = true
 			if side == 1:button.modulate = Color(1, .86, .86)
+			# 커스텀 전투: each chip tinted with its unit's team colour.
+			if manager.sandbox:button.modulate = Color.WHITE.lerp(unit.team_color(), .35)
 			button.button_pressed = actor == manager.current.selected_actor_id
 			ArenaUI.bind(button,func():select_actor(actor))
 			allies.add_child(button)
@@ -213,7 +217,8 @@ func select_actor(actor: String) -> void:
 	var unit: BattleUnit = manager.battle.find_actor(actor)
 	if unit == null or not unit.alive:return
 	manager.current.selected_actor_id = actor
-	if unit.team == manager.team and not unit.source_member_id.is_empty():manager.current.selected_member_id = unit.source_member_id
+	if manager.sandbox:manager.current.selected_member_id = manager.member_key(unit)
+	elif unit.team == manager.team and not unit.source_member_id.is_empty():manager.current.selected_member_id = unit.source_member_id
 	TutorialEvents.emit("unit_selected", {"unit_id": unit.source_member_id if unit.team == 0 else unit.source_enemy_id, "unit_type": unit.data.type_id, "side": "ally" if unit.team == 0 else "enemy"})
 
 ## Tutorial targets: a chip by member/enemy id or, for an ally type, the strongest member of it

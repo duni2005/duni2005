@@ -43,7 +43,7 @@ static func _situation(manager: TurningPointManager, condition: StringName) -> b
 	var battle: BattleManager = manager.battle
 	match condition:
 		&"outnumbered":
-			var allies: int = battle.units.filter(func(u): return u.alive and u.original_team == manager.team and not u.source_member_id.is_empty()).size()
+			var allies: int = battle.units.filter(func(u): return u.alive and manager.mine(u, true)).size()
 			var foes: int = battle.units.filter(func(u): return u.alive and manager.is_foe(u)).size()
 			return allies < foes
 		&"enemy_planning":return manager.current != null and manager.current.enemy_plans.any(func(p): return not p.executed)
@@ -62,6 +62,8 @@ static func valid_target(manager: TurningPointManager, data: StrategyCardData, u
 	return situation_ok(manager, data) and target_condition(manager, data, u)
 ## The unit is on the card's side: a deployed guild member (아군), an enemy (적) or either (전체).
 static func side_ok(manager: TurningPointManager, data: StrategyCardData, u) -> bool:
+	# 커스텀 전투: any unit, ally or enemy cards alike.
+	if manager.sandbox:return not ItemEffects.card_immune(u)
 	var ally: bool = u.team == manager.team and not u.source_member_id.is_empty() and manager.guild.get_member(u.source_member_id) != null and not ItemEffects.card_immune(u)
 	var enemy: bool = manager.is_foe(u)
 	match data.usage:
@@ -142,7 +144,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	if card.kind == &"trap" and manager.battle.units.any(func(v): return v.alive and manager.is_foe(v) and v.position.distance_to(point) < StrategyCardTuning.TRAP_CLEAR):
 		return {"code": Code.NO_POSITION, "hint": "적이 없는 곳에 설치하세요"}
 	if dry: return {"code": Code.OK, "kind": card.kind, "pending": true}
-	var member_id: String = unit.source_member_id if unit != null and unit.team == manager.team else ""
+	var member_id: String = manager.member_key(unit) if unit != null and unit.team == manager.team else ""
 	# 전술가의 깃펜: cards used on the bearer are QUILL_POWER times as strong.
 	var k: float = ItemTuning.QUILL_POWER if unit != null and unit.team == manager.team and ItemEffects.has(unit, &"tacticianQuill") else 1.0
 	if k > 1: ItemEffects.proc(unit, &"tacticianQuill")
@@ -202,7 +204,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		&"decoy":
 			var model = null
 			for v in manager.battle.units:
-				if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (model == null or v.max_hp > model.max_hp): model = v
+				if v.alive and manager.mine(v) and (model == null or v.max_hp > model.max_hp): model = v
 			if model == null: return {"code": Code.NO_EFFECT}
 			var doll = spawn_decoy(manager, model, point, data.amount * k, data.duration * k)
 			var foes: Array = manager.battle.units.filter(func(v): return v.alive and manager.is_foe(v) and v.position.distance_to(point) <= data.extra)
@@ -231,7 +233,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			if manager.rival == null: return {"code": Code.NO_EFFECT}
 			manager.rival.countered_serial = manager.serial + 1
 		&"fate_dice":
-			var allies: Array = manager.battle.units.filter(func(v): return v.alive and v.team == manager.team and not v.source_member_id.is_empty() and not ItemEffects.card_immune(v))
+			var allies: Array = manager.battle.units.filter(func(v): return v.alive and manager.mine(v) and not ItemEffects.card_immune(v))
 			if allies.is_empty(): return {"code": Code.NO_EFFECT}
 			var luck: float = 0
 			for v in allies: luck += v.combat_stats.luck if v.combat_stats != null else UnitStatTable.BASE_LUCK
@@ -258,7 +260,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			if plan == null: return {"code": Code.NO_EFFECT}
 			var taker = null
 			for v in manager.battle.units:
-				if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (taker == null or v.position.distance_to(unit.position) < taker.position.distance_to(unit.position)): taker = v
+				if v.alive and manager.mine(v) and (taker == null or v.position.distance_to(unit.position) < taker.position.distance_to(unit.position)): taker = v
 			if taker != null:
 				manager.current.stolen.append({"kind": plan.plan_type, "tier": plan.tier(), "actor": taker.actor_id()})
 				manager.battle.emit_combat_event(&"card_usurp", taker.position, {"from": unit.position})
@@ -268,7 +270,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		&"all_in":
 			var any_full: bool = false
 			for ally in manager.battle.units:
-				if not ally.alive or ally.team != manager.team or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
+				if not ally.alive or not manager.mine(ally) or ItemEffects.card_immune(ally): continue
 				if manager.battle.full_characters_enabled: any_full = ally.ultimate.gain(ally, data.amount) > 0 or any_full
 				elif ally.ultimate_gauge < 100: ally.ultimate_gauge = 100;any_full = true
 			if not any_full: return {"code": Code.NO_EFFECT}
@@ -296,7 +298,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 		&"feast":
 			var any: bool = false
 			for ally in manager.battle.units:
-				if not ally.alive or ally.original_team != manager.team or ally.source_member_id.is_empty() or ItemEffects.card_immune(ally): continue
+				if not ally.alive or not manager.mine(ally, true) or ItemEffects.card_immune(ally): continue
 				var healed: float = StrategyEffects.heal(ally, ally.max_hp * data.amount * k)
 				var gained: float = ally.ultimate.gain(ally, data.extra * k) if manager.battle.full_characters_enabled else 0.0
 				if not manager.battle.full_characters_enabled and ally.ultimate_gauge < 100: gained = minf(100, ally.ultimate_gauge + data.extra * k) - ally.ultimate_gauge;ally.ultimate_gauge += gained
@@ -361,7 +363,7 @@ static func after_play(manager: TurningPointManager, card: StrategyCardInstance,
 static func nearest_ally(manager: TurningPointManager, at: Vector2):
 	var best = null
 	for v in manager.battle.units:
-		if v.alive and v.team == manager.team and not v.source_member_id.is_empty() and (best == null or v.position.distance_to(at) < best.position.distance_to(at)): best = v
+		if v.alive and manager.mine(v) and (best == null or v.position.distance_to(at) < best.position.distance_to(at)): best = v
 	return best
 ## 현상금: 350, an elite 400, a 미니보스 600, a boss 800.
 static func bounty_gold(manager: TurningPointManager, unit, data: StrategyCardData) -> int:
@@ -386,7 +388,7 @@ static func spawn_decoy(manager: TurningPointManager, model, point: Vector2, sha
 	return doll
 ## 부활: a guild member of this side that fell in this battle (not a summon or a taken unit).
 static func revivable(manager: TurningPointManager, v) -> bool:
-	return not v.alive and v.original_team == manager.team and not v.source_member_id.is_empty() and manager.guild.get_member(v.source_member_id) != null and not v.data.type_id in CharacterCatalog.SUMMON_TYPES and v.state_value("royalAbsorbed") <= 0 and v.state_value("beastGone") <= 0 and not v.has_meta("jet_offered") and not v.character_specific_state.has("mirrorOf")
+	return not v.alive and manager.mine(v, true) and (manager.sandbox or manager.guild.get_member(v.source_member_id) != null) and not v.data.type_id in CharacterCatalog.SUMMON_TYPES and v.state_value("royalAbsorbed") <= 0 and v.state_value("beastGone") <= 0 and not v.has_meta("jet_offered") and not v.character_specific_state.has("mirrorOf")
 ## Brings the unit back at `share` of its max HP; the player HP its death cost is given back.
 static func revive(manager: TurningPointManager, v, share: float) -> void:
 	v.alive = true;v.death_emitted = false;v.current_hp = maxf(1, v.max_hp * share);v.invincible_remaining = maxf(v.invincible_remaining, 1.0)
@@ -400,7 +402,7 @@ static func revive(manager: TurningPointManager, v, share: float) -> void:
 ## The ally that card damage is credited to (kills and their gold): the first living deployed ally.
 static func card_source(manager: TurningPointManager):
 	for u in manager.battle.units:
-		if u.alive and u.team == manager.team and not u.source_member_id.is_empty():return u
+		if u.alive and manager.mine(u):return u
 	for u in manager.battle.units:
 		if u.alive and u.team == manager.team:return u
 	return null
