@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -166,7 +166,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==78 and CharacterCatalog.playable().size()==69,"78 characters in the catalog (one test unit, three boss units, four summons)")
+	verify(CharacterCatalog.all().size()==79 and CharacterCatalog.playable().size()==69,"79 characters in the catalog (one test unit, five boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -584,7 +584,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==78,"all 78 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==79,"all 79 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2610,7 +2610,7 @@ func royal_warrior(tree: SceneTree) -> void:
 	var rooms: Array=c.guild.state.tower.map.rooms.values()
 	var boss_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.BOSS);boss_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
 	var mini_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS);mini_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
-	verify(boss_rooms.size()==4 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
+	verify(boss_rooms.size()==4 and range(4).all(func(i):return boss_rooms[i].encounter.enemies.size()==1 and boss_rooms[i].encounter.enemies[0].unit_type_id==(CharacterCatalog.BLACK_HUNTER if i==1 else t) and boss_rooms[i].encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: its boss alone (2챕터 검은 사냥꾼)")
 	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==TowerMapGenerator.CHAPTER_MINIBOSS[r.floor_index/5+1]) and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME,"each chapter's 미니보스: 샷건 마스터, 2챕터는 거대 슬라임")
 	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
 	# 챕터 보스 버프: from chapter 2 the boss gets more levels and HP, more each chapter.
@@ -4661,4 +4661,38 @@ func giant_slime(tree: SceneTree) -> void:
 		most=maxi(most,b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).size())
 	verify(most==16 and b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).is_empty(),"…splits 4 times (16 slimes), then the last ones die")
 	verify(GS.damage_share(4)==.6 and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME and CharacterCatalog.GIANT_SLIME in CharacterCatalog.BOSS_TYPES,"…chapter 2 미니보스, never recruited")
+	cs.queue_free()
+
+## 검은 사냥꾼 (78): mark, revolver then dagger, 압도, 연막 · 단검 세례, 짙은 안개.
+func black_hunter(tree: SceneTree) -> void:
+	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(CharacterCatalog.BLACK_HUNTER,1,Vector2(300,400));cs.setup.add(0,2,Vector2(560,400));cs.setup.add(1,2,Vector2(560,520))
+	cs.start_battle();var b: BattleManager=cs.battle;b.set_physics_process(false);b.simulate(1.0/60)
+	var h: BattleUnit=b.units[0];var tough: BattleUnit=b.units[1];var weak: BattleUnit=b.units[1]
+	for u in b.units:u.defense_cooldown=99;u.stance=CombatStance.NORMAL;u.parry_cooldown=99
+	for u in b.units.slice(1):if u.max_hp<weak.max_hp:weak=u
+	for u in b.units.slice(1):if u!=weak:tough=u
+	b.simulate(1.0/60)
+	verify(&"hunter_fog" in b.trials and h.ability.marked(h)==weak and h.ability.choose_target(h,[tough,weak])==weak and weak.state_value("huntedTime")>0,"검은 사냥꾼 marks the lowest max-HP foe and its 짙은 안개 comes with it")
+	verify(is_equal_approx(h.ability.incoming_factor(h,tough,{}),.7) and is_equal_approx(h.ability.incoming_factor(h,weak,{}),1.0),"…damage from unmarked foes -30%")
+	tough.current_hp=1;var healed: float=CharacterAbility.restore_hp(tough,100)
+	verify(is_equal_approx(healed,100*.2*tough.healing_received),"…짙은 안개: its foes heal 80%% less (%s)"%healed)
+	h.set_state("ammo",1);h.ability.release_basic(h)
+	verify(h.ability.reloading(h) and h.ability.profile(h).kind==AttackData.Kind.MELEE and is_equal_approx(h.state_value("reloadRemaining"),8.0),"…the 6th shot starts an 8 s reload, the dagger meanwhile")
+	h.ability.release_ultimate(h,{},0)
+	verify(is_equal_approx(h.ability.incoming_factor(h,tough,{}),.4) and is_equal_approx(h.ability.outgoing_factor(h,weak,{}),1.2) and is_equal_approx(h.ability.outgoing_factor(h,tough,{}),1.0),"…압도: +20% to the mark, -60% from the others")
+	for u in b.units.slice(1):u.stun_remaining=5;u.position=Vector2(560,400) if u==weak else Vector2(580,450)
+	for u in b.units.slice(1):u.max_hp=5000;u.current_hp=5000
+	var smoke: EnemyTurningPlan=EnemyStrategyPlanner.exclusive(h,0);var daggers: EnemyTurningPlan=EnemyStrategyPlanner.exclusive(h,0)
+	verify(smoke.plan_type==EnemyTurningPlan.SMOKE and daggers.plan_type==EnemyTurningPlan.DAGGERS,"…연막 and 단검 세례 by turns")
+	EnemyPlanExecutor.run(smoke,h,b)
+	for i in 90:b.simulate(1.0/60)
+	verify(b.units.slice(1).all(func(u):return u.state_value("blindTime")>6 and u.state_value("slowTime")>6),"…연막: 둔화 and 실명 on the foes in it")
+	for u in b.units.slice(1):u.stun_remaining=5;u.invincible_remaining=0
+	var hp: Array=b.units.slice(1).map(func(u):return u.current_hp)
+	daggers=EnemyStrategyPlanner.exclusive(h,0);EnemyPlanExecutor.run(EnemyStrategyPlanner.exclusive(h,0) if daggers.plan_type!=EnemyTurningPlan.DAGGERS else daggers,h,b)
+	for i in 120:b.simulate(1.0/60)
+	var foes: Array=b.units.slice(1)
+	verify(foes.all(func(u):return u.state_value("bleedStacks")>=EnemyTurningPlan.DAGGERS_BLEED-6) and foes[0].current_hp<hp[0],"…단검 세례: damage and 출혈 12 (once per volley)")
+	verify(TowerMapGenerator.CHAPTER_BOSS[2]==CharacterCatalog.BLACK_HUNTER and not &"hunter_fog" in TrialCatalog.of_kind(TrialCatalog.ENVIRONMENT),"…the chapter 2 boss; its trial is never rolled")
 	cs.queue_free()

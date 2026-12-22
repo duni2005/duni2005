@@ -146,6 +146,13 @@ static func exclusive(enemy: BattleUnit, i: float) -> EnemyTurningPlan:
 				if foe.alive and foe.team != enemy.team and enemy.position.distance_to(foe.position) > enemy.position.distance_to(farthest.position):farthest = foe
 			result.metadata = {"center": CharacterPersistence.point(farthest.position), "radius": EnemyTurningPlan.LEAP_RADIUS * sqrt(enemy.combat_scale()), "damage": roundf(power * (EnemyTurningPlan.LEAP_BASE + EnemyTurningPlan.LEAP_PER_PROGRESS * p)), "windup": EnemyTurningPlan.LEAP_WINDUP}
 		EnemyTurningPlan.BLESSING:result.metadata = {"time": EnemyTurningPlan.BLESSING_TIME}
+		EnemyTurningPlan.SMOKE:
+			var foes: Array = enemy.battle.units.filter(func(f):return f.alive and f.team != enemy.team)
+			var at = _cluster(foes, enemy.position, EnemyTurningPlan.SMOKE_REACH, EnemyTurningPlan.SMOKE_RADIUS)
+			var spot: Vector2 = at if at is Vector2 else enemy.position + (nearest.position - enemy.position).limit_length(EnemyTurningPlan.SMOKE_REACH)
+			result.metadata = {"center": CharacterPersistence.point(MovementController.clamp_position(spot)), "radius": EnemyTurningPlan.SMOKE_RADIUS, "time": EnemyTurningPlan.SMOKE_TIME, "windup": EnemyTurningPlan.WINDUP_HIGH}
+		EnemyTurningPlan.DAGGERS:
+			result.metadata = {"angle": (nearest.position - enemy.position).angle(), "range": EnemyTurningPlan.DAGGERS_RANGE, "damage": roundf(UnitStatTable.raw(enemy, &"daggers") * (1 + EnemyTurningPlan.DAGGERS_PER_PROGRESS * p)), "windup": EnemyTurningPlan.WINDUP_HIGH}
 		EnemyTurningPlan.BUMP:
 			var to: Vector2 = MovementController.clamp_position(enemy.position + (nearest.position - enemy.position).limit_length(EnemyTurningPlan.BUMP_REACH))
 			result.metadata = {"from": CharacterPersistence.point(enemy.position), "to": CharacterPersistence.point(to), "width": EnemyTurningPlan.BUMP_WIDTH * enemy.combat_scale(), "damage": roundf(UnitStatTable.raw(enemy, &"bump") * (1 + EnemyTurningPlan.BUMP_PER_PROGRESS * p)), "windup": EnemyTurningPlan.WINDUP_HIGH}

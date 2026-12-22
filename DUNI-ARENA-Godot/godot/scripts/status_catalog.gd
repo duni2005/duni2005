@@ -116,6 +116,8 @@ const ENTRIES = {
 	&"mimic":["흉내", &"unique", "star", "앵무새가 적의 궁극기를 흉내 내는 중이다. 그 궁극기의 피해는 원래 주인의 표를 따른다."],
 	&"plague_fog":["역병 안개", &"unique", "skull", "역병이 맵 전체를 안개로 덮고 있다. 0.5초마다 모든 적이 피해를 받는다."],
 	&"golem_charge":["증기 차징", &"unique", "ether", "빙하 골렘이 증기를 모으는 중이다. 다 모이면 폭발해 주변 적을 빙결시킨다."],
+	&"hunted":["사냥 표식", &"debuff", "redThorn", "검은 사냥꾼의 사냥감. 검은 사냥꾼이 가장 먼저 노린다."],
+	&"overwhelm":["압도", &"buff", "redThorn", "사냥 표식의 적에게 주는 피해 +20%, 다른 적에게 받는 피해 -60%."],
 	&"ammo":["탄약", &"unique", "supply", "기관총의 남은 탄약. 다 쓰면 4초 재장전."],
 	&"bolts":["화살 탄창", &"unique", "supply", "석궁의 남은 화살. 한 발이 기본공격 1회이며, 다 쓰면 1.4초 재장전."],
 	&"reload":["재장전", &"unique", "supply", "탄약을 다시 채우는 중이다(기관총은 이동속도 -60%, 석궁은 -20%)."],
@@ -312,6 +314,9 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "soulStacks") > 0:add.call(&"soul_harvest", "+%d%%" % roundi(_num(s, "soulStacks") * ItemTuning.SOUL_GROW * 100))
 	if u != null and stats != null and stats.has(&"overdriveEngine"):add.call(&"overdrive", "+%d%%" % roundi(minf(ItemTuning.OVERDRIVE_MAX, floorf(_num(s, "overdrive")) * ItemTuning.OVERDRIVE_STEP) * 100))
 	# 고유
+	if _num(s, "huntedTime") > 0:add.call(&"hunted")
+	if _num(s, "overwhelmTime") > 0:add.call(&"overwhelm", _secs(_num(s, "overwhelmTime")))
+	if type_id == CharacterCatalog.BLACK_HUNTER and s.has("ammo"):add.call(&"ammo", "%d/6" % int(_num(s, "ammo")))
 	if type_id == 23 and s.has("ammo"):add.call(&"ammo", "%d/20" % int(_num(s, "ammo")))
 	if type_id == 34 and s.has("bolts"):add.call(&"bolts", "%d/7" % int(_num(s, "bolts")))
 	if _num(s, "reloadRemaining") > 0:add.call(&"reload", _secs(_num(s, "reloadRemaining")))

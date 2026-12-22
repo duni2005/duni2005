@@ -54,7 +54,7 @@ static func run(plan: EnemyTurningPlan, enemy: BattleUnit, battle: BattleManager
 			battle.emit_combat_event(&"royal_blessing", enemy.position, {"actor_id": enemy.battle_id})
 		EnemyTurningPlan.STEALTH:
 			enemy.set_state("shadowTime", maxf(enemy.state_value("shadowTime"), float(m.time)));enemy.set_state("strategyShadow", 1.0);enemy.hidden_from_enemies = true
-		EnemyTurningPlan.SMASH, EnemyTurningPlan.CLEAVE, EnemyTurningPlan.BUMP, EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP, EnemyTurningPlan.SHOUT, EnemyTurningPlan.LAVA, EnemyTurningPlan.MISSILE, EnemyTurningPlan.SLUG, EnemyTurningPlan.LEAP:
+		EnemyTurningPlan.SMASH, EnemyTurningPlan.CLEAVE, EnemyTurningPlan.BUMP, EnemyTurningPlan.SMOKE, EnemyTurningPlan.DAGGERS, EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP, EnemyTurningPlan.SHOUT, EnemyTurningPlan.LAVA, EnemyTurningPlan.MISSILE, EnemyTurningPlan.SLUG, EnemyTurningPlan.LEAP:
 			StrategyCommandExecutor.cancel_intent(enemy)
 			m["kind"] = plan.plan_type
 			m["age"] = 0.0
@@ -173,6 +173,31 @@ static func advance(unit: BattleUnit, delta: float) -> bool:
 				# 역풍 (ElementEffects): slower moves and attacks.
 				if foe.alive and headwind > 0:foe.set_state("headwindTime", maxf(foe.state_value("headwindTime"), headwind))
 		battle.emit_combat_event(&"ult_impact", unit.position + forward * reach * .5, {"actor": unit.actor_id(), "type": unit.data.type_id, "radius": reach})
+		return true
+	if cast.kind == EnemyTurningPlan.SMOKE:
+		# 연막: the bomb bursts on the marked spot; every foe in it is slowed and blinded.
+		var center: Vector2 = CharacterPersistence.vector(cast.center, unit.position)
+		if center.distance_to(unit.position) > 1:unit.facing = (center - unit.position).angle()
+		if cast.age < windup(cast):
+			return true
+		var r: float = float(cast.radius);var time: float = float(cast.time)
+		unit.strategy_cast = {}
+		for foe in battle.units.filter(func(u): return u.alive and u.team != unit.team):
+			if foe.position.distance_to(center) > r + 20 * foe.combat_scale():continue
+			for key in ["slowTime", "blindTime"]:foe.set_state(key, maxf(foe.state_value(key), time))
+		battle.emit_combat_event(&"smoke_bomb", center, {"actor_id": unit.battle_id, "radius": r, "from": CharacterPersistence.point(unit.position)})
+		return true
+	if cast.kind == EnemyTurningPlan.DAGGERS:
+		# 단검 세례: a fan of daggers; each foe is hit by one dagger of the volley at most.
+		unit.facing = float(cast.angle)
+		if cast.age < windup(cast):
+			return true
+		var angle: float = float(cast.angle);var reach: float = float(cast.range);var damage: float = float(cast.damage)
+		unit.strategy_cast = {}
+		var volley: int = int(unit.state_value("daggerVolley")) + 1;unit.set_state("daggerVolley", volley);unit.set_state("daggerHits", [])
+		for i in EnemyTurningPlan.DAGGERS_COUNT:
+			var a: float = angle - EnemyTurningPlan.DAGGERS_ARC + EnemyTurningPlan.DAGGERS_ARC * 2 * i / float(EnemyTurningPlan.DAGGERS_COUNT - 1)
+			CharacterAbility.shoot(unit, a, damage, {"dmg": &"daggers", "kind": "huntDagger", "speed": EnemyTurningPlan.DAGGERS_SPEED, "life": reach / EnemyTurningPlan.DAGGERS_SPEED, "radius": 16, "offset": 30, "impulse": 140, "volley": volley})
 		return true
 	if cast.kind == EnemyTurningPlan.BUMP:
 		# 물컹한 박치기: a dash at the marked foe; the first foe it meets is hit and knocked back, and

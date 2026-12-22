@@ -82,6 +82,7 @@ const STATS = {
 	"shotgun_master":[&"physical", 48, 8, 8, 64, 8],
 	"royal_warrior":[&"physical", 60, 10, 10, 34, 10],
 	"giant_slime":[&"physical", 50, 5, 5, 40, 10],
+	"black_hunter":[&"physical", 55, 8, 8, 44, 10],
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
@@ -271,6 +272,10 @@ const DAMAGE = {
 		&"burst":[&"passive", &"physical", 10, 0.8, [&"explosion", &"area", &"poison"], "사망 폭발"],
 		&"spray":[&"passive", &"physical", 0, 0.35, [&"projectile", &"poison"], "분열 점액 (사방 8발)"],
 		&"bump":[&"passive", &"physical", 10, 1.6, [&"melee", &"poison"], "물컹한 박치기 (특수전략 · 넉백)"]},
+	"black_hunter":{
+		&"basic":[&"basic", &"physical", 0, 1.5, [&"projectile"], "검은 리볼버 (6발 후 8초 장전)"],
+		&"dagger":[&"basic", &"physical", 0, 0.8, [&"melee"], "단검 (장전 중)"],
+		&"daggers":[&"passive", &"physical", 10, 0.9, [&"projectile", &"bleed"], "단검 세례 (특수전략 · 출혈 12스택)"]},
 	"royal_warrior":{
 		&"basic":[&"basic", &"physical", 0, 1.15, [&"melee"], "왕검 베기"],
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],

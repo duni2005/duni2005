@@ -33,7 +33,11 @@ const KIND_CAPS = {REWARD: MAX_REWARDS, CONSTRAINT: MAX_CONSTRAINTS, STRUCTURE: 
 const FLOOR_RULES: Array = [[1, 3, 0, 1, 0], [4, 6, 1, 2, 1], [7, 9, 2, 3, 2], [10, 20, 2, 4, 2]]
 ## 강인함 (physical) and 해루석 보호막 (magic) appear from this floor and never together.
 const BROAD_COUNTER_FLOOR: int = 7
-const EXCLUSIVE: Array = [[&"tough", &"seastone"], [&"martyr", &"split"]]
+const EXCLUSIVE: Array = [[&"tough", &"seastone"], [&"martyr", &"split"], [&"fog", &"hunter_fog"]]
+## 전용 시련: a boss's own trial, always on in its room (never rolled, not in the picker).
+const BOSS_TRIALS = {78: &"hunter_fog"}
+## 짙은 안개 (검은 사냥꾼): the player's side heals × HUNTER_FOG_HEAL.
+const HUNTER_FOG_HEAL: float = .2
 
 ## 카운터: share of a matching hit an enemy still takes (60% less), once however many match.
 const COUNTER_TAKEN: float = .4
@@ -135,6 +139,7 @@ const TRIALS = {
 	&"lightning": {"name": "낙뢰", "kind": ENVIRONMENT, "icon": "trial_lightning", "short": "10초마다 낙뢰 3곳 · 모두에게 피해", "text": "번개 조심하세요! 10초마다 무작위 위치 3곳(반경 70)에 번개가 칩니다. 1.2초 전 노란 원으로 예고하고, 맞은 유닛(아군 · 적)은 시련 피해(15 + 8 × 층)와 감전 2스택을 받습니다."},
 	&"martyr": {"name": "순교자", "kind": EMPOWER, "icon": "trial_martyr", "short": "쓰러진 적이 1초 뒤 폭발", "text": "그들의 죽음은 헛되지 않았습니다. 적이 쓰러지면 그 자리(반경 120)가 1초 뒤 폭발해 아군에게 쓰러진 적 최대 HP 20%의 시련 피해를 주고 밀쳐 냅니다."},
 	&"split": {"name": "분열", "kind": EMPOWER, "icon": "trial_split", "short": "적이 처음 쓰러지면 2명으로 분열", "text": "적이 처음 사망 시 분열하여 2명으로 나눠집니다(각 HP 25% · 피해 30% · 몸집 80%, 다시 나뉘지 않고 궁극기 불가). 챕터 보스는 나뉘지 않습니다."},
+	&"hunter_fog": {"name": "짙은 안개", "kind": ENVIRONMENT, "icon": "trial_fog", "boss": true, "weather": true, "short": "적이 받는 치유 -80%", "text": "검은 사냥꾼의 전용 시련. 짙은 안개 속에서 아군이 받는 치유 효과가 80% 감소합니다."},
 	&"no_escape": {"name": "도망칠 길은 없다", "kind": CONSTRAINT, "icon": "trial_no_escape", "short": "후퇴 불가", "text": "후퇴할 수 없습니다. 후퇴 효과가 있는 전략카드(전투 회피)도 쓸 수 없습니다."},
 	&"narrow_room": {"name": "좁은 방", "kind": CONSTRAINT, "icon": "trial_narrow", "short": "출정 인원 -1", "text": "출정 인원 -1 (최소 1명). 출정 확장을 하기 전에는 나오지 않습니다."},
 	&"warm_statue": {"name": "온기의 동상", "kind": STRUCTURE, "icon": "trial_statue", "short": "중앙의 동상이 주변을 회복", "text": "필드 중앙에 온기의 동상이 배치됩니다. 온기의 동상은 매초마다 가까운(반경 150) 유닛의 HP 2%를 회복시킵니다. 유닛은 지나갈 수 없고 투사체는 지나갑니다."},
@@ -154,7 +159,7 @@ static func of_kind(kind: StringName) -> Array[StringName]:
 	if not _by_kind.has(kind):
 		var out: Array[StringName] = []
 		for id in TRIALS:
-			if TRIALS[id].kind == kind:out.append(id)
+			if TRIALS[id].kind == kind and not TRIALS[id].get("boss", false):out.append(id)
 		_by_kind[kind] = out
 	return _by_kind[kind]
 ## First floor (1-based) a trial can appear on: 카운터 from 4 (강인함 · 해루석 보호막 from 7),
@@ -195,8 +200,8 @@ static func valid(list: Array) -> bool:
 
 ## The trials of a room on a 1-based floor: a count in the floor's range, then for each a kind
 ## among those still allowed (카운터 only within its cap), then a trial of that kind.
-static func roll(rng: RandomNumberGenerator, floor: int, room_type: StringName) -> Array[StringName]:
-	var out: Array[StringName] = []
+static func roll(rng: RandomNumberGenerator, floor: int, room_type: StringName, preset: Array[StringName] = []) -> Array[StringName]:
+	var out: Array[StringName] = preset.duplicate()
 	if not RoomType.is_combat(room_type):return out
 	var rule: Array = floor_rule(floor);var count: int = rng.randi_range(int(rule[0]), int(rule[1]))
 	var cap: int = counter_cap(floor, room_type)

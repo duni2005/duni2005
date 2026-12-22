@@ -133,7 +133,10 @@ static func gale(u) -> bool:
 	return false
 static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStacks") > 0 else 1.0
 ## Healing received only (on top of healing()).
-static func healing_received(u) -> float:return PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0
+static func healing_received(u) -> float:
+	# 짙은 안개 (검은 사냥꾼's 시련): every foe of a 검은 사냥꾼 heals less.
+	var fog: float = TrialCatalog.HUNTER_FOG_HEAL if TrialEffects.on(u.battle, &"hunter_fog") and u.battle.units.any(func(v):return v.data.type_id == CharacterCatalog.BLACK_HUNTER and v.team != u.team) else 1.0
+	return fog * (PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0)
 ## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
 static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and (u.state_value("noHealUntil") > u.battle.clock.elapsed or GapItems.no_heal(u))
 
@@ -285,7 +288,7 @@ static func advance(battle, dt: float) -> void:
 		if u.state_value("frozenTime") > 0:
 			u.set_state("frozenTime", maxf(0, u.state_value("frozenTime") - dt))
 			if u.state_value("frozenTime") <= 0:u.set_state("frostbiteTime", FROSTBITE_TIME)
-		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "towerSlowTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime", "seizeTime", "cardBountyTime"]:
+		for key in ["frostbiteTime", "headwindTime", "erosionTime", "targetedTime", "slowTime", "charmTime", "giftPowerTime", "giftWeakTime", "suppressTime", "towerSlowTime", "frenzyTime", "blindTime", "focusFireTime", "bloodPactTime", "seizeTime", "cardBountyTime", "huntedTime"]:
 			if u.state_value(key) > 0:u.set_state(key, maxf(0, u.state_value(key) - dt))
 		if u.state_value("frenzyTime") <= 0 and u.character_specific_state.has("frenzyTeam"):end_frenzy(u)
 		for pair in [["frostbitePending", "frostbiteSource", &"frostbite", FROSTBITE_HIT], ["erodePending", "erosionSource", &"erosion", EROSION_DAMAGE]]:

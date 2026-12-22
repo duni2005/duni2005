@@ -25,25 +25,41 @@ const LEAP: StringName = &"leap"
 const BLESSING: StringName = &"blessing"
 ## 0.116.57: 거대 슬라임's own strategy.
 const BUMP: StringName = &"bump"
-const NAMES = {BUMP:"물컹한 박치기", SLUG:"폭발 슬러그 탄약", LEAP:"도약 후 내려치기", BLESSING:"왕실의 축복", HEAL:"회복", SMASH:"강타", MOVE:"이동", CHARGE:"충전", OVERCHARGE:"과충전", CLEAVE:"가르기", EVADE:"회피", SLASH:"참격", SWEEP:"휩쓸어 모으기", LAVA:"용암 붓기", MEND:"치유", SHOUT:"소리치기", UNITE:"단결", STEALTH:"은신", MISSILE:"미사일"}
-const ICONS = {BUMP:"boots", SLUG:"powderPouch", LEAP:"boots", BLESSING:"crown", HEAL:"mango", SMASH:"battle", MOVE:"boots", CHARGE:"charge", OVERCHARGE:"energy", CLEAVE:"woodSword", EVADE:"evade", SLASH:"woodSword", SWEEP:"skull", LAVA:"phoenixFeather", MEND:"star", SHOUT:"hawkFeather", UNITE:"shield", STEALTH:"evade", MISSILE:"dragonHeart"}
+const SMOKE: StringName = &"smoke"
+const DAGGERS: StringName = &"daggers"
+const NAMES = {SMOKE:"연막", DAGGERS:"단검 세례", BUMP:"물컹한 박치기", SLUG:"폭발 슬러그 탄약", LEAP:"도약 후 내려치기", BLESSING:"왕실의 축복", HEAL:"회복", SMASH:"강타", MOVE:"이동", CHARGE:"충전", OVERCHARGE:"과충전", CLEAVE:"가르기", EVADE:"회피", SLASH:"참격", SWEEP:"휩쓸어 모으기", LAVA:"용암 붓기", MEND:"치유", SHOUT:"소리치기", UNITE:"단결", STEALTH:"은신", MISSILE:"미사일"}
+const ICONS = {SMOKE:"weakEye", DAGGERS:"redThorn", BUMP:"boots", SLUG:"powderPouch", LEAP:"boots", BLESSING:"crown", HEAL:"mango", SMASH:"battle", MOVE:"boots", CHARGE:"charge", OVERCHARGE:"energy", CLEAVE:"woodSword", EVADE:"evade", SLASH:"woodSword", SWEEP:"skull", LAVA:"phoenixFeather", MEND:"star", SHOUT:"hawkFeather", UNITE:"shield", STEALTH:"evade", MISSILE:"dragonHeart"}
 ## Danger grades: 일반 (normal), 주의 (caution), 위험 (danger), 고위험 (high, 보스급 only).
 const NORMAL: StringName = &"normal"
 const CAUTION: StringName = &"caution"
 const DANGER: StringName = &"danger"
 const HIGH: StringName = &"high"
-const TIERS = {BUMP:HIGH, SLUG:HIGH, LEAP:HIGH, BLESSING:CAUTION, HEAL:NORMAL, MOVE:NORMAL, CHARGE:NORMAL, EVADE:NORMAL, MEND:NORMAL, SLASH:CAUTION, SHOUT:CAUTION, STEALTH:CAUTION, SMASH:DANGER, CLEAVE:DANGER, OVERCHARGE:DANGER, LAVA:DANGER, UNITE:DANGER, SWEEP:HIGH, MISSILE:HIGH}
+const TIERS = {SMOKE:HIGH, DAGGERS:HIGH, BUMP:HIGH, SLUG:HIGH, LEAP:HIGH, BLESSING:CAUTION, HEAL:NORMAL, MOVE:NORMAL, CHARGE:NORMAL, EVADE:NORMAL, MEND:NORMAL, SLASH:CAUTION, SHOUT:CAUTION, STEALTH:CAUTION, SMASH:DANGER, CLEAVE:DANGER, OVERCHARGE:DANGER, LAVA:DANGER, UNITE:DANGER, SWEEP:HIGH, MISSILE:HIGH}
 const TIER_NAMES = {NORMAL:"일반", CAUTION:"주의", DANGER:"위험", HIGH:"고위험"}
 ## Damage a strategy needs the unit to deal (any of its own damage instances): fire, light, explosion.
 const NEEDS = {LAVA:&"fire", MEND:&"light", MISSILE:&"explosion"}
 ## 전용 특수전략: a boss character's own strategies, one at every turning point, taking turns
 ## in this order (type → kinds).
-const EXCLUSIVE = {CharacterCatalog.SHOTGUN_MASTER: [SLUG], CharacterCatalog.ROYAL_WARRIOR: [LEAP, BLESSING], CharacterCatalog.GIANT_SLIME: [BUMP]}
+const EXCLUSIVE = {CharacterCatalog.SHOTGUN_MASTER: [SLUG], CharacterCatalog.ROYAL_WARRIOR: [LEAP, BLESSING], CharacterCatalog.GIANT_SLIME: [BUMP], CharacterCatalog.BLACK_HUNTER: [SMOKE, DAGGERS]}
 ## 물컹한 박치기: every slime of the family dashes (BUMP_SPEED, up to BUMP_REACH) at its nearest foe;
 ## the first foe it meets takes its 박치기 damage × (1 + BUMP_PER_PROGRESS × tower progress) and a
 ## BUMP_PUSH knockback, and the slime bounces back (BUMP_RECOIL) and stops. Split slimes deal less
 ## (GiantSlimeAbility.SPLIT_DAMAGE_STEP per split, through their damage stat).
 const BUMP_REACH: float = 360
+## 연막 (검은 사냥꾼): a black smoke bomb on the spot (within SMOKE_REACH) that holds the most foes;
+## every foe in SMOKE_RADIUS gets 둔화 and 실명 for SMOKE_TIME s.
+const SMOKE_REACH: float = 420
+const SMOKE_RADIUS: float = 130
+const SMOKE_TIME: float = 8
+## 단검 세례 (검은 사냥꾼): DAGGERS_COUNT daggers over a fan (DAGGERS_RANGE, DAGGERS_ARC half-angle); a foe
+## they hit (once per volley) takes the 단검 세례 damage × (1 + DAGGERS_PER_PROGRESS × tower progress)
+## and DAGGERS_BLEED 출혈 stacks.
+const DAGGERS_RANGE: float = 340
+const DAGGERS_ARC: float = deg_to_rad(40)
+const DAGGERS_COUNT: int = 9
+const DAGGERS_SPEED: float = 760
+const DAGGERS_BLEED: int = 12
+const DAGGERS_PER_PROGRESS: float = .5
 const BUMP_SPEED: float = 900
 const BUMP_WIDTH: float = 56
 const BUMP_PUSH: float = 460
@@ -102,6 +118,8 @@ const INFO = {
 	LEAP:["즉시 가장 먼 적의 위치로 도약해 넓은 원(반경 170)에 큰 피해를 주고 밀쳐 낸다.", "왕실 전사 전용. 왕실의 축복과 번갈아 쓴다."],
 	BLESSING:["왕실의 축복을 받아 10초간 받는 피해 -5%, 공격력 +10%.", "왕실 전사 전용. 도약 후 내려치기와 번갈아 쓴다."],
 	BUMP:["가까운 적을 향해 대시한다. 적과 부딪히면 반대로 밀리며 멈추고, 부딪힌 적은 넉백되며 피해를 받는다.", "거대 슬라임 전용. 분열한 슬라임 모두가 동시에 쓴다. 분열한 슬라임은 피해가 10%씩 줄어든다."],
+	SMOKE:["적이 가장 많은 곳에 검은 연막을 던져, 범위(반경 130) 안 적에게 둔화와 실명을 8초 동안 건다.", "검은 사냥꾼 전용. 단검 세례와 번갈아 쓴다."],
+	DAGGERS:["부채꼴 범위로 단검 여러 개를 던져, 맞은 적에게 피해와 출혈 12스택을 준다.", "검은 사냥꾼 전용. 연막과 번갈아 쓴다."],
 	SLUG:["넓은 부채꼴 범위에 폭발 슬러그 샷건을 쏴 큰 피해와 화상 4스택을 준다. 가까운 적(130 안)에게는 피해 1.5배와 화상 7스택.", "강화된 샷건 마스터 전용. 보스는 터닝포인트마다 반드시 전용 특수전략을 쓴다."],
 }
 ## Units whose own damage can use `kind` (always true for strategies with no NEEDS).

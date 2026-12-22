@@ -15,7 +15,7 @@ const MINIBOSS_UNIQUE_CHANCE: float = .5
 ## Chapter (1-based) → its fixed 미니보스 and its 챕터 보스 who fights alone (balance layer).
 ## Every chapter has the same pair; the floor's enemy level makes the later ones stronger.
 const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.GIANT_SLIME, 3: CharacterCatalog.SHOTGUN_MASTER, 4: CharacterCatalog.SHOTGUN_MASTER}
-const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.ROYAL_WARRIOR, 3: CharacterCatalog.ROYAL_WARRIOR, 4: CharacterCatalog.ROYAL_WARRIOR}
+const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.BLACK_HUNTER, 3: CharacterCatalog.ROYAL_WARRIOR, 4: CharacterCatalog.ROYAL_WARRIOR}
 const FORMATIONS = [&"전열", &"분산", &"쌍익", &"포위", &"밀집"]
 ## Chance that a floor's second service room is the blacksmith instead of the shop.
 const BLACKSMITH_CHANCE: float = .5
@@ -175,7 +175,11 @@ func encounter_for(room: RoomState) -> EncounterState:
 ## Rolls a combat room's 시련 from `seed_value` and bakes their spawn changes into its encounter.
 static func assign_trials(room: RoomState,seed_value: int) -> void:
 	var trial_rng:=RandomNumberGenerator.new();trial_rng.seed=seed_value
-	room.trials=TrialCatalog.roll(trial_rng,room.floor_index+1,room.room_type)
+	var own: Array[StringName]=[]
+	if room.encounter!=null:
+		for e in room.encounter.enemies:
+			if TrialCatalog.BOSS_TRIALS.has(e.unit_type_id):own.append(TrialCatalog.BOSS_TRIALS[e.unit_type_id])
+	room.trials=TrialCatalog.roll(trial_rng,room.floor_index+1,room.room_type,own)
 	TrialCatalog.apply_spawns(room.encounter,room.trials)
 	# 구조물: their objects, clear of the enemies.
 	room.field_objects=FieldObjects.layout(trial_rng,room.trials,room.encounter.enemies.map(func(e):return e.initial_position) if room.encounter!=null else [])

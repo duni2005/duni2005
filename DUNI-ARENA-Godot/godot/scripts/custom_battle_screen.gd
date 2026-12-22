@@ -369,7 +369,12 @@ func start_battle() -> void:
 	UiTransition.play("battle")
 	_dispose_battle()
 	battle=BattleManager.new();battle.auto_start=false;battle.custom_mode=true;board.add_child(battle)
-	battle.trials.assign(setup.trials);battle.trial_floor=TrialCatalog.CUSTOM_FLOOR
+	battle.trials.assign(setup.trials)
+	# A boss's own 시련 comes with it.
+	for entry in setup.entries:
+		var p: Dictionary={"type_id":int(entry.type)}
+		if TrialCatalog.BOSS_TRIALS.has(p.type_id) and not TrialCatalog.BOSS_TRIALS[p.type_id] in battle.trials:battle.trials.append(TrialCatalog.BOSS_TRIALS[p.type_id])
+	battle.trial_floor=TrialCatalog.CUSTOM_FLOOR
 	if not battle.start_battle(setup.placements(),int(Time.get_ticks_usec()&0x7fffffff),setup.map):
 		_dispose_battle();_say("전투를 시작할 수 없습니다.");refresh();return
 	for i in range(setup.entries.size()):
