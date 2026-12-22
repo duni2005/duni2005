@@ -6,7 +6,7 @@ extends VBoxContainer
 ## swiping an owned card up puts it in, swiping a slotted card down takes it out.
 ## 이전 구성 refills the last confirmed choice (cards gone or on cooldown stay out); 확정 stores the
 ## choice in the run (card_loadout and last_card_loadout) and hands over to deployment.
-## Owned cards are sorted 액티브 → 패시브 (then ready first); the tabs 전체 / 액티브 / 패시브 filter
+## Owned cards are sorted by grade, then 액티브 → 패시브 (then ready first); the tabs 전체 / 액티브 / 패시브 filter
 ## them. A passive takes a slot like any card and applies for the whole battle.
 signal confirmed
 var guild: GuildManager
@@ -89,8 +89,11 @@ func render() -> void:
 		t.pressed.connect(_owned_pressed.bind(card.card_id));t.swiped.connect(_owned_swiped.bind(card.card_id));owned.add_child(t)
 		TutorialTargets.add("loadout_card:%s" % card.kind, t)
 
-## 액티브 before 패시브, then ready before waiting, then the order they were got.
+## By grade (일반 → 전설, then 특성), then 액티브 before 패시브, ready before waiting, the order
+## they were got.
 static func _before(a: StrategyCardInstance, b: StrategyCardInstance) -> bool:
+	var ra: int = StrategyCardCatalog.rarity_rank(a.kind);var rb: int = StrategyCardCatalog.rarity_rank(b.kind)
+	if ra != rb:return ra < rb
 	var pa: bool = StrategyCardCatalog.get_card(a.kind).passive();var pb: bool = StrategyCardCatalog.get_card(b.kind).passive()
 	if pa != pb:return pb
 	if a.wins_left != b.wins_left:return a.wins_left < b.wins_left

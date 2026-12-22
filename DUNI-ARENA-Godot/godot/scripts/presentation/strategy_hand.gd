@@ -44,6 +44,14 @@ var leaving: Array[Dictionary] = []
 var refusal: String = ""
 var refusal_age: float = 9
 var age: float = 0
+## 커스텀 전투 (every card in hand): the cards stand in one straight row with room between them,
+## dragged sideways to scroll.
+var row_mode: bool = false
+const ROW_GAP: float = 12.0
+var scroll_x: float = 0
+var scrolling: bool = false
+var scroll_from: float = 0
+var scroll_anchor: float = 0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP;z_index = 40;clip_contents = false
@@ -72,6 +80,9 @@ func row_of(id: int) -> Dictionary:
 ## Resting place of the i-th card: a fan along a shallow arc, centred.
 func _slot(i: int) -> Dictionary:
 	var n: int = rows.size();var w: float = StrategyCardTuning.HAND_CARD.x
+	if row_mode:
+		scroll_x = clampf(scroll_x, 0, max_scroll())
+		return {"pos": Vector2(ROW_GAP + w * .5 + i * (w + ROW_GAP) - scroll_x, size.y - StrategyCardTuning.HAND_CARD.y * .5 - 16), "rot": 0.0}
 	var room: float = maxf(0, size.x - 16 - w)
 	var step: float = minf(w * .96, room / maxf(1, n - 1))
 	var mid: float = (n - 1) * .5;var d: float = i - mid
@@ -82,6 +93,9 @@ func _slot(i: int) -> Dictionary:
 	elif hi >= 0 and i != hi:x += signf(i - hi) * 18
 	var y: float = size.y - StrategyCardTuning.HAND_CARD.y * .5 - 16 + absf(d) * absf(d) * StrategyCardTuning.HAND_ARC
 	return {"pos": Vector2(x, y), "rot": deg_to_rad(d * StrategyCardTuning.HAND_FAN_DEG)}
+## How far the row scrolls (0: it fits).
+func max_scroll() -> float:
+	return maxf(0, rows.size() * (StrategyCardTuning.HAND_CARD.x + ROW_GAP) + ROW_GAP - size.x)
 func _index(id: int) -> int:
 	for i in range(rows.size()):
 		if int(rows[i].id) == id:return i
@@ -101,8 +115,13 @@ func _hit(local: Vector2) -> int:
 func _gui_input(event: InputEvent) -> void:
 	var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
 	var motion: bool = event is InputEventScreenDrag or event is InputEventMouseMotion
+	if row_mode and scrolling:
+		if motion:scroll_x = clampf(scroll_from - (event.position.x - scroll_anchor), 0, max_scroll());queue_redraw()
+		elif press and not event.pressed:scrolling = false
+		accept_event();return
 	if press and event.pressed:
 		var id: int = _hit(event.position)
+		if id == 0 and row_mode:scrolling = true;scroll_from = scroll_x;scroll_anchor = event.position.x;accept_event();return
 		if id == 0:return
 		press_id = id;press_at = event.position;press_time = age;finger = event.position;finger_prev = finger;finger_speed = Vector2.ZERO;finger_usec = Time.get_ticks_usec()
 		held_id = id;lifting = false;past_line = false;accept_event();queue_redraw()
@@ -116,6 +135,10 @@ func _gui_input(event: InputEvent) -> void:
 			# Only a clearly upward move lifts the card.
 			if -moved.y > StrategyCardTuning.LIFT_START and -moved.y > absf(moved.x) * StrategyCardTuning.LIFT_VERTICAL and row_of(press_id).get("state", "") == "ready":
 				lifting = true;lift_started.emit(press_id)
+			elif row_mode and absf(moved.x) > StrategyCardTuning.LIFT_START:
+				# A sideways drag scrolls the row.
+				press_id = 0;held_id = 0;scrolling = true;scroll_from = scroll_x;scroll_anchor = press_at.x
+				scroll_x = clampf(scroll_from - (finger.x - scroll_anchor), 0, max_scroll())
 			elif moved.length() > StrategyCardTuning.LIFT_START * 2:
 				press_id = 0;held_id = 0
 		if lifting:
@@ -178,7 +201,7 @@ func _process(dt: float) -> void:
 				# Pressed: the large card stands on the card's place, kept inside the hand's width.
 				var big: Vector2 = StrategyCardTuning.HAND_CARD * goal_scale
 				goal = Vector2(clampf(slot.pos.x, big.x * .5 + 4, maxf(big.x * .5 + 4, size.x - big.x * .5 - 4)), slot.pos.y + (StrategyCardTuning.HAND_CARD.y - big.y) * .5 - StrategyCardTuning.HAND_LIFT)
-		if not animate():
+		if not animate() or row_mode and scrolling:
 			l.pos = goal;l.rot = goal_rot;l.scale = goal_scale;l.alpha = 1.0;continue
 		if id == held_id and lifting:
 			l.pos = Vector2(l.pos).lerp(goal, lag);l.vel = Vector2.ZERO
