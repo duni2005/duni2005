@@ -304,6 +304,9 @@ func advance_attacks(delta: float) -> void:
 ## Units born during the fight (슬라임 분열) wait here and join after the current tick, so no unit
 ## list changes while it is being walked. They are battle-only: no member or room-enemy identity.
 var spawn_queue: Array[Dictionary] = []
+## 거대 슬라임: blasts (and slime sprays) waiting for the end of the step, so a death never deals
+## damage or fires projectiles in the middle of another hit.
+var burst_queue: Array[Dictionary] = []
 ## `data`: another character to spawn on the source's side (왕실 전사's guards); null, a copy of it.
 func queue_spawn(source: BattleUnit, at: Vector2, stats: UnitCombatStats, state: Dictionary, push: Vector2 = Vector2.ZERO, data: UnitData = null) -> void:
 	spawn_queue.append({"source": source, "at": at, "stats": stats, "state": state, "push": push, "data": data})
@@ -539,6 +542,7 @@ func simulate_common(delta: float) -> void:
 	if not field_objects.is_empty():FieldObjects.constrain(self)
 	if full_characters_enabled:BindingController.advance(self,delta);ElementEffects.advance(self,delta);ItemEffects.advance(self,delta)
 	if full_characters_enabled and not trials.is_empty():TrialEffects.advance(self,delta)
+	if not burst_queue.is_empty():load("res://scripts/abilities/giant_slime_ability.gd").flush(self)
 	if not spawn_queue.is_empty():_flush_spawns()
 	PhysicalAttackSystem.advance(self,delta)
 	for wave in combat_waves: wave.advance(self,delta)

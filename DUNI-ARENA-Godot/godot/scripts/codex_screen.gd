@@ -142,6 +142,7 @@ func show_tab(key: String) -> void:
 				if not type in chapter_bosses:chapter_bosses.append(type);_unit_card(type, "boss")
 			for type in TowerMapGenerator.BOSS_POOL:_unit_card(type, "boss")
 			for type in TowerMapGenerator.MINIBOSS_TYPES:_unit_card(type, "miniboss")
+			_unit_card(CharacterCatalog.GIANT_SLIME, "miniboss")
 			for type in TowerMapGenerator.FRONT:_unit_card(type, "miniboss")
 		"item":
 			grid.columns = maxi(4, int(width / 74))
@@ -300,7 +301,8 @@ func _faces(types: Array) -> void:
 ## 보스 tab: where the unit fights.
 func _boss_line(type: int, rank: String) -> String:
 	if type in TowerMapGenerator.CHAPTER_BOSS.values():return "챕터 보스 · 5 · 10 · 15 · 20층에 혼자 나옵니다.\nHP 50% 이하에서 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복.\n터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 씁니다."
-	if type in TowerMapGenerator.MINIBOSS_TYPES:return "모든 챕터 미니보스 방에 정예로 나옵니다.\n터닝포인트마다 '폭발 슬러그 탄약'을 씁니다."
+	if type == CharacterCatalog.GIANT_SLIME:return "2챕터 미니보스 방에 정예로 나옵니다.\n쓰러질 때마다 폭발하며 분열합니다 (최대 4번).\n터닝포인트마다 분열한 슬라임 모두가 '물컹한 박치기'를 씁니다."
+	if type in TowerMapGenerator.MINIBOSS_TYPES:return "1 · 3 · 4챕터 미니보스 방에 정예로 나옵니다.\n터닝포인트마다 '폭발 슬러그 탄약'을 씁니다."
 	return "챕터 보스 후보 (지금은 나오지 않음)" if rank == "boss" else "미니보스 후보 (지금은 나오지 않음)"
 ## Where an item comes from and what it sells for, in one line.
 func _item_source(kind: StringName, data: ItemData) -> String:

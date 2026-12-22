@@ -36,6 +36,10 @@ static func intercept_lethal(u,hp_damage: float,executed: bool=false) -> bool:
 	if TagItems.last_stand(u):return true
 	if EquipmentCombatEffects.phoenix(u):return true
 	if u.data.type_id==35 and load("res://scripts/abilities/slime_ability.gd").split(u):return true
+	if u.data.type_id==CharacterCatalog.GIANT_SLIME:
+		var giant=load("res://scripts/abilities/giant_slime_ability.gd")
+		if giant.split(u):return true
+		giant.queue_burst(u,false)
 	if not u.battle.trials.is_empty() and TrialEffects.split(u):return true
 	var heroes: Array=u.battle.units.filter(func(v):return v!=u and v.alive and v.team==u.team and v.data.type_id==17 and not v.hero_rescue_used)
 	heroes.sort_custom(func(a,b):return u.position.distance_to(a.position)<u.position.distance_to(b.position))

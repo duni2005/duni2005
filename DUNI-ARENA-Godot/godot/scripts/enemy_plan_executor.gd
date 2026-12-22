@@ -54,7 +54,7 @@ static func run(plan: EnemyTurningPlan, enemy: BattleUnit, battle: BattleManager
 			battle.emit_combat_event(&"royal_blessing", enemy.position, {"actor_id": enemy.battle_id})
 		EnemyTurningPlan.STEALTH:
 			enemy.set_state("shadowTime", maxf(enemy.state_value("shadowTime"), float(m.time)));enemy.set_state("strategyShadow", 1.0);enemy.hidden_from_enemies = true
-		EnemyTurningPlan.SMASH, EnemyTurningPlan.CLEAVE, EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP, EnemyTurningPlan.SHOUT, EnemyTurningPlan.LAVA, EnemyTurningPlan.MISSILE, EnemyTurningPlan.SLUG, EnemyTurningPlan.LEAP:
+		EnemyTurningPlan.SMASH, EnemyTurningPlan.CLEAVE, EnemyTurningPlan.BUMP, EnemyTurningPlan.SLASH, EnemyTurningPlan.SWEEP, EnemyTurningPlan.SHOUT, EnemyTurningPlan.LAVA, EnemyTurningPlan.MISSILE, EnemyTurningPlan.SLUG, EnemyTurningPlan.LEAP:
 			StrategyCommandExecutor.cancel_intent(enemy)
 			m["kind"] = plan.plan_type
 			m["age"] = 0.0
@@ -173,6 +173,28 @@ static func advance(unit: BattleUnit, delta: float) -> bool:
 				# 역풍 (ElementEffects): slower moves and attacks.
 				if foe.alive and headwind > 0:foe.set_state("headwindTime", maxf(foe.state_value("headwindTime"), headwind))
 		battle.emit_combat_event(&"ult_impact", unit.position + forward * reach * .5, {"actor": unit.actor_id(), "type": unit.data.type_id, "radius": reach})
+		return true
+	if cast.kind == EnemyTurningPlan.BUMP:
+		# 물컹한 박치기: a dash at the marked foe; the first foe it meets is hit and knocked back, and
+		# the slime bounces off and stops.
+		var aim: Vector2 = CharacterPersistence.vector(cast.to, unit.position)
+		if not cast.has("dashing"):
+			if aim.distance_to(unit.position) > 1:unit.facing = (aim - unit.position).angle()
+			if cast.age < windup(cast):
+				return true
+			cast["dashing"] = true;cast["dir"] = CharacterPersistence.point((aim - unit.position).normalized() if aim.distance_to(unit.position) > 1 else Vector2.from_angle(unit.facing))
+			unit.strategy_dash = {"direction": CharacterPersistence.vector(cast.dir), "remaining": aim.distance_to(unit.position), "speed": EnemyTurningPlan.BUMP_SPEED}
+		StrategyMovementController.advance(unit, delta)
+		var dir: Vector2 = CharacterPersistence.vector(cast.dir, Vector2.RIGHT);var damage: float = float(cast.damage)
+		for foe in battle.units.filter(func(u): return u.alive and u.team != unit.team and not u.unavailable()):
+			if foe.position.distance_to(unit.position) > 22 * unit.combat_scale() + 22 * foe.combat_scale():continue
+			unit.strategy_cast = {};unit.strategy_dash = {}
+			battle.damage_resolver.resolve(unit, foe, damage, {"impulse": 0, "visible_hazard": true, "attack_origin": unit.position, "dmg": &"bump"})
+			if foe.alive:KnockbackController.apply(foe, dir * EnemyTurningPlan.BUMP_PUSH, unit)
+			unit.knockback_velocity = -dir * EnemyTurningPlan.BUMP_RECOIL
+			battle.emit_combat_event(&"slime_slam", unit.position.lerp(foe.position, .5), {"radius": 40 * unit.combat_scale(), "actor_id": unit.battle_id})
+			return true
+		if unit.strategy_dash.is_empty():unit.strategy_cast = {}
 		return true
 	var from: Vector2 = CharacterPersistence.vector(cast.from, unit.position);var to: Vector2 = CharacterPersistence.vector(cast.to, unit.position)
 	unit.facing = (to - from).angle()

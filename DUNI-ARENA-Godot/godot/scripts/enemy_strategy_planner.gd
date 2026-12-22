@@ -146,6 +146,9 @@ static func exclusive(enemy: BattleUnit, i: float) -> EnemyTurningPlan:
 				if foe.alive and foe.team != enemy.team and enemy.position.distance_to(foe.position) > enemy.position.distance_to(farthest.position):farthest = foe
 			result.metadata = {"center": CharacterPersistence.point(farthest.position), "radius": EnemyTurningPlan.LEAP_RADIUS * sqrt(enemy.combat_scale()), "damage": roundf(power * (EnemyTurningPlan.LEAP_BASE + EnemyTurningPlan.LEAP_PER_PROGRESS * p)), "windup": EnemyTurningPlan.LEAP_WINDUP}
 		EnemyTurningPlan.BLESSING:result.metadata = {"time": EnemyTurningPlan.BLESSING_TIME}
+		EnemyTurningPlan.BUMP:
+			var to: Vector2 = MovementController.clamp_position(enemy.position + (nearest.position - enemy.position).limit_length(EnemyTurningPlan.BUMP_REACH))
+			result.metadata = {"from": CharacterPersistence.point(enemy.position), "to": CharacterPersistence.point(to), "width": EnemyTurningPlan.BUMP_WIDTH * enemy.combat_scale(), "damage": roundf(UnitStatTable.raw(enemy, &"bump") * (1 + EnemyTurningPlan.BUMP_PER_PROGRESS * p)), "windup": EnemyTurningPlan.WINDUP_HIGH}
 	return result
 ## The most hurt ally (not the unit itself) within reach, below 80% HP; null when none.
 static func _wounded_ally(enemy: BattleUnit, allies: Array) -> BattleUnit:

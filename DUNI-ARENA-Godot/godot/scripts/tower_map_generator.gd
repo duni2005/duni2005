@@ -14,7 +14,7 @@ const MINIBOSS_TYPES = [CharacterCatalog.SHOTGUN_MASTER]
 const MINIBOSS_UNIQUE_CHANCE: float = .5
 ## Chapter (1-based) → its fixed 미니보스 and its 챕터 보스 who fights alone (balance layer).
 ## Every chapter has the same pair; the floor's enemy level makes the later ones stronger.
-const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.SHOTGUN_MASTER, 3: CharacterCatalog.SHOTGUN_MASTER, 4: CharacterCatalog.SHOTGUN_MASTER}
+const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.GIANT_SLIME, 3: CharacterCatalog.SHOTGUN_MASTER, 4: CharacterCatalog.SHOTGUN_MASTER}
 const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.ROYAL_WARRIOR, 3: CharacterCatalog.ROYAL_WARRIOR, 4: CharacterCatalog.ROYAL_WARRIOR}
 const FORMATIONS = [&"전열", &"분산", &"쌍익", &"포위", &"밀집"]
 ## Chance that a floor's second service room is the blacksmith instead of the shop.

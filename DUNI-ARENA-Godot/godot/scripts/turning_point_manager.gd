@@ -256,7 +256,8 @@ func build_plans() -> Array[EnemyTurningPlan]:
 	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
 	var room_type: StringName = room.room_type if room != null else RoomType.BATTLE
 	var i: float = EnemyStrategyPlanner.intensity(guild.state.strategy_progress.current_depth, room_type)
-	var enemies: Array = battle.units.filter(func(u): return u.alive and u.team == 1 and not u.source_enemy_id.is_empty())
+	# 거대 슬라임's split slimes have no room id: every one uses the strategy (named by actor id).
+	var enemies: Array = battle.units.filter(func(u): return u.alive and u.team == 1 and (not u.source_enemy_id.is_empty() or EnemyTurningPlan.EXCLUSIVE.has(u.data.type_id)))
 	var high_left: int = EnemyStrategyPlanner.high_cap(i, room_type)
 	for enemy in enemies:
 		var rank: StringName = &"normal"
@@ -270,8 +271,9 @@ func build_plans() -> Array[EnemyTurningPlan]:
 		if plan == null:
 			continue
 		if plan.tier() == EnemyTurningPlan.HIGH:high_left -= 1
-		plan.plan_id = current.turning_point_id + "_" + enemy.source_enemy_id
-		plan.source_enemy_id = enemy.source_enemy_id
+		var key: String = enemy.source_enemy_id if not enemy.source_enemy_id.is_empty() else enemy.actor_id()
+		plan.plan_id = current.turning_point_id + "_" + key
+		plan.source_enemy_id = key
 		plans.append(plan)
 	return plans
 

@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -166,7 +166,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==77 and CharacterCatalog.playable().size()==69,"77 characters in the catalog (one test unit, two boss units, four summons)")
+	verify(CharacterCatalog.all().size()==78 and CharacterCatalog.playable().size()==69,"78 characters in the catalog (one test unit, three boss units, four summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -584,7 +584,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==77,"all 77 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==78,"all 78 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2611,7 +2611,7 @@ func royal_warrior(tree: SceneTree) -> void:
 	var boss_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.BOSS);boss_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
 	var mini_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS);mini_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
 	verify(boss_rooms.size()==4 and boss_rooms.all(func(r):return r.encounter.enemies.size()==1 and r.encounter.enemies[0].unit_type_id==t and r.encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: 왕실 전사 혼자")
-	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==CharacterCatalog.SHOTGUN_MASTER),"every chapter's 미니보스 is 강화된 샷건 마스터")
+	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==TowerMapGenerator.CHAPTER_MINIBOSS[r.floor_index/5+1]) and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME,"each chapter's 미니보스: 샷건 마스터, 2챕터는 거대 슬라임")
 	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
 	# 챕터 보스 버프: from chapter 2 the boss gets more levels and HP, more each chapter.
 	var lv_ok: bool=true
@@ -4602,4 +4602,63 @@ func custom_turning(tree: SceneTree) -> void:
 	verify(plan!=null and plan.plan_type==EnemyTurningPlan.LEAP and EnemyPlanExecutor.find_enemy(b,plan.source_enemy_id)==boss and EnemyStrategyView.plan_for(b,boss.actor_id())==plan,"커스텀: a boss shows its own strategy (도약)")
 	tp.press_resume();b.simulate(1.0/60)
 	verify(plan.executed and String(boss.strategy_cast.get("kind",""))==String(EnemyTurningPlan.LEAP),"…and uses it on resume")
+	cs.queue_free()
+
+## 거대 슬라임 (0.116.57): bursts and splits 4 times with a spray, split slimes deal 10% less per
+## split, and every slime of the family uses 물컹한 박치기 at once.
+func giant_slime(tree: SceneTree) -> void:
+	var GS=load("res://scripts/abilities/giant_slime_ability.gd")
+	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(400,400));cs.setup.add(0,2,Vector2(460,400))
+	cs.start_battle();var b: BattleManager=cs.battle;b.set_physics_process(false)
+	b.simulate(1.0/60)
+	var giant: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
+	var big: float=giant.combat_scale();var dmg0: float=giant.combat_stats.physical_damage;var hp0: float=giant.max_hp
+	var foe_hp: float=foe.current_hp
+	for u in [giant,foe]:u.defense_cooldown=99;u.stance=CombatStance.NORMAL;u.parry_cooldown=99
+	b.damage_resolver.resolve(foe,giant,giant.current_hp*10,{})
+	var shots: int=b.projectiles.filter(func(p):return p.kind=="slimeBlob").size()
+	b.simulate(1.0/60)
+	var slimes: Array=b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME)
+	shots=b.projectiles.filter(func(p):return p.kind=="slimeBlob").size()
+	verify(slimes.size()==2 and giant.alive and int(giant.state_value("slimeSplits"))==1 and shots==GS.SPRAY_COUNT and foe.current_hp<foe_hp and b.burst_queue.is_empty(),"거대 슬라임: it bursts, splits in two and sprays 8 shots")
+	verify(is_equal_approx(giant.combat_stats.physical_damage,dmg0*.9) and is_equal_approx(slimes[1].combat_stats.physical_damage,dmg0*.9) and absf(giant.max_hp-hp0*GS.GIANT_SPLIT_HP)<1 and giant.combat_scale()<big and big>1.4,"…split slimes: damage -10%, HP 45%, smaller")
+	# 물컹한 박치기 for every slime of the family at a custom turning point.
+	cs.open_turning_point()
+	for i in 200:
+		b.simulate(1.0/60)
+		if b.turning.is_paused():break
+	var plans: Array=b.turning.current.enemy_plans
+	verify(plans.size()==2 and plans.all(func(p):return p.plan_type==EnemyTurningPlan.BUMP and EnemyPlanExecutor.find_enemy(b,p.source_enemy_id)!=null),"…every slime of the family plans 물컹한 박치기")
+	cs.queue_free()
+	# The dash itself: one slime, one foe that holds still.
+	cs=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(200,400));cs.setup.add(0,2,Vector2(460,400))
+	cs.start_battle();b=cs.battle;b.set_physics_process(false);b.simulate(1.0/60)
+	giant=b.units[0];foe=b.units[1]
+	for u in [giant,foe]:u.defense_cooldown=99;u.stance=CombatStance.NORMAL;u.parry_cooldown=99;u.position=Vector2(200,400) if u==giant else Vector2(460,400)
+	foe.stun_remaining=5;foe_hp=foe.current_hp
+	var bump: EnemyTurningPlan=EnemyStrategyPlanner.exclusive(giant,0)
+	verify(bump.plan_type==EnemyTurningPlan.BUMP and is_equal_approx(float(bump.metadata.damage),roundf(UnitStatTable.raw(giant,&"bump"))),"…물컹한 박치기 at the nearest foe")
+	EnemyPlanExecutor.run(bump,giant,b)
+	var bounced: bool=false;var pushed: float=0
+	for i in 150:
+		b.simulate(1.0/60)
+		if giant.knockback_velocity.x<0:bounced=true
+		pushed=maxf(pushed,foe.knockback_velocity.x)
+		if giant.strategy_cast.is_empty() and i>70:break
+	verify(foe.current_hp<foe_hp and bounced and pushed>100 and giant.position.x<460,"…the slime dashes, hits, bounces back; the foe is knocked back")
+	cs.queue_free()
+	# 4 splits at most: 16 slimes, the last only burst.
+	cs=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(400,400));cs.setup.add(0,2,Vector2(700,700))
+	cs.start_battle();b=cs.battle;b.set_physics_process(false);b.simulate(1.0/60)
+	var most: int=0;var killer: BattleUnit=b.units[1];killer.invincible_remaining=999
+	for round in 14:
+		for u in b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME):
+			u.invincible_remaining=0;u.defense_cooldown=99;u.parry_cooldown=99;b.damage_resolver.resolve(killer,u,u.current_hp*10+999,{"attack_token":"gs%d:%s"%[round,u.actor_id()]})
+		for i in 3:b.simulate(1.0/60)
+		most=maxi(most,b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).size())
+	verify(most==16 and b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).is_empty(),"…splits 4 times (16 slimes), then the last ones die")
+	verify(GS.damage_share(4)==.6 and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME and CharacterCatalog.GIANT_SLIME in CharacterCatalog.BOSS_TYPES,"…chapter 2 미니보스, never recruited")
 	cs.queue_free()

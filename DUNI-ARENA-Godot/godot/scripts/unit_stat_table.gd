@@ -81,6 +81,7 @@ const STATS = {
 	"fumble":[&"physical", 40, 0, 0, 24, 8],
 	"shotgun_master":[&"physical", 48, 8, 8, 64, 8],
 	"royal_warrior":[&"physical", 60, 10, 10, 34, 10],
+	"giant_slime":[&"physical", 50, 5, 5, 40, 10],
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
@@ -265,6 +266,11 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "일반 타격"]},
 	"shotgun_master":{
 		&"basic":[&"basic", &"physical", 0, 0.24, [&"projectile"], "산탄 1발 (9발 · 거리 감쇠)"]},
+	"giant_slime":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"melee"], "몸통 박치기 (넉백 · 2초 둔화)"],
+		&"burst":[&"passive", &"physical", 10, 0.8, [&"explosion", &"area", &"poison"], "사망 폭발"],
+		&"spray":[&"passive", &"physical", 0, 0.35, [&"projectile", &"poison"], "분열 점액 (사방 8발)"],
+		&"bump":[&"passive", &"physical", 10, 1.6, [&"melee", &"poison"], "물컹한 박치기 (특수전략 · 넉백)"]},
 	"royal_warrior":{
 		&"basic":[&"basic", &"physical", 0, 1.15, [&"melee"], "왕검 베기"],
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],
