@@ -46,8 +46,9 @@ static func on_spawn(u) -> void:
 		stats.set(stat,float(stats.get(stat))*(1+roll))
 		if stat=="max_hp":u.current_hp=stats.max_hp
 		u.set_state("diceUp",stat);u.set_state("diceRoll",roll)
-	if not is_equal_approx(stats.range_multiplier,1.0):
+	if not is_equal_approx(stats.range_multiplier,1.0) or stats.range_bonus!=0:
 		var data: UnitData=u.data.duplicate(true);var k: float=stats.range_multiplier
+		if data.attack_range>0:k=(data.attack_range*k+stats.range_bonus)/data.attack_range
 		data.attack_range*=k;data.attack_profile.reach*=k;data.attack_profile.projectile_lifetime*=k;u.data=data
 ## Battle start (all units placed): items that act from the first second.
 static func on_battle_start(battle) -> void:

@@ -1507,7 +1507,7 @@ func items_0940(tree: SceneTree) -> void:
 	var worn: UnitCombatStats=setup.stats_for(setup.get_entry(id))
 	verify(is_equal_approx(worn.magic_defense-plain.magic_defense,20) and is_equal_approx(worn.physical_defense-plain.physical_defense,20),"마법 망토 / 튼튼한 방패: +20 defense")
 	var b:=gear_duel(tree,[[1,0,Vector2(200,400),[&"scopeLens"]],[1,1,Vector2(600,400),[]]])
-	verify(is_equal_approx(b.units[0].data.attack_range,CharacterCatalog.all()[1].attack_range*1.1) and is_equal_approx(b.units[1].data.attack_range,CharacterCatalog.all()[1].attack_range) and is_equal_approx(CharacterCatalog.all()[1].attack_range,b.units[1].data.attack_range),"망원 렌즈: +10% range for its bearer only")
+	verify(is_equal_approx(b.units[0].data.attack_range,CharacterCatalog.all()[1].attack_range+ItemCatalog.get_item(&"scopeLens").range_bonus) and is_equal_approx(b.units[1].data.attack_range,CharacterCatalog.all()[1].attack_range) and is_equal_approx(CharacterCatalog.all()[1].attack_range,b.units[1].data.attack_range),"망원 렌즈: 사거리 +N (정수) range for its bearer only")
 	b.queue_free()
 	# 희귀: duelist stacks on one target, vanguard early, elementalist on status targets.
 	b=gear_duel(tree,[[0,0,Vector2(200,400),[&"duelistGlove",&"elementTome"]],[0,1,Vector2(300,400),[&"vanguardShield"]],[0,1,Vector2(300,520),[]]])
@@ -1548,13 +1548,13 @@ func items_0940(tree: SceneTree) -> void:
 	KnockbackController.apply(giant,Vector2(500,0),b.units[3]);verify(giant.knockback_velocity==Vector2.ZERO,"거인의 심장: no knockback")
 	verify(is_equal_approx(ItemEffects.incoming(lamp),.8) and is_equal_approx(ItemEffects.incoming(king),1) and is_equal_approx(ItemEffects.incoming(b.units[3]),1),"성역의 등불: allies in range take -20%, others not")
 	b.queue_free()
-	# 고대: 왕의 왕관 raises every stat by 30% and lifts every ally while worn; 행운의 주사위 rolls one stat up.
+	# 고대: 왕의 왕관 raises every stat by 12% (0.116.55) and lifts every ally while worn; 행운의 주사위 rolls one stat up.
 	setup=CustomBattleSetup.new();setup.add(0,0,Vector2(200,200));id=int(setup.entries[0].id);plain=setup.stats_for(setup.get_entry(id))
 	setup.equip(id,&"cursedCrown");var crowned: UnitCombatStats=setup.stats_for(setup.get_entry(id))
-	verify(absf(crowned.max_hp-plain.max_hp*1.3)<=1 and is_equal_approx(crowned.defense,plain.defense*1.3),"왕의 왕관: every stat +30%")
+	verify(absf(crowned.max_hp-plain.max_hp*1.12)<=1 and is_equal_approx(crowned.defense,plain.defense*1.12),"왕의 왕관: every stat +12%")
 	b=gear_duel(tree,[[0,0,Vector2(200,400),[&"cursedCrown"]],[0,0,Vector2(200,560),[]],[0,1,Vector2(600,400),[&"gamblerDice"]]])
 	var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2]
-	verify(is_equal_approx(ItemEffects.attack_speed(ally),1.08) and is_equal_approx(ItemEffects.attack_speed(foe),1) and &"king_aura" in _keys(ally),"왕의 왕관: allies +8% while the bearer lives (왕의 가호)")
+	verify(is_equal_approx(ItemEffects.attack_speed(ally),1.05) and is_equal_approx(ItemEffects.attack_speed(foe),1) and &"king_aura" in _keys(ally),"왕의 왕관: allies +5% while the bearer lives (왕의 가호)")
 	b.units[0].receive_damage(99999,foe);verify(is_equal_approx(ItemEffects.attack_speed(ally),1),"the aura ends with the bearer")
 	verify(foe.character_specific_state.has("diceUp") and foe.state_value("diceRoll")>=.6 and foe.state_value("diceRoll")<=1.2,"행운의 주사위: one stat +60~120%, nothing lowered")
 	b.queue_free()
@@ -1645,7 +1645,7 @@ func items_0960(tree: SceneTree) -> void:
 		for kind in ItemCatalog.POOLS[grade]:
 			var item: ItemData=all[kind];var e:=CustomBattleSetup.new();e.add(0,0,Vector2(200,200));var plain: UnitCombatStats=e.stats_for(e.entries[0])
 			e.equip(int(e.entries[0].id),kind);var worn: UnitCombatStats=e.stats_for(e.entries[0])
-			var stronger: bool=worn.max_hp>plain.max_hp or worn.physical_damage>plain.physical_damage or worn.magic_damage>plain.magic_damage or worn.armor>plain.armor or worn.attack_speed>plain.attack_speed or worn.crit>plain.crit or worn.crit_damage>plain.crit_damage or worn.ultimate_power>plain.ultimate_power or worn.element_power>plain.element_power or worn.speed>plain.speed or worn.range_multiplier>plain.range_multiplier or worn.healing_power>plain.healing_power or worn.physical_defense>plain.physical_defense or worn.luck>plain.luck or worn.evasion>plain.evasion or worn.summon_damage>plain.summon_damage or not worn.flat.is_empty()
+			var stronger: bool=worn.max_hp>plain.max_hp or worn.physical_damage>plain.physical_damage or worn.magic_damage>plain.magic_damage or worn.armor>plain.armor or worn.attack_speed>plain.attack_speed or worn.crit>plain.crit or worn.crit_damage>plain.crit_damage or worn.ultimate_power>plain.ultimate_power or worn.element_power>plain.element_power or worn.speed>plain.speed or worn.range_multiplier>plain.range_multiplier or worn.range_bonus>plain.range_bonus or worn.healing_power>plain.healing_power or worn.physical_defense>plain.physical_defense or worn.luck>plain.luck or worn.evasion>plain.evasion or worn.summon_damage>plain.summon_damage or not worn.flat.is_empty()
 			if not stronger:stats_ok=false;push_error("no stat line: "+String(kind))
 			if ArenaIcon.texture(String(kind))==null:icons=false;push_error("no icon: "+String(kind))
 			if not kind in [&"weakEye",&"permafrostScepter",&"trackArrow"] and item.description.contains("받는 피해 +") or item.description.contains("행동 불가") or item.description.contains("회복하지 못"):texts=false
@@ -4274,8 +4274,8 @@ func growth_items_2(tree: SceneTree) -> void:
 	verify(is_equal_approx(b.projectiles[-1].damage,3),"탄막: extra shots at 30%")
 	verify(is_equal_approx(u[1].combat_stats.range_multiplier,.8),"탄막 대가: range -20%")
 	var st:=UnitCombatStats.new();st.apply_item(ItemCatalog.get_item(&"growthCrystal"));Growth.grow_crystal(st,12)
-	verify(is_equal_approx(st.all_stats,.27),"끝없는 성장: Lv.12 → +12% on top of +15%")
-	st=UnitCombatStats.new();st.apply_item(ItemCatalog.get_item(&"growthCrystal"));Growth.grow_crystal(st,50);verify(is_equal_approx(st.all_stats,.45),"끝없는 성장: max +30%")
+	verify(is_equal_approx(st.all_stats,.2),"끝없는 성장: Lv.12 → +12% on top of +8%")
+	st=UnitCombatStats.new();st.apply_item(ItemCatalog.get_item(&"growthCrystal"));Growth.grow_crystal(st,50);verify(is_equal_approx(st.all_stats,.23),"끝없는 성장: max +15%")
 	var cut: float=minf(30,floorf(CombatRules.armor(u[2])/10))
 	verify(cut>=4 and is_equal_approx(Growth.inviolable(u[2],100),100-cut) and Growth.inviolable(u[2],3)==1,"불가침: -1 per 10 defense, never below 1")
 	verify(u[2].combat_stats.healing_received<1,"폭군의 갑옷 대가: less healing")

@@ -55,6 +55,8 @@ var hourglass_count: int = 0
 var dragon_heart_count: int = 0
 ## 0.94 items (numbers in ItemTuning, run by ItemEffects).
 var range_multiplier: float = 1
+## Flat attack range from items (added after range_multiplier).
+var range_bonus: float = 0
 var duelist: bool = false
 var vanguard: bool = false
 var elementalist: bool = false
@@ -116,6 +118,7 @@ static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_fac
 ## Gear rules shared by guild members and custom battle entries.
 func apply_item(item: ItemData) -> void:
 	max_hp*=item.max_hp_multiplier;attack*=item.attack_multiplier;speed*=item.speed_multiplier
+	max_hp+=item.hp_bonus;speed+=item.speed_bonus;range_bonus+=item.range_bonus
 	healing_power*=item.healing_multiplier;healing_received*=item.healing_multiplier;victory_gold+=item.victory_gold
 	vigor_totem_count+=int(item.vigor_totem);charge_totem_count+=int(item.charge_totem)
 	fang_count+=int(item.kill_growth);opening_awl_count+=int(item.opening_awl)

@@ -211,7 +211,7 @@ const LEGENDARY_DEFS = {
 	&"skyBowstring":["천공의 활시위",{"attack_speed_bonus":.15,"tag_bonuses":{&"projectile":.2},"effect":&"skyBowstring"}],
 	&"eternalArmor":["영겁의 갑주",{"max_hp_multiplier":1.15,"armor_bonus":25.0,"effect":&"eternalArmor"}],
 	&"oblivionVeil":["암살자의 장막",{"physical_bonus":.15,"crit_bonus":.15,"effect":&"oblivionVeil"}],
-	&"elderHeart":["거목의 심장",{"max_hp_multiplier":1.25,"effect":&"elderHeart"}],
+	&"elderHeart":["거목의 심장",{"max_hp_multiplier":1.2,"effect":&"elderHeart"}],
 	&"lifeResonance":["생명의 공명",{"max_hp_multiplier":1.15,"ultimate_bonus":.15,"effect":&"lifeResonance"}],
 	&"warDrum":["전쟁의 북",{"attack_speed_bonus":.15,"effect":&"warDrum"}],
 	&"bloodChalice":["피의 성배",{"max_hp_multiplier":1.15,"effect":&"bloodChalice"}],
@@ -226,7 +226,7 @@ const LEGENDARY_DEFS = {
 	&"overlordGauntlet":["패왕의 건틀릿",{"armor_bonus":20.0,"physical_bonus":.2,"effect":&"overlordGauntlet"}],
 	&"legionBanner":["군단장의 깃발",{"max_hp_multiplier":1.2,"effect":&"legionBanner"}],
 	&"gunnerSight":["포격수의 조준기",{"tag_bonuses":{&"projectile":.25},"range_multiplier":1.15,"effect":&"gunnerSight"}],
-	&"lastStandSeal":["배수진의 인장",{"all_stats":.35,"effect":&"lastStandSeal"}],
+	&"lastStandSeal":["배수진의 인장",{"all_stats":.15,"effect":&"lastStandSeal"}],
 	&"victoryGrail":["승리의 성배",{"max_hp_multiplier":1.2,"heal_power_bonus":.15,"effect":&"victoryGrail"}],
 	&"heroBadge":["용사의 휘장",{"physical_bonus":.15,"magic_bonus":.15,"max_hp_multiplier":1.15,"effect":&"heroBadge"}],
 	&"conquerorCrown":["정복자의 왕관",{"physical_bonus":.2,"magic_bonus":.2,"max_hp_multiplier":1.15,"effect":&"conquerorCrown"}],
@@ -270,7 +270,7 @@ const ANCIENT_DEFS = {
 	&"shadowDoll":["저주 인형",{"max_hp_multiplier":1.2,"armor_bonus":15.0,"effect":&"shadowDoll"}],
 	&"rainbowStone":["일곱 빛깔 왕관석",{"element_bonus":.3,"physical_bonus":.15,"magic_bonus":.15,"effect":&"rainbowStone"}],
 	&"dragonEgg":["새끼 용의 알",{"max_hp_multiplier":1.2,"physical_bonus":.15,"magic_bonus":.15,"effect":&"dragonEgg"}],
-	&"giantRing":["거인의 반지",{"all_stats":.15,"scale_multiplier":ItemTuning.GIANT_RING_SCALE,"effect":&"giantRing"}],
+	&"giantRing":["거인의 반지",{"all_stats":.08,"scale_multiplier":ItemTuning.GIANT_RING_SCALE,"effect":&"giantRing"}],
 	&"thiefWatch":["시간 도둑의 회중시계",{"attack_speed_bonus":.2,"ultimate_bonus":.2,"effect":&"thiefWatch"}],
 	&"soulLantern":["영혼의 등불",{"max_hp_multiplier":1.2,"effect":&"soulLantern"}],
 	&"goldenGoose":["황금 거위",{"max_hp_multiplier":1.2,"effect":&"goldenGoose"}],
@@ -278,7 +278,7 @@ const ANCIENT_DEFS = {
 	&"ultScepter":["궁극의 왕홀",{"ultimate_bonus":.3,"ult_damage_bonus":.3,"effect":&"ultScepter"}],
 	&"blackHoleOrb":["블랙홀 구슬",{"magic_bonus":.25,"effect":&"blackHoleOrb"}],
 	&"beastHide":["야수의 가죽",{"max_hp_multiplier":1.2,"physical_bonus":.25,"effect":&"beastHide"}],
-	&"lonelyKingSword":["고독한 왕의 검",{"all_stats":.2,"effect":&"lonelyKingSword"}],
+	&"lonelyKingSword":["고독한 왕의 검",{"all_stats":.1,"effect":&"lonelyKingSword"}],
 	&"pactSeal":["계약의 인장",{"all_stats":ItemTuning.PACT_STATS,"effect":&"pactSeal"}],
 	&"mangoRosary":["망고 신자의 염주",{"max_hp_multiplier":1.2,"effect":&"mangoRosary"}],
 	&"commanderCompass":["지휘관의 나침반",{"attack_speed_bonus":.15,"ultimate_bonus":.2,"effect":&"commanderCompass"}],
@@ -298,10 +298,10 @@ const ANCIENT_DEFS = {
 	&"bloodThrone":["피의 왕좌",{"tag_bonuses":{&"bleed":.4},"physical_bonus":.4,"effect":&"bloodThrone"}],
 	# 성장형 빌드: 고대 3, effects in Growth.
 	&"barrageHeart":["탄막의 심장",{"attack_speed_bonus":.15,"tag_bonuses":{&"projectile":.4},"range_multiplier":1-ItemTuning.BARRAGE_RANGE_COST,"effect":&"barrageHeart"}],
-	&"growthCrystal":["성장의 결정",{"all_stats":.15,"effect":&"growthCrystal"}],
+	&"growthCrystal":["성장의 결정",{"all_stats":.08,"effect":&"growthCrystal"}],
 	&"tyrantArmor":["폭군의 갑옷",{"armor_bonus":40.0,"max_hp_multiplier":1.2,"heal_taken_bonus":-ItemTuning.TYRANT_HEAL_COST,"effect":&"tyrantArmor"}],
 }
-const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus","defense_pen_bonus"]
+const BONUS_FIELDS = ["physical_bonus","magic_bonus","element_bonus","ultimate_bonus","armor_bonus","attack_speed_bonus","crit_bonus","physical_defense_bonus","magic_defense_bonus","crit_damage_bonus","heal_power_bonus","all_stats","heal_taken_bonus","evasion_bonus","luck_bonus","summon_damage_bonus","summon_hp_bonus","defense_pen_bonus","hp_bonus","speed_bonus","range_bonus"]
 const MULTIPLIER_FIELDS = ["max_hp_multiplier","attack_multiplier","speed_multiplier","healing_multiplier","range_multiplier"]
 static var _definitions: Dictionary = {}
 static var _enhanced: Dictionary = {}
@@ -407,7 +407,7 @@ static func refund(kind: String) -> int:
 static func _make(kind: StringName,title: String,grade: StringName,fields: Dictionary,gold: int) -> ItemData:
 	var item:=ItemData.new();item.kind=kind;item.display_name=title;item.grade=grade;item.gold_price=gold
 	for field in fields:item.set(field,fields[field])
-	_grade_stats(item)
+	_grade_stats(item);_flat_stats(item)
 	item.description=describe(item)
 	return item
 ## 등급 스탯: damage lines set by the grade, tag points scaled by it (ItemTuning.GRADE_DAMAGE).
@@ -423,6 +423,14 @@ static func _grade_stats(item: ItemData) -> void:
 	for tag in tags:tags[tag]=roundf(float(tags[tag])*k*20)/20.0
 	item.tag_bonuses=tags
 
+## 정수 스탯: max HP / move speed / range bonuses as flat points (ItemTuning.FLAT_*_BASE), rounded
+## to 5 (speed to 1). Penalties and the KEEP_PERCENT items stay %.
+static func _flat_stats(item: ItemData) -> void:
+	if item.kind in ItemTuning.KEEP_PERCENT:return
+	if item.max_hp_multiplier>1:item.hp_bonus=maxf(5,roundf((item.max_hp_multiplier-1)*ItemTuning.FLAT_HP_BASE/5)*5);item.max_hp_multiplier=1
+	if item.speed_multiplier>1:item.speed_bonus=maxf(1,roundf((item.speed_multiplier-1)*ItemTuning.FLAT_SPEED_BASE));item.speed_multiplier=1
+	if item.range_multiplier>1:item.range_bonus=maxf(5,roundf((item.range_multiplier-1)*ItemTuning.FLAT_RANGE_BASE/5)*5);item.range_multiplier=1
+
 ## Stat lines, then the effect in one sentence, generated from the numbers so text and rules never
 ## drift apart.
 static func describe(item: ItemData) -> String:
@@ -433,6 +441,7 @@ static func describe(item: ItemData) -> String:
 	var dmg:=func(v: float) -> String:return "+%d"%roundi(UnitCombatStats.flat_damage_of(v))
 	if item.all_stats>0:lines.append("모든 스탯 "+pct.call(item.all_stats))
 	if item.max_hp_multiplier>1:lines.append("최대 HP "+pct.call(item.max_hp_multiplier-1))
+	if item.hp_bonus>0:lines.append("최대 HP +%d"%roundi(item.hp_bonus))
 	if item.physical_bonus>0 and is_equal_approx(item.physical_bonus,item.magic_bonus):lines.append("물리·마법 피해 "+dmg.call(item.physical_bonus))
 	else:
 		if item.physical_bonus>0:lines.append("물리 피해 "+dmg.call(item.physical_bonus))
@@ -444,8 +453,10 @@ static func describe(item: ItemData) -> String:
 	if item.magic_defense_bonus>0:lines.append("마법 방어력 +%s"%_num(item.magic_defense_bonus))
 	if item.speed_multiplier>1:lines.append("이동속도 "+pct.call(item.speed_multiplier-1))
 	elif item.speed_multiplier<1:lines.append("이동속도 -%s%%"%_num((1-item.speed_multiplier)*100))
+	if item.speed_bonus>0:lines.append("이동속도 +%d"%roundi(item.speed_bonus))
 	if item.attack_speed_bonus>0:lines.append("공격속도 "+pct.call(item.attack_speed_bonus))
 	if item.range_multiplier>1:lines.append("사거리 "+pct.call(item.range_multiplier-1))
+	if item.range_bonus>0:lines.append("사거리 +%d"%roundi(item.range_bonus))
 	if item.crit_bonus>0:lines.append("치명타 확률 +%s%%p"%_num(item.crit_bonus*100))
 	if item.crit_damage_bonus>0:lines.append("치명타 피해량 "+pct.call(item.crit_damage_bonus))
 	if item.defense_pen_bonus>0:lines.append("방어력 관통 "+pct.call(item.defense_pen_bonus))

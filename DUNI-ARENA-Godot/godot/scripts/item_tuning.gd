@@ -177,7 +177,7 @@ const SOVEREIGN_RADIUS: float = 200
 const SOVEREIGN_BUFF: float = .1
 const SOVEREIGN_TIME: float = 8
 const SOVEREIGN_STACKS: int = 3
-const GIANT_HP: float = .4
+const GIANT_HP: float = .3
 const GIANT_SCALE: float = 1.2
 const SANCTUARY_RADIUS: float = 150
 const SANCTUARY_TAKEN: float = .8
@@ -213,10 +213,16 @@ const ELEMENT_CROWN_EXTRA: int = 1
 const MIRROR_HP: float = .7
 const MIRROR_DAMAGE: float = .7
 ## 모든 스탯 +N% (쌍둥이의 거울, 행운의 주사위 10%; 왕의 왕관 30%): max HP, damage, defenses, speeds.
-const ALL_STATS_SMALL: float = .1
-const CROWN_STATS: float = .3
+## 정수 스탯 (0.116.55): max HP / move speed / range % on items become flat points at these bases
+## (about a middle unit's Lv.1 values), except the items in KEEP_PERCENT.
+const FLAT_HP_BASE: float = 200
+const FLAT_SPEED_BASE: float = 100
+const FLAT_RANGE_BASE: float = 140
+const KEEP_PERCENT: Array[StringName] = [&"giantHeart", &"elderHeart", &"verdantSerum", &"shieldConverter", &"barrageHeart", &"stormWings", &"windGod", &"gunnerSight"]
+const ALL_STATS_SMALL: float = .05
+const CROWN_STATS: float = .12
 ## 왕의 왕관: while the bearer lives every ally gets all stats +KING_AURA.
-const KING_AURA: float = .08
+const KING_AURA: float = .05
 ## 황금 망고: a shield for every ally at the start, healing every MANGO_EVERY s.
 const MANGO_SHIELD: float = .15
 const MANGO_SHIELD_TIME: float = 10
@@ -346,9 +352,9 @@ const BEAST_TIME: float = 15
 const BEAST_BOOST: float = .4
 const BEAST_LEECH: float = .2
 ## 고대 · 시스템
-const LONELY_STEP: float = .2            # 고독한 왕의 검: per empty sortie place
+const LONELY_STEP: float = .1            # 고독한 왕의 검: per empty sortie place
 const PACT_GOLD: int = 20                # 계약의 인장 (all stats PACT_STATS while paid)
-const PACT_STATS: float = .4
+const PACT_STATS: float = .15
 const ROSARY_STEP: float = .08           # 망고 신자의 염주: per mango faith
 const ROSARY_WINS: int = 5
 ## Items whose cost is shown in red when won and when equipped.
@@ -560,6 +566,6 @@ const BARRAGE_SHARE: float = .3
 const BARRAGE_SPREAD: float = .12
 const BARRAGE_RANGE_COST: float = .2
 const CRYSTAL_GROW_STEP: float = .01     # 성장의 결정 [끝없는 성장]: per level
-const CRYSTAL_GROW_MAX: float = .3
+const CRYSTAL_GROW_MAX: float = .15
 const TYRANT_MAX: float = 30             # 폭군의 갑옷 [불가침]
 const TYRANT_HEAL_COST: float = .5

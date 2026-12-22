@@ -66,3 +66,7 @@ extends Resource
 @export var luck_bonus: float = 0
 @export var summon_damage_bonus: float = 0
 @export var summon_hp_bonus: float = 0
+## 정수 스탯 (0.116.55): flat max HP, move speed and attack range.
+@export var hp_bonus: float = 0
+@export var speed_bonus: float = 0
+@export var range_bonus: float = 0
