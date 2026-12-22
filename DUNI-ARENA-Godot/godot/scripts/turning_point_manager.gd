@@ -250,7 +250,8 @@ func press_resume() -> bool:
 ## the room: battle, miniboss or chapter boss.
 func build_plans() -> Array[EnemyTurningPlan]:
 	var plans: Array[EnemyTurningPlan] = []
-	if pvp or sandbox:return plans
+	if sandbox:return _sandbox_plans()
+	if pvp:return plans
 	var tower: TowerRunState = guild.state.tower
 	var room: RoomState = tower.map.get_room(tower.selected_room_id) if tower != null and tower.map != null else null
 	var room_type: StringName = room.room_type if room != null else RoomType.BATTLE
@@ -271,6 +272,19 @@ func build_plans() -> Array[EnemyTurningPlan]:
 		if plan.tier() == EnemyTurningPlan.HIGH:high_left -= 1
 		plan.plan_id = current.turning_point_id + "_" + enemy.source_enemy_id
 		plan.source_enemy_id = enemy.source_enemy_id
+		plans.append(plan)
+	return plans
+
+## Custom battle turning point: every boss on the field (any team) uses its own strategy, at a
+## middle intensity. The plan names the unit by its actor id (EnemyPlanExecutor.find_enemy).
+const SANDBOX_INTENSITY: float = .5
+func _sandbox_plans() -> Array[EnemyTurningPlan]:
+	var plans: Array[EnemyTurningPlan] = []
+	for u in battle.units.duplicate():
+		if not u.alive or not EnemyTurningPlan.EXCLUSIVE.has(u.data.type_id):continue
+		var plan: EnemyTurningPlan = EnemyStrategyPlanner.exclusive(u, SANDBOX_INTENSITY)
+		if plan == null:continue
+		plan.plan_id = current.turning_point_id + "_" + u.actor_id();plan.source_enemy_id = u.actor_id()
 		plans.append(plan)
 	return plans
 

@@ -4590,3 +4590,16 @@ func custom_turning(tree: SceneTree) -> void:
 	b.simulate(1.0/60)
 	verify(e.current_hp<ehp and is_equal_approx(b.units[1].current_hp,bhp) and a.invincible_remaining>0,"강풍 hits the other side only; 전투 회피 dashes")
 	cs.queue_free()
+	# Bosses use their own strategy at a custom turning point (왕실 전사: 도약 then 축복).
+	cs=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(CharacterCatalog.ROYAL_WARRIOR,1,Vector2(200,400));cs.setup.add(0,2,Vector2(600,400))
+	cs.start_battle();b=cs.battle;b.set_physics_process(false);cs.open_turning_point()
+	for i in 200:
+		b.simulate(1.0/60)
+		if b.turning.is_paused():break
+	tp=b.turning;var boss: BattleUnit=b.units[0]
+	var plan: EnemyTurningPlan=tp.current.enemy_plans[0] if tp.current.enemy_plans.size()==1 else null
+	verify(plan!=null and plan.plan_type==EnemyTurningPlan.LEAP and EnemyPlanExecutor.find_enemy(b,plan.source_enemy_id)==boss and EnemyStrategyView.plan_for(b,boss.actor_id())==plan,"커스텀: a boss shows its own strategy (도약)")
+	tp.press_resume();b.simulate(1.0/60)
+	verify(plan.executed and String(boss.strategy_cast.get("kind",""))==String(EnemyTurningPlan.LEAP),"…and uses it on resume")
+	cs.queue_free()

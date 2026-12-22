@@ -8,6 +8,10 @@ static func find_enemy(battle: BattleManager, id: String) -> BattleUnit:
 	for unit in battle.units:
 		if unit.source_enemy_id == id and unit.alive and unit.team == 1:
 			return unit
+	# Custom battle bosses: the plan names the unit by its actor id, on any team.
+	for unit in battle.units:
+		if unit.source_enemy_id.is_empty() and unit.alive and not id.is_empty() and unit.actor_id() == id:
+			return unit
 	return null
 
 static func find_member(battle: BattleManager, id: String) -> BattleUnit:
