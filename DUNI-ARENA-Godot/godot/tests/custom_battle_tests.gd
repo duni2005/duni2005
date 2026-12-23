@@ -4663,7 +4663,7 @@ func giant_slime(tree: SceneTree) -> void:
 	verify(GS.damage_share(4)==.6 and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME and CharacterCatalog.GIANT_SLIME in CharacterCatalog.BOSS_TYPES,"…chapter 2 미니보스, never recruited")
 	cs.queue_free()
 
-## 검은 사냥꾼 (78): mark, revolver then dagger, 압도, 연막 · 단검 세례, 짙은 안개.
+## 검은 사냥꾼 (78): mark, revolver then dagger, 압도, 연막 · 단검 세례, 사냥꾼의 안개.
 func black_hunter(tree: SceneTree) -> void:
 	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
 	cs.setup.add(CharacterCatalog.BLACK_HUNTER,1,Vector2(300,400));cs.setup.add(0,2,Vector2(560,400));cs.setup.add(1,2,Vector2(560,520))
@@ -4673,10 +4673,10 @@ func black_hunter(tree: SceneTree) -> void:
 	for u in b.units.slice(1):if u.max_hp<weak.max_hp:weak=u
 	for u in b.units.slice(1):if u!=weak:tough=u
 	b.simulate(1.0/60)
-	verify(&"hunter_fog" in b.trials and h.ability.marked(h)==weak and h.ability.choose_target(h,[tough,weak])==weak and weak.state_value("huntedTime")>0,"검은 사냥꾼 marks the lowest max-HP foe and its 짙은 안개 comes with it")
+	verify(&"hunter_fog" in b.trials and h.ability.marked(h)==weak and h.ability.choose_target(h,[tough,weak])==weak and weak.state_value("huntedTime")>0,"검은 사냥꾼 marks the lowest max-HP foe and its 사냥꾼의 안개 comes with it")
 	verify(is_equal_approx(h.ability.incoming_factor(h,tough,{}),.7) and is_equal_approx(h.ability.incoming_factor(h,weak,{}),1.0),"…damage from unmarked foes -30%")
 	tough.current_hp=1;var healed: float=CharacterAbility.restore_hp(tough,100)
-	verify(is_equal_approx(healed,100*.2*tough.healing_received),"…짙은 안개: its foes heal 80%% less (%s)"%healed)
+	verify(is_equal_approx(healed,100*.2*tough.healing_received),"…사냥꾼의 안개: its foes heal 80%% less (%s)"%healed)
 	h.set_state("ammo",1);h.ability.release_basic(h)
 	verify(h.ability.reloading(h) and h.ability.profile(h).kind==AttackData.Kind.MELEE and is_equal_approx(h.state_value("reloadRemaining"),8.0),"…the 6th shot starts an 8 s reload, the dagger meanwhile")
 	h.ability.release_ultimate(h,{},0)

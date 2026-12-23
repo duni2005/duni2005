@@ -134,7 +134,7 @@ static func gale(u) -> bool:
 static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStacks") > 0 else 1.0
 ## Healing received only (on top of healing()).
 static func healing_received(u) -> float:
-	# 짙은 안개 (검은 사냥꾼's 시련): every foe of a 검은 사냥꾼 heals less.
+	# 사냥꾼의 안개 (검은 사냥꾼's 시련): every foe of a 검은 사냥꾼 heals less.
 	var fog: float = TrialCatalog.HUNTER_FOG_HEAL if TrialEffects.on(u.battle, &"hunter_fog") and u.battle.units.any(func(v):return v.data.type_id == CharacterCatalog.BLACK_HUNTER and v.team != u.team) else 1.0
 	return fog * (PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0)
 ## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
