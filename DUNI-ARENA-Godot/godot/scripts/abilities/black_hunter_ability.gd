@@ -31,7 +31,7 @@ func tick(u,dt: float) -> void:
 		u.set_state("markClock",MARK_EVERY)
 		var prey=null
 		for e in u.enemies(false):
-			if e.alive and (prey==null or e.max_hp<prey.max_hp or e.max_hp==prey.max_hp and u.position.distance_to(e.position)<u.position.distance_to(prey.position)):prey=e
+			if e.alive and not parasiting(e) and (prey==null or e.max_hp<prey.max_hp or e.max_hp==prey.max_hp and u.position.distance_to(e.position)<u.position.distance_to(prey.position)):prey=e
 		var id: int=prey.battle_id if prey!=null else -1
 		if id!=int(u.character_specific_state.get("huntMark",-1)) and prey!=null:u.battle.emit_combat_event(&"hunter_mark",prey.position,{"actor_id":u.battle_id})
 		u.set_state("huntMark",id)
@@ -42,7 +42,9 @@ func marked(u):
 	var id: int=int(u.character_specific_state.get("huntMark",-1))
 	if id<0:return null
 	var m=u.battle.find_unit(id)
-	return m if m!=null and m.alive and m.team!=u.team else null
+	return m if m!=null and m.alive and m.team!=u.team and not parasiting(m) else null
+## 홀리우드 attached to a unit (기생) never carries the mark until it lets go.
+static func parasiting(e) -> bool:return e.state_value("parasiteOn")>0
 func choose_target(u,enemies: Array):
 	var m=marked(u)
 	# Always the mark, at any distance; another foe only while the mark cannot be targeted.
