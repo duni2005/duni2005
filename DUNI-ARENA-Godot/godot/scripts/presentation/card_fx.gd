@@ -35,6 +35,7 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 	var s: float = unit.combat_scale() if unit != null else 1.0
 	var team: int = int(m.get("team", 0))
 	var mates: Array = battle.units.filter(func(v):return v.alive and v.team == team)
+	_flourish(pres, card, at, s)
 	match card:
 		"mango", "big_mango", "endless_mango", "full_heal":
 			var big: float = {"mango": 1.0, "big_mango": 1.4, "endless_mango": 1.8, "full_heal": 2.0}[card]
@@ -103,14 +104,38 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 			if card == "heal_zone":p.burst(at, GREEN, 20, 200, -PI * .5, "plus", true)
 			elif card == "gravity_orb":p.burst(at, Color("d0b8ff"), 22, 260, 0, "spark", true)
 			else:p.burst(at, col.lightened(.3), 18, 220, 0, "shard", true)
-			auras.append({"kind": card, "id": -1, "p": at, "age": 0.0, "life": float(LIFE.get(card, 1.0))})
+			_aura(card, -1, at)
 			return true
 	_aura(card, unit.battle_id if unit != null else -1, at)
 	return true
 
 func _aura(kind: String, id: int, at: Vector2) -> void:
 	if auras.size() > 60:auras.pop_front()
-	auras.append({"kind": kind, "id": id, "p": at, "age": 0.0, "life": float(LIFE.get(kind, 1.0))})
+	var g: int = grade(kind)
+	auras.append({"kind": kind, "id": id, "p": at, "age": 0.0, "life": float(LIFE.get(kind, 1.0)) * (1 + .2 * g), "g": g})
+
+## 0 일반 · 1 희귀 · 2 영웅 · 3 전설: higher grades play bigger and longer.
+static func grade(kind: String) -> int:
+	return mini(3, StrategyCardCatalog.rarity_rank(StringName(kind)))
+
+## What the grade adds on top of the card's own look: 희귀 a blue ring and sparks; 영웅 also a
+## turning magic circle and a shake; 전설 also a gold light pillar, a field-wide flash and a pause.
+func _flourish(pres, card: String, at: Vector2, s: float) -> void:
+	var g: int = grade(card)
+	if g <= 0:return
+	var col: Color = StrategyCardCatalog.color_of(StringName(card))
+	var p: VisualParticles = pres.particles
+	pres.add_effect("slime_ring", at, col, (60 + 30 * g) * s, .5 + .1 * g)
+	p.burst(at, col.lightened(.35), 10 + 8 * g, 200 + 60 * g, 0, "spark", true)
+	if g >= 2:
+		p.burst(at, col, 10 + 6 * g, 260 + 40 * g, 0, "shard", true)
+		pres.camera.impact(2 + 2 * g, at)
+	if g >= 3:
+		pres.add_effect("hero_shock", at, col, 220, .7)
+		p.burst(at, Color("fff2c0"), 26, 200, -PI * .5, "mote", true)
+		pres.impact_pause(70)
+	if auras.size() > 60:auras.pop_front()
+	auras.append({"kind": "flourish", "id": -1, "p": at, "age": 0.0, "life": .9 + .35 * g, "g": g, "col": col, "pillar": card != "windstorm"})
 
 func advance(pres, battle, dt: float) -> void:
 	for a in auras:a.age = float(a.age) + dt
@@ -140,7 +165,8 @@ func draw(c: CanvasItem, battle, time: float) -> void:
 		var u = battle.find_unit(int(a.id)) if int(a.id) >= 0 else null
 		var p: Vector2 = u.position if u != null and u.alive else a.p
 		var s: float = u.combat_scale() if u != null else 1.0
-		_draw_aura(c, str(a.kind), p, s, t, fade, time)
+		if str(a.kind) == "flourish":_draw_flourish(c, a, s, t, fade, time);continue
+		_draw_aura(c, str(a.kind), p, s * (1 + .25 * int(a.get("g", 0))), t, fade, time)
 	if storm >= 0:_draw_storm(c, time)
 
 func _draw_aura(c: CanvasItem, kind: String, p: Vector2, s: float, t: float, fade: float, time: float) -> void:
@@ -261,6 +287,30 @@ func _draw_aura(c: CanvasItem, kind: String, p: Vector2, s: float, t: float, fad
 				# A pillar of light where it lands.
 				c.draw_rect(Rect2(p + Vector2(-10, -160 * (1 - q)), Vector2(20, 160 * (1 - q))), Color(col.lightened(.4), .5 * fade))
 			VfxArt.glow(c, p, 90, col, .3 * fade)
+
+func _draw_flourish(c: CanvasItem, a: Dictionary, s: float, t: float, fade: float, time: float) -> void:
+	var g: int = int(a.g);var col: Color = a.col;var p: Vector2 = a.p
+	var grow: float = minf(1, t * 4)
+	# 희귀: a bright ring that opens out.
+	VfxArt.arc(c, p, (50 + 40 * g) * s * (.6 + .8 * t), 0, TAU, 48, Color(col.lightened(.3), .9 * fade * (1 - t)), 3 + g, VfxArt.aa)
+	if g >= 2:
+		# 영웅: a magic circle turning under the unit.
+		VfxArt.sigil(c, p, (70 + 25 * g) * s * grow, time * (2 + g), col, .75 * fade)
+		VfxArt.arc(c, p, (82 + 25 * g) * s * grow, 0, TAU, 56, Color(col, .7 * fade), 3, VfxArt.aa)
+		for i in range(6):
+			var an: float = -time * 1.5 + i * TAU / 6
+			VfxArt.star(c, p + Vector2.from_angle(an) * (82 + 25 * g) * s * grow, 9, col.lightened(.4), fade, time + i)
+	if g >= 3:
+		# 전설: a column of gold light from the sky, rays and a flash over the field.
+		if bool(a.get("pillar", true)):
+			var h: float = 900;var w: float = 46 * s * (1.3 - .5 * t)
+			c.draw_rect(Rect2(p + Vector2(-w, -h), Vector2(w * 2, h)), Color(col, .32 * fade))
+			c.draw_rect(Rect2(p + Vector2(-w * .4, -h), Vector2(w * .8, h)), Color(1, .97, .85, .6 * fade))
+			VfxArt.glow(c, p, 170 * s, col, .7 * fade)
+		for i in range(14):
+			var an: float = time * .5 + i * TAU / 14;var d := Vector2.from_angle(an)
+			c.draw_line(p + d * 60 * s, p + d * (150 + 40 * sin(time * 4 + i)) * s * grow, Color(Color("fff0b0"), .6 * fade), 5, VfxArt.aa)
+		if t < .3:c.draw_rect(Rect2(0, 0, ArenaMap.side, ArenaMap.side), Color(col, .22 * (1 - t / .3)))
 
 ## 강풍: streaks of wind sweep the whole field, thick at first, then thinning out.
 func _draw_storm(c: CanvasItem, time: float) -> void:

@@ -4653,7 +4653,7 @@ func giant_slime(tree: SceneTree) -> void:
 	cs=CustomBattleScreen.new();tree.root.add_child(cs)
 	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(400,400));cs.setup.add(0,2,Vector2(700,700))
 	cs.start_battle();b=cs.battle;b.set_physics_process(false);b.simulate(1.0/60)
-	var most: int=0;var killer: BattleUnit=b.units[1];killer.invincible_remaining=999
+	var most: int=0;var killer: BattleUnit=b.units[1];killer.invincible_remaining=999;killer.stun_remaining=999
 	for round in 14:
 		for u in b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME):
 			u.invincible_remaining=0;u.defense_cooldown=99;u.parry_cooldown=99;b.damage_resolver.resolve(killer,u,u.current_hp*10+999,{"attack_token":"gs%d:%s"%[round,u.actor_id()]})
