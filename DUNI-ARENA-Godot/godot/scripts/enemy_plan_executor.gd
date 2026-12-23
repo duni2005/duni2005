@@ -185,7 +185,7 @@ static func advance(unit: BattleUnit, delta: float) -> bool:
 		for foe in battle.units.filter(func(u): return u.alive and u.team != unit.team):
 			if foe.position.distance_to(center) > r + 20 * foe.combat_scale():continue
 			for key in ["slowTime", "blindTime"]:foe.set_state(key, maxf(foe.state_value(key), time))
-		battle.emit_combat_event(&"smoke_bomb", center, {"actor_id": unit.battle_id, "radius": r, "from": CharacterPersistence.point(unit.position)})
+		battle.emit_combat_event(&"smoke_bomb", center, {"actor_id": unit.battle_id, "radius": r, "from": CharacterPersistence.point(unit.position), "hunter": true})
 		return true
 	if cast.kind == EnemyTurningPlan.DAGGERS:
 		# 단검 세례: a fan of daggers; each foe is hit by one dagger of the volley at most.
@@ -194,6 +194,7 @@ static func advance(unit: BattleUnit, delta: float) -> bool:
 			return true
 		var angle: float = float(cast.angle);var reach: float = float(cast.range);var damage: float = float(cast.damage)
 		unit.strategy_cast = {}
+		battle.emit_combat_event(&"hunter_daggers", unit.position, {"actor_id": unit.battle_id, "angle": angle})
 		var volley: int = int(unit.state_value("daggerVolley")) + 1;unit.set_state("daggerVolley", volley);unit.set_state("daggerHits", [])
 		for i in EnemyTurningPlan.DAGGERS_COUNT:
 			var a: float = angle - EnemyTurningPlan.DAGGERS_ARC + EnemyTurningPlan.DAGGERS_ARC * 2 * i / float(EnemyTurningPlan.DAGGERS_COUNT - 1)

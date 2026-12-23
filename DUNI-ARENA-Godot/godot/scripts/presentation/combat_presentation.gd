@@ -53,6 +53,7 @@ const STATUS_COLORS={&"burn":Color("ff9a52"),&"burn_spread":Color("ffb27a"),&"po
 	&"item_spear":Color("ffcf8a"),&"item_splash":Color("e8d2b0"),&"item_thunder":Color("fff27a"),&"item_wave":Color("ffb36b"),&"item_spirit":Color("a8fff0"),&"item_dragon":Color("ff8a3d"),&"item_volcano":Color("ff6a2a"),&"item_slam":Color("e0c090")}
 ## 0.95 item visuals (icons over heads, item effects, lasting looks).
 var item_fx: ItemFx
+var hunter_fx:=HunterFx.new()
 var kill_notices: Array[Dictionary]=[]
 ## Multi-kill (original spectator): kills within KILL_CHAIN_WINDOW battle seconds chain per killer.
 const MULTI_KILL_NAMES=["","","더블 킬","트리플 킬","쿼드라 킬","펜타 킬","헥사 킬"]
@@ -538,6 +539,7 @@ func advance(delta: float) -> void:
 			if kind=="item_proc" or kind=="item_fx":item_fx.event(e);continue
 			if CardFieldView.event(self,StringName(kind),e.point,e.metadata):continue
 			if trial_fx.event(StringName(kind),e.point,e.metadata):continue
+			if hunter_fx.event(self,kind,e.point,e.metadata):continue
 			if kind=="ult_impact":
 				add_effect("ult_impact",e.point,AttackVisuals.ink(int(e.metadata.get("type",0))),float(e.metadata.get("radius",110)),1.1)
 				particles.burst(e.point,Color("c8a77c"),20,340,0,"shard",true);particles.burst(e.point,Color("6b5a4a"),12,90,0,"smoke",true)
@@ -1258,7 +1260,7 @@ func advance(delta: float) -> void:
 			if u.invincible_remaining>0 and float(old.inv)<=0:add_effect("invincible",u.position,ArenaUI.GOLD,38)
 			previous[u.battle_id]={"hp":u.current_hp,"shield":u.shield_hp,"stun":u.stun_remaining,"inv":u.invincible_remaining}
 		trial_fx.end_frame()
-	_status_emitters(delta);_advance_orbs(delta);item_fx.advance(delta)
+	_status_emitters(delta);hunter_fx.advance(self,battle,delta);_advance_orbs(delta);item_fx.advance(delta)
 	var rows: Array=[]
 	for unit in battle.units:
 		if unit.alive:rows.append({"position":unit.position,"velocity":unit.velocity,"scale":unit.combat_scale()})
@@ -1347,7 +1349,7 @@ func _draw_battle() -> void:
 	# 끝없는 심연: the vortex that follows 태초의 고래.
 	for u in ([] if battle.finished else battle.units):
 		if u.alive and u.data.type_id==CharacterCatalog.PRIMAL_WHALE:_abyss(u)
-	if not battle.finished:EnemyStrategyView.draw_ground(self,battle,real_age);item_fx.draw_ground(self);CardFieldView.draw_walls(self,battle,real_age)
+	if not battle.finished:EnemyStrategyView.draw_ground(self,battle,real_age);item_fx.draw_ground(self);hunter_fx.draw_ground(self,real_age);CardFieldView.draw_walls(self,battle,real_age)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_ground(self)
 	for u in battle.units:
 		if u.alive:AttackVisuals.frog_action(self,u)
@@ -2107,6 +2109,7 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 		for i in range(3):draw_line(p+Vector2((i-1)*12,-30)*s,p+Vector2((i-1)*23,-77)*s,Color("dca2e1"),1.5)
 	
 	_new_character_state(u,p,s)
+	hunter_fx.draw_unit(self,battle,u,p,s,real_age)
 	_ult_empowered(u,p,s)
 	item_fx.draw_unit(self,u,p,s)
 

@@ -369,6 +369,8 @@ func movement(u,enemy,dt: float) -> void:
 		u.velocity=Vector2.ZERO;heading=Vector2.ZERO;movement_override="fixed"
 		if enemy!=null:turn_face(u,enemy.position,dt)
 		return
+	# 검은 사냥꾼: while it reloads it closes in for the dagger, whatever its stance.
+	if u.data.type_id==CharacterCatalog.BLACK_HUNTER and u.ability.reloading(u) and u.ability.modify_movement(u,enemy,dt):ability_override="hunter_dagger";return
 	if move_stance(u,enemy,dt):return
 	if move_clear_shot(u,enemy,dt):return
 	if u.data.type_id==16 and u.ability.modify_movement(u,enemy,dt):ability_override="paladin_rally";return

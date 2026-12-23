@@ -129,6 +129,18 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 			VisualShapes.streak(canvas,at-dir*20,a,288*scale,29*scale,Color("c7e78c"),.45)
 			VisualShapes.streak(canvas,at,a,216*scale,13*scale,Color("fff3c6"))
 			var n2:=dir.orthogonal();canvas.draw_colored_polygon(PackedVector2Array([at+dir*83*scale,at+dir*26*scale-n2*30*scale,at+dir*38*scale,at+dir*26*scale+n2*30*scale]),Color("e4efac"))
+	elif kind=="revolver":
+		# 검은 리볼버: a heavy round with a red-hot trail.
+		VfxArt.glow(canvas,at,18*scale,Color("ff3d4f"),.45)
+		VisualShapes.streak(canvas,at,a,90*scale,7*scale,Color("ff6a5a"),.75)
+		VisualShapes.streak(canvas,at,a,26*scale,3*scale,Color("fff1c8"))
+	elif kind=="huntDagger":
+		# 단검 세례: a spinning steel blade.
+		var turn: float=time*18+p.projectile_id
+		var d:=Vector2.from_angle(turn)*11*scale;var n:=d.orthogonal()*.28
+		VisualShapes.streak(canvas,at,a,40*scale,4*scale,Color("c8c8e0"),.45)
+		canvas.draw_colored_polygon(PackedVector2Array([at+d,at+n,at-d*.45,at-n]),Color("eef0ff"))
+		canvas.draw_line(at-d*.45,at-d*.8,Color("5a3a2a"),3*scale,VfxArt.aa)
 	elif kind in ["sniper","machineBullet","pellet"]:
 		VisualShapes.streak(canvas,at,a,170 if kind=="sniper" else 125 if kind=="machineBullet" else 24,9 if kind=="sniper" else 5,c,.8)
 		VisualShapes.streak(canvas,at,a,35 if kind=="sniper" else 12,2,Color("fff4d1"))

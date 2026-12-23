@@ -15,6 +15,8 @@ const OVERWHELM_TIME: float = 10.0
 const MARK_EVERY: float = .5
 const BULLET_SPEED: float = 980
 const DAGGER_REACH: float = 78
+const RELOAD_MARK_REACH: float = 180
+const RELOAD_MOVE: float = 1.3
 
 func on_spawn(u) -> void:
 	if not u.character_specific_state.has("ammo"):u.set_state("ammo",SHOTS)
@@ -31,7 +33,9 @@ func tick(u,dt: float) -> void:
 		var prey=null
 		for e in u.enemies(false):
 			if e.alive and (prey==null or e.max_hp<prey.max_hp or e.max_hp==prey.max_hp and u.position.distance_to(e.position)<u.position.distance_to(prey.position)):prey=e
-		u.set_state("huntMark",prey.battle_id if prey!=null else -1)
+		var id: int=prey.battle_id if prey!=null else -1
+		if id!=int(u.character_specific_state.get("huntMark",-1)) and prey!=null:u.battle.emit_combat_event(&"hunter_mark",prey.position,{"actor_id":u.battle_id})
+		u.set_state("huntMark",id)
 	var m=marked(u)
 	if m!=null:m.set_state("huntedTime",MARK_EVERY+.1)
 ## The foe with the 사냥 표식 (null when none is alive).
@@ -42,13 +46,18 @@ func marked(u):
 	return m if m!=null and m.alive and m.team!=u.team else null
 func choose_target(u,enemies: Array):
 	var m=marked(u)
-	if m!=null and m in enemies:return m
+	# Reloading: the dagger goes to the mark only when it is close; else to the nearest foe.
+	if m!=null and m in enemies and (not reloading(u) or u.position.distance_to(m.position)<=RELOAD_MARK_REACH):return m
 	return nearest(u,enemies)
+## Reloading, it runs in for the dagger.
+func movement_rate(u) -> float:return RELOAD_MOVE if reloading(u) else 1.0
 func incoming_factor(u,source,_options) -> float:
 	if source==null or not is_instance_valid(source) or source.team==u.team or source==marked(u):return 1
 	return OVERWHELM_TAKEN if overwhelming(u) else OTHER_TAKEN
 func outgoing_factor(u,target,_options: Dictionary) -> float:
 	return OVERWHELM_DAMAGE if overwhelming(u) and target!=null and target==marked(u) else 1.0
+## The dagger needs no opening: it is how the hunter fights while reloading.
+func requires_initiative(u=null) -> bool:return u==null or not reloading(u)
 func profile(u) -> AttackData:
 	var p: AttackData=u.data.attack_profile.duplicate()
 	if reloading(u):
@@ -62,10 +71,14 @@ func modify_movement(u,t,dt: float) -> bool:
 	u.brain.steer(u,dir*radial-dir.orthogonal()*(u.brain.side*.35 if not reloading(u) else 0.0),dt,.45 if u.combat_state!=CombatController.State.IDLE else 1);return true
 func release_basic(u) -> void:
 	if u.combat.active_profile!=null and u.combat.active_profile.kind==AttackData.Kind.MELEE:
-		melee(u,UnitStatTable.raw(u,&"dagger"),{"dmg":&"dagger","reach":DAGGER_REACH*u.combat_scale(),"cone":1.2,"impulse":120});return
+		melee(u,UnitStatTable.raw(u,&"dagger"),{"dmg":&"dagger","reach":DAGGER_REACH*u.combat_scale(),"cone":1.2,"impulse":120})
+		u.battle.emit_combat_event(&"hunter_stab",u.position,{"actor_id":u.battle_id,"angle":u.combat.aim_angle});return
 	shoot(u,u.combat.aim_angle,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"revolver","speed":BULLET_SPEED,"radius":14,"offset":36,"life":.5,"impulse":160})
 	u.set_state("ammo",u.state_value("ammo")-1)
-	if u.state_value("ammo")<=0:u.set_state("ammo",0);u.set_state("reloadRemaining",RELOAD)
+	u.battle.emit_combat_event(&"hunter_shot",u.position+Vector2.from_angle(u.combat.aim_angle)*36*u.combat_scale(),{"actor_id":u.battle_id,"angle":u.combat.aim_angle})
+	if u.state_value("ammo")<=0:
+		u.set_state("ammo",0);u.set_state("reloadRemaining",RELOAD)
+		u.battle.emit_combat_event(&"hunter_reload",u.position,{"actor_id":u.battle_id})
 ## 단검 세례 daggers: damage and 출혈 once per foe per volley.
 func projectile_hit(u,p,t) -> bool:
 	if p.kind!="huntDagger":return false
@@ -79,7 +92,8 @@ func projectile_hit(u,p,t) -> bool:
 func can_ultimate(u,t) -> bool:return t!=null and not overwhelming(u)
 func release_ultimate(u,_a: Dictionary,_dt: float) -> bool:
 	u.set_state("overwhelmTime",OVERWHELM_TIME)
-	u.battle.emit_combat_event(&"royal_blessing",u.position,{"actor_id":u.battle_id})
+	var m=marked(u)
+	u.battle.emit_combat_event(&"hunter_overwhelm",u.position,{"actor_id":u.battle_id,"prey":CharacterPersistence.point(m.position) if m!=null else {}})
 	return true
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false
 func debug_state(u) -> String:return " / ".join(["ammo","reloadRemaining","overwhelmTime","huntMark"].map(func(k):return k+":"+str(u.character_specific_state.get(k,0))))

@@ -1,0 +1,151 @@
+class_name HunterFx
+extends RefCounted
+## 검은 사냥꾼's look: the 사냥 표식 reticle, the laser sight and muzzle flash of its revolver, the
+## reload cylinder, the 압도 aura and the lingering black 연막. Reads battle state only.
+const RED := Color("ff3d4f")
+const EMBER := Color("ff6a4a")
+const SHADOW := Color("1a0c1c")
+const SMOKE_TIME: float = 8.0
+
+var clouds: Array[Dictionary] = []
+var clock: Dictionary = {}
+
+static func hunter(u) -> bool:return u != null and u.data.type_id == CharacterCatalog.BLACK_HUNTER
+
+## Combat events (CombatPresentation calls this for every event; false = not ours).
+func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
+	var particles: VisualParticles = pres.particles
+	match kind:
+		"hunter_shot":
+			var a: float = float(m.get("angle", 0));var dir := Vector2.from_angle(a)
+			pres.add_effect("slime_ring", at, Color("ffe0a0"), 22, .18)
+			pres.add_effect("hero_shock", at, RED, 34, .22)
+			particles.burst(at, Color("ffd27a"), 7, 300, a, "spark", false)
+			particles.burst(at, Color("4a3a40"), 4, 60, a, "smoke", false)
+			# A brass casing kicked out to the side.
+			particles.burst(at - dir * 18, Color("e8b04a"), 1, 160, a - PI * .6, "shard", false)
+			pres.camera.impact(2.5, at)
+		"hunter_reload":
+			pres.add_effect("slime_ring", at, Color("ffcf6e"), 40, .4)
+			particles.burst(at, Color("e8b04a"), 6, 170, -PI * .5, "shard", true)
+		"hunter_stab":
+			var a: float = float(m.get("angle", 0))
+			pres.add_effect("hero_shock", at + Vector2.from_angle(a) * 30, Color("e8e8f4"), 42, .2)
+			particles.burst(at + Vector2.from_angle(a) * 34, Color("f4f4ff"), 6, 260, a, "spark", false)
+			particles.burst(at + Vector2.from_angle(a) * 34, RED, 4, 160, a, "spark", false)
+		"hunter_mark":
+			pres.add_effect("slime_ring", at, RED, 46, .5);pres.add_effect("hero_shock", at, RED, 60, .35)
+			particles.burst(at, RED, 10, 150, 0, "spark", false)
+		"hunter_overwhelm":
+			pres.add_effect("hero_shock", at, RED, 220, .7);pres.add_effect("slime_ring", at, Color("ff8a7a"), 150, .6)
+			pres.add_effect("dark_spikes", at, Color("ff5a6a"), 90, 1.0);pres.effects[-1]["seed"] = randf() * 100;pres.effects[-1]["tint"] = RED
+			particles.burst(at, SHADOW, 26, 220, -PI * .5, "smoke", true);particles.burst(at, EMBER, 30, 380, 0, "ember", true)
+			particles.burst(at, RED, 16, 260, -PI * .5, "mote", true)
+			var prey: Vector2 = CharacterPersistence.vector(m.get("prey", {}), Vector2.INF)
+			if prey.is_finite():
+				pres.add_effect("bounty_tracer", at, RED, 0, .45);pres.effects[-1]["to"] = prey
+				pres.add_effect("hero_shock", prey, RED, 80, .5);particles.burst(prey, RED, 14, 200, 0, "spark", true)
+			pres.camera.impact(9, at);pres.impact_pause(60)
+		"hunter_daggers":
+			var a: float = float(m.get("angle", 0))
+			pres.add_effect("hero_shock", at, Color("e8e8f4"), 70, .3)
+			for k in range(-2, 3):particles.burst(at + Vector2.from_angle(a + k * .3) * 30, Color("f4f4ff"), 3, 320, a + k * .3, "spark", false)
+			pres.camera.impact(4, at)
+		"smoke_bomb":
+			if not m.get("hunter", false):return false
+			var r: float = float(m.get("radius", 130))
+			pres.add_effect("explosion", at, Color("3a2a44"), r * .6, .4);pres.add_effect("slime_ring", at, Color("8a6aa8"), r, .6)
+			particles.burst(at, SHADOW, 36, r * 1.6, 0, "smoke", true);particles.burst(at, Color("6a4a8a"), 16, r * 1.2, 0, "smoke", true)
+			particles.burst(at, Color("c9a6ff"), 10, r * 2, 0, "spark", true);pres.camera.impact(6, at)
+			clouds.append({"p": at, "r": r, "age": 0.0})
+		_:return false
+	return true
+
+## Lingering effects: the smoke clouds, the 압도 embers, a red glint over the mark.
+func advance(pres, battle, dt: float) -> void:
+	for c in clouds:c.age = float(c.age) + dt
+	clouds = clouds.filter(func(c):return float(c.age) < SMOKE_TIME)
+	if dt <= 0 or battle == null:return
+	var particles: VisualParticles = pres.particles
+	for c in clouds:
+		var t: float = float(clock.get("cloud", 0.0)) + dt
+		while t >= .12:
+			t -= .12;var n: float = VisualParticles.noise(pres.real_age * 37 + float(c.r))
+			particles.burst(c.p + Vector2.from_angle(n * TAU) * float(c.r) * n, SHADOW if n < .6 else Color("4a3458"), 1, 30, -PI * .5, "plume", false)
+		clock["cloud"] = t
+	for u in battle.units:
+		if not u.alive or not hunter(u):continue
+		var s: float = u.combat_scale()
+		if u.state_value("overwhelmTime") > 0:
+			var t: float = float(clock.get(u.battle_id, 0.0)) + dt
+			while t >= .05:
+				t -= .05;var n: float = VisualParticles.noise(pres.real_age * 71 + u.battle_id)
+				particles.burst(u.position + Vector2((n - .5) * 40 * s, 12 * s), EMBER if n > .4 else RED, 1, 90 * s, -PI * .5, "ember", false)
+				if n < .25:particles.burst(u.position + Vector2((n - .12) * 80 * s, 6 * s), SHADOW, 1, 40 * s, -PI * .5, "plume", false)
+			clock[u.battle_id] = t
+
+## Under the units: the black smoke clouds.
+func draw_ground(c: CanvasItem, time: float) -> void:
+	for cl in clouds:
+		var k: float = float(cl.age) / SMOKE_TIME;var fade: float = minf(1, (1 - k) * 3) * minf(1, float(cl.age) * 4)
+		var r: float = float(cl.r)
+		for i in range(7):
+			var a: float = i * TAU / 7 + time * .15 * (1 if i % 2 == 0 else -1)
+			VfxArt.glow(c, cl.p + Vector2.from_angle(a) * r * .45, r * (.75 + .08 * sin(time * 1.3 + i)), SHADOW, .45 * fade)
+		VfxArt.glow(c, cl.p, r * 1.1, SHADOW, .6 * fade)
+		c.draw_arc(cl.p, r, 0, TAU, 48, Color("6a4a8a", .35 * fade), 2, VfxArt.aa)
+
+## On a unit: the mark (on its prey), and the hunter's own state.
+func draw_unit(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> void:
+	if u.state_value("huntedTime") > 0:_reticle(c, battle, u, p, s, time)
+	if not hunter(u):return
+	var overwhelm: bool = u.state_value("overwhelmTime") > 0
+	if overwhelm:
+		var pulse: float = .5 + .5 * sin(time * 6)
+		VfxArt.glow(c, p, 70 * s, RED, .22 + .1 * pulse)
+		c.draw_circle(p + Vector2(0, 10 * s), 34 * s, Color(SHADOW, .45))
+		for i in range(3):
+			var a: float = time * 2.2 + i * TAU / 3
+			VfxArt.arc(c, p, (40 + 4 * pulse) * s, a, a + 1.2, 16, Color(RED, .85), 3, VfxArt.aa)
+		# The time left, a thin red ring.
+		var left: float = clampf(u.state_value("overwhelmTime") / 10.0, 0, 1)
+		VfxArt.arc(c, p, 48 * s, -PI * .5, -PI * .5 + TAU * left, 40, Color("ff8a7a", .7), 2, VfxArt.aa)
+	# Laser sight while it takes aim with the revolver.
+	var aiming: bool = u.combat_state == CombatController.State.WINDUP and u.combat.active_profile != null and u.combat.active_profile.kind == AttackData.Kind.PROJECTILE
+	if aiming:
+		var dir := Vector2.from_angle(u.combat.aim_angle);var from: Vector2 = p + dir * 30 * s
+		var reach: float = u.data.attack_range * 1.1 * s
+		c.draw_line(from, from + dir * reach, Color(RED, .55), 1.5, VfxArt.aa)
+		c.draw_circle(from + dir * reach, 3, Color(RED, .8))
+	# Reloading: a cylinder over the head, its chambers filling.
+	var reload: float = u.state_value("reloadRemaining")
+	var at: Vector2 = p + Vector2(0, -70 * s)
+	if reload > 0:
+		var filled: int = int(floor((1 - reload / 8.0) * 6))
+		var spin: float = time * 1.5
+		c.draw_circle(at, 13, Color(SHADOW, .85));VfxArt.arc(c, at, 13, 0, TAU, 24, Color("c9b07a", .9), 2, VfxArt.aa)
+		for i in range(6):
+			var q: Vector2 = at + Vector2.from_angle(spin + i * TAU / 6) * 8
+			c.draw_circle(q, 3, Color("e8b04a") if i < filled else Color("3a2a30"))
+	else:
+		# Loaded: the shots left, small brass pips.
+		var ammo: int = int(u.state_value("ammo"))
+		for i in range(ammo):c.draw_circle(at + Vector2((i - 2.5) * 7, 6), 2.4, Color("e8b04a"))
+
+func _reticle(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> void:
+	var over: bool = battle.units.any(func(h):return h.alive and hunter(h) and h.state_value("overwhelmTime") > 0 and int(h.character_specific_state.get("huntMark", -1)) == u.battle_id)
+	var pulse: float = .5 + .5 * sin(time * (8 if over else 4))
+	var r: float = (30 + 3 * pulse) * s * (1.15 if over else 1.0);var spin: float = time * (1.6 if over else .8)
+	var col: Color = Color(RED, .7 + .3 * pulse)
+	for i in range(4):
+		var a: float = spin + i * PI * .5
+		VfxArt.arc(c, p, r, a - .45, a + .45, 10, col, 3 if over else 2, VfxArt.aa)
+		var d := Vector2.from_angle(a + PI * .25)
+		c.draw_line(p + d * (r - 8 * s), p + d * (r + 6 * s), col, 2.5, VfxArt.aa)
+	c.draw_circle(p, 3 * s, col)
+	# A red mark over the head: a sharp diamond with a glint.
+	var top: Vector2 = p + Vector2(0, -62 * s + sin(time * 3) * 2)
+	var w: float = 7 * s;var h: float = 10 * s
+	c.draw_colored_polygon(PackedVector2Array([top + Vector2(0, -h), top + Vector2(w, 0), top + Vector2(0, h), top + Vector2(-w, 0)]), col)
+	c.draw_colored_polygon(PackedVector2Array([top + Vector2(0, -h * .6), top + Vector2(w * .4, 0), top + Vector2(0, h * .2)]), Color(1, .9, .9, .8))
+	if over:VfxArt.glow(c, p, 50 * s, RED, .2 + .12 * pulse)
