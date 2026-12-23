@@ -15,7 +15,6 @@ const OVERWHELM_TIME: float = 10.0
 const MARK_EVERY: float = .5
 const BULLET_SPEED: float = 980
 const DAGGER_REACH: float = 78
-const RELOAD_MARK_REACH: float = 180
 const RELOAD_MOVE: float = 1.3
 
 func on_spawn(u) -> void:
@@ -46,8 +45,8 @@ func marked(u):
 	return m if m!=null and m.alive and m.team!=u.team else null
 func choose_target(u,enemies: Array):
 	var m=marked(u)
-	# Reloading: the dagger goes to the mark only when it is close; else to the nearest foe.
-	if m!=null and m in enemies and (not reloading(u) or u.position.distance_to(m.position)<=RELOAD_MARK_REACH):return m
+	# Always the mark, at any distance; another foe only while the mark cannot be targeted.
+	if m!=null and m in enemies:return m
 	return nearest(u,enemies)
 ## Reloading, it runs in for the dagger.
 func movement_rate(u) -> float:return RELOAD_MOVE if reloading(u) else 1.0
