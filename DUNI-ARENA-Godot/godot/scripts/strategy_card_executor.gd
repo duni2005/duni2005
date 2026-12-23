@@ -343,8 +343,16 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 	run.strategy_use_receipts[request_id] = {"card_id": card_id, "member_id": member_id if member_id != "" else (unit.actor_id() if unit != null else "")}
 	if card.kind == &"iron":
 		manager.parry_readiness_requested.emit(member_id, data.duration * k, data.amount)
+	# Every card that takes effect has its own look (CardFx).
+	manager.battle.emit_combat_event(&"card_fx", unit.position if unit != null else point if point.is_finite() else fx_point(manager), {"kind": String(card.kind), "actor_id": unit.battle_id if unit != null else -1, "team": manager.team})
 	manager.card_played.emit(card_id, unit.actor_id() if unit != null else "", point)
 	return {"code": Code.OK, "kind": card.kind, "pending": command != null}
+## Where a card with no unit or spot shows: the middle of its side's living units.
+static func fx_point(manager: TurningPointManager) -> Vector2:
+	var sum := Vector2.ZERO;var n: int = 0
+	for v in manager.battle.units:
+		if v.alive and manager.mine(v):sum += v.position;n += 1
+	return sum / n if n > 0 else Vector2(ArenaMap.side * .5, ArenaMap.side * .5)
 
 ## After an active card takes effect: 지휘관의 리듬 counts it; 재사용 copies it once (the copy can be
 ## played in this turning point only).

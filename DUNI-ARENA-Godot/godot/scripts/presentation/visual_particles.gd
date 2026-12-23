@@ -25,6 +25,8 @@ func burst(point: Vector2,color: Color,amount: int,force: float=190,angle: float
 		# Rising status puffs: tinted smoke (plume) and licking flames (flame) drift upward.
 		elif style=="plume":velocity=Vector2((noise(seed)-.5)*force*.5,-force*(.3+noise(seed+2)*.4));life=.8+noise(seed+3)*.7
 		elif style=="flame":velocity=Vector2((noise(seed)-.5)*force*.45,-force*(.6+noise(seed+2)*.6));life=.35+noise(seed+3)*.35
+		# Healing crosses: float up and sway, a little longer than motes.
+		elif style=="plus":velocity=Vector2((noise(seed)-.5)*force*.6,-force*(.3+noise(seed+2)*.5));life=.7+noise(seed+3)*.6
 		entries.append({"p":point,"v":velocity,"age":0.0,"life":life,"color":color,"size":1.5+noise(seed+5)*3,"style":style,"spin":(noise(seed+6)*2-1)*5,"angle":a,"seed":seed})
 	peak=maxi(peak,entries.size())
 func advance(dt: float) -> void:
@@ -33,7 +35,7 @@ func advance(dt: float) -> void:
 		if e.style=="smoke":e.v+=Vector2(0,-20)*dt
 		elif e.style=="plume":e.v+=Vector2(sin(e.age*3+e.seed)*14,-16)*dt
 		elif e.style=="flame":e.v+=Vector2(sin(e.age*14+e.seed)*40,-70)*dt
-		elif e.style in ["heal","mote"]:e.v+=Vector2(sin(e.age*8+e.seed)*12,-25)*dt
+		elif e.style in ["heal","mote","plus"]:e.v+=Vector2(sin(e.age*8+e.seed)*12,-25)*dt
 		else:e.v+=Vector2(0,140 if e.style=="shard" else 60)*dt
 	for i in range(entries.size()-1,-1,-1):
 		if entries[i].age>=entries[i].life:entries.remove_at(i)
@@ -63,6 +65,12 @@ func draw(canvas: CanvasItem,dim: float=1) -> void:
 				var tip: Vector2=point-a*size*1.5-n*size*.5
 				solids.append([PackedVector2Array([point+a*size*2.2,point-a*size+n*size*.65,tip,tip]),color])
 				lines.append([point-a*size,point+a*size*1.7,Color("fff4dd",fade*.9),1.0])
+			"plus":
+				# A bold "+" with a soft glow.
+				var size: float=(7+e.size*1.8)*(1+.3*sin(t*PI))
+				glows.append([point,size*3,e.color,fade*.45])
+				solids.append([PackedVector2Array([point+Vector2(-size,-size*.32),point+Vector2(size,-size*.32),point+Vector2(size,size*.32),point+Vector2(-size,size*.32)]),color])
+				solids.append([PackedVector2Array([point+Vector2(-size*.32,-size),point+Vector2(size*.32,-size),point+Vector2(size*.32,size),point+Vector2(-size*.32,size)]),color])
 			"ember":
 				glows.append([point,e.size*4,Color("ff922f"),fade*.45]);stars.append([point,e.size*1.7,Color("ffdfa1"),fade,0.0])
 			_:
