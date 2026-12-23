@@ -33,6 +33,16 @@ static func quad(c: CanvasItem,texture: Texture2D,p: Vector2,extent: Vector2,ang
 	c.draw_primitive(PackedVector2Array([p-x-y,p+x-y,p+x+y,p-x+y]),PackedColorArray([color]),QUAD_UV,texture)
 static func flare(c: CanvasItem,p: Vector2,angle: float,length: float,color: Color,alpha: float=1) -> void:
 	quad(c,FLARE,p,Vector2(length,length*.17),angle,Color(color,alpha))
+## A sharp cross flash: `points` thin needle spikes (4 = "+", 8 adds the diagonals at 60%), a
+## coloured edge round a white core.
+static func cross(c: CanvasItem,p: Vector2,length: float,width: float,color: Color,alpha: float=1,angle: float=0,points: int=4) -> void:
+	if length<=0 or alpha<=0:return
+	for k in range(points):
+		var long: bool=points==4 or k%2==0
+		var d:=Vector2.from_angle(angle+k*TAU/points);var n:=d.orthogonal();var l: float=length*(1.0 if long else .6);var w: float=width*(1.0 if long else .7)
+		c.draw_colored_polygon(PackedVector2Array([p+n*w,p+d*l,p-n*w,p-d*w*.5]),Color(color,alpha))
+		c.draw_colored_polygon(PackedVector2Array([p+n*w*.45,p+d*l*.82,p-n*w*.45,p-d*w*.3]),Color(1,1,1,alpha))
+	c.draw_circle(p,width*1.1,Color(1,1,1,alpha))
 static func star(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,angle: float=0) -> void:
 	quad(c,GLINT,p,Vector2.ONE*r,angle,Color(color,alpha))
 static func ribbon(c: CanvasItem,p: Vector2,r: float,start: float,end: float,width: float,color: Color,alpha: float=1) -> void:
@@ -91,6 +101,13 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			return true
 		"hit","critical","projectile_hit":
 			var critical: bool=e.kind=="critical";var size: float=(r*.9 if critical else r*.62)*(1-pow(t,.7))
+			# The sharp cross flash: snaps open in the first frames, then thins out.
+			var snap: float=minf(1,t*9)*(1-pow(t,.55));var tilt: float=float(e.get("tilt",0))
+			if critical:
+				cross(c,p,r*1.5*snap,9*snap,color,fade,tilt,8)
+				c.draw_arc(p,r*(.3+t*1.2),0,TAU,40,Color(Color("fff2b0"),fade*.9),maxf(1,7*(1-t)),VfxArt.aa)
+				flare(c,p,angle,r*2.2*(1-t),Color("fff7e6"),fade)
+			else:cross(c,p,(78 if e.kind=="hit" else 64)*snap,6.5*snap,color.lightened(.25),fade,tilt)
 			glow(c,p,size*2.5,color,fade*.65);flare(c,p,angle+.65,size*2.3,Color("fff7e6"),fade)
 			flare(c,p,angle-1.1,size*1.3,color,fade*.8)
 			for i in range(9 if critical else 6):
@@ -101,6 +118,12 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			return true
 		"parry_success","warrior_parry":
 			var contact: Vector2=p+Vector2.from_angle(angle)*24
+			# A blade-on-blade glint: a big white cross at the contact, a gold one on a perfect parry.
+			var snap: float=minf(1,t*8)*(1-pow(t,.6));var perfect: bool=e.get("perfect",false)
+			cross(c,contact,(150 if perfect else 95)*snap,(11 if perfect else 7)*snap,Color("ffe08a") if perfect else Color("8fefff"),fade,angle+PI/4,8)
+			for i in range(6):
+				# Hex shield plates flashing up round the defender.
+				var a0: float=angle-1.2+i*.4;c.draw_arc(p,r*.42+6*(i%2),a0,a0+.32,6,Color(Color("c8faff"),fade*.9),4*(1-t)+1,VfxArt.aa)
 			glow(c,contact,105*(1-t)+18,Color("75e8ff"),fade*.95)
 			flare(c,contact,angle+PI/2,125*(1-t),Color("efffff"),fade)
 			for i in range(3):
@@ -112,6 +135,16 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				var a: float=angle+(i-3.5)*.3;var d:=Vector2.from_angle(a)
 				var at: Vector2=contact+d*(35+(1-pow(1-t,3))*120)
 				flare(c,at,a,18*(1-t),Color("c5faff"),fade*.75)
+			return true
+		"parry_fail":
+			# 패링 실패: a red guard ring cracking apart, its pieces falling, and a red X.
+			var drop: float=t*t*40
+			for i in range(6):
+				var a0: float=i*TAU/6+.2;var off:=Vector2.from_angle(a0+.25)*t*26+Vector2(0,drop*(.6+.15*i))
+				c.draw_arc(p+off,r*.9,a0,a0+.75,8,Color(Color("ff6a5a"),fade),5*(1-t)+1.5,VfxArt.aa)
+			var x: Vector2=p+Vector2(0,-r*1.1);var w: float=14*(1-t*.4)
+			glow(c,x,30,Color("ff3a3a"),fade*.6)
+			c.draw_line(x+Vector2(-w,-w),x+Vector2(w,w),Color(Color("ff5a4a"),fade),6,VfxArt.aa);c.draw_line(x+Vector2(w,-w),x+Vector2(-w,w),Color(Color("ff5a4a"),fade),6,VfxArt.aa)
 			return true
 		"clash":
 			var expand: float=1-pow(1-t,3);var radius: float=r*(.15+.68*expand)

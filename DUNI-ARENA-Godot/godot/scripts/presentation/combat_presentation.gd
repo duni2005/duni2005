@@ -247,7 +247,7 @@ func _draw_snowball(u: BattleUnit) -> void:
 func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: float=28,life: float=.45,direction: float=0) -> void:
 	if not point.is_finite():return
 	if effects.size()>=MAX_EFFECTS:effects.pop_front()
-	effects.append({"kind":kind,"point":point,"color":color,"radius":radius,"life":life,"age":0.0})
+	effects.append({"kind":kind,"point":point,"color":color,"radius":radius,"life":life,"age":0.0,"tilt":randf_range(-.35,.35)})
 	effects[-1]["angle"]=direction
 	generated[kind]=int(generated.get(kind,0))+1
 	if kind in QUIET_EFFECTS:return
@@ -260,7 +260,9 @@ func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: flo
 	elif kind in ["ultimate","transcendence"]:particles.burst(point,color,16,100,direction,"mote",true)
 	if kind in ["parry_success","warrior_parry"]:effects[-1].radius=135;effects[-1].life=.5;impact_pause(80);camera.impact(7.5,point)
 	elif kind=="clash":effects[-1].radius=150;effects[-1].life=.36;impact_pause(80);camera.impact(8,point)
-	elif kind=="critical":impact_pause(55);camera.impact(5,point)
+	elif kind=="critical":
+		impact_pause(75);camera.impact(7,point)
+		particles.burst(point,Color("ffe08a"),16,340,direction,"shard",true);particles.burst(point,Color.WHITE,10,420,direction,"spark",true)
 	elif kind=="hit":effects[-1].radius=90;effects[-1].life=.24;impact_pause(35)
 	elif kind=="explosion":impact_pause(80);camera.impact(9,point)
 	elif kind=="ultimate":camera.impact(10,point)
@@ -1238,6 +1240,11 @@ func advance(delta: float) -> void:
 			elif kind=="phoenix":
 				add_effect("hero_rescue",e.point,Color("ffb347"),48,.9)
 				particles.burst(e.point,Color("ffbf72"),22,260,-PI*.5,"ember",true);camera.impact(6,e.point)
+			if kind=="parry_fail":
+				# 패링 실패: the guard cracks red and falls apart.
+				var who: BattleUnit=battle.find_unit(int(e.metadata.get("actor_id",-1)))
+				add_effect("parry_fail",e.point,Color("ff5a4a"),38*(who.combat_scale() if who!=null else 1.0),.6)
+				particles.burst(e.point,Color("ff8a7a"),12,220,0,"shard",true);camera.impact(3,e.point)
 			if kind in ["clash","parry_success","warrior_parry","ultimate","hero_rescue","wave_stun","vigor_totem","charge_totem"]:
 				var tint: Color=Color("8edff7") if "parry" in kind else ArenaUI.GOLD if kind=="clash" else AttackVisuals.ink(int(e.metadata.get("type",0))) if kind=="ultimate" else Color("cb9aff")
 				add_effect(kind,e.point,tint,42 if kind=="clash" else 55 if kind=="ultimate" else 32)
@@ -1248,9 +1255,11 @@ func advance(delta: float) -> void:
 					if e.metadata.get("perfect",false):
 						effects[-1].radius*=ParryController.PERFECT_RANGE*1.2;effects[-1].life=.8;effects[-1]["perfect"]=true
 						particles.burst(e.point,Color("efffff"),30,380,0,"spark",true);camera.impact(12,e.point)
+				if kind in ["parry_success","warrior_parry"]:particles.burst(e.point,Color("c8faff"),18,320,effects[-1].angle,"shard",true)
 				if kind=="ultimate":
+					impact_pause(90);particles.burst(e.point,tint.lightened(.3),26,360,0,"spark",true);particles.burst(e.point,tint,14,160,-PI*.5,"mote",true)
 					effects[-1]["actor"]=String(e.metadata.get("actor",""));effects[-1]["type"]=int(e.metadata.get("type",0));effects[-1].life=.9
-					add_effect("ult_flash",e.point,tint,0,.35)
+					add_effect("ult_flash",e.point,tint,0,.55)
 				if kind in ["clash","ultimate"]:camera.impact(5,e.point);camera.focus(e.point)
 		for u in battle.units:
 			var old: Dictionary=previous.get(u.battle_id,{"hp":u.current_hp,"shield":0,"stun":0,"inv":0})
@@ -1797,8 +1806,16 @@ func _draw_battle() -> void:
 				var v:=Vector2.from_angle(i*TAU/4+PI/4+t*1.2)
 				draw_line(e.point+v*(10+t*30),e.point+v*(22+t*38),c,3*(1-t)+1,VfxArt.aa)
 		elif e.kind=="ult_flash":
-			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.06*pow(1-t,2)))
-			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.3*(1-t)),3*(1-t)+1,true)
+			# 궁극기: the field dims to the caster's colour, light rays burst out, two rings race away.
+			draw_rect(Rect2(0,0,map_side,map_side),Color(Color(e.color).darkened(.6),.22*pow(1-t,2)))
+			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.1*pow(1-t,2)))
+			for i in range(16):
+				var a: float=i*TAU/16+float(e.get("tilt",0));var d:=Vector2.from_angle(a);var l: float=(90+70*float(i%3))*(1-pow(1-minf(1,t*3),2))
+				var n:=d.orthogonal()*(7 if i%2==0 else 4)*(1-t)
+				draw_colored_polygon(PackedVector2Array([e.point+d*30+n,e.point+d*(30+l),e.point+d*30-n]),Color(Color(e.color).lightened(.5),.85*(1-t)))
+			VfxArt.cross(self,e.point,120*minf(1,t*8)*(1-t),10*(1-t),Color(e.color).lightened(.3),1-t,float(e.get("tilt",0)),8)
+			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.55*(1-t)),5*(1-t)+1.5,true)
+			VfxArt.arc(self,e.point,20+t*300,0,TAU,72,Color(1,1,1,.5*(1-t)),3*(1-t)+1,true)
 		elif e.kind=="soul_gather":
 			# Motes spiral in from all around, dark blue and green, a glow growing at the middle.
 			for i in range(16):
@@ -1823,7 +1840,7 @@ func _draw_battle() -> void:
 		elif ToonFx.draw(self,e,t):pass
 		elif VfxArt.effect(self,e):pass
 		else:draw_arc(e.point,radius,0,TAU,32,c,2)
-		if e.kind not in ["hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring","soul_gather","soul_wave","flare_leap"] and not String(e.kind).begins_with("toon"):
+		if e.kind not in ["parry_fail","hit","critical","projectile_hit","explosion","heal","parry_success","warrior_parry","clash","ultimate","transcendence","launch","reflect","shield_break","shield_hit","ult_flash","ult_release","ult_impact","ult_hit","chain_shock","light_pop","dark_pop","shock_stun","light_mark","dark_mark","hero_shock","hero_punch","hero_call","hero_grab","griffin_gust","targeted","slime_ring","soul_gather","soul_wave","flare_leap"] and not String(e.kind).begins_with("toon"):
 			for i in range(4):
 				var v:=Vector2.from_angle(i*TAU/4+float(e.age)*.7);VfxArt.star(self,e.point+v*radius,5,e.color,1-t)
 		if e.kind=="echo_cast":
