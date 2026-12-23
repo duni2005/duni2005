@@ -92,6 +92,19 @@ func outcomes() -> void:
 	await frames();var loaded: SaveLoadResult=c.save_manager.load_controller();verify(loaded.ok() and loaded.run.tower.result==&"abandon" and loaded.run.game_over_reason==RunState.GameOverReason.ABANDON,"abandon survives restart")
 	verify(c.new_run(21,77),"new run replacement")
 	await frames();loaded=c.save_manager.load_controller();verify(loaded.ok() and not loaded.run.game_over and loaded.run.run_id==c.guild.state.run_id,"new run replaces ended autosave")
+## 승급 in a battle room (0.116.65): a placed material leaves the field, so the battle still starts.
+func promotion_in_battle_room() -> void:
+	var c:=fresh();await frames();c.select_room("0:3")
+	var bs:=TowerBattleScreen.new();bs.tower_controller=c;tree.root.add_child(bs);await frames()
+	var lead: GuildMemberState=c.guild.all_members()[0]
+	var m1: GuildMemberState=c.guild.create_member(lead.unit_type_id);var m2: GuildMemberState=c.guild.create_member(lead.unit_type_id)
+	bs.plan.place(lead.member_id,Vector2(120,400));bs.plan.place(m1.member_id,Vector2(120,520))
+	verify(c.content_action(&"promote",{"member_id":lead.member_id,"materials":[m1.member_id,m2.member_id]}).ok,"promotion in a battle room")
+	bs._refresh_roster();await frames()
+	verify(bs.plan.entries().size()==1 and bs.plan.get_entry(m1.member_id)==null,"a consumed material leaves the deployment")
+	bs.start_battle();await frames()
+	verify(is_instance_valid(bs.battle) and bs.battle.started,"…and the battle starts")
+	bs.queue_free();await frames()
 func promotion_events_prediction() -> void:
 	var c:=fresh();await frames();var s: SaveManager=c.save_manager
 	var a: GuildMemberState=c.guild.all_members()[0];var b: GuildMemberState=c.guild.all_members()[1];var donor: GuildMemberState=c.guild.create_member(0)
@@ -139,7 +152,7 @@ func conquest() -> void:
 		if not room.cleared:next=room.room_id;break
 	verify(not next.is_empty() and loaded.controller.select_room(next)==TowerNavigationPolicy.Code.OK,"remaining rooms freely explorable after load")
 func run(host: SceneTree,folder: String) -> void:
-	tree=host;location=folder;await transactions();await battle_checkpoint_retry();await outcomes();await promotion_events_prediction();await conquest()
+	tree=host;location=folder;await transactions();await battle_checkpoint_retry();await outcomes();await promotion_events_prediction();await promotion_in_battle_room();await conquest()
 	await frames()
 	for c in controllers:c.release_runtime_connections()
 	controllers.clear()

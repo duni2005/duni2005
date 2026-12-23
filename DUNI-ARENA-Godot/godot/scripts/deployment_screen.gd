@@ -157,6 +157,9 @@ func _refresh_roster() -> void:
 
 func _rebuild_roster() -> void:
 	roster_refresh_pending=false
+	# 승급 consumes its two materials: a placed unit that left the guild comes off the field.
+	for entry in plan.entries():
+		if guild.get_member(entry.member_id)==null:plan.remove(entry.member_id);board.queue_redraw()
 	var ids: Array=[]
 	for member in guild.all_members():
 		ids.append(member.member_id)
