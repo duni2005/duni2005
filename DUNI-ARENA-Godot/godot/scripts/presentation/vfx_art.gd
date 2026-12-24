@@ -106,36 +106,37 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			var critical: bool=e.kind=="critical";var tilt: float=float(e.get("spin_at",0))+float(e.get("spin",0))*t
 			var contact: Vector2=p-Vector2.from_angle(angle)*14
 			var pop: float=t/.2 if t<.2 else pow(1-(t-.2)/.8,1.6)
-			var length: float=(115.0 if critical else 76.0 if e.kind=="hit" else 60.0)*pop;var width: float=(9.0 if critical else 6.0)*pop
-			# Bright: a hot glow under the star, the star itself, and a white needle cross on top.
-			glow(c,contact,length*1.1,color.lightened(.4),.9*pop)
-			glow(c,contact,length*.5,Color.WHITE,.85*pop)
-			if critical:cross(c,contact,length*1.25,width*1.3,color,.75,tilt)
-			cross(c,contact,length,width,color.lightened(.45),1,tilt,8,.38)
+			var length: float=(160.0 if critical else 112.0 if e.kind=="hit" else 90.0)*pop;var width: float=(12.0 if critical else 8.5)*pop
+			# Bright and white: a hot white glow, a near-white star (a hint of the hit's colour on its
+			# edge), and a pure white needle cross on top.
+			var pale: Color=color.lerp(Color.WHITE,.75)
+			glow(c,contact,length*1.1,pale,.95*pop)
+			glow(c,contact,length*.6,Color.WHITE,pop)
+			if critical:cross(c,contact,length*1.2,width*1.3,color.lerp(Color.WHITE,.4),.8,tilt)
+			cross(c,contact,length,width,pale,1,tilt,8,.38)
 			cross(c,contact,length*.75,width*.45,Color.WHITE,1,tilt)
 			for i in range(5 if critical else 3):
 				var a: float=angle+(i-(2 if critical else 1))*.5;var d:=Vector2.from_angle(a);var at: Vector2=contact+d*(10+t*(46 if critical else 32))
 				c.draw_line(at-d*10*(1-t),at,Color(color.lightened(.4),fade),2.5 if critical else 1.8,VfxArt.aa)
 			return true
 		"parry_success","warrior_parry":
-			var contact: Vector2=p+Vector2.from_angle(angle)*24
-			# A blade-on-blade glint: a big white cross at the contact, a gold one on a perfect parry.
-			var snap: float=minf(1,t*8)*(1-pow(t,.6));var perfect: bool=e.get("perfect",false)
-			cross(c,contact,(150 if perfect else 95)*snap,(11 if perfect else 7)*snap,Color("ffe08a") if perfect else Color("8fefff"),fade,angle+PI/4,8)
-			for i in range(6):
-				# Hex shield plates flashing up round the defender.
-				var a0: float=angle-1.2+i*.4;c.draw_arc(p,r*.42+6*(i%2),a0,a0+.32,6,Color(Color("c8faff"),fade*.9),4*(1-t)+1,VfxArt.aa)
-			glow(c,contact,105*(1-t)+18,Color("75e8ff"),fade*.95)
-			flare(c,contact,angle+PI/2,125*(1-t),Color("efffff"),fade)
-			for i in range(3):
-				var phase: float=clampf((t-i*.12)/maxf(.01,1-i*.12),0,1)
-				if t<i*.12:continue
-				var radius: float=r*(.22+1.38*(1-pow(1-phase,2.6)))
-				pressure(c,p,angle,radius,Color("dcffff") if i==0 else Color("75d9ef"),pow(1-phase,1.6)*(.95-i*.15))
-			for i in range(8):
-				var a: float=angle+(i-3.5)*.3;var d:=Vector2.from_angle(a)
-				var at: Vector2=contact+d*(35+(1-pow(1-t,3))*120)
-				flare(c,at,a,18*(1-t),Color("c5faff"),fade*.75)
+			# 패링: a round, glowing blue shield bubble pops up round the defender (about its size),
+			# the rim flares where the blow landed, then it fades. A perfect parry adds a gold rim.
+			var perfect: bool=e.get("perfect",false);var pop: float=minf(1,t*7);var snap: float=minf(1,t*8)*(1-pow(t,.6))
+			var R: float=r*(.8+.2*pop)*(1+.06*sin(t*30)*(1-t))
+			var d:=Vector2.from_angle(angle);var contact: Vector2=p+d*R
+			glow(c,p,R*1.6,Color("5fd0ff"),.6*fade)
+			c.draw_circle(p,R,Color(Color("4fb8ff"),.26*fade))
+			c.draw_arc(p,R*.82,0,TAU,40,Color(Color("bff4ff"),.35*fade),1.5,VfxArt.aa)
+			c.draw_arc(p,R,0,TAU,48,Color(Color("dffbff"),fade),3.5*(1-t)+2,VfxArt.aa)
+			if perfect:c.draw_arc(p,R+5,0,TAU,48,Color(Color("ffe08a"),fade),2.5*(1-t)+1.5,VfxArt.aa)
+			# Gloss on the upper left, and the struck side of the rim burning white.
+			c.draw_arc(p,R*.72,-2.5,-1.5,10,Color(1,1,1,.6*fade),3,VfxArt.aa)
+			c.draw_arc(p,R,angle-.7,angle+.7,14,Color(1,1,1,fade),6*(1-t)+2,VfxArt.aa)
+			glow(c,contact,R*.7,Color("e8ffff"),.8*fade)
+			cross(c,contact,(46 if perfect else 34)*snap,(5 if perfect else 4)*snap,Color("ffe08a") if perfect else Color("bff4ff"),fade,angle+PI/4,8,.4)
+			for i in range(4):
+				var a: float=float(e.age)*3+i*TAU/4;star(c,p+Vector2.from_angle(a)*R,9,Color("e8ffff"),fade,a)
 			return true
 		"parry_fail":
 			# 패링 실패: a red guard ring cracking apart, its pieces falling, and a red X.

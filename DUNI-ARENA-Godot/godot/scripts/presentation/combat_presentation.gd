@@ -253,14 +253,14 @@ func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: flo
 	effects[-1]["angle"]=direction
 	generated[kind]=int(generated.get(kind,0))+1
 	if kind in QUIET_EFFECTS:return
-	var strong: bool=kind in ["explosion","ultimate","clash","parry_success","warrior_parry","death","shield_break"]
+	var strong: bool=kind in ["explosion","ultimate","clash","death","shield_break"]
 	var style: String="shard" if kind in ["reflect","shield_break"] else "heal" if kind in ["heal","vigor_totem"] else "spark"
 	particles.burst(point,color,24 if strong else 5 if kind in ["hit","critical"] else 7,260 if strong else 220 if kind in ["hit","critical"] else 120,direction,style,strong)
 	if kind=="explosion":
 		particles.burst(point,Color("ffbf72"),14,210,direction,"ember",true)
 		particles.burst(point,color,7,55,direction,"smoke",true)
 	elif kind in ["ultimate","transcendence"]:particles.burst(point,color,16,100,direction,"mote",true)
-	if kind in ["parry_success","warrior_parry"]:effects[-1].radius=135;effects[-1].life=.5;impact_pause(80);camera.impact(7.5,point)
+	if kind in ["parry_success","warrior_parry"]:effects[-1].radius=44;effects[-1].life=.45;impact_pause(70);camera.impact(4,point)
 	elif kind=="clash":effects[-1].radius=150;effects[-1].life=.36;impact_pause(80);camera.impact(8,point)
 	elif kind=="critical":effects[-1].life=.2;impact_pause(60);camera.impact(5,point);particles.burst(point,Color("fff0b0"),6,300,direction,"spark",true)
 	elif kind=="hit":effects[-1].life=.14;impact_pause(35)
@@ -1256,12 +1256,12 @@ func advance(delta: float) -> void:
 				add_effect(kind,e.point,tint,42 if kind=="clash" else 55 if kind=="ultimate" else 32)
 				if kind in ["parry_success","warrior_parry"]:
 					var defender: BattleUnit=battle.units.filter(func(u):return u.position.distance_to(e.point)<2).front() if battle.units.any(func(u):return u.position.distance_to(e.point)<2) else null
-					if defender!=null:effects[-1].angle=defender.facing;effects[-1].radius=135*defender.combat_scale()
+					if defender!=null:effects[-1].angle=defender.facing;effects[-1].radius=44*defender.combat_scale()
 					# 완벽 패링: a wider, longer flash and a harder shake.
 					if e.metadata.get("perfect",false):
-						effects[-1].radius*=ParryController.PERFECT_RANGE*1.2;effects[-1].life=.8;effects[-1]["perfect"]=true
-						particles.burst(e.point,Color("efffff"),30,380,0,"spark",true);camera.impact(12,e.point)
-				if kind in ["parry_success","warrior_parry"]:particles.burst(e.point,Color("c8faff"),18,320,effects[-1].angle,"shard",true)
+						effects[-1].radius*=1.2;effects[-1].life=.6;effects[-1]["perfect"]=true
+						particles.burst(e.point,Color("fff2c0"),12,240,0,"spark",true);camera.impact(6,e.point)
+				if kind in ["parry_success","warrior_parry"]:particles.burst(e.point,Color("c8faff"),8,200,effects[-1].angle,"spark",true)
 				if kind=="ultimate":
 					impact_pause(110);particles.burst(e.point,tint.lightened(.3),34,460,0,"spark",true);particles.burst(e.point,tint,18,180,-PI*.5,"mote",true)
 					particles.burst(e.point,Color.WHITE,14,520,0,"shard",true)
