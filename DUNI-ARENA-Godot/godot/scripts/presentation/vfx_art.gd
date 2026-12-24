@@ -35,11 +35,11 @@ static func flare(c: CanvasItem,p: Vector2,angle: float,length: float,color: Col
 	quad(c,FLARE,p,Vector2(length,length*.17),angle,Color(color,alpha))
 ## A sharp cross flash: `points` thin needle spikes (4 = "+", 8 adds the diagonals at 60%), a
 ## coloured edge round a white core.
-static func cross(c: CanvasItem,p: Vector2,length: float,width: float,color: Color,alpha: float=1,angle: float=0,points: int=4) -> void:
+static func cross(c: CanvasItem,p: Vector2,length: float,width: float,color: Color,alpha: float=1,angle: float=0,points: int=4,diagonal: float=.6) -> void:
 	if length<=0 or alpha<=0:return
 	for k in range(points):
 		var long: bool=points==4 or k%2==0
-		var d:=Vector2.from_angle(angle+k*TAU/points);var n:=d.orthogonal();var l: float=length*(1.0 if long else .6);var w: float=width*(1.0 if long else .7)
+		var d:=Vector2.from_angle(angle+k*TAU/points);var n:=d.orthogonal();var l: float=length*(1.0 if long else diagonal);var w: float=width*(1.0 if long else .7)
 		c.draw_colored_polygon(PackedVector2Array([p+n*w,p+d*l,p-n*w,p-d*w*.5]),Color(color,alpha))
 		c.draw_colored_polygon(PackedVector2Array([p+n*w*.45,p+d*l*.82,p-n*w*.45,p-d*w*.3]),Color(1,1,1,alpha))
 	c.draw_circle(p,width*1.1,Color(1,1,1,alpha))
@@ -102,15 +102,16 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 		"hit","critical","projectile_hit":
 			# Hit spark (as in action games): a small 4-point star at the contact point that pops
 			# open in 1-2 frames and shrinks away; short sparks fly on along the hit. No rings or waves.
-			var critical: bool=e.kind=="critical";var tilt: float=float(e.get("tilt",0))
+			# Each hit turns its star to a random angle and spins it a little while it flashes.
+			var critical: bool=e.kind=="critical";var tilt: float=float(e.get("spin_at",0))+float(e.get("spin",0))*t
 			var contact: Vector2=p-Vector2.from_angle(angle)*14
 			var pop: float=t/.2 if t<.2 else pow(1-(t-.2)/.8,1.6)
-			var length: float=(100.0 if critical else 64.0 if e.kind=="hit" else 50.0)*pop;var width: float=(9.0 if critical else 6.0)*pop
+			var length: float=(115.0 if critical else 76.0 if e.kind=="hit" else 60.0)*pop;var width: float=(9.0 if critical else 6.0)*pop
 			# Bright: a hot glow under the star, the star itself, and a white needle cross on top.
 			glow(c,contact,length*1.1,color.lightened(.4),.9*pop)
 			glow(c,contact,length*.5,Color.WHITE,.85*pop)
-			if critical:cross(c,contact,length*1.2,width*1.3,color,.75,tilt+PI/4)
-			cross(c,contact,length,width,color.lightened(.45),1,tilt,8)
+			if critical:cross(c,contact,length*1.25,width*1.3,color,.75,tilt)
+			cross(c,contact,length,width,color.lightened(.45),1,tilt,8,.38)
 			cross(c,contact,length*.75,width*.45,Color.WHITE,1,tilt)
 			for i in range(5 if critical else 3):
 				var a: float=angle+(i-(2 if critical else 1))*.5;var d:=Vector2.from_angle(a);var at: Vector2=contact+d*(10+t*(46 if critical else 32))

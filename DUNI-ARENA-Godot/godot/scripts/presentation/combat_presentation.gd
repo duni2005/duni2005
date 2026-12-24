@@ -249,7 +249,7 @@ func _draw_snowball(u: BattleUnit) -> void:
 func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: float=28,life: float=.45,direction: float=0) -> void:
 	if not point.is_finite():return
 	if effects.size()>=MAX_EFFECTS:effects.pop_front()
-	effects.append({"kind":kind,"point":point,"color":color,"radius":radius,"life":life,"age":0.0,"tilt":randf_range(-.35,.35)})
+	effects.append({"kind":kind,"point":point,"color":color,"radius":radius,"life":life,"age":0.0,"tilt":randf_range(-.35,.35),"spin_at":randf()*TAU,"spin":randf_range(-2.5,2.5)})
 	effects[-1]["angle"]=direction
 	generated[kind]=int(generated.get(kind,0))+1
 	if kind in QUIET_EFFECTS:return
