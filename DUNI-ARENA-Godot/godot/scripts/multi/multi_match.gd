@@ -220,6 +220,7 @@ func launch(on: BattleManager, seed_value: int) -> bool:
 	battle.room_id = "pvp:%d" % round_no;battle.synergy_guild = players[0].guild
 	# Each side's synergies come from its own guild.
 	battle.synergy_guilds = {0: players[0].guild, 1: players[1].guild}
+	battle.endgame_at = EndgamePhase.START
 	if not battle.start_battle(placements, seed_value):return false
 	_enable_turning()
 	if follower:battle.pacer = pace_steps

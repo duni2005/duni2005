@@ -56,6 +56,8 @@ const STATUS_COLORS={&"burn":Color("ff9a52"),&"burn_spread":Color("ffb27a"),&"po
 ## 0.95 item visuals (icons over heads, item effects, lasting looks).
 var item_fx: ItemFx
 var hunter_fx:=HunterFx.new()
+## real_age when 게임 종료 단계 began (its name pops in large, then settles).
+var endgame_seen: float=-99.0
 var card_fx:=CardFx.new()
 var kill_notices: Array[Dictionary]=[]
 ## Multi-kill (original spectator): kills within KILL_CHAIN_WINDOW battle seconds chain per killer.
@@ -835,6 +837,10 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,mr2,.5,Color("bfe6ff"))
 					impact_pause(70);camera.impact(9,e.point)
 				"familiar_fade":particles.burst(e.point,Color("8fd0ff"),10,80,-PI*.5,"mote",false)
+				"endgame_start":endgame_seen=real_age;camera.impact(6,Vector2.ONE*map_side*.5)
+				"endgame_burn":
+					number("status",e.point,float(e.metadata.get("hp_damage",0)),Color("ff5a6e"),int(e.metadata.get("actor_id",-1)))
+					particles.burst(e.point,Color("ff5a6e"),4,70,-PI*.5,"ember",false)
 				"void_mark":particles.burst(e.point,Color("8fd14f"),10,100,-PI*.5,"spark",false)
 				"void_transfer":
 					var vf: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
@@ -1921,6 +1927,21 @@ func _draw_battle() -> void:
 	EnemyStrategyView.draw_detail(self,battle,rect,board.strategy_actor_id)
 	if not external_kill_feed:_draw_kill_notices(rect)
 	_draw_multi_kill(rect)
+	if not battle.finished and EndgamePhase.active(battle):_draw_endgame(rect)
+## 게임 종료 단계: red edges beating once a second, and its name with this second's damage.
+func _draw_endgame(rect: Rect2) -> void:
+	var beat: float=1-fposmod(battle.clock.elapsed-battle.endgame_at,1.0)
+	var a: float=.3+.35*beat
+	var edge: float=minf(rect.size.x,rect.size.y)*.08
+	for i in range(4):
+		var k: float=float(i+1)/4
+		draw_rect(rect.grow(-edge*(1-k)),Color(1,.18,.25,a*(1-k)*.5),false,edge/4)
+	var since: float=real_age-endgame_seen
+	var size: int=18 if since>1.2 else int(18+10*(1-since/1.2))
+	var text: String="게임 종료 단계 · 매초 최대 HP %d%%" % maxi(1,roundi(EndgamePhase.share(maxi(1,battle.endgame_ticks))*100))
+	var at:=Vector2(rect.position.x,rect.position.y+rect.size.y*.16)
+	draw_string_outline(ArenaUI.heading_font(),at,text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,size,6,Color(0,0,0,.8))
+	draw_string(ArenaUI.heading_font(),at,text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,size,Color("ff8a96").lerp(Color.WHITE,beat*.4))
 func _draw_kill_notices(rect: Rect2) -> void:
 	if battle.clock.state!=BattleClock.State.NORMAL:return
 	var width: float=minf(252,rect.size.x-16)

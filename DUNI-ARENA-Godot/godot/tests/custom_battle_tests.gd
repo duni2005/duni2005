@@ -122,6 +122,7 @@ func run(tree: SceneTree) -> void:
 	prison_hunter(tree)
 	hound_lord(tree)
 	sorcerer(tree)
+	endgame_phase(tree)
 	void_nova(tree)
 	multi_match(tree)
 	multi_turning(tree)
@@ -3852,6 +3853,24 @@ func hound_lord(tree: SceneTree) -> void:
 	step(b,1.6)
 	verify(hounds[1].current_hp==hounds[1].max_hp,"called back, it is healed in full")
 	b.free()
+## 게임 종료 단계: from its start every unit loses 1% max HP a second, growing, through shields and 무적.
+func endgame_phase(tree: SceneTree) -> void:
+	var b: BattleManager=duel(tree,[[4,0,Vector2(150,400)],[4,1,Vector2(700,400)]])
+	b.started=true;var a: BattleUnit=b.units[0];var c: BattleUnit=b.units[1]
+	for u in b.units:u.stun_remaining=999
+	b.endgame_at=b.clock.elapsed+.5
+	a.shield_hp=500;a.shield_remaining=99;a.invincible_remaining=99
+	var hp_a: float=a.current_hp;var hp_c: float=c.current_hp
+	step(b,.4)
+	verify(a.current_hp==hp_a and c.current_hp==hp_c,"nothing before 게임 종료 단계")
+	step(b,.2)
+	verify(is_equal_approx(hp_a-a.current_hp,ceilf(a.max_hp*.01)) and is_equal_approx(hp_c-c.current_hp,ceilf(c.max_hp*.01)) and a.shield_hp==500,"1% of max HP, past shields and 무적")
+	var hp2: float=c.current_hp
+	step(b,1.0)
+	verify(is_equal_approx(hp2-c.current_hp,ceilf(c.max_hp*.0115)) and b.endgame_ticks==2,"it grows every second")
+	step(b,40)
+	verify(not a.alive and not c.alive,"in time everyone falls")
+	b.free()
 ## 소서러: 응축 마나 brings two 마나 소환수 that shoot at its attack speed, then dive and burst.
 func sorcerer(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.SORCERER;var syn: Array=SynergyCatalog.of(k)
@@ -3914,6 +3933,7 @@ func multi_match(tree: SceneTree) -> void:
 	m.submit(0,[]);verify(m.phase==MultiMatch.Phase.BATTLE and m.formations[0].size()==m.players[0].guild.living_members().size(),"확정 with nothing placed deploys every unit")
 	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
 	verify(m.launch(b,99) and b.units.filter(func(u):return u.team==1).all(func(u):return u.position.x>400),"the battle starts; the opponent stands mirrored on the right")
+	verify(b.endgame_at==70.0,"멀티 battles reach 게임 종료 단계 at 1:10")
 	verify(p0.last_formation.entries.size()==m.formations[0].size() and p1.last_formation.entries[0].position==m.formations[1][0].position,"the deployment is kept for the next round")
 	step(b,180)
 	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")

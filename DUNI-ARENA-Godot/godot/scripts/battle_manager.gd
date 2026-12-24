@@ -15,6 +15,9 @@ const ARCHER: UnitData = preload("res://data/archer.tres")
 @export var common_combat_enabled: bool = true
 ## Custom battle: any number of teams/free-for-all units, every unit may use transcendence.
 var custom_mode: bool = false
+## 게임 종료 단계 (EndgamePhase): its start in battle seconds (-1: never) and the seconds it has burned.
+var endgame_at: float = -1.0
+var endgame_ticks: int = 0
 ## Per-team colours when set (전투 예측: up to five teams); otherwise blue against red.
 var team_colors: Array[Color] = []
 ## The team this phone plays (멀티 대전 guest: 1): shown as the blue side. Display only.
@@ -494,6 +497,7 @@ func spawn_combat_wave(kind: StringName, point: Vector2, sources: Array, radius:
 	if combat_waves.size() > 24: combat_waves.pop_front()
 	return wave
 func simulate_common(delta: float) -> void:
+	if endgame_at>=0:EndgamePhase.advance(self,delta)
 	if has_meta("jet_victim"):SynergyCatalog.finish_offering(self)
 	if not synergy_tiers.is_empty():SynergyCatalog.tick(self,delta)
 	if full_characters_enabled:
