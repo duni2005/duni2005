@@ -2036,6 +2036,7 @@ func cards_0990(tree: SceneTree) -> void:
 	plan.place(members[0].member_id,Vector2(100,220));plan.place(members[1].member_id,Vector2(100,620))
 	var session := RoomBattleSession.new(guild,room)
 	verify(session.start(plan,b,31),"a room battle with passives starts")
+	verify(b.endgame_at==EndgamePhase.TOWER_START and EndgamePhase.TOWER_START==120.0,"탑 전투 reach 게임 종료 단계 at 2:00")
 	var tp: TurningPointManager=b.turning
 	var allies: Array=BattlePassives.allies(b)
 	verify(BattlePassives.active(b)==[&"rally",&"command_flag",&"indomitable",&"lunchbox"],"passives on once per kind, in hand order")
@@ -3871,6 +3872,12 @@ func endgame_phase(tree: SceneTree) -> void:
 	step(b,40)
 	verify(not a.alive and not c.alive,"in time everyone falls")
 	b.free()
+	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(4,1,Vector2(200,400));cs.setup.add(4,2,Vector2(600,400))
+	cs.start_battle();cs.battle.set_physics_process(false)
+	cs._force_endgame();cs.battle.simulate(1.0/60);cs._process(0)
+	verify(EndgamePhase.active(cs.battle) and cs.battle.endgame_ticks==1 and cs.endgame_button.disabled,"커스텀 전투: the 종료 단계 button starts it at once")
+	cs.queue_free()
 ## 소서러: 응축 마나 brings two 마나 소환수 that shoot at its attack speed, then dive and burst.
 func sorcerer(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.SORCERER;var syn: Array=SynergyCatalog.of(k)
@@ -4608,6 +4615,7 @@ func custom_turning(tree: SceneTree) -> void:
 	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
 	cs.setup.add(0,1,Vector2(200,400));cs.setup.add(1,1,Vector2(220,480));cs.setup.add(0,2,Vector2(600,400))
 	cs.start_battle();var b: BattleManager=cs.battle;b.set_physics_process(false)
+	verify(b.endgame_at<0 and is_instance_valid(cs.endgame_button),"커스텀 전투: no 게임 종료 단계 until its button")
 	cs.open_turning_point()
 	for i in 200:
 		b.simulate(1.0/60)

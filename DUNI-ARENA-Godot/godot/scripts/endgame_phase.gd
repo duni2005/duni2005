@@ -1,9 +1,10 @@
 class_name EndgamePhase
 extends RefCounted
-## 게임 종료 단계 (멀티 대전): once a battle has run START seconds, every unit loses fixed HP each
+## 게임 종료 단계 (멀티 대전 START, 탑 전투 TOWER_START; 커스텀 전투 by its button): once a battle has run that long, every unit loses fixed HP each
 ## second that nothing can lower (no defence, shield, evasion or invincibility): BASE of its max
 ## HP on the first second, GROWTH times more each second after.
 const START: float = 70.0
+const TOWER_START: float = 120.0
 const BASE: float = .01
 const GROWTH: float = 1.15
 

@@ -51,6 +51,7 @@ var records_dialog: AcceptDialog
 var records_label: Label
 ## 터닝포인트 (by hand): every active card, no time limit, any unit as the target.
 var turning_button: Button
+var endgame_button: Button
 var turning_panel: TurningPointPanel
 
 const LIBRARY_CARD := Vector2(66,80)
@@ -388,6 +389,7 @@ func start_battle() -> void:
 	for child in trans_row.get_children():trans_row.remove_child(child);child.queue_free()
 	var refill:=_button(trans_row,"초월 충전",_refill);refill.custom_minimum_size=Vector2(60,56);refill.add_theme_font_size_override("font_size",11);refill.tooltip_text="생존 유닛의 초월 게이지 충전";ArenaUI.quiet(refill)
 	turning_button=_button(trans_row,"터닝\n포인트",open_turning_point);turning_button.name="TurningPoint";turning_button.custom_minimum_size=Vector2(60,56);turning_button.add_theme_font_size_override("font_size",11);turning_button.tooltip_text="모든 전략카드를 쓰는 터닝포인트";ArenaUI.quiet(turning_button)
+	endgame_button=_button(trans_row,"종료\n단계",_force_endgame);endgame_button.name="Endgame";endgame_button.custom_minimum_size=Vector2(60,56);endgame_button.add_theme_font_size_override("font_size",11);endgame_button.tooltip_text="게임 종료 단계를 바로 시작";ArenaUI.quiet(endgame_button)
 	for u in battle.units:
 		var card:=ArenaCard.new();card.card_type="party";card.type_id=u.data.type_id;card.title=u.data.display_name;card.custom_minimum_size=Vector2(48,56);card.set_meta("actor",u.actor_id());trans_row.add_child(card)
 		card.gui_input.connect(_trans_input.bind(u.actor_id(),card))
@@ -443,6 +445,10 @@ func open_turning_point() -> void:
 ## Cards with nothing to work on here: enemy special strategies (교란, 차단, 해제 마법서, 역이용)
 ## and the other player of 멀티 대전 (역습 준비, 모방).
 const SANDBOX_OFF: Array[StringName]=[&"disrupt",&"block",&"seal",&"usurp",&"counter",&"mimic"]
+## 종료 단계: 게임 종료 단계 starts now.
+func _force_endgame() -> void:
+	if not is_instance_valid(battle) or battle.finished or EndgamePhase.active(battle):return
+	battle.endgame_at=battle.clock.elapsed
 func _refill() -> void:
 	if not is_instance_valid(battle):return
 	for u in battle.units:
@@ -473,6 +479,7 @@ func _process(dt: float) -> void:
 	turning_panel.refresh(turning)
 	var holding: bool=turning_panel.visible
 	trans_scroll.visible=not holding;battle_toolbar.visible=not holding
+	if is_instance_valid(endgame_button):endgame_button.disabled=battle.finished or battle.ending or EndgamePhase.active(battle)
 	if is_instance_valid(turning_button):turning_button.disabled=battle.finished or battle.ending or turning!=null and turning.current!=null and not turning.current.resolved
 	if holding and turning.is_paused() and turning.current!=null:board.selected_actor_id=turning.current.selected_actor_id
 	if winner_for!=null:

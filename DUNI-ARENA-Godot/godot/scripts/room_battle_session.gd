@@ -32,6 +32,7 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 		return false
 	battle = manager
 	battle.room_id = room.room_id
+	battle.endgame_at = EndgamePhase.TOWER_START
 	# 0.97 items read the room and the sortie: 용사의 휘장, 고독한 왕의 검, 계약의 인장.
 	battle.set_meta("room_type", room.room_type)
 	battle.trials.assign(TrialCatalog.active(room, guild.state));battle.trial_floor = room.floor_index + 1
