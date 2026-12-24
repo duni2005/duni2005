@@ -201,7 +201,7 @@ static func validate_room(room: RoomState) -> String:
 	if not TrialCatalog.valid(room.trials) or not room.trials.is_empty() and not RoomType.is_combat(room.room_type):return "room_trials"
 	if not room.field_objects.all(func(row):return FieldObjects.valid_row(row)):return "room_field_objects"
 	if room.recruit!=null:
-		if room.room_type!=RoomType.RECRUIT or room.recruit.revision<0 or not room.recruit.offers.size() in [3,TowerContentService.RECRUIT_SLOTS]:return "recruit"
+		if room.room_type!=RoomType.RECRUIT or room.recruit.revision<0 or not room.recruit.offers.size() in [3,4,TowerContentService.RECRUIT_SLOTS]:return "recruit"
 		seen={}
 		for offer in room.recruit.offers:
 			if not id_ok(offer.offer_id) or seen.has(offer.offer_id) or CharacterCatalog.all().get(offer.unit_type_id)==null or offer.gold_price<0 or offer.token_price<0:return "recruit_offer"

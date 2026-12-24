@@ -168,7 +168,7 @@ func content_and_save() -> void:
 			var content: TowerContentScreen=tower.content_screen
 			verify(content!=null and inside(content.scroll),"content mobile scroll "+String(room.room_type))
 			await capture("mobile-"+String(room.room_type))
-			if room.room_type==RoomType.RECRUIT:verify(room.recruit.offers.size()==TowerContentService.RECRUIT_SLOTS,"four persistent recruit candidates")
+			if room.room_type==RoomType.RECRUIT:verify(room.recruit.offers.size()==TowerContentService.RECRUIT_SLOTS,"five persistent recruit candidates")
 			else:
 				# Items and strategy cards share the first tab, items first.
 				verify(content.offers_grid.get_child_count()==room.shop.offers.size() and content.offers_grid.get_children().map(func(c):return c.slot_kind)==room.shop.offers.filter(func(o):return o.category==&"equipment").map(func(_o):return "item")+room.shop.offers.filter(func(o):return o.category==&"card").map(func(_o):return "card"),"one shelf: items, then strategy cards")

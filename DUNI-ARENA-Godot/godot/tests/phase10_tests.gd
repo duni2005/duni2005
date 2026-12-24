@@ -75,7 +75,7 @@ func recruit_shop() -> void:
 	var t:=tower();t.select_room("0:0");var room: RoomState=t.current_room();var offers: Array[RecruitOffer]=room.recruit.offers
 	var distinct: Dictionary={}
 	for offer in offers:distinct[offer.unit_type_id]=true
-	verify(offers.size()==TowerContentService.RECRUIT_SLOTS and distinct.size()==4,"four distinct offers")
+	verify(offers.size()==TowerContentService.RECRUIT_SLOTS and distinct.size()==5,"five distinct offers")
 	# Candidates show up with their price's odds at the guild's odds level (first slot: every price
 	# still available).
 	var odds_tower:=tower();odds_tower.select_room("0:0")
@@ -198,7 +198,7 @@ func growth_rules() -> void:
 	for i in range(5):
 		var gold: int=t.guild.state.gold;var result: Dictionary=t.content_action(&"sortie_upgrade")
 		limits.append(result.outcome.sortie_limit if result.ok else -1);spent.append(gold-t.guild.state.gold)
-	verify(limits==[4,5,6,7,8] and spent==[500,800,1200,1700,2300],"five sortie upgrades: 500/800/1200/1700/2300 G, +1 each")
+	verify(limits==[4,5,6,7,8] and spent==[500,900,1500,2300,3300],"five sortie upgrades: 500/900/1500/2300/3300 G, +1 each")
 	var gold: int=t.guild.state.gold
 	t.guild.state.gold=100000
 	for i in range(6):t.content_action(&"sortie_upgrade")
@@ -213,7 +213,7 @@ func growth_rules() -> void:
 		limits.append(result.outcome.roster_limit if result.ok else -1);spent.append(gold-t.guild.state.gold)
 	verify(limits==[12,14,16,18,-1] and spent==[300,500,800,1200,0],"roster upgrades: 300/500/800/1200 G, +2 each, then max")
 	for i in range(GrowthRules.ODDS_COSTS.size()):verify(t.content_action(&"odds_upgrade").ok,"odds upgrade")
-	verify(t.guild.state.odds_level==4 and not t.content_action(&"odds_upgrade").ok and GrowthRules.recruit_odds(t.guild.state)[5]==13,"odds top out at level 5 (legendary 13%)")
+	verify(t.guild.state.odds_level==4 and not t.content_action(&"odds_upgrade").ok and GrowthRules.recruit_odds(t.guild.state)[5]==9,"odds top out at level 5 (legendary 9%)")
 	# A full guild cannot recruit: nothing is spent and the candidate stays.
 	t=tower();t.select_room("0:0");t.guild.state.tokens=30
 	while t.guild.all_members().size()<GrowthRules.roster_limit(t.guild.state):t.guild.create_member(0)

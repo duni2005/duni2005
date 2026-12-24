@@ -234,16 +234,17 @@ func _enter(style: String) -> void:
 		content_box.modulate.a=1
 		if motion_tab!=page:return
 	UiMotion.entrance(UiMotion.cells(content_box),style)
-## Candidates in one row of four that fits without scrolling. Tapping a card opens the unit's info
+## Candidates in one row (TowerContentService.RECRUIT_SLOTS) that fits without scrolling. Tapping a card opens the unit's info
 ## sheet; only its 영입 button buys. The guild's head count sits by the reroll.
 func render_recruit(node: RoomState) -> void:
 	var view: Vector2=get_viewport_rect().size
-	var grid:=GridContainer.new();grid.name="Candidates";grid.columns=4;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation",10);grid.add_theme_constant_override("v_separation",10)
+	var grid:=GridContainer.new();grid.name="Candidates";grid.columns=TowerContentService.RECRUIT_SLOTS;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var gap: int=10 if view.x>=600 else 5
+	grid.add_theme_constant_override("h_separation",gap);grid.add_theme_constant_override("v_separation",10)
 	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
 	# Reroll sits centred under the recruit cards.
 	var reroll_row:=HBoxContainer.new();reroll_row.alignment=BoxContainer.ALIGNMENT_CENTER;reroll_row.add_theme_constant_override("separation",12);content_box.add_child(reroll_row)
-	var width: float=minf(184,(minf(860,view.x)-70)/4);var height: float=clampf(view.y-560,190,250)
+	var width: float=minf(170,(minf(940,view.x)-46-gap*4)/TowerContentService.RECRUIT_SLOTS);var height: float=clampf(view.y-560,190,250)
 	for offer in node.recruit.offers:
 		var data: UnitData=controller.guild.definition(offer.unit_type_id)
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);grid.add_child(cell)

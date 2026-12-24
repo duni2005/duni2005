@@ -31,19 +31,21 @@ static func star_points(stars: int) -> float:return STAR_POINTS[clampi(stars, 0,
 ## Units that may sortie into a tower battle, before any upgrade.
 const SORTIE_BASE: int = 3
 ## Gold for each sortie upgrade, in order (+1 unit each; at most SORTIE_BASE + 11 = 14).
-const SORTIE_COSTS: Array[int] = [500, 800, 1200, 1700, 2300, 3000, 3800, 4700, 5700, 6800, 8000]
+## 0.116.68: each step costs more than the last (+400, +600, ... +2700).
+const SORTIE_COSTS: Array[int] = [500, 900, 1500, 2300, 3300, 4500, 6000, 7800, 9900, 12300, 15000]
 ## Members the guild can hold (dead ones count), before any upgrade; each upgrade adds ROSTER_STEP.
 const ROSTER_BASE: int = 10
 const ROSTER_STEP: int = 2
 const ROSTER_COSTS: Array[int] = [300, 500, 800, 1200]
 ## Recruit odds (%) by recruit price (1-5 tokens) at each odds upgrade level: higher levels shift
 ## candidates towards rarer units, like a shop level.
+## 0.116.68: five candidates instead of four, so rarer prices come up less often.
 const RECRUIT_ODDS: Array = [
-	{1:40, 2:30, 3:18, 4:9, 5:3},
-	{1:32, 2:30, 3:22, 4:12, 5:4},
-	{1:25, 2:28, 3:25, 4:16, 5:6},
+	{1:46, 2:30, 3:15, 4:7, 5:2},
+	{1:38, 2:31, 3:19, 4:9, 5:3},
+	{1:31, 2:30, 3:23, 4:12, 5:4},
+	{1:24, 2:28, 3:26, 4:16, 5:6},
 	{1:18, 2:25, 3:28, 4:20, 5:9},
-	{1:12, 2:20, 3:30, 4:25, 5:13},
 ]
 const ODDS_COSTS: Array[int] = [400, 700, 1100, 1600]
 

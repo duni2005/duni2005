@@ -5,7 +5,7 @@ const REROLL_COST = 150
 const SHOP_REROLL_COST = 200
 const SHOP_REROLL_STEP = 150
 ## Candidates per recruit room (rooms entered before 0.56.0 keep their three).
-const RECRUIT_SLOTS = 4
+const RECRUIT_SLOTS = 5
 ## Hot spring: the bath gives living members HOT_SPRING_HEAL of max HP and HOT_SPRING_GAUGE of the
 ## ultimate gauge; the lottery costs HOT_SPRING_COST gold.
 const HOT_SPRING_COST = 150

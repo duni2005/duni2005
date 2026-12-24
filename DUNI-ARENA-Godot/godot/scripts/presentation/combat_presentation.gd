@@ -25,6 +25,8 @@ var generated: Dictionary={}
 var particles:=VisualParticles.new()
 var parent_transform:=Transform2D.IDENTITY
 var flashes: Dictionary={}
+## Hit shake per unit: {"age", "life", "amp", "dir"} (drawn offset only).
+var shakes: Dictionary={}
 # A presentation freeze reproduces impact punctuation without changing simulation/TP time.
 var impact_remaining: float=0
 var impact_cooldown: float=0
@@ -319,6 +321,8 @@ func _damage(source,target,out: DamageOutcome) -> void:
 	if out.ignored:add_effect("gift_text",target.position+Vector2(0,-40),Color("bfe6ff"),0,.7);effects[-1]["text"]="무시"
 	if out.hp_damage>0:
 		flashes[target.battle_id]=.15
+		var hit_dir: Vector2=(target.position-source.position).normalized() if is_instance_valid(source) and source.position.distance_to(target.position)>1 else Vector2.RIGHT
+		shakes[target.battle_id]={"age":0.0,"life":.3 if out.critical else .22,"amp":(17.0 if out.critical else 10.0)*target.combat_scale(),"dir":hit_dir}
 		# 홀리우드's vines strike up from the ground, not from where it stands.
 		var from_ground: bool=is_instance_valid(source) and source.data.type_id==CharacterCatalog.HOLLYWOOD
 		add_effect("critical" if out.critical else "hit",target.position,ArenaUI.GOLD if out.critical else AttackVisuals.ink(source.data.type_id) if is_instance_valid(source) else Color("fff3d1"),95 if out.critical else 28,.32 if out.critical else .24,(target.position-source.position).angle() if is_instance_valid(source) else 0)
@@ -470,6 +474,9 @@ func advance(delta: float) -> void:
 	impact_cooldown=maxf(0,impact_cooldown-delta);impact_remaining=maxf(0,impact_remaining-delta)
 	if impact_remaining<=0:particles.advance(delta)
 	for id in flashes:flashes[id]=maxf(0,float(flashes[id])-delta)
+	for id in shakes.keys():
+		shakes[id].age=float(shakes[id].age)+delta
+		if float(shakes[id].age)>=float(shakes[id].life):shakes.erase(id)
 
 	for collection in [effects,numbers,afterimages]:
 		for e in collection:e.age=float(e.age)+delta
@@ -1256,9 +1263,11 @@ func advance(delta: float) -> void:
 						particles.burst(e.point,Color("efffff"),30,380,0,"spark",true);camera.impact(12,e.point)
 				if kind in ["parry_success","warrior_parry"]:particles.burst(e.point,Color("c8faff"),18,320,effects[-1].angle,"shard",true)
 				if kind=="ultimate":
-					impact_pause(90);particles.burst(e.point,tint.lightened(.3),26,360,0,"spark",true);particles.burst(e.point,tint,14,160,-PI*.5,"mote",true)
+					impact_pause(110);particles.burst(e.point,tint.lightened(.3),34,460,0,"spark",true);particles.burst(e.point,tint,18,180,-PI*.5,"mote",true)
+					particles.burst(e.point,Color.WHITE,14,520,0,"shard",true)
+					if use_shader_fx:shader_fx.shock(e.point,300,.6,tint)
 					effects[-1]["actor"]=String(e.metadata.get("actor",""));effects[-1]["type"]=int(e.metadata.get("type",0));effects[-1].life=.9
-					add_effect("ult_flash",e.point,tint,0,.55)
+					add_effect("ult_flash",e.point,tint,0,.75)
 				if kind in ["clash","ultimate"]:camera.impact(5,e.point);camera.focus(e.point)
 		for u in battle.units:
 			var old: Dictionary=previous.get(u.battle_id,{"hp":u.current_hp,"shield":0,"stun":0,"inv":0})
@@ -1808,11 +1817,15 @@ func _draw_battle() -> void:
 			# 궁극기: the field dims to the caster's colour, light rays burst out, two rings race away.
 			draw_rect(Rect2(0,0,map_side,map_side),Color(Color(e.color).darkened(.6),.22*pow(1-t,2)))
 			draw_rect(Rect2(0,0,map_side,map_side),Color(e.color,.1*pow(1-t,2)))
-			for i in range(16):
-				var a: float=i*TAU/16+float(e.get("tilt",0));var d:=Vector2.from_angle(a);var l: float=(90+70*float(i%3))*(1-pow(1-minf(1,t*3),2))
-				var n:=d.orthogonal()*(7 if i%2==0 else 4)*(1-t)
-				draw_colored_polygon(PackedVector2Array([e.point+d*30+n,e.point+d*(30+l),e.point+d*30-n]),Color(Color(e.color).lightened(.5),.85*(1-t)))
-			VfxArt.cross(self,e.point,120*minf(1,t*8)*(1-t),10*(1-t),Color(e.color).lightened(.3),1-t,float(e.get("tilt",0)),8)
+			# A white-hot burst in the first instant.
+			if t<.12:draw_circle(e.point,90*(1-t/.12)+30,Color(1,1,1,.85*(1-t/.12)))
+			VfxArt.glow(self,e.point,220*(1-t*.5),e.color,.8*(1-t))
+			for i in range(20):
+				var a: float=i*TAU/20+float(e.get("tilt",0))+t*.4;var d:=Vector2.from_angle(a);var l: float=(140+110*float(i%3))*(1-pow(1-minf(1,t*3),2))
+				var n:=d.orthogonal()*(11 if i%2==0 else 6)*(1-t)
+				draw_colored_polygon(PackedVector2Array([e.point+d*30+n,e.point+d*(30+l),e.point+d*30-n]),Color(Color(e.color).lightened(.5),.9*(1-t)))
+			VfxArt.cross(self,e.point,210*minf(1,t*8)*(1-t),15*(1-t),Color(e.color).lightened(.3),1-t,float(e.get("tilt",0)),8)
+			VfxArt.cross(self,e.point,150*minf(1,t*8)*(1-t),5*(1-t),Color.WHITE,1-t,float(e.get("tilt",0)))
 			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.55*(1-t)),5*(1-t)+1.5,true)
 			VfxArt.arc(self,e.point,20+t*300,0,TAU,72,Color(1,1,1,.5*(1-t)),3*(1-t)+1,true)
 		elif e.kind=="soul_gather":
@@ -1995,6 +2008,12 @@ class BarOverlay extends Control:
 				var upright: Transform2D=MirrorView.upright(host.parent_transform,u.position.x);draw_set_transform_matrix(upright)
 				host.draw_marks(self,u,host.draw_bars(self,u,upright),upright)
 var bar_overlay: BarOverlay
+## A struck unit jolts back along the hit, then rattles side to side and settles.
+func _shake(id: int) -> Vector2:
+	if not shakes.has(id):return Vector2.ZERO
+	var s: Dictionary=shakes[id];var t: float=float(s.age)/float(s.life);var d: Vector2=s.dir
+	var k: float=float(s.amp)*pow(1-t,2)
+	return d*k*(1.0 if t<.15 else cos(t*40))+d.orthogonal()*k*.6*sin(t*55)
 func _unit(u: BattleUnit,parent: Transform2D) -> void:
 	var at: Vector2=u.position;var radius: float=25*u.combat_scale();var color: Color=u.team_color()
 	var pose_override: Dictionary={}
@@ -2003,7 +2022,7 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 		var t: float=clampf((battle.clock.elapsed-float(row.start))/float(row.life),0,1)
 		var swing: float=1-pow(1-t,3)
 		pose_override={"key":"0:basic","index":13+roundi(swing*11),"angle":row.angle,"weapon_scale":1.4,"swing":swing}
-	CharacterPainter.draw_unit(self,u,parent,float(flashes.get(u.battle_id,0))/.15,pose_override)
+	CharacterPainter.draw_unit(self,u,parent,float(flashes.get(u.battle_id,0))/.15,pose_override,_shake(u.battle_id))
 	_ability_state(u,parent)
 	# HP bar: dark outlined well and bright team-colour fill, never smaller than ~28x4 screen px
 	# however far the board is scaled down on a phone.

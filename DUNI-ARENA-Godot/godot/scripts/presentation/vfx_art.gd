@@ -105,10 +105,13 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			var critical: bool=e.kind=="critical";var tilt: float=float(e.get("tilt",0))
 			var contact: Vector2=p-Vector2.from_angle(angle)*14
 			var pop: float=t/.2 if t<.2 else pow(1-(t-.2)/.8,1.6)
-			var length: float=(56.0 if critical else 34.0 if e.kind=="hit" else 28.0)*pop;var width: float=(6.0 if critical else 3.6)*pop
-			if critical:cross(c,contact,length*1.25,width*1.3,color,.55,tilt+PI/4)
-			cross(c,contact,length,width,color.lightened(.3),1,tilt,8)
-			glow(c,contact,length*.8,color,.35*pop)
+			var length: float=(100.0 if critical else 64.0 if e.kind=="hit" else 50.0)*pop;var width: float=(9.0 if critical else 6.0)*pop
+			# Bright: a hot glow under the star, the star itself, and a white needle cross on top.
+			glow(c,contact,length*1.1,color.lightened(.4),.9*pop)
+			glow(c,contact,length*.5,Color.WHITE,.85*pop)
+			if critical:cross(c,contact,length*1.2,width*1.3,color,.75,tilt+PI/4)
+			cross(c,contact,length,width,color.lightened(.45),1,tilt,8)
+			cross(c,contact,length*.75,width*.45,Color.WHITE,1,tilt)
 			for i in range(5 if critical else 3):
 				var a: float=angle+(i-(2 if critical else 1))*.5;var d:=Vector2.from_angle(a);var at: Vector2=contact+d*(10+t*(46 if critical else 32))
 				c.draw_line(at-d*10*(1-t),at,Color(color.lightened(.4),fade),2.5 if critical else 1.8,VfxArt.aa)
