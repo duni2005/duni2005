@@ -815,6 +815,26 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("ffcf8a"),18,220,0,"spark",true)
 				"hound_heal":particles.burst(e.point,Color("7fe0a0"),10,90,-PI*.5,"heal",false)
 				"hound_fade":particles.burst(e.point,Color("c9a27a"),10,80,-PI*.5,"smoke",false)
+				"mana_condense":
+					# 응축 마나: mana pulled into the sorcerer, then thrown out to where each familiar forms.
+					add_effect("slime_ring",e.point,Color("9fc4ff"),150,.5);add_effect("hero_shock",e.point,Color("7fa8ff"),110,.45)
+					particles.burst(e.point,Color("c9dcff"),22,240,0,"mote",true)
+					for pt in e.metadata.get("points",[]):
+						var fp: Vector2=CharacterPersistence.vector(pt,e.point) if pt is Dictionary else pt
+						add_effect("bounty_tracer",e.point,Color("b8d4ff"),0,.35);effects[-1]["to"]=fp
+					if use_shader_fx:shader_fx.shock(e.point,140,.45,Color("b8d4ff"))
+				"familiar_spawn":
+					add_effect("slime_ring",e.point,Color("8fd0ff"),60,.4)
+					particles.burst(e.point,Color("bfe6ff"),12,150,-PI*.5,"mote",true)
+				"familiar_dive":particles.burst(e.point,Color("8fd0ff"),10,180,0,"spark",true)
+				"familiar_burst":
+					var mr2: float=float(e.metadata.get("radius",120))
+					add_effect("hero_shock",e.point,Color("6fb4ff"),mr2*1.3,.55);add_effect("slime_ring",e.point,Color("d8f0ff"),mr2,.45)
+					add_effect("explosion",e.point,Color("9fd0ff"),mr2*.6,.4)
+					particles.burst(e.point,Color("bfe6ff"),26,mr2*2.6,0,"shard",true);particles.burst(e.point,Color("6fb4ff"),14,mr2*1.6,0,"mote",true)
+					if use_shader_fx:shader_fx.shock(e.point,mr2,.5,Color("bfe6ff"))
+					impact_pause(70);camera.impact(9,e.point)
+				"familiar_fade":particles.burst(e.point,Color("8fd0ff"),10,80,-PI*.5,"mote",false)
 				"void_mark":particles.burst(e.point,Color("8fd14f"),10,100,-PI*.5,"spark",false)
 				"void_transfer":
 					var vf: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)

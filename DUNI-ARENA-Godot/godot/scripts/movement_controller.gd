@@ -59,6 +59,8 @@ func advance_common(unit, delta: float) -> void:
 		if unit.data.type_id==12 and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		# 사냥개 called back by its lord: runs to it.
 		if unit.data.type_id==CharacterCatalog.HOUND and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
+		# 마나 소환수: its last flight into the nearest enemy.
+		if unit.data.type_id==CharacterCatalog.MANA_FAMILIAR and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		# 스키 마스터: its run (to the edge, set, ski across) takes over its movement.
 		if unit.data.type_id==CharacterCatalog.SKI_MASTER and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		# 크람푸스 (기회주의): runs to a quiet corner until it sees prey.

@@ -83,6 +83,8 @@ const STATS = {
 	"royal_warrior":[&"physical", 60, 10, 10, 34, 10],
 	"giant_slime":[&"physical", 50, 5, 5, 40, 10],
 	"black_hunter":[&"physical", 55, 8, 8, 44, 10],
+	"sorcerer":[&"magic", 35, 0, 10, 10, 30],
+	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
@@ -276,6 +278,11 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.5, [&"projectile"], "검은 리볼버 (6발 후 8초 장전)"],
 		&"dagger":[&"basic", &"physical", 0, 0.8, [&"melee"], "단검 (장전 중)"],
 		&"daggers":[&"passive", &"physical", 10, 0.9, [&"projectile", &"bleed"], "단검 세례 (특수전략 · 출혈 12스택)"]},
+	"sorcerer":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "마나탄"]},
+	"mana_familiar":{
+		&"basic":[&"basic", &"magic", 0, 0.7, [&"projectile", &"summon"], "마나 투사체"],
+		&"shock":[&"basic", &"magic", 20, 2.2, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},
 	"royal_warrior":{
 		&"basic":[&"basic", &"physical", 0, 1.15, [&"melee"], "왕검 베기"],
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],

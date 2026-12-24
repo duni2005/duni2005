@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0:return false
@@ -257,6 +257,18 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		canvas.draw_line(at-dir*8*scale,at+dir*12*scale,Color("ffffff"),1.2,VfxArt.aa)
 	elif kind=="star":
 		for i in range(4):VisualShapes.streak(canvas,at,time*2+i*PI/2,20*scale,4*scale,Color("f0e5ff"),.9)
+	elif kind=="sorcererBolt":
+		# 마나탄: a bright mana orb with a pale trail and a turning star at its core.
+		VfxArt.glow(canvas,at,28*scale,Color("9fb8ff"),.55)
+		VisualShapes.streak(canvas,at,a,52*scale,10*scale,Color("b8c8ff"),.7)
+		canvas.draw_circle(at,7*scale,Color("e8eeff"))
+		VfxArt.cross(canvas,at,26*scale,3*scale,Color.WHITE,.9,time*5)
+	elif kind=="manaBolt":
+		# 마나 투사체: a slow, heavy blue sphere pulsing as it floats.
+		var pulse: float=1+.15*sin(time*9)
+		VfxArt.glow(canvas,at,34*scale*pulse,Color("6fb4ff"),.5)
+		for i in range(3):canvas.draw_circle(at,(13-i*4)*scale*pulse,Color(Color("8fd0ff").lerp(Color.WHITE,i*.35),.35+i*.25))
+		for i in range(3):canvas.draw_arc(at,17*scale,time*4+i*TAU/3,time*4+i*TAU/3+.8,8,Color("d8f0ff",.8),2*scale,VfxArt.aa)
 	else:
 		for i in range(3):canvas.draw_circle(at,(10-i*3)*scale,Color(c,.08+i*.12))
 		VisualShapes.streak(canvas,at,a,30*scale,9*scale,c,.85)

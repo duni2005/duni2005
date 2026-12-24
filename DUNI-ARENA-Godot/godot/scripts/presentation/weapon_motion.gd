@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -198,6 +198,15 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 			canvas.draw_colored_polygon(head,Color(Color("11161c"),alpha))
 			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(30,-2),xf*Vector2(37,-14),xf*Vector2(44,-11),xf*Vector2(42,4),xf*Vector2(36,2)]),Color(Color("b9c2cc"),alpha))
 			canvas.draw_line(xf*Vector2(44,-11),xf*Vector2(42,4),Color(Color("f2f6fa"),alpha),1.5)
+		79:
+			# 소서러의 지팡이: a dark staff crowned with a glowing mana orb, raised at each cast.
+			canvas.draw_line(staff*Vector2(-14,0),staff*Vector2(34,0),Color(Color("11161c"),alpha),5)
+			canvas.draw_line(staff*Vector2(-14,0),staff*Vector2(34,0),Color(Color("4a3f6b"),alpha),3)
+			var orb: Vector2=staff*Vector2(40,0)
+			canvas.draw_arc(orb,7,0,TAU,16,Color(Color("11161c"),alpha),2.5)
+			canvas.draw_circle(orb,8+3*sin(t*PI),Color(Color("8fb4ff"),alpha*.35))
+			canvas.draw_circle(orb,5.5,Color(Color("c9dcff"),alpha))
+			canvas.draw_circle(orb,2.5,Color(1,1,1,alpha))
 		71:
 			# 칼날 부메랑 held ready, drawn back for the throw.
 			var xf:=Transform2D(_sweep(t)*.8,hand+Vector2(6,0))

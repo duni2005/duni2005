@@ -121,6 +121,7 @@ func run(tree: SceneTree) -> void:
 	storm_knight(tree)
 	prison_hunter(tree)
 	hound_lord(tree)
+	sorcerer(tree)
 	void_nova(tree)
 	multi_match(tree)
 	multi_turning(tree)
@@ -166,7 +167,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==79 and CharacterCatalog.playable().size()==69,"79 characters in the catalog (one test unit, five boss units, four summons)")
+	verify(CharacterCatalog.all().size()==81 and CharacterCatalog.playable().size()==70,"81 characters in the catalog (one test unit, five boss units, five summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -584,7 +585,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==79,"all 79 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==81,"all 81 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1483,7 +1484,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==69,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==70,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3850,6 +3851,27 @@ func hound_lord(tree: SceneTree) -> void:
 	verify(hounds[1].ability.movement_rate(hounds[1])>1 and is_equal_approx(hounds[1].combat_stats.crit_damage,2.2),"faster, with the lord's critical damage")
 	step(b,1.6)
 	verify(hounds[1].current_hp==hounds[1].max_hp,"called back, it is healed in full")
+	b.free()
+## 소서러: 응축 마나 brings two 마나 소환수 that shoot at its attack speed, then dive and burst.
+func sorcerer(tree: SceneTree) -> void:
+	var k: int=CharacterCatalog.SORCERER;var syn: Array=SynergyCatalog.of(k)
+	verify(UnitRarity.label(k)=="영웅" and syn.size()==3 and SynergyCatalog.ECHO in syn and SynergyCatalog.COMMANDER in syn and SynergyCatalog.DESTROY in syn and not CharacterCatalog.MANA_FAMILIAR in CharacterCatalog.playable(),"소서러: 영웅 · 메아리 · 지휘자 · 파괴; 마나 소환수 is a summon")
+	verify(UnitStatTable.spec(k,&"basic").tags.has(&"light") and UnitStatTable.spec(k,&"basic").tags.has(&"projectile") and CharacterCatalog.damage_kind(k)==&"magic","마나탄: magic · projectile · light")
+	var b: BattleManager=duel(tree,[[k,0,Vector2(150,400)],[0,1,Vector2(500,400)],[0,1,Vector2(900,100)]])
+	b.started=true;var s: BattleUnit=b.units[0];var near: BattleUnit=b.units[1]
+	for e in [b.units[1],b.units[2]]:e.stun_remaining=999
+	s.combat_stats.flat[&"area"]=100.0
+	verify(s.ability.release_ultimate(s,{},0),"응축 마나")
+	step(b,.05)
+	var fam: Array=b.units.filter(func(v):return v.data.type_id==CharacterCatalog.MANA_FAMILIAR and v.alive)
+	verify(fam.size()==2 and fam.all(func(f):return f.team==0 and is_equal_approx(float(f.combat_stats.flat.get(&"area",0)),60)),"two 마나 소환수 with 60% of its 범위 피해")
+	var f: BattleUnit=fam[0]
+	verify(is_equal_approx(f.ability.attack_rate(f)*EquipmentCombatEffects.attack_speed(f),s.ability.attack_rate(s)*EquipmentCombatEffects.attack_speed(s)),"its attack speed is the sorcerer's")
+	for i in range(5):f.ability.release_basic(f)
+	verify(f.state_value("manaDive")>0,"after five shots it dives")
+	var hp: float=near.current_hp
+	step(b,1.0)
+	verify(not f.alive and near.current_hp<hp,"it bursts on the nearest enemy and is gone")
 	b.free()
 ## 보이드 노바: 소실점 on the nearest enemy, +5% damage taken, waves on its own side, passed on at death; 확산 marks and stuns two.
 func void_nova(tree: SceneTree) -> void:
