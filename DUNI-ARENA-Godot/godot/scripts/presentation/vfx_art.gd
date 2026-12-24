@@ -100,21 +100,18 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				c.draw_circle(base.lerp(tip,.55)+Vector2(w*.7,0),w*.45,Color("e8443a"))
 			return true
 		"hit","critical","projectile_hit":
-			var critical: bool=e.kind=="critical";var size: float=(r*.9 if critical else r*.62)*(1-pow(t,.7))
-			# The sharp cross flash: snaps open in the first frames, then thins out.
-			var snap: float=minf(1,t*9)*(1-pow(t,.55));var tilt: float=float(e.get("tilt",0))
-			if critical:
-				cross(c,p,r*1.5*snap,9*snap,color,fade,tilt,8)
-				c.draw_arc(p,r*(.3+t*1.2),0,TAU,40,Color(Color("fff2b0"),fade*.9),maxf(1,7*(1-t)),VfxArt.aa)
-				flare(c,p,angle,r*2.2*(1-t),Color("fff7e6"),fade)
-			else:cross(c,p,(78 if e.kind=="hit" else 64)*snap,6.5*snap,color.lightened(.25),fade,tilt)
-			glow(c,p,size*2.5,color,fade*.65);flare(c,p,angle+.65,size*2.3,Color("fff7e6"),fade)
-			flare(c,p,angle-1.1,size*1.3,color,fade*.8)
-			for i in range(9 if critical else 6):
-				var a: float=angle+(i-3)*.45;var d:=Vector2.from_angle(a);var at: Vector2=p+d*r*(.22+t*1.05)
-				c.draw_line(at-d*12*(1-t),at,Color(color,fade),2 if critical else 1,VfxArt.aa)
-			star(c,p,size*1.15,Color.WHITE,fade)
-			if t<.55:pressure(c,p,angle,r*(.2+t*1.4),color,fade*.65)
+			# Hit spark (as in action games): a small 4-point star at the contact point that pops
+			# open in 1-2 frames and shrinks away; short sparks fly on along the hit. No rings or waves.
+			var critical: bool=e.kind=="critical";var tilt: float=float(e.get("tilt",0))
+			var contact: Vector2=p-Vector2.from_angle(angle)*14
+			var pop: float=t/.2 if t<.2 else pow(1-(t-.2)/.8,1.6)
+			var length: float=(56.0 if critical else 34.0 if e.kind=="hit" else 28.0)*pop;var width: float=(6.0 if critical else 3.6)*pop
+			if critical:cross(c,contact,length*1.25,width*1.3,color,.55,tilt+PI/4)
+			cross(c,contact,length,width,color.lightened(.3),1,tilt,8)
+			glow(c,contact,length*.8,color,.35*pop)
+			for i in range(5 if critical else 3):
+				var a: float=angle+(i-(2 if critical else 1))*.5;var d:=Vector2.from_angle(a);var at: Vector2=contact+d*(10+t*(46 if critical else 32))
+				c.draw_line(at-d*10*(1-t),at,Color(color.lightened(.4),fade),2.5 if critical else 1.8,VfxArt.aa)
 			return true
 		"parry_success","warrior_parry":
 			var contact: Vector2=p+Vector2.from_angle(angle)*24

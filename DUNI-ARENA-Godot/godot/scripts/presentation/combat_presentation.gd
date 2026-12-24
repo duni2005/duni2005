@@ -253,17 +253,16 @@ func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: flo
 	if kind in QUIET_EFFECTS:return
 	var strong: bool=kind in ["explosion","ultimate","clash","parry_success","warrior_parry","death","shield_break"]
 	var style: String="shard" if kind in ["reflect","shield_break"] else "heal" if kind in ["heal","vigor_totem"] else "spark"
-	particles.burst(point,color,24 if strong else 11 if kind in ["hit","critical"] else 7,260 if strong else 190 if kind in ["hit","critical"] else 120,direction,style,strong)
+	particles.burst(point,color,24 if strong else 5 if kind in ["hit","critical"] else 7,260 if strong else 220 if kind in ["hit","critical"] else 120,direction,style,strong)
 	if kind=="explosion":
 		particles.burst(point,Color("ffbf72"),14,210,direction,"ember",true)
 		particles.burst(point,color,7,55,direction,"smoke",true)
 	elif kind in ["ultimate","transcendence"]:particles.burst(point,color,16,100,direction,"mote",true)
 	if kind in ["parry_success","warrior_parry"]:effects[-1].radius=135;effects[-1].life=.5;impact_pause(80);camera.impact(7.5,point)
 	elif kind=="clash":effects[-1].radius=150;effects[-1].life=.36;impact_pause(80);camera.impact(8,point)
-	elif kind=="critical":
-		impact_pause(75);camera.impact(7,point)
-		particles.burst(point,Color("ffe08a"),16,340,direction,"shard",true);particles.burst(point,Color.WHITE,10,420,direction,"spark",true)
-	elif kind=="hit":effects[-1].radius=90;effects[-1].life=.24;impact_pause(35)
+	elif kind=="critical":effects[-1].life=.2;impact_pause(60);camera.impact(5,point);particles.burst(point,Color("fff0b0"),6,300,direction,"spark",true)
+	elif kind=="hit":effects[-1].life=.14;impact_pause(35)
+	elif kind=="projectile_hit":effects[-1].life=.14
 	elif kind=="explosion":impact_pause(80);camera.impact(9,point)
 	elif kind=="ultimate":camera.impact(10,point)
 

@@ -10,6 +10,7 @@
 | [ICON_RULES.md](ICON_RULES.md) | 유닛 아이콘, 시너지 아이콘, 받은 이미지 적용 |
 | [UNIT_RULES.md](UNIT_RULES.md) | 유닛 추가·수정 (시너지 배치, 무기, 태그, 피해 계산) |
 | [ULTIMATE_RULES.md](ULTIMATE_RULES.md) | 궁극기 구현과 시각효과 |
+| [VFX_RULES.md](VFX_RULES.md) | 피격·치명타 같은 전투 시각효과 |
 | [SYNERGY_RULES.md](SYNERGY_RULES.md) | 시너지 추가·수정 |
 | [STRATEGY_CARD_RULES.md](STRATEGY_CARD_RULES.md) | 전략카드 추가·수정 |
 | [ITEM_DESIGN_RULES.md](ITEM_DESIGN_RULES.md) | 아이템 추가·수정·기획 |
