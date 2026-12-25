@@ -72,7 +72,8 @@ var menu_button: Button
 var map_footer: CenterContainer
 var footer_width: float=-1
 ## Event rooms whose story has been read this visit (room id -> true).
-var story_seen: Dictionary={}
+## The room's illustration, shrunk after layout if the room would not fit.
+var stage_art: EventStory
 ## The room's choices sit under its illustration as small cards.
 var compact_choices: bool=false
 func _ready() -> void:
@@ -220,9 +221,10 @@ func render() -> void:
 	var staged: bool=EventStory.has(story_key) and phase in [&"event_active",&"rest"] and not (node.event!=null and node.event.resolved)
 	compact_choices=staged
 	# The tutorial points at the choices at once: no story box in its way.
-	if staged and not story_seen.has(node.room_id) and not controller.tutorial:
-		_render_story(node,story_key);return
-	if staged and not story_key in ART_LEAVES:content_box.add_child(EventStory.new().setup(story_key,_art_side(node,false),false))
+	stage_art=null
+	if staged and not controller.story_seen.has(node.room_id) and not controller.tutorial:
+		_render_story(node,story_key);_fit_art();return
+	if staged and not story_key in ART_LEAVES:stage_art=EventStory.new().setup(story_key,_art_side(node,false),false);content_box.add_child(stage_art);_fit_art()
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)
 	elif node.room_type==RoomType.RECRUIT and content_tab=="dismiss":render_dismiss()
 	elif node.room_type==RoomType.RECRUIT:render_recruit(node)
@@ -387,7 +389,7 @@ func _story_key(node: RoomState) -> StringName:return &"rest" if node.room_type=
 func _render_story(node: RoomState,key: StringName) -> void:
 	party_strip.visible=false;content_tabs.visible=false
 	var stage: EventStory=EventStory.new().setup(key,_art_side(node,true),true,get_viewport_rect().size.x-72)
-	stage.art_leaves=key in ART_LEAVES;stage.name="EventStory"
+	stage.art_leaves=key in ART_LEAVES;stage.name="EventStory";stage_art=stage
 	content_box.add_child(stage);stage.finished.connect(_story_done.bind(node.room_id))
 	_play_story(stage)
 ## The story starts once the screen change and the room banner are out of the way.
@@ -401,7 +403,7 @@ func _play_story(stage: EventStory) -> void:
 		stage.modulate.a=1
 	stage.play()
 func _story_done(id: String) -> void:
-	story_seen[id]=true;render()
+	controller.story_seen[id]=true;render()
 	UiMotion.entrance(UiMotion.cells(event_grid) if event_grid!=null else UiMotion.cells(content_box),"rise")
 ## The illustration's side: as big as the screen allows with the story box (or the room's
 ## choices) under it, so the room never scrolls.
@@ -418,6 +420,15 @@ func _art_side(node: RoomState,story: bool) -> float:
 		if party_strip.visible:below+=96
 	return clampf(minf(view.x-80,view.y-330-below),96,300)
 const COMPACT_OPTION: float=64
+## After layout: if the room still needs more height than the screen gives it, the illustration
+## shrinks by the difference, so the room never scrolls.
+func _fit_art() -> void:
+	for i in range(3):
+		await get_tree().process_frame
+		if not is_instance_valid(stage_art) or not is_instance_valid(scroll):return
+		var over: float=content_box.get_combined_minimum_size().y-scroll.size.y
+		if over<=0.5:return
+		stage_art.resize(maxf(80,stage_art.side-over-4))
 func _option_count(node: RoomState) -> int:
 	if node.room_type==RoomType.REST:return 3 if controller.content.pvp() else 4
 	match node.event_type:

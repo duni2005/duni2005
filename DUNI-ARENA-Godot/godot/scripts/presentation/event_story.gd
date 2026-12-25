@@ -119,6 +119,11 @@ func setup(k: StringName, square: float, story: bool, max_width: float = 520) ->
 		box.modulate.a = 0
 	return self
 
+## A new side for the picture (the room shrinks it to fit the screen).
+func resize(s: float) -> void:
+	side = s;art.custom_minimum_size = Vector2.ONE * s
+	for c in art.get_children():
+		if c is TextureRect and c.material is ShaderMaterial:c.material.set_shader_parameter("radius", 14.0 / s)
 ## The entrance: the picture grows in, the box rises, the first line types.
 func play() -> void:
 	if not is_inside_tree():return
@@ -136,7 +141,9 @@ func play() -> void:
 
 func _tap(e: InputEvent) -> void:
 	if done:return
-	var up: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventScreenTouch and not e.pressed)
+	# A touch also arrives as an emulated mouse click: take only the click, so one tap is one step
+	# (two steps at once showed the next page whole instead of typing it).
+	var up: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed
 	if up:advance()
 ## Finish the line, or the next page, or the end.
 func advance() -> void:

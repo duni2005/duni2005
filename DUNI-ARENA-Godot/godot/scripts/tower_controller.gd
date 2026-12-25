@@ -25,6 +25,8 @@ var locked_rooms: Array=[]
 ## The tutorial's run: battles without turning points or an item pick, and a won battle always
 ## leaves its survivors hurt (the rest room's healing then means something). False in a normal run.
 var tutorial: bool=false
+## Event rooms whose story was already shown in this run: going back in skips it.
+var story_seen: Dictionary={}
 ## Tutorial rooms whose battle has turning points all the same.
 var tutorial_turning: Array=[]
 ## Tutorial: rooms whose win pays nothing, floors whose clear is no conquest.
@@ -50,7 +52,7 @@ func new_run(map_seed: int=1,combat_seed: int=2) -> bool:
 	for type in [0,0,1,5]:guild.create_member(type)
 	# 0.98: a fifth card (교란) so the first battle already fills the five-card hand.
 	for kind in [&"mango",&"evade",&"shield",&"shield",&"disrupt"]:run.give_strategy_card(kind)
-	run.tower.map=generator.generate(map_seed,run.run_id);combat_rng.seed=combat_seed;session=null;battle=null
+	run.tower.map=generator.generate(map_seed,run.run_id);story_seen={};combat_rng.seed=combat_seed;session=null;battle=null
 	content_rng.seed=map_seed^0x628da7;content=TowerContentService.new(guild,content_rng);prediction_battle=null
 	recovery_checkpoint={};_autosave();changed.emit();return true
 func current_room() -> RoomState:
