@@ -416,7 +416,7 @@ func _art_side(node: RoomState,story: bool) -> float:
 		below=rows*COMPACT_OPTION+(rows-1)*6+16+28+96
 		if not story and node.event_type==&"gambler" and node.event!=null and not node.event.outcome.get("last","").is_empty():below+=210
 	return clampf(minf(view.x-80,view.y-330-below),96,300)
-const COMPACT_OPTION: float=52
+const COMPACT_OPTION: float=70
 ## After layout: the illustration takes the height left over (grows into free space, shrinks if
 ## the room would need more than the screen), so it is as big as it can be and nothing scrolls.
 func _fit_art() -> void:
@@ -485,10 +485,10 @@ func _toggle_revive(id: String) -> void:
 ## Token shop: five offers bought with tokens, each up to its limit; 상점 나가기 ends the event.
 func render_token_shop(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(5);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
-	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"star"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","1개 · 층별 등급 확률","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
+	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"star"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
 	for row in offers:
 		var choice: StringName=row[0];var offer: Dictionary=controller.content.token_offer(choice);var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
-		var left: String="남은 %d / %d"%[limit-bought,limit] if limit>0 else "제한 없음"
+		var left: String="%d/%d"%[limit-bought,limit] if limit>0 else "무제한"
 		var callback: Callable=_show_revive.bind(choice) if choice in [&"revive",&"restore"] else _action.bind(&"token_shop",{"choice":choice})
 		var card: ArenaCard=_choice(grid,"Token_"+String(choice),row[1],"%s\n%s"%[row[2],left],row[3],callback,"토큰 %d"%int(offer.tokens))
 		var target: bool=true
@@ -509,13 +509,13 @@ func render_mango(node: RoomState) -> void:
 	var offer: ArenaCard=_choice(grid,"MangoOffer","재물 올리기","신앙 +1","mango",_action.bind(&"mango",{"choice":&"offer"}),"%d G"%TowerContentService.MANGO_OFFERING)
 	offer.disabled=picked or run.gold<TowerContentService.MANGO_OFFERING
 	if &"bless" in node.event.choices:
-		var bless: ArenaCard=_choice(grid,"MangoBless","축복 받기","신앙을 소모해\n+%s G"%ArenaUI.grouped(TowerContentService.blessing_gold(faith)),"gold",_action.bind(&"mango",{"choice":&"bless"}))
+		var bless: ArenaCard=_choice(grid,"MangoBless","축복 받기","신앙 소모 · 골드 +%s"%ArenaUI.grouped(TowerContentService.blessing_gold(faith)),"gold",_action.bind(&"mango",{"choice":&"bless"}))
 		bless.disabled=picked or faith<=0
 ## Gambler's room: roulette and dice, GAMBLE_COST each, once per visit; results stay on show.
 func render_gambler(node: RoomState) -> void:
 	var run: RunState=controller.guild.state;var cost: int=TowerContentService.GAMBLE_COST
 	var grid: GridContainer=_event_choices(2)
-	var rows: Array=[[&"roulette","룰렛","8칸 중 무작위 보상\n꽝 · 골드 · 토큰 · 아이템 · 카드","event"],[&"dice","주사위","주사위 3개 합이 도박꾼보다\n높으면 2배 · 같으면 반환","gambler"]]
+	var rows: Array=[[&"roulette","룰렛","무작위 보상 (꽝 포함)","event"],[&"dice","주사위","이기면 2배 · 비기면 반환","gambler"]]
 	for row in rows:
 		var played: bool=int(node.event.purchases.get(String(row[0]),0))>=int(TowerContentService.GAMBLE_LIMITS[row[0]].limit)
 		var card: ArenaCard=_choice(grid,"Gamble_"+String(row[0]),row[1],"사용 완료" if played else row[2],row[3],_action.bind(&"gamble",{"choice":row[0]}),"%d G"%cost)
@@ -540,7 +540,7 @@ func render_event(node: RoomState) -> void:
 		else:_result("gold","복권 당첨","온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD,[_event_reward_text(node.event.outcome)])
 		return
 	var grid: GridContainer=_event_choices(node.event.choices.size())
-	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
+	var options: Dictionary={&"bathe":["온천에 들어가기","HP +10% · 궁극기 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
@@ -564,9 +564,9 @@ func render_prediction(node: RoomState) -> void:
 		for team in state.teams:
 			if team.team==state.picked_team:picked.assign(team.types)
 		var caption: String="예측한 팀 · %d팀"%(state.picked_team+1)
-		if state.result==&"correct":_result("crown","예측 성공!","%d팀의 승리를 맞혔습니다."%(state.picked_team+1),ArenaUI.GOLD,["+%d G"%state.payout,"토큰 +1"],picked,caption)
-		elif state.result==&"draw":_result("prediction","무승부","승부가 나지 않아 판돈을 돌려받았습니다.",Color("9fb4d8"),["%d G 반환"%state.stake],picked,caption)
-		else:_result("skull","예측 실패","%d팀이 승리하지 못했습니다."%(state.picked_team+1),Color("ff8a8a"),["-%d G"%state.stake],picked,caption)
+		if state.result==&"correct":_result("crown","예측 성공!","%d팀의 승리를 맞혔습니다."%(state.picked_team+1),ArenaUI.GOLD,["골드 +%d"%state.payout,"토큰 +1"],picked,caption)
+		elif state.result==&"draw":_result("prediction","무승부","승부가 나지 않아 판돈을 돌려받았습니다.",Color("9fb4d8"),["골드 +%d (반환)"%state.stake],picked,caption)
+		else:_result("skull","예측 실패!","%d팀이 승리하지 못했습니다."%(state.picked_team+1),Color("ff8a8a"),["골드 -%d"%state.stake],picked,caption)
 		return
 	_section("예측 · "+PredictionRules.label(state)+" · "+ArenaMap.label(PredictionRules.map_for(state)))
 	PredictionTeamGrid.build(content_box,state,state.picked_team,_pick_prediction)

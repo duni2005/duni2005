@@ -18,7 +18,7 @@ func _below() -> float:
 	var h: float = 152
 	if not detail.is_empty():h += 22 * (1 + detail.count("\n")) + 12
 	if not types.is_empty():h += 58 + (10 if not types_caption.is_empty() else 0)
-	if not chips.is_empty():h += 36
+	if not chips.is_empty():h += 40 * chips.size() - 4
 	return h
 
 func _ready() -> void:
@@ -49,7 +49,7 @@ func _draw() -> void:
 	ArenaIcon.draw(self, c, icon, r * 1.05, Color(1, 1, 1, pop))
 	# Title and detail.
 	var y: float = c.y + 52 + 58
-	draw_string(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color(accent.lightened(.25), show))
+	draw_string(font, Vector2(0, y + 4), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Color(accent.lightened(.25), show))
 	var line_w: float = minf(220, size.x * .5) * show
 	draw_line(Vector2(c.x - line_w * .5, y + 14), Vector2(c.x + line_w * .5, y + 14), Color(accent, .5 * show), 1)
 	y += 42
@@ -65,12 +65,17 @@ func _draw() -> void:
 			draw_arc(at, 20, 0, TAU, 32, Color(accent, .7 * show), 1.5, true);x += step
 		y += 58
 	if chips.is_empty():return
-	# Reward chips, centred in one row.
-	var widths: Array[float] = [];var total: float = -10
-	for chip in chips:var w: float = text_font.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 28;widths.append(w);total += w + 10
-	var x0: float = (size.x - total) * .5;var rise: float = 8 * (1 - clampf((age - .45) / .35, 0, 1));var a: float = clampf((age - .45) / .35, 0, 1)
+	# Rewards one a line, each a pill with its icon and colour (gold, tokens, losses in red).
+	var a: float = clampf((age - .45) / .35, 0, 1)
 	for i in range(chips.size()):
-		var rect := Rect2(Vector2(x0, y + rise), Vector2(widths[i], 36))
-		var box: StyleBoxFlat = ArenaUI.box(Color(accent, .16 * a), Color(accent, .75 * a));box.set_corner_radius_all(18);draw_style_box(box, rect)
-		draw_string(font, rect.position + Vector2(0, 24), chips[i], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Color(accent.lightened(.35), a))
-		x0 += widths[i] + 10
+		var st: Array = ResultLines.style(chips[i]);var col: Color = accent.lightened(.35) if st[0] == "" else st[1]
+		var w: float = font.get_string_size(chips[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + (60 if st[0] != "" else 32)
+		var rise: float = 8 * (1 - clampf((age - .45 - i * .1) / .35, 0, 1))
+		var rect := Rect2(Vector2((size.x - w) * .5, y + rise + i * 40), Vector2(w, 34))
+		var box: StyleBoxFlat = ArenaUI.box(Color(col, .14 * a), Color(col, .7 * a));box.set_corner_radius_all(17);draw_style_box(box, rect)
+		var tx: float = rect.position.x + 16
+		if st[0] != "":
+			var tex: Texture2D = ArenaIcon.texture(st[0])
+			if tex != null:draw_texture_rect(tex, Rect2(tx, rect.position.y + 6, 22, 22), false, Color(1, 1, 1, a))
+			tx += 28
+		draw_string(font, Vector2(tx, rect.position.y + 24), chips[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(col, a))

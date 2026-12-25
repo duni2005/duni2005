@@ -185,6 +185,11 @@ func _build_tower_result() -> void:
 	# Losses on one red line; rewards under a gold heading, bright and outlined so they read on the panel.
 	result_losses=Label.new();result_losses.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_losses.add_theme_font_size_override("font_size",14);result_losses.add_theme_color_override("font_color",Color("ff9aa2"));_outline(result_losses);result_detail.add_child(result_losses)
 	result_reward_head=Label.new();result_reward_head.text="승리 보상";result_reward_head.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_reward_head.add_theme_font_override("font",ArenaUI.heading_font());result_reward_head.add_theme_font_size_override("font_size",16);result_reward_head.add_theme_color_override("font_color",ArenaUI.GOLD);_outline(result_reward_head);result_detail.add_child(result_reward_head)
+	# The text above is kept in plain labels (hidden); these show it with icons, colours, one item a line.
+	result_subtitle=Label.new();result_subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size",14);result_subtitle.add_theme_color_override("font_color",ArenaUI.MUTED);result_subtitle.visible=false
+	result_column.add_child(result_subtitle);result_column.move_child(result_subtitle,result_heading.get_index()+1)
+	result_loss_rich=ResultLines.label(16);result_detail.add_child(result_loss_rich)
+	result_reward_rich=ResultLines.label(18);result_detail.add_child(result_reward_rich)
 	result_rewards=Label.new();result_rewards.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_rewards.add_theme_font_size_override("font_size",14);result_rewards.add_theme_constant_override("line_spacing",3);result_rewards.add_theme_color_override("font_color",Color("b8f5cf"));_outline(result_rewards);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=250;result_detail.add_child(result_rewards)
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
@@ -197,10 +202,21 @@ func _count_up(gold: int,tokens: int) -> void:
 	var label: Label=result_rewards
 	var write:=func(k: float):
 		if not is_instance_valid(label):return
-		var lines: PackedStringArray=label.text.split("\n");lines[0]="골드 +%s · 토큰 +%d"%[ArenaUI.grouped(roundi(gold*k)),roundi(tokens*k)];label.text="\n".join(lines)
+		var lines: PackedStringArray=label.text.split("\n");lines[0]="골드 +%s · 토큰 +%d"%[ArenaUI.grouped(roundi(gold*k)),roundi(tokens*k)];label.text="\n".join(lines);_sync_rich()
 	write.call(0.0)
 	create_tween().tween_method(write,0.0,1.0,.8).set_delay(.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 var result_reward_head: Label
+var result_subtitle: Label
+var result_loss_rich: RichTextLabel
+var result_reward_rich: RichTextLabel
+## The plain result lines shown again with icons and colours.
+func _sync_rich() -> void:
+	if result_loss_rich==null:return
+	result_losses.self_modulate.a=0;result_rewards.self_modulate.a=0
+	result_loss_rich.visible=result_losses.visible;result_loss_rich.text=ResultLines.bbcode(result_losses.text,16)
+	result_reward_rich.visible=result_rewards.visible;result_reward_rich.text=ResultLines.bbcode(result_rewards.text,18)
+	# The plain labels only hold the text (and the effects attached to them): no height of their own.
+	for l in [result_losses,result_rewards]:l.custom_minimum_size.y=0;l.clip_text=true;l.size.y=0
 static func _outline(label: Label) -> void:label.add_theme_color_override("font_outline_color",Color(0,0,0,.7));label.add_theme_constant_override("outline_size",3)
 func _format_result(result: BattleResult) -> void:
 	var victory: bool=room.cleared
@@ -208,8 +224,12 @@ func _format_result(result: BattleResult) -> void:
 	if result_wallet.trials!=trials:result_wallet.trials=trials
 	if result_emblem!=null:result_emblem.tint=Color("f0d490") if victory else Color("8a96c8")
 	result_kicker.text="ROOM CLEAR" if victory else "RETREAT" if result.end_reason==BattleEndReason.Value.RETREAT else "EXPLORATION ENDED" if guild.state.game_over else "TRY AGAIN"
-	result_heading.text="방 클리어!" if victory else "안전하게 후퇴했습니다" if result.end_reason==BattleEndReason.Value.RETREAT else "탐험이 종료되었습니다" if guild.state.game_over else "길드원을 정비해 다시 도전하세요"
-	result_heading.add_theme_color_override("font_color",ArenaUI.GOLD if victory else Color("eef1fa"))
+	var retreat: bool=result.end_reason==BattleEndReason.Value.RETREAT
+	result_heading.text="전투 승리!" if victory else "후퇴" if retreat else "전투 패배"
+	result_heading.add_theme_font_size_override("font_size",44)
+	result_heading.add_theme_color_override("font_color",ArenaUI.GOLD if victory else Color("9fc4ff") if retreat else ArenaUI.DANGER)
+	result_subtitle.text="" if victory else "탐험이 종료되었습니다" if guild.state.game_over else "안전하게 빠져나왔습니다" if retreat else "길드원을 정비해 다시 도전하세요"
+	result_subtitle.visible=result_subtitle.text!=""
 	result_kicker.add_theme_color_override("font_color",ArenaUI.ACCENT if victory else ArenaUI.DANGER if guild.state.game_over else ArenaUI.MUTED)
 	result_panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style(Color("a88a4a") if victory else ArenaUI.WINDOW_RIM)))
 	var losses: Dictionary=guild.state.death_losses_by_result_id.get(result.result_id,{})
@@ -231,7 +251,7 @@ func _format_result(result: BattleResult) -> void:
 	if result.bounty_gold>0:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"현상금 +%d G"%result.bounty_gold;result_rewards.visible=true
 	if room.cleared and room.item_choice!=&"" and room.item_choice!=&"skip" and ClearRewards.valid(room.item_choice):
-		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"보상 · "+ClearRewards.title(room.item_choice);result_rewards.visible=true
+		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"보상: "+ClearRewards.title(room.item_choice);result_rewards.visible=true
 	if result.greed_gold>0:
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"탐욕 +%d G"%result.greed_gold;result_rewards.visible=true
 	# 현상금 · 빚 계약 (strategy cards): their gold.
@@ -278,9 +298,10 @@ func _format_result(result: BattleResult) -> void:
 	result_reward_head.visible=false
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
+	_sync_rich()
 	# Tutorial: no rewards; the result keeps only the way back to the map.
 	if tower_controller.tutorial:
-		result_rewards.hide();result_reward_head.hide()
+		result_rewards.hide();result_reward_head.hide();result_reward_rich.hide()
 		for child in result_actions.get_children():child.visible=child==next_button
 	_sync_shop_button()
 ## The 마법 토큰 상점 button shows with the result buttons while the shop is open (never in the tutorial).

@@ -518,25 +518,25 @@ func _draw() -> void:
 		write(Vector2(30,size.y*.5+5),title,13,gold if active else Color("eef1fa"),size.x-35,true)
 		return
 	if card_type=="event_option" and size.y<90:
-		# Small option under an event illustration: badge left, title and one line right, price chip at the end.
-		var mid: float=size.y*.5;var right: float=86.0 if not price.is_empty() else 8.0
-		# Too narrow for a chip beside the text: the price goes under the title instead.
-		var stacked: bool=not price.is_empty() and size.x-54-right<120
-		if stacked:right=8.0
-		draw_badge(Vector2(28,mid),18,gold)
-		ArenaIcon.draw(self,Vector2(28,mid),kind,20,Color.WHITE if not disabled else Color(1,1,1,.4))
-		var line: String=ArenaUI.plain(title);var fs2: int=14;var room: float=size.x-54-right
+		# Small option under an event illustration, three rows beside the badge: the name, a short
+		# grey line (the description's first line), then the price chip with any extra line beside it.
+		var lines: PackedStringArray=description.split("\n");var sub: String=lines[0] if not lines.is_empty() else ""
+		var tail: String=" · ".join(lines.slice(1)) if lines.size()>1 else ""
+		var has_chip: bool=not price.is_empty()
+		draw_badge(Vector2(28,size.y*.5),18,gold)
+		ArenaIcon.draw(self,Vector2(28,size.y*.5),kind,20,Color.WHITE if not disabled else Color(1,1,1,.4))
+		var room: float=size.x-58;var line: String=ArenaUI.plain(title);var fs2: int=14
 		while fs2>10 and ArenaUI.heading_font().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2).x>room:fs2-=1
-		if stacked:
-			draw_string(ArenaUI.heading_font(),Vector2(52,mid-8),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
-			draw_price_chip(Rect2(52,mid-1,64,22),"완료")
-			# The last line of the text (e.g. what is left to buy) beside the chip.
-			var lines: PackedStringArray=description.split("\n");var tail: String=lines[lines.size()-1] if not lines.is_empty() else ""
-			if size.x-128>24:draw_string(get_theme_default_font(),Vector2(122,mid+15),tail,HORIZONTAL_ALIGNMENT_LEFT,size.x-128,9,muted)
-			return
-		draw_string(ArenaUI.heading_font(),Vector2(52,mid-2),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
-		draw_string(get_theme_default_font(),Vector2(52,mid+15),description.replace("\n"," · "),HORIZONTAL_ALIGNMENT_LEFT,room,10,muted,TextServer.JUSTIFICATION_NONE,TextServer.DIRECTION_AUTO,TextServer.ORIENTATION_HORIZONTAL)
-		if not price.is_empty():draw_price_chip(Rect2(size.x-82,mid-15,76,30),"완료")
+		var top: float=4.0 if has_chip or tail!="" else size.y*.5-22
+		draw_string(ArenaUI.heading_font(),Vector2(52,top+16),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
+		var fs3: int=10;var font: Font=get_theme_default_font()
+		while fs3>8 and font.get_string_size(sub,HORIZONTAL_ALIGNMENT_LEFT,-1,fs3).x>room:fs3-=1
+		if sub!="":draw_string(font,Vector2(52,top+32),sub,HORIZONTAL_ALIGNMENT_LEFT,room,fs3,muted)
+		var x: float=52
+		if has_chip:draw_price_chip(Rect2(52,top+40,56,22),"완료");x=113
+		var fs4: int=11
+		while fs4>8 and font.get_string_size(tail,HORIZONTAL_ALIGNMENT_LEFT,-1,fs4).x>size.x-x-8:fs4-=1
+		if tail!="":draw_string(font,Vector2(x,top+56),tail,HORIZONTAL_ALIGNMENT_LEFT,size.x-x-6,fs4,muted)
 		return
 	if card_type=="event_option":
 		# Badge, title and description each keep their own band so nothing overlaps.

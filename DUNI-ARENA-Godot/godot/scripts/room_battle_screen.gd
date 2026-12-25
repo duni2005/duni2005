@@ -283,7 +283,7 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 	result_icon="crown" if result.end_reason==BattleEndReason.Value.VICTORY else "rest" if result.end_reason==BattleEndReason.Value.RETREAT else "boss"
 	result_banner.reveal("victory" if result.end_reason==BattleEndReason.Value.VICTORY else "retreat" if result.end_reason==BattleEndReason.Value.RETREAT else "defeat")
 	result_heading.queue_redraw()
-	result_heading.text="방 클리어!" if result.end_reason==BattleEndReason.Value.VICTORY else "후퇴 완료" if result.end_reason==BattleEndReason.Value.RETREAT else "탐험 종료" if guild.state.game_over else "전투 패배"
+	result_heading.text="전투 승리!" if result.end_reason==BattleEndReason.Value.VICTORY else "후퇴 완료" if result.end_reason==BattleEndReason.Value.RETREAT else "탐험 종료" if guild.state.game_over else "전투 패배"
 	result_heading.add_theme_color_override("font_color",tint)
 	result_label.add_theme_color_override("font_color",ArenaUI.TEXT)
 	result_panel.show()
