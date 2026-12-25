@@ -190,8 +190,8 @@ func _build_tower_result() -> void:
 	result_subtitle=Label.new();result_subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size",14);result_subtitle.add_theme_color_override("font_color",ArenaUI.MUTED);result_subtitle.visible=false
 	result_column.add_child(result_subtitle);result_column.move_child(result_subtitle,result_heading.get_index()+1)
 	result_art=ResultArt.new();result_art.custom_minimum_size=Vector2(260,150);result_column.add_child(result_art);result_column.move_child(result_art,result_subtitle.get_index()+1)
-	result_loss_rich=ResultLines.label(16);result_detail.add_child(result_loss_rich)
-	result_reward_rich=ResultLines.label(18);result_detail.add_child(result_reward_rich)
+	result_loss_rich=ResultLines.label(15);result_detail.add_child(result_loss_rich)
+	result_reward_rich=ResultLines.label(16);result_detail.add_child(result_reward_rich)
 	result_rewards=Label.new();result_rewards.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_rewards.add_theme_font_size_override("font_size",14);result_rewards.add_theme_constant_override("line_spacing",3);result_rewards.add_theme_color_override("font_color",Color("b8f5cf"));_outline(result_rewards);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=250;result_detail.add_child(result_rewards)
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
@@ -241,8 +241,8 @@ var result_reward_rich: RichTextLabel
 func _sync_rich() -> void:
 	if result_loss_rich==null:return
 	result_losses.self_modulate.a=0;result_rewards.self_modulate.a=0
-	result_loss_rich.visible=result_losses.visible;result_loss_rich.text=ResultLines.bbcode(result_losses.text,16)
-	result_reward_rich.visible=result_rewards.visible;result_reward_rich.text=ResultLines.bbcode(result_rewards.text,18)
+	result_loss_rich.visible=result_losses.visible;result_loss_rich.text=ResultLines.bbcode(result_losses.text,15,2)
+	result_reward_rich.visible=result_rewards.visible;result_reward_rich.text=ResultLines.bbcode(result_rewards.text,16,2)
 	# The plain labels only hold the text (and the effects attached to them): no height of their own.
 	for l in [result_losses,result_rewards]:l.custom_minimum_size.y=0;l.clip_text=true;l.size.y=0
 static func _outline(label: Label) -> void:label.add_theme_color_override("font_outline_color",Color(0,0,0,.7));label.add_theme_constant_override("outline_size",3)

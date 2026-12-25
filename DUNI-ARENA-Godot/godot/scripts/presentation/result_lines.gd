@@ -24,15 +24,17 @@ static func items(text: String) -> PackedStringArray:
 		for part in line.split(" · ", false):out.append(part.strip_edges())
 	return out
 
-## BBCode for a RichTextLabel: centred, one item per line.
-static func bbcode(text: String, icon_px: int = 18) -> String:
+## BBCode for a RichTextLabel: centred, `per_row` items a line.
+static func bbcode(text: String, icon_px: int = 18, per_row: int = 1) -> String:
 	var rows: PackedStringArray = []
 	for part in items(text):
 		var s: Array = style(part);var row: String = ""
 		var tex: Texture2D = ArenaIcon.texture(s[0]) if s[0] != "" else null
 		if tex != null:row += "[img width=%d height=%d]%s[/img] " % [icon_px, icon_px, tex.resource_path]
 		rows.append(row + "[color=#%s]%s[/color]" % [Color(s[1]).to_html(false), part])
-	return "[center]" + "\n".join(rows) + "[/center]"
+	var lines: PackedStringArray = []
+	for i in range(0, rows.size(), per_row):lines.append("    ".join(rows.slice(i, i + per_row)))
+	return "[center]" + "\n".join(lines) + "[/center]"
 
 ## A label that shows `text` that way.
 static func label(font_size: int = 17) -> RichTextLabel:

@@ -148,7 +148,12 @@ func _show_result(outcome: StringName) -> void:
 	elif outcome == &"draw":card.art = "prediction_draw";card.icon = "prediction";card.title = "무승부";card.accent = Color("9fb4d8");card.detail = "승부가 나지 않았습니다."
 	else:card.art = "prediction_failure";card.icon = "skull";card.title = "예측 실패!";card.accent = Color("ff8a8a");card.detail = "%d팀이 승리했습니다." % (winner + 1) if winner >= 0 else "예측한 %d팀이 전멸했습니다." % (state.picked_team + 1)
 	card.chips.assign(["적중 %d / %d" % [hits, tries], "연속 %d" % streak])
-	result_page.add_child(card)
+	# The card sits in a window like the battle result, its background mood behind it.
+	var mood: String = ResultCard.mood_of(card.art)
+	var window := PanelContainer.new();window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	window.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.window_style(Color("a88a4a") if mood == "gold" else ArenaUI.WINDOW_RIM)));result_page.add_child(window)
+	var back := PanelEmblem.new();back.mode = "result";back.mood = mood;back.tint = Color("f0d490") if mood == "gold" else Color("8a96c8");window.add_child(back)
+	window.add_child(card)
 	var row := HBoxContainer.new();row.alignment = BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation", 8);result_page.add_child(row)
 	var numbers := _button(row, "통계", _open_stats);numbers.custom_minimum_size = Vector2(84, 52);ArenaUI.quiet(numbers)
 	var next := _button(row, "다음 예측", new_situation);next.name = "Next";next.custom_minimum_size = Vector2(160, 52);ArenaUI.primary(next);ArenaUI.with_icon(next, "play", 14, true)

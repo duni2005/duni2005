@@ -29,7 +29,7 @@ func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);row.alignment = BoxContainer.ALIGNMENT_CENTER;add_child(row)
 	for i in range(kinds.size()):
 		var kind: StringName = kinds[i];var card := _reward_card(kind);card.name = "reward_%d" % i
-		card.custom_minimum_size = Vector2(0, 110);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 100);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true;card.selected = chosen == kind;card.set_pressed_no_signal(card.selected)
 		# After the pick the cards stay readable: the others just fade and stop taking taps.
 		if chosen != &"":card.mouse_filter = Control.MOUSE_FILTER_IGNORE;card.modulate.a = 1.0 if chosen == kind else .45

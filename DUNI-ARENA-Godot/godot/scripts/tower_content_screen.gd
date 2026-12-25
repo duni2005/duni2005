@@ -196,7 +196,7 @@ func render() -> void:
 	var current: RoomState=controller.current_room()
 	room_title.text=ArenaUI.EVENT_NAMES.get(current.event_type,RoomType.LABELS[current.room_type])
 	emblem.icon=String(current.room_type) if current.room_type!=RoomType.EVENT else String(current.event_type)
-	emblem.caption="%d층 · %d번 방"%[current.floor_index+1,current.lane+1];emblem.visible=not content_tab in ["inventory","upgrade"]
+	emblem.mode="room";emblem.mood="";emblem.tint=Color("c9b27a");emblem.caption="%d층 · %d번 방"%[current.floor_index+1,current.lane+1];emblem.visible=not content_tab in ["inventory","upgrade"]
 	party_strip.visible=current.room_type==RoomType.REST or current.event_type in [&"hotSpring",&"supply",&"tokenShop",&"mangoSapling"]
 	if party_strip.visible:_refresh_party()
 	status.visible=not status.text.is_empty()
@@ -587,7 +587,8 @@ func render_prediction(node: RoomState) -> void:
 	elif controller.guild.state.gold<state.stake:start.text="골드가 부족합니다"
 ## Finished-room page: replaces the room content and the panel watermark.
 func _result(icon: String,title: String,detail: String,accent: Color,chips: Array,types: Array[int]=[],caption: String="",art: String="") -> void:
-	emblem.visible=false
+	# The panel behind the card shows the result's ray fan and its background mood.
+	emblem.mode="result";emblem.mood=ResultCard.mood_of(art);emblem.tint=Color("f0d490") if emblem.mood=="gold" else Color("8a96c8");emblem.visible=true
 	var card:=ResultCard.new();card.art=art;card.icon=icon;card.title=title;card.detail=detail;card.accent=accent;card.chips.assign(chips);card.types=types;card.types_caption=caption;content_box.add_child(card)
 func _section(text: String) -> void:
 	var label:=Label.new();label.text=text;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",15);label.add_theme_color_override("font_color",Color("e8d6a6"))
