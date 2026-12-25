@@ -41,6 +41,19 @@ const STORIES: Dictionary = {
 		"안에서 무엇이 나올까?"]},
 }
 const TYPE_TIME: float = .028
+## Breaks lines only between words (a Korean word is never split across two lines).
+func _wrap(line: String) -> String:
+	var font: Font = text.get_theme_font("font");var fs: int = text.get_theme_font_size("font_size")
+	var width: float = box.custom_minimum_size.x - 32
+	var out: PackedStringArray = []
+	for part in line.split("\n"):
+		var row: String = ""
+		for word in part.split(" ", false):
+			var next: String = word if row == "" else row + " " + word
+			if row != "" and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:out.append(row);row = word
+			else:row = next
+		out.append(row)
+	return "\n".join(out)
 const ART_PATH: String = "res://assets/ui/events/%s.png"
 static var ROUND: Shader = _round_shader()
 static func _round_shader() -> Shader:
@@ -135,7 +148,7 @@ func _next() -> void:
 	var all: Array = pages_of(key)
 	page += 1
 	if page >= all.size():close();return
-	text.text = all[page];text.visible_ratio = 0;more.text = ""
+	text.text = _wrap(String(all[page]));text.visible_ratio = 0;more.text = ""
 	typing = create_tween();typing.tween_property(text, "visible_ratio", 1.0, TYPE_TIME * String(all[page]).length())
 	typing.finished.connect(_mark)
 func _mark() -> void:
