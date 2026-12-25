@@ -33,6 +33,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var font: Font = ArenaUI.heading_font();var text_font: Font = get_theme_default_font()
 	var show: float = clampf((age - .1) / .35, 0, 1)
+	ResultMood.paint(self, Rect2(Vector2.ZERO, size), "gold" if art == "prediction_success" else "red" if art == "prediction_failure" else "", age)
 	var y: float = 16 + 40
 	draw_string(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 44, Color(accent.lightened(.2), show))
 	y += 12

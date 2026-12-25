@@ -6,6 +6,8 @@ var icon: String = "battle"
 var caption: String = ""
 var tint: Color = Color("c9b27a")
 var mode: String = "room"
+## Result background mood ("gold" / "red", see ResultMood).
+var mood: String = ""
 var age: float = 0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE;set_process(UiMotion.enabled)
@@ -26,6 +28,8 @@ func _draw() -> void:
 	if not caption.is_empty():
 		draw_string(get_theme_default_font(), Vector2(0, c.y + r * 1.75), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(tint, .22))
 func _draw_result() -> void:
+	# Out to the window's inner edge (the panel's content margin), not just the content area.
+	ResultMood.paint(self, Rect2(Vector2.ZERO, size).grow(14), mood, age, ArenaUI.RADIUS_WINDOW - 2)
 	var c := Vector2(size.x * .5, size.y * .36);var reach: float = maxf(size.x, size.y) * .7
 	VfxArt.glow(self, c, minf(size.x, size.y) * .55, tint, .1 + .03 * sin(age * 1.2))
 	for i in range(14):

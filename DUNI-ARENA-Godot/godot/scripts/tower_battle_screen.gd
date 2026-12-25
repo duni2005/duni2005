@@ -250,7 +250,7 @@ func _format_result(result: BattleResult) -> void:
 	var victory: bool=room.cleared
 	var trials: Array[StringName]=TrialCatalog.active(room,guild.state)
 	if result_wallet.trials!=trials:result_wallet.trials=trials
-	if result_emblem!=null:result_emblem.tint=Color("f0d490") if victory else Color("8a96c8")
+	if result_emblem!=null:result_emblem.tint=Color("f0d490") if victory else Color("8a96c8");result_emblem.mood="gold" if victory else "red"
 	result_kicker.text="ROOM CLEAR" if victory else "RETREAT" if result.end_reason==BattleEndReason.Value.RETREAT else "EXPLORATION ENDED" if guild.state.game_over else "TRY AGAIN"
 	var retreat: bool=result.end_reason==BattleEndReason.Value.RETREAT
 	result_heading.text="전투 승리!" if victory else "후퇴" if retreat else "전투 패배"
