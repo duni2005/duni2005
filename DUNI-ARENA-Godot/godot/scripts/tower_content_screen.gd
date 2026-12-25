@@ -384,7 +384,7 @@ func _refresh_party() -> void:
 ## Option grid sized so the room never needs scrolling: two columns on a phone (three for three
 ## or five options), one row of up to five on a wide screen.
 ## Rooms whose own page fills the screen: the illustration leaves with the story.
-const ART_LEAVES: Array[StringName]=[TowerController.BLACKSMITH,&"prediction"]
+const ART_LEAVES: Array[StringName]=[TowerController.BLACKSMITH,&"prediction",&"tokenShop"]
 func _story_key(node: RoomState) -> StringName:return &"rest" if node.room_type==RoomType.REST else node.event_type
 func _render_story(node: RoomState,key: StringName) -> void:
 	party_strip.visible=false;content_tabs.visible=false
@@ -405,30 +405,29 @@ func _play_story(stage: EventStory) -> void:
 func _story_done(id: String) -> void:
 	controller.story_seen[id]=true;render()
 	UiMotion.entrance(UiMotion.cells(event_grid) if event_grid!=null else UiMotion.cells(content_box),"rise")
-## The illustration's side: as big as the screen allows with the story box (or the room's
-## choices) under it, so the room never scrolls.
+## The illustration's side: one size for every event room on a screen (room for the party strip
+## and two rows of small choices under it, one row on a wide screen); the story keeps that size.
+## Rooms whose picture leaves after the story show it bigger, with only the story box under it.
 func _art_side(node: RoomState,story: bool) -> float:
 	var view: Vector2=get_viewport_rect().size
 	var below: float=170.0
-	if not story:
-		var n: int=_option_count(node);var wide: bool=view.x>=700
-		var cols: int=mini(n,5) if wide else 2
-		var rows: int=ceili(float(n)/maxf(1,cols))
-		below=rows*COMPACT_OPTION+(rows-1)*8+16
-		if node.event_type==&"mangoSapling":below+=28
-		if node.event_type==&"gambler" and node.event!=null and not node.event.outcome.get("last","").is_empty():below+=210
-		if party_strip.visible:below+=96
+	if not (story and _story_key(node) in ART_LEAVES):
+		var rows: int=1 if view.x>=700 else 2
+		below=rows*COMPACT_OPTION+(rows-1)*6+16+28+96
+		if not story and node.event_type==&"gambler" and node.event!=null and not node.event.outcome.get("last","").is_empty():below+=210
 	return clampf(minf(view.x-80,view.y-330-below),96,300)
-const COMPACT_OPTION: float=64
-## After layout: if the room still needs more height than the screen gives it, the illustration
-## shrinks by the difference, so the room never scrolls.
+const COMPACT_OPTION: float=52
+## After layout: the illustration takes the height left over (grows into free space, shrinks if
+## the room would need more than the screen), so it is as big as it can be and nothing scrolls.
 func _fit_art() -> void:
 	for i in range(3):
 		await get_tree().process_frame
 		if not is_instance_valid(stage_art) or not is_instance_valid(scroll):return
-		var over: float=content_box.get_combined_minimum_size().y-scroll.size.y
-		if over<=0.5:return
-		stage_art.resize(maxf(80,stage_art.side-over-4))
+		var free: float=scroll.size.y-content_box.get_combined_minimum_size().y-4
+		var cap: float=minf(300,get_viewport_rect().size.x-80)
+		var next: float=clampf(stage_art.side+free,80,cap)
+		if absf(next-stage_art.side)<1:return
+		stage_art.resize(next)
 func _option_count(node: RoomState) -> int:
 	if node.room_type==RoomType.REST:return 3 if controller.content.pvp() else 4
 	match node.event_type:
@@ -439,7 +438,7 @@ func _option_count(node: RoomState) -> int:
 func _event_choices(count: int=2) -> GridContainer:
 	var center:=CenterContainer.new();content_box.add_child(center);var width: float=get_viewport_rect().size.x;var wide: bool=width>=700
 	# Small cards under an illustration keep two columns on a phone, so each shows its text and price.
-	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 2 if compact_choices else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
+	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 2 if compact_choices else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",6 if compact_choices else 8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
 func _choice(parent: Node,id: String,title: String,detail: String,icon: String,callback: Callable,price: String="") -> ArenaCard:
 	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,COMPACT_OPTION if compact_choices else 154 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
