@@ -5,15 +5,20 @@ extends VBoxContainer
 ## "N승 후" and cannot be chosen. Tapping an owned card or a slot opens the large card with 넣기 / 빼기.
 ## Dragging: the card follows the finger all the way. An owned card let go over the slots goes into the
 ## nearest one (a card already there and those after it move one slot on); with every slot full it
-## goes back to the hand. A slotted card let go below the slots goes back to its place in the hand;
-## let go over the slots it moves to the nearest one.
+## goes back to the hand. A slotted card let go below the slots goes into the hand where it was let
+## go (the cards there slide aside to make room); let go over the slots it moves to the nearest one.
+## A slotted card is not shown in the hand.
 ## 이전 구성 refills the last confirmed choice (cards gone or on cooldown stay out); 확정 stores the
 ## choice in the run (card_loadout and last_card_loadout) and hands over to deployment.
-## Owned cards are sorted by grade, then 액티브 → 패시브 (then ready first); the tabs 전체 / 액티브 / 패시브 filter
-## them. A passive takes a slot like any card and applies for the whole battle.
+## Owned cards start sorted by grade, then 액티브 → 패시브 (then ready first); a card dragged back from
+## a slot keeps the place it was let go at. The tabs 전체 / 액티브 / 패시브 filter them. A passive takes a slot like any card and applies for the whole battle.
 signal confirmed
 var guild: GuildManager
 var chosen: Array[int] = []
+## The hand's order (card ids, slotted ones included but not shown).
+var hand: Array[int] = []
+## A card on its way back to the hand: its new thumb stays hidden until it lands.
+var incoming: int = 0
 var title: Label
 var previous_button: Button
 var confirm_button: Button
@@ -58,7 +63,7 @@ func _fit() -> void:
 
 ## Fresh choice for this entry (empty; 이전 구성 refills it).
 func open(manager: GuildManager) -> void:
-	guild = manager;chosen.clear();render()
+	guild = manager;chosen.clear();hand.clear();render()
 
 ## The owned cards a loadout may hold: not consumed, cooldown cards included (shown dimmed).
 func _owned() -> Array[StrategyCardInstance]:
@@ -81,19 +86,47 @@ func render() -> void:
 		# (a slot card let go is taken up by the change: no spring back from where it was dropped)
 		s.drag = Vector2.ZERO;s.drag_vel = Vector2.ZERO;s.drag_goal = Vector2.ZERO
 		s.card_kind = card.kind if card != null else &"";s.card_id = id;s.state = "ready";s.note = "";s.wins = 0;s.locked = i >= maxi(limit, chosen.size());s.queue_redraw()
-	for child in owned.get_children():owned.remove_child(child);child.queue_free()
+	# Where each hand card was: after the new layout they slide from there to their new place.
+	var was: Dictionary = {}
+	for child in owned.get_children():
+		if child is CardThumb and child.is_visible_in_tree():was[child.card_id] = child.get_global_rect().position
+		owned.remove_child(child);child.queue_free()
 	for key in tabs:tabs[key].set_pressed_no_signal(key == filter)
 	var cards: Array[StrategyCardInstance] = _owned()
 	cards.sort_custom(_before)
-	for card in cards:
+	_merge_hand(cards)
+	var by_id: Dictionary = {}
+	for card in cards:by_id[card.card_id] = card
+	var made: Array[CardThumb] = []
+	for id in hand:
+		var card: StrategyCardInstance = by_id[id]
 		var passive: bool = StrategyCardCatalog.get_card(card.kind).passive()
-		if filter == &"active" and passive or filter == &"passive" and not passive:continue
+		if id in chosen or filter == &"active" and passive or filter == &"passive" and not passive:continue
 		var t := CardThumb.new();t.custom_minimum_size = OWNED;t.panel = self;t.card_kind = card.kind;t.card_id = card.card_id;t.wins = card.wins_left;t.owned_scroll = owned_scroll
-		t.state = "waiting" if card.wins_left > 0 else "chosen" if card.card_id in chosen else "ready"
+		t.hidden_until_land = id == incoming;made.append(t)
+		t.state = "waiting" if card.wins_left > 0 else "ready"
 		t.note = "%d승 후" % card.wins_left if card.wins_left > 0 else ""
 		t.pressed.connect(_owned_pressed.bind(card.card_id));t.dropped.connect(_owned_dropped.bind(card.card_id));owned.add_child(t)
 		TutorialTargets.add("loadout_card:%s" % card.kind, t)
-
+	if not was.is_empty() and UiMotion.enabled and is_inside_tree():_slide_hand.call_deferred(was, made)
+## Keeps the hand order: cards no longer owned leave it, new ones go in at their sorted place.
+func _merge_hand(sorted_cards: Array[StrategyCardInstance]) -> void:
+	var ids: Array = sorted_cards.map(func(c):return c.card_id)
+	hand.assign(hand.filter(func(id):return id in ids))
+	for k in range(ids.size()):
+		if ids[k] in hand:continue
+		# Before the first card already in the hand that sorts after it.
+		var at: int = hand.size()
+		for j in range(k + 1, ids.size()):
+			if ids[j] in hand:at = hand.find(ids[j]);break
+		hand.insert(at, ids[k])
+## Once laid out: the hand cards that changed place slide over from where they were.
+func _slide_hand(was: Dictionary, made: Array[CardThumb]) -> void:
+	await get_tree().process_frame
+	for t in made:
+		if not is_instance_valid(t) or not was.has(t.card_id):continue
+		var d: Vector2 = was[t.card_id] - t.get_global_rect().position
+		if d.length() > 1:t.slide = d;t.set_process(true)
 ## By grade (전설 → 일반, then 특성), then 액티브 before 패시브, ready before waiting, the order
 ## they were got.
 static func _before(a: StrategyCardInstance, b: StrategyCardInstance) -> bool:
@@ -127,18 +160,36 @@ func _insert(id: int, at: int, from: Rect2) -> bool:
 	chosen.insert(clampi(at, 0, chosen.size()), id);render();TutorialEvents.emit("card_slotted", {"card_id": String(c.kind)})
 	_land(id, from);_shift(before, id)
 	return true
-func remove(id: int, from: Rect2 = Rect2()) -> void:
+## Out of its slot and back into the hand (just before hand card `before_id` when given, at the end
+## for -1, else where it was), flying
+## from `from`; the slots close up and the hand cards slide aside to make room.
+func remove(id: int, from: Rect2 = Rect2(), before_id: int = 0) -> void:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id);var i: int = chosen.find(id)
 	if i < 0:return
 	if from.size.x <= 0:from = slots.get_child(i).get_global_rect()
 	var before: Dictionary = _slot_rects()
-	chosen.erase(id);render()
-	var to: Rect2 = _owned_rect(id)
-	if c != null and to.size.x > 0 and is_instance_valid(flights):
-		var back: CardThumb = _owned_thumb(id)
-		if back != null:back.hidden_until_land = true;back.queue_redraw()
-		flights.fly(c.kind, from, to, back, 18)
+	if before_id != 0 and before_id != id and id in hand:
+		hand.erase(id);hand.insert(hand.find(before_id) if before_id in hand else hand.size(), id)
+	chosen.erase(id)
+	var flying: bool = c != null and UiMotion.enabled and is_instance_valid(flights) and is_inside_tree()
+	if flying:incoming = id
+	render();incoming = 0
 	_shift(before, 0)
+	if flying:_fly_home.call_deferred(id, c.kind, from)
+## Once the hand is laid out: the card flies into its new place there.
+func _fly_home(id: int, kind: StringName, from: Rect2) -> void:
+	await get_tree().process_frame
+	var back: CardThumb = _owned_thumb(id)
+	if back == null:return
+	var to: Rect2 = _owned_rect(id)
+	if to.size.x <= 0:back.hidden_until_land = false;back.queue_redraw();return
+	flights.fly(kind, from, to, back, 0, false)
+## Where a card let go at screen x goes in the hand: before the first shown hand card right of it
+## (its id), or -1 for the end.
+func _hand_place(x: float) -> int:
+	for t in owned.get_children():
+		if t is CardThumb and not t.is_queued_for_deletion() and t.get_global_rect().get_center().x > x:return t.card_id
+	return -1
 ## Slot `i`'s card to slot `to`, flying from `from` (the others close up / make room).
 func _move(i: int, to: int, from: Rect2) -> void:
 	var id: int = chosen[i];var before: Dictionary = _slot_rects()
@@ -204,7 +255,7 @@ func _owned_dropped(at: Vector2, rect: Rect2, id: int) -> void:
 ## A slotted card let go: below the slots back to the hand, over them to the nearest slot.
 func _slot_dropped(at: Vector2, rect: Rect2, i: int) -> void:
 	if i >= chosen.size():return
-	if not _over_slots(at):remove(chosen[i], rect)
+	if not _over_slots(at):remove(chosen[i], rect, _hand_place(at.x))
 	else:
 		var to: int = mini(_nearest_slot(at.x), chosen.size() - 1)
 		if to != i:_move(i, to, rect)
@@ -212,6 +263,11 @@ func _detail_action(id: int) -> void:
 	if id in chosen:remove(id)
 	else:add(id)
 
+## A card was touched: any other card still held by an earlier touch lets go (it glides back).
+func let_go_others(by: CardThumb) -> void:
+	for row in [slots, owned]:
+		for t in row.get_children():
+			if t is CardThumb and t != by:t.let_go()
 ## The choice goes into the run; deployment comes next.
 func confirm() -> void:
 	guild.state.card_loadout.assign(chosen)
@@ -223,7 +279,8 @@ func confirm() -> void:
 class Flights extends Control:
 	const FLY: float = .32
 	var list: Array = []
-	## The card being dragged, drawn here over everything (the owned row clips its own children).
+	## The cards being dragged or gliding back, drawn here over everything (the owned row clips its
+	## own children), by the thumb's instance id.
 	var held: Dictionary = {}
 	func _ready() -> void:mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	func fly(kind: StringName, from: Rect2, to: Rect2, lands_on, arc: float = 46, burst: bool = true) -> void:
@@ -242,14 +299,14 @@ class Flights extends Control:
 		queue_redraw()
 		if list.is_empty():set_process(false)
 	func hold(by: Object, kind: StringName, center: Vector2, size: Vector2, rot: float, grow: float, glow: Color) -> void:
-		held = {"by":by.get_instance_id(), "kind":kind, "center":center, "size":size, "rot":rot, "grow":grow, "glow":glow};queue_redraw()
+		held[by.get_instance_id()] = {"kind":kind, "center":center, "size":size, "rot":rot, "grow":grow, "glow":glow};queue_redraw()
 	func release(by: Object) -> void:
-		if not held.is_empty() and int(held.by) == by.get_instance_id():held = {};queue_redraw()
+		if held.erase(by.get_instance_id()):queue_redraw()
 	func _draw() -> void:
-		if not held.is_empty():
-			draw_set_transform(held.center, held.rot, Vector2.ONE * float(held.grow))
-			if held.glow.a > 0:VfxArt.glow(self, Vector2.ZERO, held.size.x * .9, held.glow, .35)
-			StrategyCardArt.draw(self, Rect2(-held.size * .5, held.size), String(held.kind), "selected")
+		for h in held.values():
+			draw_set_transform(h.center, h.rot, Vector2.ONE * float(h.grow))
+			if h.glow.a > 0:VfxArt.glow(self, Vector2.ZERO, h.size.x * .9, h.glow, .35)
+			StrategyCardArt.draw(self, Rect2(-h.size * .5, h.size), String(h.kind), "selected")
 			draw_set_transform(Vector2.ZERO)
 		for f in list:
 			var k: float = clampf(float(f.age) / FLY, 0, 1);var e: float = Motion.out_quint(k)
@@ -278,6 +335,8 @@ class CardThumb extends Control:
 	var drag_vel: Vector2 = Vector2.ZERO
 	## Where the finger is (drag eases toward it).
 	var drag_goal: Vector2 = Vector2.ZERO
+	## Moved in the hand: drawn this far from its place, easing to it (the hand making room).
+	var slide: Vector2 = Vector2.ZERO
 	var held: bool = false
 	var dragging: bool = false
 	var pop: float = 0
@@ -295,10 +354,12 @@ class CardThumb extends Control:
 		if panel != null and is_instance_valid(panel.flights):panel.flights.release(self)
 	## A card that may be picked up: a slotted card, or a ready owned card not in a slot yet.
 	func _movable() -> bool:
-		return card_kind != &"" and not hidden_until_land and (slot_index >= 0 or (wins <= 0 and state != "chosen" and state != "waiting"))
+		return card_kind != &"" and not hidden_until_land and (slot_index >= 0 or (wins <= 0 and state != "waiting"))
 	func _gui_input(event: InputEvent) -> void:
 		var press: bool = event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
-		if press and event.pressed:down = event.position;held = true;dragging = false;drag_goal = Vector2.ZERO
+		if press and event.pressed:
+			down = event.position;held = true;dragging = false;drag_goal = Vector2.ZERO
+			if panel != null:panel.let_go_others(self)
 		elif press and not event.pressed and down.is_finite():
 			var move: Vector2 = event.position - down
 			held = false;down = Vector2.INF
@@ -313,8 +374,13 @@ class CardThumb extends Control:
 			# In the owned row a mostly sideways drag scrolls the row; anything else lifts the card.
 			if not dragging and move.length() >= LIFT and (owned_scroll == null or absf(move.y) >= absf(move.x) * .8):dragging = true
 			if dragging:drag_goal = move;accept_event();set_process(true);queue_redraw()
+	## Another card was touched: a drag still held here ends and the card glides back to its place.
+	func let_go() -> void:
+		if not held and not dragging:return
+		held = false;dragging = false;down = Vector2.INF;set_process(true);queue_redraw()
 	func _process(dt: float) -> void:
 		pop = maxf(0, pop - dt * 4)
+		slide = slide.lerp(Vector2.ZERO, 1 - exp(-dt * 16)) if slide.length() > .5 else Vector2.ZERO
 		if held and dragging:drag = drag.lerp(drag_goal, 1 - exp(-dt * 45)) if UiMotion.enabled else drag_goal
 		elif not held and drag != Vector2.ZERO:
 			# Let go and not taken: it glides back to its place with a little overshoot.
@@ -322,7 +388,7 @@ class CardThumb extends Control:
 			drag_vel = (drag_vel + (-drag) * 160.0 * dt) * pow(.004, dt);drag += drag_vel * dt
 			if drag.length() < .4 and drag_vel.length() < 4:drag = Vector2.ZERO;drag_vel = Vector2.ZERO
 		queue_redraw()
-		if pop <= 0 and drag == Vector2.ZERO and not held:set_process(false)
+		if pop <= 0 and drag == Vector2.ZERO and slide == Vector2.ZERO and not held:set_process(false)
 	## A slight lean toward where the finger is heading (the card trails it a little).
 	func _tilt() -> float:return clampf((drag_goal.x - drag.x) * .01, -.14, .14) if held else clampf(drag_vel.x * .0008, -.1, .1)
 	func _draw() -> void:
@@ -346,17 +412,8 @@ class CardThumb extends Control:
 				flights.hold(self, card_kind, get_global_rect().get_center() + drag, r.size, _tilt(), grow, StrategyCardCatalog.color_of(card_kind) if past else Color(0, 0, 0, 0))
 				draw_style_box(ArenaUI.box(Color(1, 1, 1, .03), Color(1, 1, 1, .25)), r);return
 			flights.release(self)
-		draw_set_transform(size * .5 + drag, _tilt(), Vector2.ONE * grow)
+		draw_set_transform(size * .5 + drag + slide, _tilt(), Vector2.ONE * grow)
 		var rr := Rect2(-r.size * .5, r.size)
 		if past:VfxArt.glow(self, Vector2.ZERO, r.size.x * .9, StrategyCardCatalog.color_of(card_kind), .35)
-		StrategyCardArt.draw(self, rr, String(card_kind), "selected" if state == "chosen" or past else state, note, wins)
+		StrategyCardArt.draw(self, rr, String(card_kind), "selected" if past else state, note, wins)
 		draw_set_transform(Vector2.ZERO)
-		r = Rect2(Vector2(1, 1), size - Vector2(2, 2))
-		if state == "chosen":
-			# In a slot already: a gold rim, a shade and a check mark set it apart from the others.
-			draw_rect(r, Color(0, 0, 0, .35))
-			var rim: StyleBoxFlat = ArenaUI.box(Color(0, 0, 0, 0), ArenaUI.GOLD);rim.draw_center = false;rim.set_border_width_all(3);rim.set_corner_radius_all(6)
-			draw_style_box(rim, r.grow(1))
-			var at := Vector2(size.x * .5, size.y * .5);var cr: float = minf(size.x, size.y) * .2
-			draw_circle(at, cr, ArenaUI.GOLD)
-			draw_polyline(PackedVector2Array([at + Vector2(-cr * .45, 0), at + Vector2(-cr * .1, cr * .38), at + Vector2(cr * .5, -cr * .35)]), Color("1a1408"), maxf(2, cr * .22), true)
