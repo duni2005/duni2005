@@ -7,7 +7,7 @@ extends RefCounted
 ## it (save_run / load_run).
 ##   {"chapter": 0, "gold": 0, "tokens": 0, "guild": [unit type or {"type", "level"}],
 ##    "floors": [{"bonus"?: "heal", "rooms": [{"id", "type", "lane", "alias", "locked", "enemies": [{"type", "level", "x", "y"}],
-##                           "recruits": [{"type", "price"?}], "shop": [{"item" or "card": kind, "price"?}],
+##                           "recruits": [{"type" or "grade" (a random unit of that grade), "price"?}], "shop": [{"item" or "card": kind, "price"?}],
 ##                           "gold_gift"?: gold on first entry (shop: default the shelf's total),
 ##                           "turning_points"?: true}]}]}
 static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
@@ -40,7 +40,7 @@ static func build(world: Dictionary, seed_value: int = 7) -> TowerController:
 				room.recruit = RecruitState.new()
 				for i in range(spec.recruits.size()):
 					var r: Dictionary = spec.recruits[i];var offer := RecruitOffer.new();offer.offer_id = "%s:recruit:0:%d" % [room.room_id, i]
-					offer.unit_type_id = int(r.type);offer.token_price = int(r.get("price", UnitRarity.price(offer.unit_type_id)));room.recruit.offers.append(offer)
+					offer.unit_type_id = int(r.type) if r.has("type") else _random_of_grade(int(r.grade), spec.recruits);offer.token_price = int(r.get("price", UnitRarity.price(offer.unit_type_id)));room.recruit.offers.append(offer)
 			if spec.has("shop"):
 				room.shop = ShopState.new()
 				for r in spec.shop:
@@ -87,3 +87,11 @@ static func mark(controller: TowerController, world: Dictionary, unlocked: Array
 			if spec.get("no_rewards", false):controller.tutorial_no_rewards.append(String(spec.id))
 			if spec.get("locked", false) and not String(spec.id) in unlocked:controller.locked_rooms.append(String(spec.id))
 			if spec.has("alias"):TutorialTargets.alias(String(spec.alias), "room:" + String(spec.id))
+## A random playable unit of a grade (its recruit price tier), not one the room already lists;
+## a new one each time the tutorial starts.
+static func _random_of_grade(grade: int, listed: Array) -> int:
+	var taken: Array = listed.filter(func(r):return r.has("type")).map(func(r):return int(r.type))
+	var pool: Array = CharacterCatalog.playable().filter(func(t):return CharacterCatalog.all()[t].recruit_tokens == grade and not t in taken)
+	if pool.is_empty():return 0
+	var rng := RandomNumberGenerator.new();rng.randomize()
+	return pool[rng.randi_range(0, pool.size() - 1)]

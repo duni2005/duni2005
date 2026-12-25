@@ -4550,7 +4550,7 @@ func tutorial_affordable() -> void:
 	verify(gold>=0,"튜토리얼: gold covers the sortie upgrade and the warrior's level-ups (left %d)"%gold)
 	var tokens: int=int(world.tokens)
 	for r in world.floors[1].rooms[0].recruits:
-		if int(r.type) in [0,3]:tokens-=int(r.get("price",UnitRarity.price(int(r.type))))
+		if int(r.get("type",-1)) in [0,3]:tokens-=int(r.get("price",UnitRarity.price(int(r.type))))
 	verify(tokens>=0,"튜토리얼: tokens cover the warrior and assassin recruits (left %d)"%tokens)
 
 ## 튜토리얼 after the recent changes: its recruit room fills every slot, its rest room shows the
@@ -4559,6 +4559,9 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial/chapter0.json"))
 	verify(data.world.floors[1].rooms[0].recruits.size()==TowerContentService.RECRUIT_SLOTS,"튜토리얼: the recruit room fills all %d slots"%TowerContentService.RECRUIT_SLOTS)
 	var c: TowerController=TutorialWorld.build(data.world)
+	# The fifth candidate: a random 영웅 unit the tutorial's tokens cannot buy.
+	var fifth: RecruitOffer=c.guild.state.tower.map.get_room("1:0").recruit.offers[4]
+	verify(UnitRarity.tier(fifth.unit_type_id)==4 and fifth.token_price>int(data.world.tokens) and not fifth.unit_type_id in [0,3,24,11],"튜토리얼 모집: 5th is a random 영웅 unit, too dear to recruit")
 	c.guild.state.tower.selected_room_id="0:1";c.guild.state.tower.phase=&"rest"
 	var s:=TowerContentScreen.new();s.controller=c;tree.root.add_child(s);await tree.process_frame
 	verify(s.find_child("EventStory",true,false)==null and is_instance_valid(TutorialTargets.node("rest_heal_option")),"튜토리얼 휴식소: no story box, the heal option is there at once")
