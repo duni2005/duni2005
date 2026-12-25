@@ -113,7 +113,8 @@ func flow(res: Vector2i):
 	saved=pure();s.board.presentation.advance(.8);s._process(0);s.set_process(false);verify(not s.result_overlay.visible and s.next_button.disabled,"no result popup during retreat")
 	verify(pure()==saved and b.finished,"fade never changes settled actors/resources/RNG")
 	await shot("retreat-fade");s.board.presentation.advance(BattleCinematicState.DURATION-.81);s._process(0);s.set_process(false);await frames();verify(is_instance_valid(ui.battle_screen),"no early map before storyboard duration")
-	s.board.presentation.advance(.02);s._process(0);await frames();verify(ui.battle_screen==null and ui.controller.guild.state.tower.phase==&"route","retreat auto returns map at storyboard end")
+	s.board.presentation.advance(.02);s._process(0);await frames();verify(is_instance_valid(ui.battle_screen) and s.result_overlay.visible and s.result_heading.text=="후퇴","retreat result page at storyboard end")
+	await tap(s.next_button);verify(ui.battle_screen==null and ui.controller.guild.state.tower.phase==&"route","retreat result returns to the map")
 func run():
 	root.gui_embed_subwindows=true
 	await flow(Vector2i(390,844));await flow(Vector2i(1280,720))

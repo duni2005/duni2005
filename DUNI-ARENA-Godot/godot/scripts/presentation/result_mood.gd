@@ -5,6 +5,8 @@ class_name ResultMood
 
 static func paint(c: CanvasItem, rect: Rect2, mood: String, age: float, radius: float = 12) -> void:
 	if mood != "gold" and mood != "red":return
+	# (a page not laid out yet has no shape to fill)
+	if rect.size.x < 2 * radius + 4 or rect.size.y < 2 * radius + 4:return
 	var gold: bool = mood == "gold"
 	var tint: Color = Color("ffd76a") if gold else Color("d0303a")
 	# Gradient: strongest at the top, fading down, in the page's own rounded shape (a convex

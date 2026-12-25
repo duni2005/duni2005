@@ -117,12 +117,10 @@ func _process(delta: float) -> void:
 			UiMotion.pop(result_column,0,.94,Motion.ENTER)
 			var outcome: StringName=&"victory" if room.cleared else &"retreat" if battle.result.end_reason==BattleEndReason.Value.RETREAT else &"defeat"
 			TitleFx.attach(result_heading,TypeArt.word(outcome)).play(.08)
-		if battle.result.end_reason==BattleEndReason.Value.RETREAT:
-			if not retreat_routed:retreat_routed=true;call_deferred("_finish_retreat_presentation")
-		else:
-			next_button.disabled=room.cleared and not room.item_choices.is_empty() and room.item_choice==&"";result_column.modulate.a=0
-			var reveal:=create_tween();reveal.tween_property(result_column,"modulate:a",1.0,.25)
-			if not reward_feedback.is_empty():presentation_requested.emit(reward_feedback);reward_feedback.clear()
+		# A retreat shows its result page too (like a defeat); 탐험 지도로 then goes back to the map.
+		next_button.disabled=room.cleared and not room.item_choices.is_empty() and room.item_choice==&"";result_column.modulate.a=0
+		var reveal:=create_tween();reveal.tween_property(result_column,"modulate:a",1.0,.25)
+		if not reward_feedback.is_empty():presentation_requested.emit(reward_feedback);reward_feedback.clear()
 	character_debug_row.hide()
 	if management_button!=null:management_button.visible=board.editing
 	# The tutorial keeps its way out during the fight too.
@@ -269,8 +267,10 @@ func _format_result(result: BattleResult) -> void:
 	var debt: Dictionary=battle.get_meta("debt_result",{}) if is_instance_valid(battle) else {}
 	penalty+=float(debt.get("hp",0))
 	result_losses.text="유닛 손실 %d명 · 플레이어 HP -%s"%[result.dead_member_ids.size(),ArenaUI.number(death_loss+penalty)]
-	# Nothing lost: no line at all.
+	# Nothing lost: no loss line after a win.
 	result_losses.visible=not result.dead_member_ids.is_empty() or death_loss+penalty>0
+	# A battle left or lost with nothing lost still says so (the box is never empty).
+	if not result_losses.visible and not victory:result_losses.text="손실 없음";result_losses.visible=true
 	result_losses.add_theme_color_override("font_color",ArenaUI.DANGER)
 	result_rewards.visible=room.reward_claimed and victory
 	if result_rewards.visible:
@@ -377,10 +377,6 @@ func _pick_item_reward(kind: StringName) -> void:
 	# An item gets its 획득 show; other rewards land at once (the wallet shows gold and tokens).
 	if ClearRewards.item_kind(kind)!=&"":ItemGainShow.play(result_overlay,ClearRewards.item_kind(kind)).finished.connect(done)
 	else:done.call()
-func _finish_retreat_presentation() -> void:
-	# The session and autosave already settled this retreat exactly once.
-	# Returning to the map only routes the existing result.
-	if tower_controller.return_map():map_requested.emit()
 
 ## 망고 도시락's heal on the result: green light and rising plus signs over the rewards (1.6 s;
 ## shown at once and still with UI animation off).

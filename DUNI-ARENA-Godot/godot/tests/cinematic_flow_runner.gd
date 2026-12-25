@@ -62,8 +62,8 @@ func ending_flow(reason: BattleEndReason.Value,label: String):
 	verify(sequence==s.end_sequence and is_equal_approx(sequence.age,title_age) and pure()==saved,"duplicate UI result cannot restart or settle again")
 	v.advance(BattleCinematicState.DURATION-sequence.age-.01);s._process(0);await frames();verify(is_instance_valid(ui.battle_screen) and not sequence.complete,"no route/result before complete storyboard")
 	v.advance(.02);s._process(0);await frames()
-	if reason==BattleEndReason.Value.RETREAT:verify(ui.battle_screen==null and ui.controller.guild.state.tower.phase==&"route","retreat auto routes once after full sequence")
-	else:
+	# A retreat shows its result page as well (no auto route).
+	if true:
 		verify(s.result_overlay.visible and not s.end_overlay.visible and fits(s.next_button),"victory/defeat result follows cinematic")
 		verify(sequence.units.is_empty() and v.effects.is_empty() and v.particles.entries.is_empty(),"transition clears temporary visuals")
 		await shot(label+"-result");await tap(s.next_button);verify(ui.battle_screen==null,"result CTA remains usable")

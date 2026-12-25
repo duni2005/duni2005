@@ -12,6 +12,7 @@ const OTHER := Color("e6ecfa")
 ## The icon and colour of one item.
 static func style(part: String) -> Array:
 	var minus: bool = "-" in part and not "+" in part
+	if part.ends_with("없음"):return ["", HEAL]
 	if "토큰" in part:return ["gem", LOSS if minus else TOKEN]
 	if "골드" in part or part.ends_with(" G") or part.ends_with("G 반환"):return ["gold", LOSS if minus else GOLD]
 	if "손실" in part or "사망" in part:return ["skull", LOSS]
