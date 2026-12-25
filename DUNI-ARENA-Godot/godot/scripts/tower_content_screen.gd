@@ -564,9 +564,9 @@ func render_prediction(node: RoomState) -> void:
 		for team in state.teams:
 			if team.team==state.picked_team:picked.assign(team.types)
 		var caption: String="예측한 팀 · %d팀"%(state.picked_team+1)
-		if state.result==&"correct":_result("crown","예측 성공!","%d팀의 승리를 맞혔습니다."%(state.picked_team+1),ArenaUI.GOLD,["골드 +%d"%state.payout,"토큰 +1"],picked,caption)
-		elif state.result==&"draw":_result("prediction","무승부","승부가 나지 않아 판돈을 돌려받았습니다.",Color("9fb4d8"),["골드 +%d (반환)"%state.stake],picked,caption)
-		else:_result("skull","예측 실패!","%d팀이 승리하지 못했습니다."%(state.picked_team+1),Color("ff8a8a"),["골드 -%d"%state.stake],picked,caption)
+		if state.result==&"correct":_result("crown","예측 성공!","%d팀의 승리를 맞혔습니다."%(state.picked_team+1),ArenaUI.GOLD,["골드 +%d"%state.payout,"토큰 +1"],picked,caption,"prediction_success")
+		elif state.result==&"draw":_result("prediction","무승부","승부가 나지 않아 판돈을 돌려받았습니다.",Color("9fb4d8"),["골드 +%d (반환)"%state.stake],picked,caption,"prediction_draw")
+		else:_result("skull","예측 실패!","%d팀이 승리하지 못했습니다."%(state.picked_team+1),Color("ff8a8a"),["골드 -%d"%state.stake],picked,caption,"prediction_failure")
 		return
 	_section("예측 · "+PredictionRules.label(state)+" · "+ArenaMap.label(PredictionRules.map_for(state)))
 	PredictionTeamGrid.build(content_box,state,state.picked_team,_pick_prediction)
@@ -586,9 +586,9 @@ func render_prediction(node: RoomState) -> void:
 	if state.picked_team<0:start.text="승리할 팀을 먼저 선택하세요"
 	elif controller.guild.state.gold<state.stake:start.text="골드가 부족합니다"
 ## Finished-room page: replaces the room content and the panel watermark.
-func _result(icon: String,title: String,detail: String,accent: Color,chips: Array,types: Array[int]=[],caption: String="") -> void:
+func _result(icon: String,title: String,detail: String,accent: Color,chips: Array,types: Array[int]=[],caption: String="",art: String="") -> void:
 	emblem.visible=false
-	var card:=ResultCard.new();card.icon=icon;card.title=title;card.detail=detail;card.accent=accent;card.chips.assign(chips);card.types=types;card.types_caption=caption;content_box.add_child(card)
+	var card:=ResultCard.new();card.art=art;card.icon=icon;card.title=title;card.detail=detail;card.accent=accent;card.chips.assign(chips);card.types=types;card.types_caption=caption;content_box.add_child(card)
 func _section(text: String) -> void:
 	var label:=Label.new();label.text=text;label.add_theme_font_override("font",ArenaUI.heading_font());label.add_theme_font_size_override("font_size",15);label.add_theme_color_override("font_color",Color("e8d6a6"))
 	var rule:=StyleBoxFlat.new();rule.bg_color=Color.TRANSPARENT;rule.border_color=Color(ArenaUI.GOLD,.2);rule.border_width_bottom=1;rule.content_margin_top=6;rule.content_margin_bottom=3;label.add_theme_stylebox_override("normal",rule);content_box.add_child(label)

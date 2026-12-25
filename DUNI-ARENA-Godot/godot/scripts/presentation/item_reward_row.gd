@@ -29,7 +29,7 @@ func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);row.alignment = BoxContainer.ALIGNMENT_CENTER;add_child(row)
 	for i in range(kinds.size()):
 		var kind: StringName = kinds[i];var card := _reward_card(kind);card.name = "reward_%d" % i
-		card.custom_minimum_size = Vector2(0, 168);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 110);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true;card.selected = chosen == kind;card.set_pressed_no_signal(card.selected)
 		# After the pick the cards stay readable: the others just fade and stop taking taps.
 		if chosen != &"":card.mouse_filter = Control.MOUSE_FILTER_IGNORE;card.modulate.a = 1.0 if chosen == kind else .45
@@ -37,11 +37,12 @@ func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	# The chosen card enlarged (second tap).
 	var layer := CanvasLayer.new();layer.layer = 70;add_child(layer)
 	detail = CardDetail.new();layer.add_child(detail)
-	# 보상 받기 (armed by tapping a card), and 통계 under it. No skip: one reward is always taken.
+	# 통계 and 보상 받기 (armed by tapping a card) on one row. No skip: one reward is always taken.
+	var buttons := HBoxContainer.new();buttons.add_theme_constant_override("separation", 8);add_child(buttons)
 	take_button = Button.new();take_button.name = "Take";take_button.text = "보상 받기";take_button.custom_minimum_size = Vector2(0, 48);take_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL;ArenaUI.primary(take_button)
-	take_button.disabled = true;take_button.visible = chosen == &"";ArenaUI.bind(take_button, func():if looking != &"":_pick(looking));add_child(take_button)
-	stats_button = Button.new();stats_button.name = "Stats";stats_button.text = "통계";stats_button.custom_minimum_size = Vector2(0, 42);stats_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL;ArenaUI.quiet(stats_button)
-	stats_button.visible = with_stats;ArenaUI.bind(stats_button, func():stats_requested.emit());add_child(stats_button)
+	take_button.disabled = true;take_button.visible = chosen == &"";ArenaUI.bind(take_button, func():if looking != &"":_pick(looking))
+	stats_button = Button.new();stats_button.name = "Stats";stats_button.text = "통계";stats_button.custom_minimum_size = Vector2(96, 48);ArenaUI.quiet(stats_button)
+	stats_button.visible = with_stats;ArenaUI.bind(stats_button, func():stats_requested.emit());buttons.add_child(stats_button);buttons.add_child(take_button)
 	if chosen == &"" and UiMotion.enabled:_flip_in()
 
 ## Cards turn over one after another (edge-on to face up); a high grade bursts as it lands.
@@ -94,9 +95,10 @@ static func _reward_card(entry: StringName) -> ArenaCard:
 	match r.type:
 		&"item":
 			var data: ItemData = ItemCatalog.get_item(r.value)
-			card.slot_kind = "item";card.description = ItemCatalog.body_text(data);card.tag_text = "소모품" if data.consumable else ItemCatalog.grade_name(r.value) + " 아이템"
+			card.slot_kind = "item";card.tag_text = "소모품" if data.consumable else ItemCatalog.grade_name(r.value) + " 아이템"
 			card.item_grade = data.grade if not data.consumable else &"";card.rarity = ItemCatalog.grade_color(r.value) if not data.consumable else Color(0, 0, 0, 0)
-		&"card":card.slot_kind = "card"
+		# A strategy card: its icon and name like the others (no rule text), tagged 전략카드.
+		&"card":card.slot_kind = "item";card.tag_text = "전략카드"
 		_:
 			card.slot_kind = "item";card.tag_text = ItemTuning.GRADE_NAMES.get(grade, "");card.item_grade = grade;card.rarity = ItemTuning.GRADE_COLORS.get(grade, Color(0, 0, 0, 0))
 	return card

@@ -144,9 +144,9 @@ func _show_result(outcome: StringName) -> void:
 		if team.team == state.picked_team:picked.assign(team.types)
 	var card := ResultCard.new();card.types = picked;card.types_caption = "예측한 팀 · %d팀" % (state.picked_team + 1)
 	var winner: int = battle.result.winner_team
-	if outcome == &"correct":card.icon = "crown";card.title = "예측 성공!";card.accent = ArenaUI.GOLD;card.detail = "%d팀의 승리를 맞혔습니다." % (state.picked_team + 1)
-	elif outcome == &"draw":card.icon = "prediction";card.title = "무승부";card.accent = Color("9fb4d8");card.detail = "승부가 나지 않았습니다."
-	else:card.icon = "skull";card.title = "예측 실패!";card.accent = Color("ff8a8a");card.detail = "%d팀이 승리했습니다." % (winner + 1) if winner >= 0 else "예측한 %d팀이 전멸했습니다." % (state.picked_team + 1)
+	if outcome == &"correct":card.art = "prediction_success";card.icon = "crown";card.title = "예측 성공!";card.accent = ArenaUI.GOLD;card.detail = "%d팀의 승리를 맞혔습니다." % (state.picked_team + 1)
+	elif outcome == &"draw":card.art = "prediction_draw";card.icon = "prediction";card.title = "무승부";card.accent = Color("9fb4d8");card.detail = "승부가 나지 않았습니다."
+	else:card.art = "prediction_failure";card.icon = "skull";card.title = "예측 실패!";card.accent = Color("ff8a8a");card.detail = "%d팀이 승리했습니다." % (winner + 1) if winner >= 0 else "예측한 %d팀이 전멸했습니다." % (state.picked_team + 1)
 	card.chips.assign(["적중 %d / %d" % [hits, tries], "연속 %d" % streak])
 	result_page.add_child(card)
 	var row := HBoxContainer.new();row.alignment = BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation", 8);result_page.add_child(row)

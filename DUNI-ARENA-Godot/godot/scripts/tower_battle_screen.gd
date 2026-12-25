@@ -172,22 +172,24 @@ func _build_tower_result() -> void:
 	result_wallet.trial_pressed.connect(func(id: StringName,at: Vector2):TrialPopup.show(self,[id],at))
 	result_panel=PanelContainer.new();result_panel.size_flags_vertical=Control.SIZE_EXPAND_FILL;result_panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style()));column.add_child(result_panel)
 	result_emblem=PanelEmblem.new();result_emblem.mode="result";result_panel.add_child(result_emblem)
-	var center:=CenterContainer.new();result_panel.add_child(center)
-	result_column=VBoxContainer.new();result_column.add_theme_constant_override("separation",16);center.add_child(result_column)
+	# The title near the top; the picture takes the height left between it and the numbers.
+	var center:=MarginContainer.new();center.add_theme_constant_override("margin_top",10);center.add_theme_constant_override("margin_bottom",10);result_panel.add_child(center)
+	result_column=VBoxContainer.new();result_column.add_theme_constant_override("separation",8);result_column.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;result_column.size_flags_vertical=Control.SIZE_SHRINK_BEGIN;center.add_child(result_column)
 	result_banner.hide();result_column.add_child(result_banner)
 	result_kicker=Label.new();result_kicker.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_kicker.add_theme_font_override("font",ArenaUI.numbers_font());result_kicker.add_theme_font_size_override("font_size",16);result_kicker.add_theme_color_override("font_color",ArenaUI.ACCENT);result_column.add_child(result_kicker)
 	# The English kicker repeats the heading: kept for its state, not shown.
 	result_kicker.hide()
 	result_heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font",ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size",30);result_heading.add_theme_color_override("font_color",Color("eef1fa"));result_column.add_child(result_heading)
 	var summary_center:=CenterContainer.new();result_column.add_child(summary_center)
-	var summary:=PanelContainer.new();summary.custom_minimum_size.x=260;var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=20;summary_style.content_margin_right=20;summary_style.content_margin_top=14;summary_style.content_margin_bottom=14;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
-	result_detail=VBoxContainer.new();result_detail.add_theme_constant_override("separation",12);summary.add_child(result_detail)
+	var summary:=PanelContainer.new();summary.custom_minimum_size.x=260;var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=20;summary_style.content_margin_right=20;summary_style.content_margin_top=8;summary_style.content_margin_bottom=8;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
+	result_detail=VBoxContainer.new();result_detail.add_theme_constant_override("separation",4);summary.add_child(result_detail)
 	# Losses on one red line; rewards under a gold heading, bright and outlined so they read on the panel.
 	result_losses=Label.new();result_losses.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_losses.add_theme_font_size_override("font_size",14);result_losses.add_theme_color_override("font_color",Color("ff9aa2"));_outline(result_losses);result_detail.add_child(result_losses)
 	result_reward_head=Label.new();result_reward_head.text="승리 보상";result_reward_head.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_reward_head.add_theme_font_override("font",ArenaUI.heading_font());result_reward_head.add_theme_font_size_override("font_size",16);result_reward_head.add_theme_color_override("font_color",ArenaUI.GOLD);_outline(result_reward_head);result_detail.add_child(result_reward_head)
 	# The text above is kept in plain labels (hidden); these show it with icons, colours, one item a line.
 	result_subtitle=Label.new();result_subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size",14);result_subtitle.add_theme_color_override("font_color",ArenaUI.MUTED);result_subtitle.visible=false
 	result_column.add_child(result_subtitle);result_column.move_child(result_subtitle,result_heading.get_index()+1)
+	result_art=ResultArt.new();result_art.custom_minimum_size=Vector2(260,150);result_column.add_child(result_art);result_column.move_child(result_art,result_subtitle.get_index()+1)
 	result_loss_rich=ResultLines.label(16);result_detail.add_child(result_loss_rich)
 	result_reward_rich=ResultLines.label(18);result_detail.add_child(result_reward_rich)
 	result_rewards=Label.new();result_rewards.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_rewards.add_theme_font_size_override("font_size",14);result_rewards.add_theme_constant_override("line_spacing",3);result_rewards.add_theme_color_override("font_color",Color("b8f5cf"));_outline(result_rewards);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=250;result_detail.add_child(result_rewards)
@@ -207,6 +209,24 @@ func _count_up(gold: int,tokens: int) -> void:
 	create_tween().tween_method(write,0.0,1.0,.8).set_delay(.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 var result_reward_head: Label
 var result_subtitle: Label
+var result_art: ResultArt
+## After layout the picture takes the height the page has left (so nothing scrolls). It keeps
+## measuring for a second (the page can still be hidden or filling in); only the latest run acts.
+var fit_run: int=0
+func _fit_result_art() -> void:
+	fit_run+=1;var run: int=fit_run
+	for i in range(30):
+		await get_tree().process_frame;await get_tree().process_frame
+		if run!=fit_run or not is_instance_valid(result_art):return
+		if not result_art.is_visible_in_tree():continue
+		# Free height: from the lowest shown row to the page's bottom edge
+		# (the screen's bottom, not the panel's: the panel grows with what it holds).
+		var used: float=0
+		for child in result_column.get_children():
+			if child is Control and child.visible:used=maxf(used,child.get_global_rect().end.y)
+		var free: float=result_overlay.get_global_rect().end.y-58-used
+		var next: float=clampf(result_art.custom_minimum_size.y+free,60,minf(260,get_viewport_rect().size.x*.6))
+		if absf(next-result_art.custom_minimum_size.y)>=1:result_art.custom_minimum_size.y=next
 var result_loss_rich: RichTextLabel
 var result_reward_rich: RichTextLabel
 ## The plain result lines shown again with icons and colours.
@@ -230,6 +250,8 @@ func _format_result(result: BattleResult) -> void:
 	result_heading.add_theme_color_override("font_color",ArenaUI.GOLD if victory else Color("9fc4ff") if retreat else ArenaUI.DANGER)
 	result_subtitle.text="" if victory else "탐험이 종료되었습니다" if guild.state.game_over else "안전하게 빠져나왔습니다" if retreat else "길드원을 정비해 다시 도전하세요"
 	result_subtitle.visible=result_subtitle.text!=""
+	result_art.key="victory" if victory else "retreat" if retreat else "defeat";result_art.icon="crown" if victory else "rest" if retreat else "skull"
+	result_art.accent=ArenaUI.GOLD if victory else Color("9fc4ff") if retreat else ArenaUI.DANGER;result_art.queue_redraw()
 	result_kicker.add_theme_color_override("font_color",ArenaUI.ACCENT if victory else ArenaUI.DANGER if guild.state.game_over else ArenaUI.MUTED)
 	result_panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.window_style(Color("a88a4a") if victory else ArenaUI.WINDOW_RIM)))
 	var losses: Dictionary=guild.state.death_losses_by_result_id.get(result.result_id,{})
@@ -298,7 +320,7 @@ func _format_result(result: BattleResult) -> void:
 	result_reward_head.visible=false
 	result_label.hide();result_banner.hide()
 	_show_item_reward()
-	_sync_rich()
+	_sync_rich();_fit_result_art()
 	# Tutorial: no rewards; the result keeps only the way back to the map.
 	if tower_controller.tutorial:
 		result_rewards.hide();result_reward_head.hide();result_reward_rich.hide()
