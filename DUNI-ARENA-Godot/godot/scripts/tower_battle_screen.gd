@@ -213,18 +213,26 @@ var result_art: ResultArt
 ## After layout the picture takes the height the page has left (so nothing scrolls). It keeps
 ## measuring for a second (the page can still be hidden or filling in); only the latest run acts.
 var fit_run: int=0
+## The lowest bottom edge of a control and the controls shown inside it (a row can spill past its box).
+static func _lowest(c: Control) -> float:
+	var y: float=c.get_global_rect().end.y
+	for child in c.get_children():
+		if child is Control and child.visible:y=maxf(y,_lowest(child))
+	return y
 func _fit_result_art() -> void:
 	fit_run+=1;var run: int=fit_run
-	for i in range(30):
+	# The page may show only after the end-of-battle show: wait for it (up to ~10 s), then measure.
+	var shown: int=0
+	for i in range(600):
 		await get_tree().process_frame;await get_tree().process_frame
 		if run!=fit_run or not is_instance_valid(result_art):return
 		if not result_art.is_visible_in_tree():continue
+		shown+=1
+		if shown>30:return
 		# Free height: from the lowest shown row to the page's bottom edge
 		# (the screen's bottom, not the panel's: the panel grows with what it holds).
-		var used: float=0
-		for child in result_column.get_children():
-			if child is Control and child.visible:used=maxf(used,child.get_global_rect().end.y)
-		var free: float=result_overlay.get_global_rect().end.y-58-used
+		var used: float=_lowest(result_column)
+		var free: float=result_overlay.get_global_rect().end.y-40-used
 		var next: float=clampf(result_art.custom_minimum_size.y+free,60,minf(260,get_viewport_rect().size.x*.6))
 		if absf(next-result_art.custom_minimum_size.y)>=1:result_art.custom_minimum_size.y=next
 var result_loss_rich: RichTextLabel
