@@ -18,34 +18,45 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 	match kind:
 		"hunter_shot":
 			var a: float = float(m.get("angle", 0));var dir := Vector2.from_angle(a)
-			pres.add_effect("slime_ring", at, Color("ffe0a0"), 22, .18)
-			pres.add_effect("hero_shock", at, RED, 34, .22)
-			particles.burst(at, Color("ffd27a"), 7, 300, a, "spark", false)
-			particles.burst(at, Color("4a3a40"), 4, 60, a, "smoke", false)
+			# Muzzle blast: a white star flash, a red shock ring and a cone of sparks and smoke.
+			pres.add_effect("hit", at + dir * 14, Color("ffd6a0"), 40, .16, a);pres.effects[-1]["spin_at"] = a
+			pres.add_effect("slime_ring", at, Color("ffe0a0"), 44, .22)
+			pres.add_effect("hero_shock", at + dir * 20, RED, 70, .26)
+			particles.burst(at, Color("ffd27a"), 14, 520, a, "spark", false)
+			particles.burst(at + dir * 20, RED, 6, 380, a, "ember", false)
+			particles.burst(at, Color("4a3a40"), 8, 110, a, "smoke", false)
 			# A brass casing kicked out to the side.
 			particles.burst(at - dir * 18, Color("e8b04a"), 1, 160, a - PI * .6, "shard", false)
-			pres.camera.impact(2.5, at)
+			pres.camera.impact(4.5, at)
 		"hunter_reload":
-			pres.add_effect("slime_ring", at, Color("ffcf6e"), 40, .4)
-			particles.burst(at, Color("e8b04a"), 6, 170, -PI * .5, "shard", true)
+			pres.add_effect("slime_ring", at, Color("ffcf6e"), 64, .5);pres.add_effect("hero_shock", at, Color("e8b04a"), 50, .35)
+			particles.burst(at, Color("e8b04a"), 12, 220, -PI * .5, "shard", true)
 		"hunter_stab":
 			var a: float = float(m.get("angle", 0))
-			pres.add_effect("hero_shock", at + Vector2.from_angle(a) * 30, Color("e8e8f4"), 42, .2)
-			particles.burst(at + Vector2.from_angle(a) * 34, Color("f4f4ff"), 6, 260, a, "spark", false)
-			particles.burst(at + Vector2.from_angle(a) * 34, RED, 4, 160, a, "spark", false)
+			# Dagger: a fast silver crescent with a red edge.
+			pres.add_effect("great_slash", at, Color("ff6a7a"), 90, .28, a)
+			pres.add_effect("hero_shock", at + Vector2.from_angle(a) * 40, Color("e8e8f4"), 64, .22)
+			particles.burst(at + Vector2.from_angle(a) * 44, Color("f4f4ff"), 12, 360, a, "spark", false)
+			particles.burst(at + Vector2.from_angle(a) * 44, RED, 8, 240, a, "ember", false)
+			pres.camera.impact(3, at)
 		"hunter_mark":
-			pres.add_effect("slime_ring", at, RED, 46, .5);pres.add_effect("hero_shock", at, RED, 60, .35)
-			particles.burst(at, RED, 10, 150, 0, "spark", false)
+			pres.add_effect("slime_ring", at, RED, 70, .6);pres.add_effect("hero_shock", at, RED, 96, .45)
+			particles.burst(at, RED, 18, 220, 0, "spark", false)
 		"hunter_overwhelm":
-			pres.add_effect("hero_shock", at, RED, 220, .7);pres.add_effect("slime_ring", at, Color("ff8a7a"), 150, .6)
-			pres.add_effect("dark_spikes", at, Color("ff5a6a"), 90, 1.0);pres.effects[-1]["seed"] = randf() * 100;pres.effects[-1]["tint"] = RED
-			particles.burst(at, SHADOW, 26, 220, -PI * .5, "smoke", true);particles.burst(at, EMBER, 30, 380, 0, "ember", true)
-			particles.burst(at, RED, 16, 260, -PI * .5, "mote", true)
+			# 사냥감 압도: a black-red blast, spikes of shadow, a second ring rolling out and a red flash.
+			pres.add_effect("ult_flash", at, RED, 200, .6)
+			pres.add_effect("hero_shock", at, RED, 340, .8);pres.add_effect("slime_ring", at, Color("ff8a7a"), 230, .7)
+			pres.add_effect("slime_ring", at, Color("1a0c1c"), 140, .9)
+			pres.add_effect("dark_spikes", at, Color("ff5a6a"), 110, 1.1);pres.effects[-1]["seed"] = randf() * 100;pres.effects[-1]["tint"] = RED
+			particles.burst(at, SHADOW, 44, 320, -PI * .5, "smoke", true);particles.burst(at, EMBER, 50, 560, 0, "ember", true)
+			particles.burst(at, RED, 28, 380, -PI * .5, "mote", true);particles.burst(at, Color("ffd6c4"), 20, 620, 0, "spark", true)
+			if pres.use_shader_fx:pres.shader_fx.shock(at, 260, .6, RED)
 			var prey: Vector2 = CharacterPersistence.vector(m.get("prey", {}), Vector2.INF)
 			if prey.is_finite():
 				pres.add_effect("bounty_tracer", at, RED, 0, .45);pres.effects[-1]["to"] = prey
-				pres.add_effect("hero_shock", prey, RED, 80, .5);particles.burst(prey, RED, 14, 200, 0, "spark", true)
-			pres.camera.impact(9, at);pres.impact_pause(60)
+				pres.add_effect("hero_shock", prey, RED, 130, .6);pres.add_effect("slime_ring", prey, RED, 90, .6)
+				particles.burst(prey, RED, 24, 300, 0, "spark", true)
+			pres.camera.impact(13, at);pres.impact_pause(100)
 		"hunter_daggers":
 			var a: float = float(m.get("angle", 0))
 			pres.add_effect("hero_shock", at, Color("e8e8f4"), 70, .3)
@@ -102,11 +113,12 @@ func draw_unit(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> v
 	var overwhelm: bool = u.state_value("overwhelmTime") > 0
 	if overwhelm:
 		var pulse: float = .5 + .5 * sin(time * 6)
-		VfxArt.glow(c, p, 70 * s, RED, .22 + .1 * pulse)
-		c.draw_circle(p + Vector2(0, 10 * s), 34 * s, Color(SHADOW, .45))
+		VfxArt.glow(c, p, 100 * s, RED, .3 + .12 * pulse)
+		c.draw_circle(p + Vector2(0, 10 * s), 44 * s, Color(SHADOW, .5))
 		for i in range(3):
 			var a: float = time * 2.2 + i * TAU / 3
-			VfxArt.arc(c, p, (40 + 4 * pulse) * s, a, a + 1.2, 16, Color(RED, .85), 3, VfxArt.aa)
+			VfxArt.arc(c, p, (46 + 5 * pulse) * s, a, a + 1.2, 16, Color(RED, .9), 4, VfxArt.aa)
+			VfxArt.arc(c, p, (60 + 4 * pulse) * s, -a, -a + .7, 12, Color("ff8a7a", .6), 2.5, VfxArt.aa)
 		# The time left, a thin red ring.
 		var left: float = clampf(u.state_value("overwhelmTime") / 10.0, 0, 1)
 		VfxArt.arc(c, p, 48 * s, -PI * .5, -PI * .5 + TAU * left, 40, Color("ff8a7a", .7), 2, VfxArt.aa)
@@ -115,8 +127,9 @@ func draw_unit(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> v
 	if aiming:
 		var dir := Vector2.from_angle(u.combat.aim_angle);var from: Vector2 = p + dir * 30 * s
 		var reach: float = u.data.attack_range * 1.1 * s
-		c.draw_line(from, from + dir * reach, Color(RED, .55), 1.5, VfxArt.aa)
-		c.draw_circle(from + dir * reach, 3, Color(RED, .8))
+		c.draw_line(from, from + dir * reach, Color(RED, .3), 5, VfxArt.aa)
+		c.draw_line(from, from + dir * reach, Color(RED, .75), 2, VfxArt.aa)
+		VfxArt.glow(c, from + dir * reach, 12, RED, .6);c.draw_circle(from + dir * reach, 4, Color("ffd6c4"))
 	# Reloading: a cylinder over the head, its chambers filling.
 	var reload: float = u.state_value("reloadRemaining")
 	var at: Vector2 = p + Vector2(0, -70 * s)

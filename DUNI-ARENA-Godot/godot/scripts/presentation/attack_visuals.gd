@@ -130,10 +130,13 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 			VisualShapes.streak(canvas,at,a,216*scale,13*scale,Color("fff3c6"))
 			var n2:=dir.orthogonal();canvas.draw_colored_polygon(PackedVector2Array([at+dir*83*scale,at+dir*26*scale-n2*30*scale,at+dir*38*scale,at+dir*26*scale+n2*30*scale]),Color("e4efac"))
 	elif kind=="revolver":
-		# 검은 리볼버: a heavy round with a red-hot trail.
-		VfxArt.glow(canvas,at,18*scale,Color("ff3d4f"),.45)
-		VisualShapes.streak(canvas,at,a,90*scale,7*scale,Color("ff6a5a"),.75)
-		VisualShapes.streak(canvas,at,a,26*scale,3*scale,Color("fff1c8"))
+		# 검은 리볼버: a heavy piercing round, a long red-hot trail with a white-hot core.
+		VfxArt.glow(canvas,at,40*scale,Color("ff3d4f"),.55)
+		VisualShapes.streak(canvas,at-dir*40*scale,a,220*scale,20*scale,Color("ff3d4f"),.4)
+		VisualShapes.streak(canvas,at,a,150*scale,12*scale,Color("ff6a5a"),.85)
+		VisualShapes.streak(canvas,at,a,60*scale,6*scale,Color("fff1c8"))
+		canvas.draw_circle(at,7*scale,Color("fff6e0"))
+		VfxArt.cross(canvas,at,30*scale,3*scale,Color("ffd6c4"),.8,a,4,.5)
 	elif kind=="huntDagger":
 		# 단검 세례: a spinning steel blade.
 		var turn: float=time*18+p.projectile_id

@@ -2,7 +2,7 @@ extends CharacterAbility
 ## 검은 사냥꾼 (chapter 2 boss).
 ## 끈질긴 사냥: the foe with the lowest max HP carries the 사냥 표식 and is attacked first; damage
 ## from any other foe × OTHER_TAKEN (OVERWHELM_TAKEN while 압도).
-## 검은 리볼버/단검: SHOTS revolver shots (physical · projectile), then RELOAD s of reloading, in which
+## 검은 리볼버/단검: SHOTS big, fast revolver shots that pierce every foe in line (physical · projectile), then RELOAD s of reloading, in which
 ## it closes in and stabs with the dagger (physical · melee).
 ## Ultimate 사냥감 압도: OVERWHELM_TIME s of 압도 — damage to the marked foe × OVERWHELM_DAMAGE.
 const SHOTS: int = 6
@@ -13,7 +13,8 @@ const OVERWHELM_DAMAGE: float = 1.2
 const OVERWHELM_TIME: float = 10.0
 ## How often the mark is checked, and how long the 사냥 표식 shows on its foe after that.
 const MARK_EVERY: float = .5
-const BULLET_SPEED: float = 980
+const BULLET_SPEED: float = 1500
+const BULLET_RADIUS: float = 24
 const DAGGER_REACH: float = 78
 const RELOAD_MOVE: float = 1.3
 
@@ -74,7 +75,7 @@ func release_basic(u) -> void:
 	if u.combat.active_profile!=null and u.combat.active_profile.kind==AttackData.Kind.MELEE:
 		melee(u,UnitStatTable.raw(u,&"dagger"),{"dmg":&"dagger","reach":DAGGER_REACH*u.combat_scale(),"cone":1.2,"impulse":120})
 		u.battle.emit_combat_event(&"hunter_stab",u.position,{"actor_id":u.battle_id,"angle":u.combat.aim_angle});return
-	shoot(u,u.combat.aim_angle,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"revolver","speed":BULLET_SPEED,"radius":14,"offset":36,"life":.5,"impulse":160})
+	shoot(u,u.combat.aim_angle,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"revolver","speed":BULLET_SPEED,"radius":BULLET_RADIUS,"offset":36,"life":.42,"impulse":160,"piercing":true})
 	u.set_state("ammo",u.state_value("ammo")-1)
 	u.battle.emit_combat_event(&"hunter_shot",u.position+Vector2.from_angle(u.combat.aim_angle)*36*u.combat_scale(),{"actor_id":u.battle_id,"angle":u.combat.aim_angle})
 	if u.state_value("ammo")<=0:

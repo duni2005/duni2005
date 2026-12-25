@@ -4727,7 +4727,9 @@ func black_hunter(tree: SceneTree) -> void:
 	verify(is_equal_approx(h.ability.incoming_factor(h,tough,{}),.7) and is_equal_approx(h.ability.incoming_factor(h,weak,{}),1.0),"…damage from unmarked foes -30%")
 	tough.current_hp=1;var healed: float=CharacterAbility.restore_hp(tough,100)
 	verify(is_equal_approx(healed,100*.2*tough.healing_received),"…사냥꾼의 안개: its foes heal 80%% less (%s)"%healed)
-	h.set_state("ammo",1);h.ability.release_basic(h)
+	var shots: int=b.projectiles.size();h.set_state("ammo",1);h.ability.release_basic(h)
+	var bullet: BattleProjectile=b.projectiles[-1] if b.projectiles.size()>shots else null
+	verify(bullet!=null and bullet.kind=="revolver" and bullet.piercing and bullet.velocity.length()>=1500 and bullet.hit_radius>=24*h.combat_scale()-.01,"…검은 리볼버: a big, fast round that pierces")
 	verify(h.ability.reloading(h) and h.ability.profile(h).kind==AttackData.Kind.MELEE and is_equal_approx(h.state_value("reloadRemaining"),8.0),"…the 6th shot starts an 8 s reload, the dagger meanwhile")
 	weak.position=h.position+Vector2(600,0);tough.position=h.position+Vector2(40,0)
 	verify(h.ability.choose_target(h,h.enemies())==weak,"…always the mark, however far, even while reloading")
