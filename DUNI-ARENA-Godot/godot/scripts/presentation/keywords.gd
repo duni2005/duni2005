@@ -40,7 +40,12 @@ const TERMS = [
 	["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
 ]
 ## Words that start like a term but are not one.
-const NOT_TERMS = ["빛깔", "빛나", "빛난"]
+## Names and words that only contain a term: never marked.
+const NOT_TERMS = ["빛깔", "빛나", "빛난", "빛의 투지", "빛의 검", "빛의 시련", "어둠의 폭풍", "출혈의 칼날"]
+## A term glued to the syllable before it is part of another word ("별빛", "녹빛"); glued to the
+## one after it, it is a term only when that syllable is a particle or verb ending ("회복시킨다",
+## "궁극기의"), not another word ("화염방사기", "폭발석").
+const AFTER_OK = "가를의이을한시에하해할과은와되로된는으만마도"
 ## A value written right after a term: "+5", " 20", "-15%", " 1.5초", " ×1.3", "3스택".
 const VALUE = "^ ?(?:[+\\-−×x]\\s?)?[0-9]+(?:\\.[0-9]+)?(?:%p|%|초|스택|명|회|번|G)?"
 static var _value: RegEx
@@ -60,10 +65,20 @@ static func _spans(text: String) -> Array:
 	var out: Array = [];var plain: String = "";var i: int = 0
 	while i < text.length():
 		var hit: int = -1
-		if NOT_TERMS.any(func(w):return probe.substr(i, w.length()) == w):plain += text[i];i += 1;continue
+		# A named effect "[이름]" is a name: its words are not marked.
+		if probe[i] == "[" and probe.find("]", i) > i and not "\n" in probe.substr(i, probe.find("]", i) - i):
+			var close: int = probe.find("]", i) + 1;plain += text.substr(i, close - i);i = close;continue
+		var skip: int = 0
+		for w in NOT_TERMS:
+			if probe.substr(i, w.length()) == w:skip = w.length();break
+		if skip > 0:plain += text.substr(i, skip);i += skip;continue
+		if i > 0 and _syllable(probe[i - 1]):plain += text[i];i += 1;continue
 		for k in range(TERMS.size()):
 			var w: String = TERMS[k][0]
 			if probe.substr(i, w.length()) == w:hit = k;break
+		if hit >= 0:
+			var after: String = probe.substr(i + TERMS[hit][0].length(), 1)
+			if _syllable(after) and not after in AFTER_OK:hit = -1
 		if hit < 0:plain += text[i];i += 1;continue
 		if not plain.is_empty():out.append({"text": plain, "term": -1});plain = ""
 		var n: int = TERMS[hit][0].length()
@@ -72,6 +87,7 @@ static func _spans(text: String) -> Array:
 		out.append({"text": text.substr(i, n), "term": hit});i += n
 	if not plain.is_empty():out.append({"text": plain, "term": -1})
 	return out
+static func _syllable(c: String) -> bool:return not c.is_empty() and c.unicode_at(0) >= 0xAC00 and c.unicode_at(0) <= 0xD7A3
 static func color(term: int) -> Color:return TERMS[term][2]
 static func icon(term: int) -> Texture2D:
 	var key: String = TERMS[term][1]

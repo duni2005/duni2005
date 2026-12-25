@@ -3691,6 +3691,8 @@ func description_rules() -> void:
 	verify(bad.is_empty(),"설명 규칙: no banned words (%s)"%", ".join(bad.slice(0,6)))
 	var parts: Array=Keywords.spans("사용 시 보호막 20을 얻고 물리 피해 +5, 빛깔 고운 기절 1.5초")
 	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
+	var marked:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return p.text)
+	verify(marked.call("별빛: 별빛 투사체를 쏜다")==["투사체"] and marked.call("[행운의 일격] 화염방사기 폭발석")==[] and marked.call("적을 기절시킨다. 빛의 투지")==["기절"],"terms inside other words and names are not marked")
 	verify(Keywords.TERMS.all(func(t):return Keywords.icon(Keywords.TERMS.find(t))!=null),"every term has an icon")
 	verify(Keywords.bbcode("보호막 20").contains("[img") and Keywords.bbcode("보호막 20").replace("\u2060","").replace("\u00a0"," ").contains("보호막 20[/color]"),"unit sheet text: icon image, then the coloured term")
 func flat_stats(tree: SceneTree) -> void:
