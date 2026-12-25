@@ -528,8 +528,11 @@ func _draw() -> void:
 		var line: String=ArenaUI.plain(title);var fs2: int=14;var room: float=size.x-54-right
 		while fs2>10 and ArenaUI.heading_font().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2).x>room:fs2-=1
 		if stacked:
-			draw_string(ArenaUI.heading_font(),Vector2(52,mid-7),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
-			draw_price_chip(Rect2(52,mid+1,72,24),"완료")
+			draw_string(ArenaUI.heading_font(),Vector2(52,mid-8),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
+			draw_price_chip(Rect2(52,mid-1,64,22),"완료")
+			# The last line of the text (e.g. what is left to buy) beside the chip.
+			var lines: PackedStringArray=description.split("\n");var tail: String=lines[lines.size()-1] if not lines.is_empty() else ""
+			if size.x-128>24:draw_string(get_theme_default_font(),Vector2(122,mid+15),tail,HORIZONTAL_ALIGNMENT_LEFT,size.x-128,9,muted)
 			return
 		draw_string(ArenaUI.heading_font(),Vector2(52,mid-2),line,HORIZONTAL_ALIGNMENT_LEFT,room,fs2,muted if disabled else Color("fff3dc"))
 		draw_string(get_theme_default_font(),Vector2(52,mid+15),description.replace("\n"," · "),HORIZONTAL_ALIGNMENT_LEFT,room,10,muted,TextServer.JUSTIFICATION_NONE,TextServer.DIRECTION_AUTO,TextServer.ORIENTATION_HORIZONTAL)

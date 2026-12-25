@@ -408,7 +408,7 @@ func _art_side(node: RoomState,story: bool) -> float:
 	var below: float=150.0
 	if not story:
 		var n: int=_option_count(node);var wide: bool=view.x>=700
-		var cols: int=mini(n,5) if wide else 3 if n in [3,5] else 2
+		var cols: int=mini(n,5) if wide else 2
 		var rows: int=ceili(float(n)/maxf(1,cols))
 		below=rows*COMPACT_OPTION+(rows-1)*8+16
 		if node.event_type==&"mangoSapling":below+=28
@@ -420,11 +420,13 @@ func _option_count(node: RoomState) -> int:
 	if node.room_type==RoomType.REST:return 3 if controller.content.pvp() else 4
 	match node.event_type:
 		&"gambler":return 2
+		&"tokenShop":return 5
 		&"mangoSapling":return 3 if &"bless" in node.event.choices else 2
 	return maxi(1,node.event.choices.size())
 func _event_choices(count: int=2) -> GridContainer:
 	var center:=CenterContainer.new();content_box.add_child(center);var width: float=get_viewport_rect().size.x;var wide: bool=width>=700
-	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
+	# Small cards under an illustration keep two columns on a phone, so each shows its text and price.
+	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 2 if compact_choices else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
 func _choice(parent: Node,id: String,title: String,detail: String,icon: String,callback: Callable,price: String="") -> ArenaCard:
 	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,COMPACT_OPTION if compact_choices else 154 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
