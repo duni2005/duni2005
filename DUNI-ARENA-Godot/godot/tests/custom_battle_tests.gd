@@ -4754,3 +4754,30 @@ func black_hunter(tree: SceneTree) -> void:
 	verify(foes.all(func(u):return u.state_value("bleedStacks")>=EnemyTurningPlan.DAGGERS_BLEED-6) and foes[0].current_hp<hp[0],"…단검 세례: damage and 출혈 12 (once per volley)")
 	verify(TowerMapGenerator.CHAPTER_BOSS[2]==CharacterCatalog.BLACK_HUNTER and not &"hunter_fog" in TrialCatalog.of_kind(TrialCatalog.ENVIRONMENT),"…the chapter 2 boss; its trial is never rolled")
 	cs.queue_free()
+	black_moon(tree)
+## 검은 사냥꾼 2페이즈 검은달: at 20% HP (a killing hit leaves 1 HP first) the wave, the heal, bigger
+## rounds, the 처형 run and the black spikes.
+func black_moon(tree: SceneTree) -> void:
+	var b: BattleManager=duel(tree,[[CharacterCatalog.BLACK_HUNTER,0,Vector2(300,400)],[0,1,Vector2(420,400)],[4,1,Vector2(440,520)]])
+	b.started=true;var h: BattleUnit=b.units[0]
+	for u in b.units:u.defense_cooldown=99;u.parry_cooldown=99;u.stance=CombatStance.NORMAL
+	h.ability.tick(h,0.0)
+	var foes: Array=b.units.slice(1);var at: Array=foes.map(func(u):return u.position)
+	b.damage_resolver.resolve(foes[0],h,h.current_hp*10,{"dmg":&"basic","critical":false})
+	verify(h.alive and h.state_value("blackMoon")>0 and is_equal_approx(h.current_hp,1+h.max_hp*.3),"검은달: a killing hit leaves 1 HP, then it heals 30%")
+	verify(foes.all(func(u):return u.stun_remaining>=.99) and foes.all(func(u):return u.knockback_velocity.length()>0 or u.position!=at[foes.find(u)]),"…the black wave stuns and pushes every foe")
+	for u in foes:u.stun_remaining=0
+	var shots: int=b.projectiles.size();h.combat.active_profile=null;h.set_state("ammo",3);h.ability.release_basic(h)
+	var p: BattleProjectile=b.projectiles[-1] if b.projectiles.size()>shots else null
+	verify(p!=null and p.kind=="moonRevolver" and p.hit_radius>=38*h.combat_scale()-.01 and p.piercing,"…bigger rounds")
+	for u in foes:u.stun_remaining=99;u.max_hp=5000;u.current_hp=5000
+	var hp: Array=foes.map(func(u):return u.current_hp)
+	for i in 90:b.simulate(1.0/60)
+	verify(foes.all(func(u):return u.current_hp<hp[foes.find(u)]),"…black spikes rise under the nearest foes")
+	var m: BattleUnit=h.ability.marked(h)
+	m.current_hp=m.max_hp*.15;h.combat.cancel(h)
+	for i in 120:
+		b.simulate(1.0/60)
+		if not m.alive:break
+	verify(not m.alive,"…a marked foe at 17% HP or less is run down and executed")
+	b.free()

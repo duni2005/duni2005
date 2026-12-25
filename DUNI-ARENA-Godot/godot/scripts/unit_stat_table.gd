@@ -277,7 +277,9 @@ const DAMAGE = {
 	"black_hunter":{
 		&"basic":[&"basic", &"physical", 0, 1.5, [&"projectile"], "검은 리볼버 (6발 후 8초 장전)"],
 		&"dagger":[&"basic", &"physical", 0, 0.8, [&"melee"], "단검 (장전 중)"],
-		&"daggers":[&"passive", &"physical", 10, 0.9, [&"projectile", &"bleed"], "단검 세례 (특수전략 · 출혈 12스택)"]},
+		&"daggers":[&"passive", &"physical", 10, 0.9, [&"projectile", &"bleed"], "단검 세례 (특수전략 · 출혈 12스택)"],
+		&"moon_slash":[&"passive", &"physical", 30, 2.5, [&"melee"], "검은달 · 처형 참격 (사냥 표식 HP 17% 이하)"],
+		&"moon_spike":[&"passive", &"physical", 10, 0.6, [&"dark", &"area"], "검은달 · 검은 가시 (매초 가까운 적 3명)"]},
 	"sorcerer":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "마나탄"]},
 	"mana_familiar":{

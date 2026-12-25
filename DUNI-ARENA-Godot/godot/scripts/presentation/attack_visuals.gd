@@ -137,6 +137,14 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		VisualShapes.streak(canvas,at,a,60*scale,6*scale,Color("fff1c8"))
 		canvas.draw_circle(at,7*scale,Color("fff6e0"))
 		VfxArt.cross(canvas,at,30*scale,3*scale,Color("ffd6c4"),.8,a,4,.5)
+	elif kind=="moonRevolver":
+		# 검은달 round: a huge black core in a violet blaze, with a pale rim and a long dark trail.
+		VfxArt.glow(canvas,at,64*scale,Color("7a3cff"),.6)
+		VisualShapes.streak(canvas,at-dir*60*scale,a,320*scale,34*scale,Color("1a0c1c"),.55)
+		VisualShapes.streak(canvas,at,a,210*scale,20*scale,Color("9a6aff"),.85)
+		VisualShapes.streak(canvas,at,a,80*scale,9*scale,Color("e8d8ff"))
+		canvas.draw_circle(at,13*scale,Color("e8d8ff"));canvas.draw_circle(at,10*scale,Color("0d0612"))
+		VfxArt.cross(canvas,at,54*scale,4*scale,Color("e8d8ff"),.85,a+time*6,4,.5)
 	elif kind=="huntDagger":
 		# 단검 세례: a spinning steel blade.
 		var turn: float=time*18+p.projectile_id

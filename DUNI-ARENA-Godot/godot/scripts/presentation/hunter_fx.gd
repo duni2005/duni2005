@@ -5,7 +5,11 @@ extends RefCounted
 const RED := Color("ff3d4f")
 const EMBER := Color("ff6a4a")
 const SHADOW := Color("1a0c1c")
+## 검은달: the black moon's violet-black and its pale rim.
+const MOON := Color("7a3cff")
+const MOON_RIM := Color("e8d8ff")
 const SMOKE_TIME: float = 8.0
+const MOON_WARN_LIFE: float = .35
 
 var clouds: Array[Dictionary] = []
 var clock: Dictionary = {}
@@ -27,7 +31,13 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 			particles.burst(at, Color("4a3a40"), 8, 110, a, "smoke", false)
 			# A brass casing kicked out to the side.
 			particles.burst(at - dir * 18, Color("e8b04a"), 1, 160, a - PI * .6, "shard", false)
-			pres.camera.impact(4.5, at)
+			if m.get("moon", false):
+				# 검은달 round: a far bigger blast in violet-black.
+				pres.add_effect("hit", at + dir * 20, MOON_RIM, 70, .2, a);pres.effects[-1]["spin_at"] = a
+				pres.add_effect("hero_shock", at + dir * 30, MOON, 110, .3);pres.add_effect("slime_ring", at, MOON_RIM, 70, .28)
+				particles.burst(at, MOON, 16, 620, a, "spark", false);particles.burst(at, SHADOW, 10, 160, a, "smoke", false)
+				pres.camera.impact(7, at)
+			else:pres.camera.impact(4.5, at)
 		"hunter_reload":
 			pres.add_effect("slime_ring", at, Color("ffcf6e"), 64, .5);pres.add_effect("hero_shock", at, Color("e8b04a"), 50, .35)
 			particles.burst(at, Color("e8b04a"), 12, 220, -PI * .5, "shard", true)
@@ -62,6 +72,39 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 			pres.add_effect("hero_shock", at, Color("e8e8f4"), 70, .3)
 			for k in range(-2, 3):particles.burst(at + Vector2.from_angle(a + k * .3) * 30, Color("f4f4ff"), 3, 320, a + k * .3, "spark", false)
 			pres.camera.impact(4, at)
+		"black_moon":
+			# 검은달: a huge black wave rolling out from the hunter, a violet flash and a stop.
+			pres.add_effect("ult_flash", at, MOON, 0, .9)
+			pres.add_effect("hero_shock", at, SHADOW, 520, 1.0);pres.add_effect("hero_shock", at, MOON, 420, .85)
+			pres.add_effect("slime_ring", at, MOON_RIM, 360, .8);pres.add_effect("slime_ring", at, SHADOW, 220, 1.1)
+			pres.add_effect("dark_spikes", at, MOON, 130, 1.3);pres.effects[-1]["seed"] = randf() * 100;pres.effects[-1]["tint"] = MOON
+			particles.burst(at, SHADOW, 60, 520, 0, "smoke", true);particles.burst(at, MOON, 44, 700, 0, "mote", true)
+			particles.burst(at, MOON_RIM, 26, 820, 0, "spark", true)
+			if pres.use_shader_fx:pres.shader_fx.shock(at, 480, .8, MOON)
+			pres.camera.impact(18, at);pres.impact_pause(180)
+		"moon_dash":
+			var to: Vector2 = CharacterPersistence.vector(m.get("to", {}), at)
+			pres.add_effect("bounty_tracer", at, MOON, 0, .4);pres.effects[-1]["to"] = to
+			pres.add_effect("hero_shock", at, MOON, 80, .3);particles.burst(at, SHADOW, 14, 200, (to - at).angle() + PI, "smoke", true)
+		"moon_slash":
+			# 처형 참격: a giant black-violet crescent with a white cut line.
+			var a: float = float(m.get("angle", 0))
+			pres.add_effect("great_slash", at, MOON, 170, .5, a)
+			pres.add_effect("great_slash", at, MOON_RIM, 130, .35, a + .4)
+			pres.add_effect("critical", at, MOON_RIM, 120, .3, a);pres.effects[-1]["spin_at"] = a
+			pres.add_effect("hero_shock", at, MOON, 180, .5)
+			particles.burst(at, MOON_RIM, 26, 600, a, "spark", true);particles.burst(at, RED, 18, 420, a, "ember", true);particles.burst(at, SHADOW, 20, 220, 0, "smoke", true)
+			pres.camera.impact(14, at);pres.impact_pause(130)
+		"moon_spike_warn":
+			var r: float = float(m.get("radius", 58))
+			pres.add_effect("slime_ring", at, MOON, r, MOON_WARN_LIFE)
+			particles.burst(at, SHADOW, 6, 60, -PI * .5, "plume", false)
+		"moon_spike":
+			var r: float = float(m.get("radius", 58))
+			pres.add_effect("dark_spikes", at, MOON, r * 1.1, .8);pres.effects[-1]["seed"] = randf() * 100;pres.effects[-1]["tint"] = MOON
+			pres.add_effect("hero_shock", at, MOON, r * 1.6, .35)
+			particles.burst(at, SHADOW, 12, r * 3, -PI * .5, "smoke", false);particles.burst(at, MOON_RIM, 8, r * 4, -PI * .5, "spark", false)
+			pres.camera.impact(3, at)
 		"smoke_bomb":
 			if not m.get("hunter", false):return false
 			var r: float = float(m.get("radius", 130))
@@ -122,6 +165,18 @@ func draw_unit(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> v
 		# The time left, a thin red ring.
 		var left: float = clampf(u.state_value("overwhelmTime") / 10.0, 0, 1)
 		VfxArt.arc(c, p, 48 * s, -PI * .5, -PI * .5 + TAU * left, 40, Color("ff8a7a", .7), 2, VfxArt.aa)
+	# 검은달: a black-violet aura and a black moon over its head.
+	if u.state_value("blackMoon") > 0:
+		var pulse: float = .5 + .5 * sin(time * 4)
+		VfxArt.glow(c, p, 110 * s, MOON, .22 + .08 * pulse)
+		for i in range(4):
+			var a: float = -time * 1.6 + i * TAU / 4
+			VfxArt.arc(c, p, (54 + 4 * pulse) * s, a, a + .9, 14, Color(MOON, .85), 3.5, VfxArt.aa)
+		var moon_at: Vector2 = p + Vector2(0, -96 * s + sin(time * 2) * 3)
+		VfxArt.glow(c, moon_at, 34 * s, MOON, .5)
+		c.draw_circle(moon_at, 14 * s, MOON_RIM);c.draw_circle(moon_at, 13 * s, Color("0d0612"))
+		c.draw_circle(moon_at + Vector2(5, -3) * s, 11 * s, Color(MOON, .35))
+		VfxArt.arc(c, moon_at, 14 * s, PI * .3, PI * 1.3, 16, Color(MOON_RIM, .9), 2, VfxArt.aa)
 	# Laser sight while it takes aim with the revolver.
 	var aiming: bool = u.combat_state == CombatController.State.WINDUP and u.combat.active_profile != null and u.combat.active_profile.kind == AttackData.Kind.PROJECTILE
 	if aiming:
