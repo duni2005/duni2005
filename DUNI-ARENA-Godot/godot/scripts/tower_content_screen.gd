@@ -71,6 +71,10 @@ var guild_button: Button
 var menu_button: Button
 var map_footer: CenterContainer
 var footer_width: float=-1
+## Event rooms whose story has been read this visit (room id -> true).
+var story_seen: Dictionary={}
+## The room's choices sit under its illustration as small cards.
+var compact_choices: bool=false
 func _ready() -> void:
 	ArenaUI.install(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -211,6 +215,13 @@ func render() -> void:
 	var entering: bool=motion_tab!=page;motion_tab=page;content_box.set_meta("own_entrance",true)
 	if phase==&"cleared":
 		_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
+	# Event rooms open on their illustration and story; the choices come after it.
+	var story_key: StringName=_story_key(node)
+	var staged: bool=EventStory.has(story_key) and phase in [&"event_active",&"rest"] and not (node.event!=null and node.event.resolved)
+	compact_choices=staged
+	if staged and not story_seen.has(node.room_id):
+		_render_story(node,story_key);return
+	if staged and story_key!=TowerController.BLACKSMITH:content_box.add_child(EventStory.new().setup(story_key,_art_side(node,false),false))
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)
 	elif node.room_type==RoomType.RECRUIT and content_tab=="dismiss":render_dismiss()
 	elif node.room_type==RoomType.RECRUIT:render_recruit(node)
@@ -369,11 +380,52 @@ func _refresh_party() -> void:
 		var c:=ArenaCard.new();c.card_type="mini_member";c.type_id=member.unit_type_id;c.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];c.hp=member.current_hp;c.hp_max=controller.guild.member_max_hp(member);c.dead=not member.is_alive();c.custom_minimum_size=Vector2(70,88);c.show_member(controller.guild,member);c.strip_style=true;party_members.add_child(c)
 ## Option grid sized so the room never needs scrolling: two columns on a phone (three for three
 ## or five options), one row of up to five on a wide screen.
+func _story_key(node: RoomState) -> StringName:return &"rest" if node.room_type==RoomType.REST else node.event_type
+func _render_story(node: RoomState,key: StringName) -> void:
+	party_strip.visible=false;content_tabs.visible=false
+	var stage: EventStory=EventStory.new().setup(key,_art_side(node,true),true,get_viewport_rect().size.x-72)
+	stage.art_leaves=key==TowerController.BLACKSMITH;stage.name="EventStory"
+	content_box.add_child(stage);stage.finished.connect(_story_done.bind(node.room_id))
+	_play_story(stage)
+## The story starts once the screen change and the room banner are out of the way.
+func _play_story(stage: EventStory) -> void:
+	var left: float=await TowerSceneDirector.entry_wait(self)
+	if not is_instance_valid(stage):return
+	if left>0:
+		stage.modulate.a=0
+		await get_tree().create_timer(left).timeout
+		if not is_instance_valid(stage):return
+		stage.modulate.a=1
+	stage.play()
+func _story_done(id: String) -> void:
+	story_seen[id]=true;render()
+	UiMotion.entrance(UiMotion.cells(event_grid) if event_grid!=null else UiMotion.cells(content_box),"rise")
+## The illustration's side: as big as the screen allows with the story box (or the room's
+## choices) under it, so the room never scrolls.
+func _art_side(node: RoomState,story: bool) -> float:
+	var view: Vector2=get_viewport_rect().size
+	var below: float=150.0
+	if not story:
+		var n: int=_option_count(node);var wide: bool=view.x>=700
+		var cols: int=mini(n,5) if wide else 3 if n in [3,5] else 2
+		var rows: int=ceili(float(n)/maxf(1,cols))
+		below=rows*COMPACT_OPTION+(rows-1)*8+16
+		if node.event_type==&"mangoSapling":below+=28
+		if node.event_type==&"gambler" and node.event!=null and not node.event.outcome.get("last","").is_empty():below+=210
+		if party_strip.visible:below+=96
+	return clampf(minf(view.x-80,view.y-330-below),96,300)
+const COMPACT_OPTION: float=64
+func _option_count(node: RoomState) -> int:
+	if node.room_type==RoomType.REST:return 3 if controller.content.pvp() else 4
+	match node.event_type:
+		&"gambler":return 2
+		&"mangoSapling":return 3 if &"bless" in node.event.choices else 2
+	return maxi(1,node.event.choices.size())
 func _event_choices(count: int=2) -> GridContainer:
 	var center:=CenterContainer.new();content_box.add_child(center);var width: float=get_viewport_rect().size.x;var wide: bool=width>=700
 	event_grid=GridContainer.new();event_grid.columns=mini(count,5) if wide else 3 if count in [3,5] else 2;event_grid.add_theme_constant_override("h_separation",8);event_grid.add_theme_constant_override("v_separation",8);event_grid.custom_minimum_size.x=minf(800 if wide else 580,width-50);center.add_child(event_grid);return event_grid
 func _choice(parent: Node,id: String,title: String,detail: String,icon: String,callback: Callable,price: String="") -> ArenaCard:
-	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,154 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
+	var c:=ArenaCard.new();c.name=id;c.text=title+" · "+detail;c.card_type="event_option";c.kind=icon;c.title=title;c.description=detail;c.price=price;c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.custom_minimum_size=Vector2(0,COMPACT_OPTION if compact_choices else 154 if not price.is_empty() else 120);ArenaUI.bind(c,callback);parent.add_child(c);return c
 func render_rest() -> void:
 	var content: TowerContentService=controller.content
 	var grid: GridContainer=_event_choices(3 if content.pvp() else 4)
@@ -476,7 +528,7 @@ func render_event(node: RoomState) -> void:
 	var options: Dictionary={&"bathe":["온천에 들어가기","생존 유닛 HP +10% · 궁극기 게이지 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","heart"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
-		if node.event_type==&"hotSpring":c.custom_minimum_size.y=146
+		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
 		c.disabled=choice==&"lottery" and controller.guild.state.gold<TowerContentService.HOT_SPRING_COST
 func _event_reward_text(outcome: Dictionary) -> String:
 	if outcome.has("member_id"):
