@@ -4793,6 +4793,9 @@ func steel_order(tree: SceneTree) -> void:
 	for v in b.units:if v.alive and v.data.type_id==CharacterCatalog.STEEL_COMMANDER:boss=v
 	verify(boss!=null and not ks.any(func(v):return v.alive) and not b.finished and boss.max_hp>=ks[0].max_hp*2.5,"…they gather and merge into the 강철기사단장")
 	verify(is_equal_approx(boss.ability.incoming_factor(boss,mage,{"dmg":&"basic"}),.7),"균열갑주: projectile damage -30%")
+	boss.knockback_velocity=Vector2.ZERO;KnockbackController.apply(boss,Vector2(500,0),war)
+	verify(is_equal_approx(boss.knockback_velocity.x,200),"…넉백 저항 60%")
+	boss.knockback_velocity=Vector2.ZERO
 	war.current_hp=8000;war.set_state("noHealUntil",0.0)
 	boss.current_hp=boss.max_hp*.5;boss.ability.tick(boss,0.0);var before: float=boss.current_hp
 	CharacterAbility.restore_hp(war,500);boss.ability.tick(boss,0.0)
@@ -4812,6 +4815,12 @@ func steel_order(tree: SceneTree) -> void:
 	fresh[0].invincible_remaining=0;b.damage_resolver.resolve(war,fresh[0],99999,{"dmg":&"basic","critical":false,"fixed":true})
 	verify(not fresh[0].alive,"…those knights die as usual")
 	b.free()
+	# Placed by itself (커스텀 전투) the 단장 starts as its five knights.
+	var c2: BattleManager=duel(tree,[[CharacterCatalog.STEEL_COMMANDER,1,Vector2(560,400)],[0,0,Vector2(150,400)]]);c2.started=true
+	for i in 3:c2.simulate(1.0/60)
+	var five: Array=c2.units.filter(func(v):return v.alive and v.data.type_id==K)
+	verify(five.size()==5 and not c2.units.any(func(v):return v.alive and v.data.type_id==CharacterCatalog.STEEL_COMMANDER) and not c2.finished,"a placed 강철기사단장 splits into five 강철기사 at the start")
+	c2.free()
 ## 검은 사냥꾼 2페이즈 검은달: at 20% HP (a killing hit leaves 1 HP first) the wave, the heal, bigger
 ## rounds, the 처형 run and the black spikes.
 func black_moon(tree: SceneTree) -> void:

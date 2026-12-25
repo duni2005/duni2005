@@ -11,22 +11,44 @@ const ARMOR_CUT: float = .3
 const STEAL: float = .1
 const PHANTOMS: int = 5
 const PHANTOM_SPEED: float = 900
-const HIDDEN_TIME: float = 1.6
+const FLY_MIN: float = .55
+const FLY_MAX: float = 1.1
 const PHANTOM_HIT: float = 46
 const BURST_RADIUS: float = 160
 const PHASE3_HP: float = .2
 const PHASE3_KNIGHTS: int = 2
 const KNIGHT_HP_SHARE: float = .25
+## Placed by itself (custom battles), it starts the fight as its five knights (phase 1).
+const SPLIT: int = 5
 
 static func hidden(u) -> bool:return u.state_value("steelHidden")>0
 static func phase3(u) -> bool:return u.state_value("steelPhase3")>0
 func on_spawn(u) -> void:
+	if u.state_value("orderFormed")<=0 and u.state_value("steelMortal")<=0:
+		_split(u);return
 	u.battle.emit_combat_event(&"commander_rise",u.position,{"actor_id":u.battle_id})
+## Five knights in its place, around where it stood; it leaves once they are in.
+func _split(u) -> void:
+	u.set_state("steelSplit",1.0);u.set_state("steelHidden",99.0)
+	var data: UnitData=CharacterCatalog.all()[CharacterCatalog.STEEL_KNIGHT]
+	var base: UnitCombatStats=u.combat_stats if u.combat_stats!=null else UnitCombatStats.from_table(u.data)
+	for i in range(SPLIT):
+		var stats: UnitCombatStats=load("res://scripts/abilities/slime_ability.gd").halved(base,1.0)
+		stats.max_hp=roundf(base.max_hp*data.max_hp/float(u.data.max_hp))
+		stats.physical_damage/=SteelOrder.DAMAGE_X;stats.magic_damage/=SteelOrder.DAMAGE_X;stats.scale/=SteelOrder.SCALE_X
+		var at: Vector2=u.position+Vector2.from_angle(-PI*.5+i*TAU/SPLIT)*70
+		u.battle.queue_spawn(u,at,stats,{"splitFrom":u.battle_id},Vector2.ZERO,data)
 func locked(u) -> bool:return super.locked(u) or hidden(u)
 func can_attack(u,_t) -> bool:return not hidden(u)
 func incoming_factor(_u,source,options) -> float:
 	return 1.0-ARMOR_CUT if SteelOrder.projectile_hit(source,options) else 1.0
 func tick(u,dt: float) -> void:
+	if u.state_value("steelSplit")>0:
+		var mine: Array=u.battle.units.filter(func(v):return v.alive and int(v.state_value("splitFrom",-1))==u.battle_id)
+		if not mine.is_empty():
+			for k in mine:k.transcendence_gauge=u.transcendence_gauge;k.invincible_remaining=0
+			u.alive=false;u.death_emitted=true
+		return
 	_steal(u)
 	if not phase3(u) and u.current_hp<=u.max_hp*PHASE3_HP:_phase3(u)
 	if phase3(u):
@@ -60,44 +82,62 @@ func _phase3(u) -> void:
 		KnockbackController.apply(e,away*520,u)
 func release_basic(u) -> void:
 	melee(u,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic"})
-	u.battle.emit_combat_event(&"commander_swing",u.position,{"actor_id":u.battle_id,"angle":u.combat.aim_angle})
+	var profile: AttackData=u.combat.profile(u)
+	u.battle.emit_combat_event(&"commander_swing",u.position,{"actor_id":u.battle_id,"angle":u.combat.aim_angle,"reach":profile.reach*u.combat_scale()+27,"cone":profile.cone})
 func can_ultimate(u,t) -> bool:return t!=null and not hidden(u)
-## 강철기사단: gone in a blast; five knights run at the nearest foes.
+## 강철기사단: gone in a blast; five knights fly from it on curving paths to one point by the
+## foes (striking each foe they pass once) and meet there, where it comes back in a blast.
 func release_ultimate(u,_a: Dictionary,_dt: float) -> bool:
 	var foes: Array=u.enemies(false).filter(func(e):return e.alive and not e.unavailable())
 	foes.sort_custom(func(a,b):return u.position.distance_squared_to(a.position)<u.position.distance_squared_to(b.position))
+	var goal: Vector2=u.position
+	if not foes.is_empty():
+		# The middle of the nearest few foes.
+		var near: Array=foes.slice(0,3);goal=Vector2.ZERO
+		for e in near:goal+=e.position
+		goal/=near.size()
+	goal=MovementController.clamp_position(goal)
+	var dir: Vector2=(goal-u.position).normalized() if goal!=u.position else Vector2.from_angle(u.facing)
+	var span: float=maxf(goal.distance_to(u.position),120)
 	var rows: Array=[]
 	for i in range(PHANTOMS):
-		var start: Vector2=u.position+Vector2.from_angle(i*TAU/PHANTOMS)*50*u.combat_scale()
-		rows.append({"p":CharacterPersistence.point(start),"t":foes[i%foes.size()].battle_id if not foes.is_empty() else -1,"hit":false})
-	u.set_state("phantoms",rows);u.set_state("steelHidden",HIDDEN_TIME)
+		var side: float=(i-(PHANTOMS-1)*.5)/((PHANTOMS-1)*.5)
+		var start: Vector2=u.position+dir.orthogonal()*side*60*u.combat_scale()
+		var ctrl: Vector2=u.position.lerp(goal,.5)+dir.orthogonal()*side*span*.6
+		rows.append({"a":CharacterPersistence.point(start),"c":CharacterPersistence.point(ctrl),"p":CharacterPersistence.point(start),"hits":[]})
+	var travel: float=clampf(span*1.25/PHANTOM_SPEED,FLY_MIN,FLY_MAX)
+	u.set_state("phantoms",rows);u.set_state("phantomGoal",CharacterPersistence.point(goal))
+	u.set_state("phantomTime",0.0);u.set_state("phantomTravel",travel);u.set_state("steelHidden",travel+1.0)
 	u.velocity=Vector2.ZERO;u.target=null;u.combat.cancel(u)
-	u.battle.emit_combat_event(&"commander_vanish",u.position,{"actor_id":u.battle_id})
+	u.battle.emit_combat_event(&"commander_vanish",u.position,{"actor_id":u.battle_id,"goal":CharacterPersistence.point(goal),"travel":travel})
 	return true
+## Where a knight is at share `k` (0..1) of its flight: a curve that speeds up into the goal.
+static func phantom_point(r: Dictionary,goal: Vector2,k: float) -> Vector2:
+	var e: float=k*k*(3-2*k)*.35+k*k*.65
+	var a: Vector2=CharacterPersistence.vector(r.a);var c: Vector2=CharacterPersistence.vector(r.c)
+	return a.lerp(c,e).lerp(c.lerp(goal,e),e)
 func _phantoms(u,dt: float) -> void:
 	var rows: Array=u.character_specific_state.get("phantoms",[])
-	u.set_state("steelHidden",u.state_value("steelHidden")-dt)
-	# The knights that have struck run on to where they all meet.
-	var gather:=Vector2.ZERO
-	for r in rows:gather+=CharacterPersistence.vector(r.p)
-	gather/=maxf(1,rows.size())
-	var meet:=Vector2.ZERO
+	var goal: Vector2=CharacterPersistence.vector(u.character_specific_state.get("phantomGoal",CharacterPersistence.point(u.position)))
+	var travel: float=maxf(.1,u.state_value("phantomTravel",1.0))
+	var time: float=u.state_value("phantomTime")+dt;u.set_state("phantomTime",time)
+	var k: float=clampf(time/travel,0,1)
 	for r in rows:
-		var p: Vector2=CharacterPersistence.vector(r.p)
-		var t=u.battle.find_unit(int(r.t))
-		var goal: Vector2=gather if r.hit or t==null or not t.alive else t.position
-		p=p.move_toward(goal,PHANTOM_SPEED*dt)
-		if not r.hit and t!=null and t.alive and p.distance_to(t.position)<=PHANTOM_HIT*u.combat_scale():
-			r.hit=true
-			u.battle.damage_resolver.resolve(u,t,UnitStatTable.raw(u,&"ult"),{"dmg":&"ult","attack_origin":p,"angle":(t.position-p).angle(),"impulse":300})
-			u.battle.emit_combat_event(&"phantom_hit",t.position,{"actor_id":u.battle_id,"angle":(t.position-p).angle()})
-		r.p=CharacterPersistence.point(p);meet+=p
+		var p: Vector2=phantom_point(r,goal,k)
+		for e in u.enemies(false):
+			if not e.alive or e.unavailable() or r.hits.has(e.battle_id):continue
+			if p.distance_to(e.position)<=PHANTOM_HIT*u.combat_scale()+20*e.combat_scale():
+				r.hits.append(e.battle_id)
+				var a: float=(p-CharacterPersistence.vector(r.p)).angle()
+				u.battle.damage_resolver.resolve(u,e,UnitStatTable.raw(u,&"ult"),{"dmg":&"ult","attack_origin":p,"angle":a,"impulse":300})
+				u.battle.emit_combat_event(&"phantom_hit",e.position,{"actor_id":u.battle_id,"angle":a})
+		r.p=CharacterPersistence.point(p)
 	u.set_state("phantoms",rows)
-	if not hidden(u):
+	# They meet: no pause, the 단장 is back at once.
+	if k>=1:
 		u.set_state("steelHidden",0.0)
-		var at: Vector2=MovementController.clamp_position(meet/maxf(1,rows.size()))
-		u.position=at;u.set_state("phantoms",[])
-		area_damage(u,at,BURST_RADIUS*u.combat_scale(),UnitStatTable.raw(u,&"burst"),340,{"dmg":&"burst"})
-		u.battle.emit_combat_event(&"commander_return",at,{"actor_id":u.battle_id,"radius":BURST_RADIUS*u.combat_scale()})
+		u.position=goal;u.set_state("phantoms",[])
+		area_damage(u,goal,BURST_RADIUS*u.combat_scale(),UnitStatTable.raw(u,&"burst"),340,{"dmg":&"burst"})
+		u.battle.emit_combat_event(&"commander_return",goal,{"actor_id":u.battle_id,"radius":BURST_RADIUS*u.combat_scale()})
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false
 func debug_state(u) -> String:return " / ".join(["steelHidden","steelPhase3"].map(func(k):return k+":"+str(u.character_specific_state.get(k,0))))

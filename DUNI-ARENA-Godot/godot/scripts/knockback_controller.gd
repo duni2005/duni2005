@@ -7,6 +7,8 @@ static func attack_force(damage: float, impulse: float, source, target) -> float
 	if impulse == 0: return 0
 	var weight: float = clampf(sqrt(target.max_hp / 160), .85, 1.5)
 	return minf(980, impulse * 2.1 * clampf(sqrt(maxf(0, damage) / maxf(1, CombatRules.attack(source))), .5, 2) / weight)
+## 강철기사단장's 넉백 저항.
+const COMMANDER_RESIST: float = .6
 static func apply(unit, force: Vector2, source = null, chain: int = 0) -> void:
 	if unit.battle.finished or unit.battle.clock.is_turning_paused() or not unit.alive or not force.is_finite() or force.length() < .01: return
 	if unit.unavailable() or unit.state_value("guardRemaining")>0 or not unit.duel.is_empty():return
@@ -15,6 +17,8 @@ static func apply(unit, force: Vector2, source = null, chain: int = 0) -> void:
 		if force.length()>120:ItemEffects.proc(unit,&"giantHeart");ItemEffects.fx(unit,&"giantHeart",unit.position)
 		return
 	if unit.battle.full_characters_enabled:force *= GapItems.push_factor(unit)
+	# 강철기사단장: 넉백 저항 60%.
+	if unit.battle.full_characters_enabled and unit.data.type_id == CharacterCatalog.STEEL_COMMANDER:force *= 1.0 - COMMANDER_RESIST
 	unit.knockback_velocity = (unit.knockback_velocity + force).limit_length(MAX_SPEED)
 	if is_instance_valid(source): unit.knockback_source_id = source.battle_id
 	if chain == 0:

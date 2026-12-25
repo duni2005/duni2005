@@ -71,7 +71,7 @@ static func _spawn(battle,all: Array,center: Vector2) -> void:
 	for k in all:total+=k.max_hp
 	stats.max_hp=roundf(maxf(total*HP_SHARE,first.max_hp*MIN_HP_X))
 	stats.physical_damage*=DAMAGE_X;stats.magic_damage*=DAMAGE_X;stats.scale*=SCALE_X
-	var state: Dictionary={}
+	var state: Dictionary={"orderFormed":1.0}
 	if not first.source_enemy_id.is_empty():state["orderSource"]=first.source_enemy_id
 	battle.queue_spawn(first,center,stats,state,Vector2.ZERO,data)
 	battle.emit_combat_event(&"order_merge",center,{"team":first.team})

@@ -14,6 +14,11 @@ var echoes: Array = []
 ## Gold pillars of light rising from a point: [{at, age, life, width}].
 var pillars: Array = []
 var charge_age: float = 0.0
+## 균열대검 sweeps: [{at, angle, reach, cone, age}].
+var swings: Array = []
+const SWING_LIFE: float = .5
+## 강철기사단 target marks: {actor_id: {at, age, travel}}.
+var goals: Dictionary = {}
 
 func _echo(at: Vector2, color: Color, radius: float, life: float, wait: float) -> void:
 	echoes.append({"at": at, "color": color, "radius": radius, "life": life, "wait": wait})
@@ -77,13 +82,19 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 		"commander_rise":
 			pres.add_effect("hero_shock", at, GOLD, 180, .7);particles.burst(at, PALE, 24, 320, -PI * .5, "spark", true)
 		"commander_swing":
-			var a: float = float(m.get("angle", 0))
-			pres.add_effect("great_slash", at, GOLD, 200, .48, a);pres.add_effect("great_slash", at, RED, 160, .38, a + .3)
-			var hit: Vector2 = at + Vector2.from_angle(a) * 85
-			pres.add_effect("hero_shock", hit, RED, 110, .35)
-			particles.burst(hit, RED, 18, 400, a, "ember", true);particles.burst(hit, GOLD, 14, 440, a, "shard", true)
-			pres.camera.impact(12, at);pres.impact_pause(50)
+			# 균열대검: a huge crescent across the whole reach, embers thrown off its edge.
+			var a: float = float(m.get("angle", 0));var reach: float = float(m.get("reach", 200));var cone: float = float(m.get("cone", 1.8))
+			swings.append({"at": at, "angle": a, "reach": reach, "cone": cone, "age": 0.0})
+			pres.add_effect("great_slash", at, GOLD, reach, .5, a)
+			for i in range(7):
+				var q: Vector2 = at + Vector2.from_angle(a + (i / 6.0 - .5) * 2 * cone) * reach * .85
+				particles.burst(q, RED if i % 2 == 0 else GOLD, 4, 300, a + (i / 6.0 - .5) * 2 * cone, "ember", true)
+			var hit: Vector2 = at + Vector2.from_angle(a) * reach * .7
+			pres.add_effect("hero_shock", hit, RED, reach * .7, .4);particles.burst(hit, PALE, 14, 460, a, "shard", true)
+			pres.camera.impact(14, at);pres.impact_pause(60)
 		"commander_vanish":
+			if m.has("goal"):goals[int(m.get("actor_id", -1))] = {"at": CharacterPersistence.vector(m.goal), "age": 0.0, "travel": float(m.get("travel", 1.0))}
+			pres.add_effect("ult_flash", at, GOLD, 0, .5)
 			pres.add_effect("explosion", at, GOLD, 130, .5);pres.add_effect("hero_shock", at, RED, 260, .6)
 			particles.burst(at, GOLD, 34, 560, 0, "shard", true);particles.burst(at, RED, 24, 300, 0, "ember", true);particles.burst(at, DARK, 24, 240, 0, "smoke", true)
 			pres.camera.impact(13, at);pres.impact_pause(80)
@@ -93,6 +104,7 @@ func event(pres, kind: String, at: Vector2, m: Dictionary) -> bool:
 			particles.burst(at, GOLD, 14, 380, a, "spark", true);particles.burst(at, RED, 8, 260, a, "ember", false)
 			pres.camera.impact(6, at)
 		"commander_return":
+			goals.erase(int(m.get("actor_id", -1)))
 			var r: float = float(m.get("radius", 160))
 			pres.add_effect("ult_flash", at, GOLD, 0, .7)
 			pres.add_effect("explosion", at, GOLD, r * .85, .6);pres.add_effect("hero_shock", at, RED, r * 1.9, .75);pres.add_effect("slime_ring", at, PALE, r, .6)
@@ -128,6 +140,11 @@ func advance(pres, battle, dt: float) -> void:
 			pres.particles.burst(e.at, e.color, 14, float(e.radius) * 2.2, 0, "spark", false)
 	echoes = echoes.filter(func(e):return float(e.wait) > 0)
 	for p in pillars:p.age = float(p.age) + dt
+	for w in swings:w.age = float(w.age) + dt
+	swings = swings.filter(func(w):return float(w.age) < SWING_LIFE)
+	for id in goals.keys():
+		goals[id].age = float(goals[id].age) + dt
+		if float(goals[id].age) > float(goals[id].travel) + 1.5:goals.erase(id)
 	pillars = pillars.filter(func(p):return float(p.age) < float(p.life))
 	if battle == null or not battle.has_meta("steel_merge"):return
 	charge_age += dt
@@ -167,14 +184,55 @@ func draw_world(c: CanvasItem, battle, time: float) -> void:
 		c.draw_rect(Rect2(at.x - w * .5, at.y - 900, w, 900), Color(GOLD, .35 * alpha))
 		c.draw_rect(Rect2(at.x - w * .2, at.y - 900, w * .4, 900), Color(PALE, .6 * alpha))
 		VfxArt.glow(c, at, w * 1.4, GOLD, .6 * alpha)
+	for w in swings:_draw_swing(c, w)
+	for id in goals:
+		# Where the knights will meet: a closing gold ring and a red core that swells.
+		var g: Dictionary = goals[id];var k: float = clampf(float(g.age) / float(g.travel), 0, 1)
+		var at: Vector2 = g.at
+		c.draw_circle(at, 150, Color(CRIMSON, .14 + .14 * k))
+		c.draw_arc(at, 160 * (1.4 - .4 * k), 0, TAU, 48, Color(GOLD, .5 + .4 * k), 4, VfxArt.aa)
+		c.draw_arc(at, 120, time * 3, time * 3 + TAU * .75, 36, Color(RED, .6), 3, VfxArt.aa)
+		VfxArt.glow(c, at, 40 + 80 * k, GOLD, .3 + .5 * k)
 	for u in battle.units:
-		if not u.alive or u.data.type_id != CharacterCatalog.STEEL_COMMANDER or u.state_value("steelHidden") <= 0:continue
+		if not u.alive or u.data.type_id != CharacterCatalog.STEEL_COMMANDER or u.state_value("steelHidden") <= 0 or u.state_value("steelSplit") > 0:continue
 		var s: float = u.combat_scale()
+		var goal: Vector2 = CharacterPersistence.vector(u.character_specific_state.get("phantomGoal", CharacterPersistence.point(u.position)))
+		var k: float = clampf(u.state_value("phantomTime") / maxf(.1, u.state_value("phantomTravel", 1.0)), 0, 1)
+		var script = u.ability.get_script()
 		for r in u.character_specific_state.get("phantoms", []):
-			var p: Vector2 = CharacterPersistence.vector(r.p)
-			VfxArt.glow(c, p, 48 * s, RED, .45)
-			UnitIcon.draw(c, Rect2(p - Vector2.ONE * 24 * s, Vector2.ONE * 48 * s), CharacterCatalog.STEEL_KNIGHT, .8)
-			c.draw_arc(p, 26 * s, 0, TAU, 24, Color(GOLD, .9), 2.5, VfxArt.aa)
+			if not r.has("a"):continue
+			var p: Vector2 = script.phantom_point(r, goal, k)
+			# A tapering red-gold trail along the curve behind each knight.
+			var last: Vector2 = p
+			for j in range(1, 9):
+				var q: Vector2 = script.phantom_point(r, goal, maxf(0, k - j * .03))
+				var f: float = 1 - j / 9.0
+				c.draw_line(last, q, Color(GOLD if j < 3 else RED, .8 * f), 16 * s * f + 2, VfxArt.aa)
+				last = q
+			VfxArt.glow(c, p, 52 * s, RED, .5)
+			VfxArt.glow(c, p, 30 * s, GOLD, .5)
+			UnitIcon.draw(c, Rect2(p - Vector2.ONE * 24 * s, Vector2.ONE * 48 * s), CharacterCatalog.STEEL_KNIGHT, .9)
+			c.draw_arc(p, 26 * s, 0, TAU, 24, Color(GOLD, .95), 3, VfxArt.aa)
+
+## 균열대검: a thick crescent that sweeps the whole cone at its reach, then fades.
+func _draw_swing(c: CanvasItem, w: Dictionary) -> void:
+	var t: float = float(w.age) / SWING_LIFE
+	var sweep: float = clampf(t / .35, 0, 1);sweep = 1 - pow(1 - sweep, 3)
+	var fade: float = 1.0 if t < .35 else 1 - (t - .35) / .65
+	var cone: float = float(w.cone);var a0: float = float(w.angle) - cone;var span: float = 2 * cone * sweep
+	var at: Vector2 = w.at;var reach: float = float(w.reach)
+	var n: int = 28
+	for band in [[.45, 1.0, RED, .4], [.62, 1.0, GOLD, .55], [.82, 1.0, PALE, .7]]:
+		var pts := PackedVector2Array()
+		for i in range(n + 1):pts.append(at + Vector2.from_angle(a0 + span * i / n) * reach * float(band[1]))
+		for i in range(n, -1, -1):
+			# Thicker at the leading edge, thin at the tail.
+			var lead: float = float(i) / n
+			pts.append(at + Vector2.from_angle(a0 + span * i / n) * reach * lerpf(float(band[1]) - .05, float(band[0]), lead))
+		if span > .02:c.draw_colored_polygon(pts, Color(band[2], float(band[3]) * fade))
+	if span > .02:
+		VfxArt.arc(c, at, reach, a0, a0 + span, n, Color(PALE, .9 * fade), 4, VfxArt.aa)
+		VfxArt.glow(c, at + Vector2.from_angle(a0 + span) * reach * .85, 40, GOLD, .7 * fade)
 
 ## On a unit: a fallen knight (dark, cracked red), its charge glow in the merge, the 단장's aura.
 func draw_unit(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> void:
