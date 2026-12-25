@@ -162,6 +162,10 @@ func receive_damage(amount: float, source, defer_death: bool = false) -> float:
 		amount *= float(mod.get("enemy_damage_taken", 1.0)) if team == 1 else float(mod.get("enemy_damage_dealt", 1.0))
 		if team == 0 and mod.get("ally_min_hp", false):amount = minf(amount, maxf(0.0, current_hp - 1.0))
 		if amount <= 0.0:return 0.0
+	# 강철기사: 행동불능 takes no more damage, and the hit that would kill it leaves it 행동불능.
+	if data.type_id == CharacterCatalog.STEEL_KNIGHT and battle.full_characters_enabled:
+		if state_value("steelDown") > 0:return 0.0
+		if current_hp - amount <= 0.0 and load("res://scripts/abilities/steel_knight_ability.gd").down(self):return previous
 	current_hp = clampf(current_hp - amount, 0.0, max_hp)
 	if current_hp <= 0.0:
 		alive = false
@@ -270,7 +274,7 @@ func enemies(perceived: bool=true) -> Array:
 func unavailable() -> bool:
 	if not frog_carrier.is_empty() or frog_flight!=0:return true
 	var s: Dictionary=character_specific_state
-	return (s.has("santaAway") and state_value("santaAway")>0) or (s.has("parasiteOn") and state_value("parasiteOn")>0)
+	return (s.has("santaAway") and state_value("santaAway")>0) or (s.has("parasiteOn") and state_value("parasiteOn")>0) or (s.has("steelDown") and state_value("steelDown")>0) or (s.has("steelHidden") and state_value("steelHidden")>0)
 func is_dashing() -> bool:return not hero_rescue.is_empty() or ultimate.cast.get("dashing",false)
 func combat_scale() -> float:
 	var permanent: float=maxf(.4,pow(.94,state_value("dolphinStacks"))) if data.type_id==11 else minf(2.4,1+state_value("predatorStacks")*.04) if data.type_id==12 else 1

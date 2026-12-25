@@ -168,7 +168,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==81 and CharacterCatalog.playable().size()==70,"81 characters in the catalog (one test unit, five boss units, five summons)")
+	verify(CharacterCatalog.all().size()==83 and CharacterCatalog.playable().size()==70,"83 characters in the catalog (one test unit, seven boss units, five summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -586,7 +586,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==81,"all 81 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==83,"all 83 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2613,7 +2613,7 @@ func royal_warrior(tree: SceneTree) -> void:
 	var rooms: Array=c.guild.state.tower.map.rooms.values()
 	var boss_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.BOSS);boss_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
 	var mini_rooms: Array=rooms.filter(func(r):return r.room_type==RoomType.MINIBOSS);mini_rooms.sort_custom(func(a,b):return a.floor_index<b.floor_index)
-	verify(boss_rooms.size()==4 and range(4).all(func(i):return boss_rooms[i].encounter.enemies.size()==1 and boss_rooms[i].encounter.enemies[0].unit_type_id==(CharacterCatalog.BLACK_HUNTER if i==1 else t) and boss_rooms[i].encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: its boss alone (2챕터 검은 사냥꾼)")
+	verify(boss_rooms.size()==4 and range(4).all(func(i):return boss_rooms[i].encounter.enemies.size()==(5 if i==2 else 1) and boss_rooms[i].encounter.enemies.all(func(e):return e.rank==&"boss") and boss_rooms[i].encounter.enemies[0].unit_type_id==(CharacterCatalog.BLACK_HUNTER if i==1 else CharacterCatalog.STEEL_KNIGHT if i==2 else t) and boss_rooms[i].encounter.enemies[0].rank==&"boss"),"every chapter's 보스 방: its boss alone (2챕터 검은 사냥꾼, 3챕터 강철기사 5명)")
 	verify(mini_rooms.size()>=3 and mini_rooms.all(func(r):return r.encounter.enemies[0].unit_type_id==TowerMapGenerator.CHAPTER_MINIBOSS[r.floor_index/5+1]) and TowerMapGenerator.CHAPTER_MINIBOSS[2]==CharacterCatalog.GIANT_SLIME,"each chapter's 미니보스: 샷건 마스터, 2챕터는 거대 슬라임")
 	verify(boss_rooms[0].encounter.enemies[0].level<boss_rooms[1].encounter.enemies[0].level and boss_rooms[1].encounter.enemies[0].level<boss_rooms[2].encounter.enemies[0].level and mini_rooms[0].encounter.enemies[0].level<mini_rooms[-1].encounter.enemies[0].level,"…stronger by level chapter after chapter")
 	# 챕터 보스 버프: from chapter 2 the boss gets more levels and HP, more each chapter.
@@ -4755,6 +4755,63 @@ func black_hunter(tree: SceneTree) -> void:
 	verify(TowerMapGenerator.CHAPTER_BOSS[2]==CharacterCatalog.BLACK_HUNTER and not &"hunter_fog" in TrialCatalog.of_kind(TrialCatalog.ENVIRONMENT),"…the chapter 2 boss; its trial is never rolled")
 	cs.queue_free()
 	black_moon(tree)
+	steel_order(tree)
+## 강철 기사단 (3챕터 보스): 갑주, 행동불능, 검던지기, the merge into the 단장, its 균열갑주,
+## 강철기사단 and phase 3.
+func steel_order(tree: SceneTree) -> void:
+	var K: int=CharacterCatalog.STEEL_KNIGHT
+	verify(TowerMapGenerator.CHAPTER_BOSS[3]==K and TowerMapGenerator.CHAPTER_BOSS_COUNT[K]==5 and K in CharacterCatalog.BOSS_TYPES and CharacterCatalog.STEEL_COMMANDER in CharacterCatalog.BOSS_TYPES,"강철 기사단: the chapter 3 boss, five knights")
+	var rows: Array=[[2,0,Vector2(150,300)],[0,0,Vector2(150,500)]]
+	for i in range(5):rows.append([K,1,Vector2(560+i*20,260+i*70)])
+	var b: BattleManager=duel(tree,rows);b.started=true
+	var mage: BattleUnit=b.units[0];var war: BattleUnit=b.units[1];var ks: Array=b.units.slice(2)
+	for u in b.units:u.defense_cooldown=99;u.parry_cooldown=99;u.stance=CombatStance.NORMAL
+	verify(is_equal_approx(ks[0].ability.incoming_factor(ks[0],mage,{"dmg":&"basic"}),.8) and is_equal_approx(ks[0].ability.incoming_factor(ks[0],war,{"dmg":&"basic"}),1.0),"갑주: projectile damage -20%")
+	b.damage_resolver.resolve(war,ks[0],99999,{"dmg":&"basic","critical":false,"fixed":true})
+	verify(ks[0].alive and ks[0].state_value("steelDown")>0 and ks[0].unavailable() and ks[0].current_hp==0,"…at 0 HP it is 행동불능, not dead")
+	ks[0].current_hp=0;CharacterAbility.restore_hp(ks[0],100);ks[0].receive_damage(50,war)
+	verify(ks[0].current_hp==0 and ks[0].alive,"…no healing, no more damage")
+	# 검던지기
+	for u in [mage,war]:u.combat_stats.max_hp=9000;u.current_hp=9000
+	var k: BattleUnit=ks[1];k.position=Vector2(400,500);war.position=Vector2(250,500);k.target=war
+	var shots: int=b.projectiles.size();k.ability.release_ultimate(k,{},0)
+	verify(b.projectiles.size()>shots and b.projectiles[-1].kind=="steelSword","검던지기: the sword flies")
+	for u in b.units:if u!=k:u.stun_remaining=99
+	var hp: float=war.current_hp
+	for i in 150:
+		b.simulate(1.0/60)
+		if war.state_value("noHealUntil")>b.clock.elapsed:break
+	verify(war.current_hp<hp and war.state_value("noHealUntil")>b.clock.elapsed+3,"…hits, and pulled out it leaves 치유불가 5 s")
+	# The merge.
+	for u in [mage,war]:u.stun_remaining=0
+	for kn in ks.slice(1):b.damage_resolver.resolve(mage,kn,99999,{"dmg":&"basic","critical":false,"fixed":true})
+	verify(b.has_meta("steel_merge") and mage.stun_remaining>=4.9 and war.stun_remaining>=4.9,"2페이즈: all down, a wave stuns every foe 5 s")
+	for i in 240:
+		b.simulate(1.0/60)
+		if b.units.any(func(v):return v.alive and v.data.type_id==CharacterCatalog.STEEL_COMMANDER) and not ks.any(func(v):return v.alive):break
+	var boss: BattleUnit=null
+	for v in b.units:if v.alive and v.data.type_id==CharacterCatalog.STEEL_COMMANDER:boss=v
+	verify(boss!=null and not ks.any(func(v):return v.alive) and not b.finished and boss.max_hp>=ks[0].max_hp*2.5,"…they gather and merge into the 강철기사단장")
+	verify(is_equal_approx(boss.ability.incoming_factor(boss,mage,{"dmg":&"basic"}),.7),"균열갑주: projectile damage -30%")
+	war.current_hp=8000;war.set_state("noHealUntil",0.0)
+	boss.current_hp=boss.max_hp*.5;boss.ability.tick(boss,0.0);var before: float=boss.current_hp
+	CharacterAbility.restore_hp(war,500);boss.ability.tick(boss,0.0)
+	verify(boss.current_hp>before,"…it heals off its foes' healing")
+	# 강철기사단
+	for u in [mage,war]:u.stun_remaining=99;u.combat_stats.max_hp=9000;u.current_hp=9000
+	hp=war.current_hp;boss.ability.release_ultimate(boss,{},0)
+	verify(boss.unavailable() and boss.state_value("steelHidden")>0,"강철기사단: it is gone while the knights charge")
+	for i in 150:
+		b.simulate(1.0/60)
+		if boss.state_value("steelHidden")<=0:break
+	verify(not boss.unavailable() and war.current_hp<hp,"…they strike, and it comes back")
+	# Phase 3
+	boss.current_hp=boss.max_hp*.15;boss.ability.tick(boss,0.0);b._flush_spawns()
+	var fresh: Array=b.units.filter(func(v):return v.alive and v.data.type_id==K)
+	verify(fresh.size()==2 and fresh.all(func(v):return v.state_value("steelMortal")>0) and war.state_value("noHealUntil")>b.clock.elapsed,"3페이즈: two knights and 치유불가 on every foe")
+	fresh[0].invincible_remaining=0;b.damage_resolver.resolve(war,fresh[0],99999,{"dmg":&"basic","critical":false,"fixed":true})
+	verify(not fresh[0].alive,"…those knights die as usual")
+	b.free()
 ## 검은 사냥꾼 2페이즈 검은달: at 20% HP (a killing hit leaves 1 HP first) the wave, the heal, bigger
 ## rounds, the 처형 run and the black spikes.
 func black_moon(tree: SceneTree) -> void:

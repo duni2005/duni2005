@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -198,6 +198,21 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 			canvas.draw_colored_polygon(head,Color(Color("11161c"),alpha))
 			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(30,-2),xf*Vector2(37,-14),xf*Vector2(44,-11),xf*Vector2(42,4),xf*Vector2(36,2)]),Color(Color("b9c2cc"),alpha))
 			canvas.draw_line(xf*Vector2(44,-11),xf*Vector2(42,4),Color(Color("f2f6fa"),alpha),1.5)
+		81,82:
+			# 강철대검 / 균열대검: a broad steel greatsword (the 단장's longer, with glowing cracks).
+			var big: bool=type==82
+			var xf:=Transform2D(_sweep(t),hand)
+			var L: float=58 if big else 46;var W: float=7 if big else 5.5
+			canvas.draw_line(xf*Vector2(-8,0),xf*Vector2(4,0),Color(Color("11161c"),alpha),6);canvas.draw_line(xf*Vector2(-8,0),xf*Vector2(4,0),Color(Color("5a4636"),alpha),4)
+			canvas.draw_line(xf*Vector2(4,-10),xf*Vector2(4,10),Color(Color("11161c"),alpha),5);canvas.draw_line(xf*Vector2(4,-9),xf*Vector2(4,9),Color(Color("c9a24a"),alpha),3)
+			var blade:=PackedVector2Array([xf*Vector2(5,-W),xf*Vector2(L,-W*.8),xf*Vector2(L+10,0),xf*Vector2(L,W*.8),xf*Vector2(5,W)])
+			canvas.draw_colored_polygon(blade,Color(Color("11161c"),alpha))
+			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(6,-W+1.5),xf*Vector2(L-1,-W*.8+1.2),xf*Vector2(L+7,0),xf*Vector2(L-1,W*.8-1.2),xf*Vector2(6,W-1.5)]),Color(Color("b9c4d0"),alpha))
+			canvas.draw_line(xf*Vector2(8,0),xf*Vector2(L+4,0),Color(Color("eef4fa"),alpha),1.4)
+			if big:
+				for k in range(3):
+					var x0: float=14+k*14
+					canvas.draw_polyline(PackedVector2Array([xf*Vector2(x0,-W*.6),xf*Vector2(x0+4,-1),xf*Vector2(x0+1,2),xf*Vector2(x0+6,W*.6)]),Color(Color("ff9a4a"),alpha),1.6)
 		79:
 			# 소서러의 지팡이: a dark staff crowned with a glowing mana orb, raised at each cast.
 			canvas.draw_line(staff*Vector2(-14,0),staff*Vector2(34,0),Color(Color("11161c"),alpha),5)

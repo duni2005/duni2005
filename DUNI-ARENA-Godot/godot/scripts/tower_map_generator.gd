@@ -15,7 +15,9 @@ const MINIBOSS_UNIQUE_CHANCE: float = .5
 ## Chapter (1-based) → its fixed 미니보스 and its 챕터 보스 who fights alone (balance layer).
 ## Every chapter has the same pair; the floor's enemy level makes the later ones stronger.
 const CHAPTER_MINIBOSS = {1: CharacterCatalog.SHOTGUN_MASTER, 2: CharacterCatalog.GIANT_SLIME, 3: CharacterCatalog.SHOTGUN_MASTER, 4: CharacterCatalog.SHOTGUN_MASTER}
-const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.BLACK_HUNTER, 3: CharacterCatalog.ROYAL_WARRIOR, 4: CharacterCatalog.ROYAL_WARRIOR}
+const CHAPTER_BOSS = {1: CharacterCatalog.ROYAL_WARRIOR, 2: CharacterCatalog.BLACK_HUNTER, 3: CharacterCatalog.STEEL_KNIGHT, 4: CharacterCatalog.ROYAL_WARRIOR}
+## A chapter boss that comes as a band: how many of it (강철 기사단: five 강철기사).
+const CHAPTER_BOSS_COUNT = {CharacterCatalog.STEEL_KNIGHT: 5}
 const FORMATIONS = [&"전열", &"분산", &"쌍익", &"포위", &"밀집"]
 ## Chance that a floor's second service room is the blacksmith instead of the shop.
 const BLACKSMITH_CHANCE: float = .5
@@ -138,7 +140,8 @@ func encounter_for(room: RoomState) -> EncounterState:
 		var type: int=pick(BOSS_POOL,encounter.enemies,room.floor_index)
 		if UnitBalance.enabled and CHAPTER_BOSS.has(chapter):
 			# A chapter boss of its own fights alone.
-			type=CHAPTER_BOSS[chapter];count=1;add_enemy(encounter,type,&"boss")
+			type=CHAPTER_BOSS[chapter];count=int(CHAPTER_BOSS_COUNT.get(type,1))
+			for i in range(count):add_enemy(encounter,type,&"boss")
 		else:
 			add_enemy(encounter,type,&"boss")
 			add_enemy(encounter,pick(all.filter(func(v):return v!=type),encounter.enemies,room.floor_index),&"elite")
@@ -156,7 +159,8 @@ func encounter_for(room: RoomState) -> EncounterState:
 	while encounter.enemies.size()<count:add_enemy(encounter,pick(all,encounter.enemies,room.floor_index))
 	var average: int=average_level(room.floor_index);var levels: Array=[]
 	levels.resize(count);levels.fill(average)
-	if average>0:
+	# A boss band (강철 기사단) keeps one level for all of it.
+	if average>0 and not (count>1 and CHAPTER_BOSS_COUNT.has(encounter.enemies[0].unit_type_id)):
 		for i in range(0,count-1,2):
 			if i==0 or rng.randf()<.65:levels[i]-=1;levels[i+1]+=1
 	shuffle(levels)

@@ -72,7 +72,9 @@ static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash
 	if flash>0:
 		# Small bright bands follow the actual body rather than covering it with a circle.
 		for i in range(4):canvas.draw_rect(Rect2(body+Vector2(-18,-20+i*10)*scale,Vector2(36,2)*scale),Color(1,1,.93,flash*.55))
-	if u.lost_sword.is_empty():
+	# 강철기사: no sword in hand while it is thrown (or fallen).
+	var sword_gone: bool=u.data.type_id==CharacterCatalog.STEEL_KNIGHT and (u.state_value("swordOut")>0 or u.state_value("pullTime")>0 or u.state_value("steelDown")>0)
+	if u.lost_sword.is_empty() and not sword_gone:
 		var pose: Dictionary=pose_override if not pose_override.is_empty() else WeaponMotion.pose(u)
 		canvas.draw_set_transform_matrix(parent*Transform2D(float(pose.angle),Vector2.ONE*scale*float(pose.get("weapon_scale",1)),0,at))
 		WeaponMotion.draw(canvas,pose,alpha)

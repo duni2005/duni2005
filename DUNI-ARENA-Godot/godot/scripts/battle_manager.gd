@@ -498,6 +498,7 @@ func spawn_combat_wave(kind: StringName, point: Vector2, sources: Array, radius:
 	return wave
 func simulate_common(delta: float) -> void:
 	if endgame_at>=0:EndgamePhase.advance(self,delta)
+	if has_meta("steel_merge"):SteelOrder.advance(self,delta)
 	if has_meta("jet_victim"):SynergyCatalog.finish_offering(self)
 	if not synergy_tiers.is_empty():SynergyCatalog.tick(self,delta)
 	if full_characters_enabled:
@@ -521,7 +522,10 @@ func simulate_common(delta: float) -> void:
 			unit.queue_redraw()
 			continue
 		if full_characters_enabled:
-			if unit.unavailable():continue
+			if unit.unavailable():
+				# 강철기사단장 away: its knights still run.
+				if unit.state_value("steelHidden")>0:unit.ability.tick(unit,delta)
+				continue
 			# 검의 왕 stands still until its time comes.
 			if unit.synergy_hold_until>clock.elapsed:unit.velocity=Vector2.ZERO;KnockbackController.advance(unit,delta);unit.queue_redraw();continue
 			unit.combat.cooldown-=delta*unit.ability.attack_rate(unit)

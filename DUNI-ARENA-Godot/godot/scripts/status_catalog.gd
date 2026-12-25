@@ -118,6 +118,7 @@ const ENTRIES = {
 	&"golem_charge":["증기 차징", &"unique", "ether", "빙하 골렘이 증기를 모으는 중이다. 다 모이면 폭발해 주변 적을 빙결시킨다."],
 	&"hunted":["사냥 표식", &"debuff", "redThorn", "검은 사냥꾼의 사냥감. 검은 사냥꾼이 가장 먼저 노린다."],
 	&"overwhelm":["압도", &"buff", "redThorn", "사냥 표식의 적에게 주는 피해 +20%, 다른 적에게 받는 피해 -60%."],
+	&"steel_down":["행동불능", &"control", "skull", "쓰러진 강철기사. 움직이지 않고 회복할 수 없다. 기사 5명이 모두 행동불능이 되면 강철기사단장으로 합쳐진다."],
 	&"black_moon":["검은달", &"buff", "skull", "검은 사냥꾼의 2페이즈. 투사체가 커지고 강해지며, HP 17% 이하인 사냥 표식의 적을 처형하고, 매초 가까운 적 3명의 발 아래에서 검은 가시가 솟는다."],
 	&"ammo":["탄약", &"unique", "supply", "기관총의 남은 탄약. 다 쓰면 4초 재장전."],
 	&"bolts":["화살 탄창", &"unique", "supply", "석궁의 남은 화살. 한 발이 기본공격 1회이며, 다 쓰면 1.4초 재장전."],
@@ -318,6 +319,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "huntedTime") > 0:add.call(&"hunted")
 	if _num(s, "overwhelmTime") > 0:add.call(&"overwhelm", _secs(_num(s, "overwhelmTime")))
 	if _num(s, "blackMoon") > 0:add.call(&"black_moon")
+	if _num(s, "steelDown") > 0:add.call(&"steel_down")
 	if type_id == CharacterCatalog.BLACK_HUNTER and s.has("ammo"):add.call(&"ammo", "%d/6" % int(_num(s, "ammo")))
 	if type_id == 23 and s.has("ammo"):add.call(&"ammo", "%d/20" % int(_num(s, "ammo")))
 	if type_id == 34 and s.has("bolts"):add.call(&"bolts", "%d/7" % int(_num(s, "bolts")))

@@ -140,6 +140,7 @@ func show_tab(key: String) -> void:
 			var chapter_bosses: Array = []
 			for type in TowerMapGenerator.CHAPTER_BOSS.values():
 				if not type in chapter_bosses:chapter_bosses.append(type);_unit_card(type, "boss")
+			_unit_card(CharacterCatalog.STEEL_COMMANDER, "boss")
 			for type in TowerMapGenerator.BOSS_POOL:_unit_card(type, "boss")
 			for type in TowerMapGenerator.MINIBOSS_TYPES:_unit_card(type, "miniboss")
 			_unit_card(CharacterCatalog.GIANT_SLIME, "miniboss")
@@ -301,7 +302,9 @@ func _faces(types: Array) -> void:
 ## 보스 tab: where the unit fights.
 func _boss_line(type: int, rank: String) -> String:
 	if type == CharacterCatalog.BLACK_HUNTER:return "2챕터 보스 · 10층에 혼자 나옵니다.\n전용 시련 '사냥꾼의 안개': 아군이 받는 치유 -80%.\n터닝포인트마다 '연막'과 '단검 세례'를 번갈아 씁니다."
-	if type in TowerMapGenerator.CHAPTER_BOSS.values():return "챕터 보스 · 5 · 15 · 20층에 혼자 나옵니다.\nHP 50% 이하에서 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복.\n터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 씁니다."
+	if type == CharacterCatalog.STEEL_KNIGHT:return "3챕터 보스 '강철 기사단' · 15층에 5명이 함께 나옵니다.\n모두 행동불능이 되면 강철기사단장으로 합쳐집니다."
+	if type == CharacterCatalog.STEEL_COMMANDER:return "강철기사 5명이 합쳐져 나옵니다 (15층).\nHP 20% 이하에서 강철기사 2명을 부르고, 모든 적에게 치유불가를 겁니다."
+	if type in TowerMapGenerator.CHAPTER_BOSS.values():return "챕터 보스 · 5 · 20층에 혼자 나옵니다.\nHP 50% 이하에서 전사 4명을 부르고, 20초 뒤 살아 있는 근위대를 흡수해 1명당 HP 10% 회복.\n터닝포인트마다 '도약 후 내려치기'와 '왕실의 축복'을 번갈아 씁니다."
 	if type == CharacterCatalog.GIANT_SLIME:return "2챕터 미니보스 방에 정예로 나옵니다.\n쓰러질 때마다 폭발하며 분열합니다 (최대 4번).\n터닝포인트마다 분열한 슬라임 모두가 '물컹한 박치기'를 씁니다."
 	if type in TowerMapGenerator.MINIBOSS_TYPES:return "1 · 3 · 4챕터 미니보스 방에 정예로 나옵니다.\n터닝포인트마다 '폭발 슬러그 탄약'을 씁니다."
 	return "챕터 보스 후보 (지금은 나오지 않음)" if rank == "boss" else "미니보스 후보 (지금은 나오지 않음)"

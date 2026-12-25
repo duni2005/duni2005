@@ -85,6 +85,8 @@ const STATS = {
 	"black_hunter":[&"physical", 55, 8, 8, 44, 10],
 	"sorcerer":[&"magic", 35, 0, 10, 10, 30],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
+	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
+	"steel_commander":[&"physical", 70, 15, 10, 40, 10],
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
 	"ski_master":[&"physical", 30, 5, 5, 38, 10],
@@ -285,6 +287,14 @@ const DAMAGE = {
 	"mana_familiar":{
 		&"basic":[&"basic", &"magic", 0, 0.7, [&"projectile", &"summon"], "마나 투사체"],
 		&"shock":[&"basic", &"magic", 20, 2.2, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},
+	"steel_knight":{
+		&"basic":[&"basic", &"physical", 0, 1.1, [&"melee"], "강철대검"],
+		&"ult":[&"ultimate", &"physical", 20, 2.6, [&"projectile"], "검던지기 (놓침 · 뽑을 때 치유불가 5초)"]},
+	"steel_commander":{
+		&"basic":[&"basic", &"physical", 10, 2.0, [&"melee"], "균열대검"],
+		&"wave":[&"passive", &"physical", 10, 0.8, [&"area"], "기사단 파동 (2페이즈 · 기절 5초)"],
+		&"ult":[&"ultimate", &"physical", 15, 1.6, [&"melee"], "강철기사단 (기사 5명의 돌격)"],
+		&"burst":[&"ultimate", &"physical", 20, 1.8, [&"explosion", &"area"], "강철기사단 (재등장 폭발)"]},
 	"royal_warrior":{
 		&"basic":[&"basic", &"physical", 0, 1.15, [&"melee"], "왕검 베기"],
 		&"counter":[&"passive", &"physical", 0, 1.3, [&"melee"], "패링 반격"],

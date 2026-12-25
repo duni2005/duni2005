@@ -1,10 +1,10 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","c9d4e0","ffb45a"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
-	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0:return false
+	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0 or u.state_value("steelHidden")>0:return false
 	if u.frog_carrier.is_empty():return true
 	var owner: BattleUnit=u.battle.find_actor(u.frog_carrier)
 	return owner==null or owner.frog_action.get("phase","")!="hold"
@@ -137,6 +137,15 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		VisualShapes.streak(canvas,at,a,60*scale,6*scale,Color("fff1c8"))
 		canvas.draw_circle(at,7*scale,Color("fff6e0"))
 		VfxArt.cross(canvas,at,30*scale,3*scale,Color("ffd6c4"),.8,a,4,.5)
+	elif kind=="steelSword":
+		# 검던지기: a spinning steel greatsword with a blue wake.
+		VfxArt.glow(canvas,at,40*scale,Color("7fb8ff"),.45)
+		VisualShapes.streak(canvas,at,a,120*scale,14*scale,Color("9fc4ff"),.55)
+		var turn:=Vector2.from_angle(time*22)
+		var tip: Vector2=at+turn*34*scale;var tail: Vector2=at-turn*22*scale;var n:=turn.orthogonal()*6*scale
+		canvas.draw_colored_polygon(PackedVector2Array([tail+n,tip,tail-n]),Color("b9c4d0"))
+		canvas.draw_line(tail,tip,Color("eef4fa"),1.5,VfxArt.aa)
+		canvas.draw_line(tail-n*1.6,tail+n*1.6,Color("c9a24a"),3,VfxArt.aa)
 	elif kind=="moonRevolver":
 		# 검은달 round: a huge black core in a violet blaze, with a pale rim and a long dark trail.
 		VfxArt.glow(canvas,at,64*scale,Color("7a3cff"),.6)

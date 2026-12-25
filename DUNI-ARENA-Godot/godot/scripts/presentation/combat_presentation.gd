@@ -56,6 +56,7 @@ const STATUS_COLORS={&"burn":Color("ff9a52"),&"burn_spread":Color("ffb27a"),&"po
 ## 0.95 item visuals (icons over heads, item effects, lasting looks).
 var item_fx: ItemFx
 var hunter_fx:=HunterFx.new()
+var steel_fx:=SteelFx.new()
 ## real_age when 게임 종료 단계 began (its name pops in large, then settles).
 var endgame_seen: float=-99.0
 var card_fx:=CardFx.new()
@@ -552,6 +553,7 @@ func advance(delta: float) -> void:
 			if CardFieldView.event(self,StringName(kind),e.point,e.metadata):continue
 			if trial_fx.event(StringName(kind),e.point,e.metadata):continue
 			if hunter_fx.event(self,kind,e.point,e.metadata):continue
+			if steel_fx.event(self,kind,e.point,e.metadata):continue
 			if kind=="ult_impact":
 				add_effect("ult_impact",e.point,AttackVisuals.ink(int(e.metadata.get("type",0))),float(e.metadata.get("radius",110)),1.1)
 				particles.burst(e.point,Color("c8a77c"),20,340,0,"shard",true);particles.burst(e.point,Color("6b5a4a"),12,90,0,"smoke",true)
@@ -1305,7 +1307,7 @@ func advance(delta: float) -> void:
 			if u.invincible_remaining>0 and float(old.inv)<=0:add_effect("invincible",u.position,ArenaUI.GOLD,38)
 			previous[u.battle_id]={"hp":u.current_hp,"shield":u.shield_hp,"stun":u.stun_remaining,"inv":u.invincible_remaining}
 		trial_fx.end_frame()
-	_status_emitters(delta);hunter_fx.advance(self,battle,delta);card_fx.advance(self,battle,delta);_advance_orbs(delta);item_fx.advance(delta)
+	_status_emitters(delta);hunter_fx.advance(self,battle,delta);steel_fx.advance(self,battle,delta);card_fx.advance(self,battle,delta);_advance_orbs(delta);item_fx.advance(delta)
 	var rows: Array=[]
 	for unit in battle.units:
 		if unit.alive:rows.append({"position":unit.position,"velocity":unit.velocity,"scale":unit.combat_scale()})
@@ -1919,6 +1921,7 @@ func _draw_battle() -> void:
 				VisualShapes.streak(self,caster.position+direction*170,action.angle,340,18,Color("e5b9ff"),.6)
 				draw_line(caster.position,caster.position+direction*310*caster.combat_scale(),Color("d6a6ff"),5)
 				draw_arc(caster.position,40,0,TAU,32,Color("d6a6ff"),3)
+	steel_fx.draw_world(self,battle,real_age)
 	card_fx.draw(self,battle,real_age)
 	CardFieldView.draw_focus(self,battle,board,real_age)
 	draw_set_transform(Vector2.ZERO)
@@ -2189,6 +2192,7 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 	
 	_new_character_state(u,p,s)
 	hunter_fx.draw_unit(self,battle,u,p,s,real_age)
+	steel_fx.draw_unit(self,battle,u,p,s,real_age)
 	_ult_empowered(u,p,s)
 	item_fx.draw_unit(self,u,p,s)
 
