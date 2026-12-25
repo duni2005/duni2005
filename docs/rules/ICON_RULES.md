@@ -17,6 +17,15 @@
 - 새 시너지를 만들면 아이콘도 같이 만든다. 아이콘이 없으면 글자(glyph)가 대신 나온다.
 - 작은 크기에서도 알아볼 수 있게 굵고 단순한 모양으로 그린다.
 
+## 스탯 아이콘 (`assets/ui/stat_color/<키>.png`)
+- 최대 HP ~ 모든 스탯(hp, attack, defense, armor, magic_def, atk_speed, move, range, crit, crit_dmg, evade, luck, pierce, heal_out, heal_in, ult_dmg, ult_charge, element(모든 속성), tag(모든 스탯))은 사용자가 준 컬러 그림을 쓴다. 128×128, 배경 투명.
+- 컬러 그림은 색을 입히지 않고 그대로 그린다. 그림이 있으면 `StatGlyph`가 어디서나(도감, 아이템·카드 설명, 유닛 정보) 자동으로 그 그림을 쓴다.
+- 피해 태그·속성(physical, magic, basic, passive, transcend, melee, projectile, vortex, targeting, summon, explosion, area, dot, fire, ice, poison, wind, light, dark, lightning, bleed)도 컬러 그림을 쓴다.
+- 예외: 유닛 정보창의 스킬 버튼(패시브·기본공격·궁극기·초월 스킬 칸과 스킬 제목 옆 아이콘)은 컬러 그림을 쓰지 않고 단색 SVG를 그대로 쓴다(`StatGlyph.draw_flat`).
+- 컬러 그림이 없는 키는 기존 단색 SVG(`assets/ui/stat/`)에 색을 입혀 쓴다.
+- 상태 아이콘(보호막, 회복, 화상, 빙결, 동상, 감전, 침식, 기절, 둔화, 속박, 실명, 매혹, 도발, 넉백, 놓침, 마법 토큰)은 `assets/ui/status/<키>.png` 컬러 그림을 아이콘 키 `status/<키>`로 쓴다(설명 글, 도감 상태이상 탭, 유닛 상태 칸). 색을 입히지 않는다.
+- 골드·토큰 아이콘은 바꾸지 않는다.
+
 ## 소환수·기타 이미지
 - 받은 이미지에서 잘라 쓸 때도 원본 비율과 해상도를 지킨다. 늘리거나 흐리게 만들지 않는다.
 

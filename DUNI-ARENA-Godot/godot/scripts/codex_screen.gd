@@ -25,24 +25,24 @@ const EVENTS = [
 	["gambler","dice","도박꾼의 방","200 G씩 룰렛(꽝 ~ 1,000 G)과 주사위(3개 합 대결, 이기면 400 G)를 한 번씩."]]
 ## Damage tags: [key, icon, description].
 const TAGS = [
-	[&"physical","woodSword","물리 피해량으로 계산하고 방어력 · 물리 방어력으로 줄어든다."],
-	[&"magic","staff","마법 피해량으로 계산하고 방어력 · 마법 방어력으로 줄어든다."],
-	[&"fire","phoenixFeather","화염 공격은 50% 확률로 화염 2스택(최대 10). 0.5초마다 1스택씩 타며 지속 피해를 주고, 불붙은 유닛 곁의 아군도 그을린다(스택은 옮지 않음)."],
-	[&"ice","ether","얼음 공격은 50% 확률로 빙결 1스택(4초간 새로 안 쌓이면 녹음). 10스택이면 4초 기절, 풀리면 4초 동상: 받는 피해 +10%, 빙결 대신 추가 피해 5. 빙결·동상 중엔 쌓이지 않는다."],
-	[&"lightning","charge","번개 피해는 20% 확률로 감전 1스택(유닛에 따라 추가 감전), 5스택이면 2초 기절(기절 중엔 쌓이지 않음). 번개 공격은 준 피해의 60%를 가까운 다른 적에게 최대 5번 튕긴다."],
-	[&"poison","verdantStone","맹독 공격은 50% 확률로 맹독 1스택. 스택은 전투 내내 남아 매초 스택당 1 마법 지속 피해. 중독된 유닛은 주는·받는 치유 -40%."],
-	[&"wind","hawkFeather","바람 공격마다 기류 스택(최대 10): 공격속도 +5%, 바람 피해 +3%씩. 직접 공격에 HP가 깎이면 0(지속 피해·보호막은 제외). 맞은 적은 2초간 둔화·공격속도 -20%."],
-	[&"light","star","빛 피해의 10%만큼 공격한 유닛 주변 아군(자신 포함) 회복. 맞은 적에 광휘 표식, 다른 유닛이 직접 공격으로 터뜨리면 그 유닛이 최대 HP 5% 회복."],
-	[&"bleed","bleedBlade","출혈 공격은 출혈 2스택. 출혈 스택이 있는 유닛은 피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
-	[&"dark","skull","맞으면 2초 침식: 이동 외 행동(공격·패링·회피·궁극기)마다 마법 피해 6, 받는 치명타 피해 +25%. 어둠 표식을 다른 유닛이 직접 공격으로 터뜨리면 그 공격 피해 +20%."],
-	[&"explosion","dragonHeart","폭발 태그. 폭발 피해 보너스가 붙는다."],
-	[&"area","event","범위 태그. 여러 적을 한 번에 맞히는 공격."],
-	[&"projectile","evade","투사체 태그. 날아가 맞히는 공격."],
-	[&"dot","hourglass","지속 태그. 시간을 두고 반복해서 맞히는 공격."],
-	[&"melee","woodSword","근접공격 태그. 가까이 붙어 베고 찌르고 치는 공격."],
-	[&"vortex","blackHoleOrb","소용돌이 태그. 소용돌이 형태의 공격."],
-	[&"targeting","scopeLens","타겟팅 태그. 대상을 지정해 쫓아가는 공격. 움직여서 피할 수 없다."],
-	[&"summon","fang","소환수 태그. 소환수가 주는 공격. 소환수는 소환한 유닛의 소환수 관련 스탯(소환수 피해 · 소환수 HP · 소환수 수치)만 물려받는다."]]
+	[&"physical","stat/physical","물리 피해량으로 계산하고 방어력 · 물리 방어력으로 줄어든다."],
+	[&"magic","stat/magic","마법 피해량으로 계산하고 방어력 · 마법 방어력으로 줄어든다."],
+	[&"fire","stat/fire","화염 공격은 50% 확률로 화염 2스택(최대 10). 0.5초마다 1스택씩 타며 지속 피해를 주고, 불붙은 유닛 곁의 아군도 그을린다(스택은 옮지 않음)."],
+	[&"ice","stat/ice","얼음 공격은 50% 확률로 빙결 1스택(4초간 새로 안 쌓이면 녹음). 10스택이면 4초 기절, 풀리면 4초 동상: 받는 피해 +10%, 빙결 대신 추가 피해 5. 빙결·동상 중엔 쌓이지 않는다."],
+	[&"lightning","stat/lightning","번개 피해는 20% 확률로 감전 1스택(유닛에 따라 추가 감전), 5스택이면 2초 기절(기절 중엔 쌓이지 않음). 번개 공격은 준 피해의 60%를 가까운 다른 적에게 최대 5번 튕긴다."],
+	[&"poison","stat/poison","맹독 공격은 50% 확률로 맹독 1스택. 스택은 전투 내내 남아 매초 스택당 1 마법 지속 피해. 중독된 유닛은 주는·받는 치유 -40%."],
+	[&"wind","stat/wind","바람 공격마다 기류 스택(최대 10): 공격속도 +5%, 바람 피해 +3%씩. 직접 공격에 HP가 깎이면 0(지속 피해·보호막은 제외). 맞은 적은 2초간 둔화·공격속도 -20%."],
+	[&"light","stat/light","빛 피해의 10%만큼 공격한 유닛 주변 아군(자신 포함) 회복. 맞은 적에 광휘 표식, 다른 유닛이 직접 공격으로 터뜨리면 그 유닛이 최대 HP 5% 회복."],
+	[&"bleed","stat/bleed","출혈 공격은 출혈 2스택. 출혈 스택이 있는 유닛은 피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
+	[&"dark","stat/dark","맞으면 2초 침식: 이동 외 행동(공격·패링·회피·궁극기)마다 마법 피해 6, 받는 치명타 피해 +25%. 어둠 표식을 다른 유닛이 직접 공격으로 터뜨리면 그 공격 피해 +20%."],
+	[&"explosion","stat/explosion","폭발 태그. 폭발 피해 보너스가 붙는다."],
+	[&"area","stat/area","범위 태그. 여러 적을 한 번에 맞히는 공격."],
+	[&"projectile","stat/projectile","투사체 태그. 날아가 맞히는 공격."],
+	[&"dot","stat/dot","지속 태그. 시간을 두고 반복해서 맞히는 공격."],
+	[&"melee","stat/melee","근접공격 태그. 가까이 붙어 베고 찌르고 치는 공격."],
+	[&"vortex","stat/vortex","소용돌이 태그. 소용돌이 형태의 공격."],
+	[&"targeting","stat/targeting","타겟팅 태그. 대상을 지정해 쫓아가는 공격. 움직여서 피할 수 없다."],
+	[&"summon","stat/summon","소환수 태그. 소환수가 주는 공격. 소환수는 소환한 유닛의 소환수 관련 스탯(소환수 피해 · 소환수 HP · 소환수 수치)만 물려받는다."]]
 var tab: String = "unit"
 var selected: String = ""
 var tab_buttons: Dictionary = {}
@@ -54,6 +54,8 @@ var detail_icon: Control
 var detail_title: Label
 var detail_sub: Label
 var detail_text: Label
+## The detail text shown with each game term in its colour and icon (detail_text only holds it).
+var detail_rich: RichTextLabel
 ## Step rows (시너지), a muted line (얻는 곳, 조건...) and a red 대가 line under the text.
 var detail_steps: VBoxContainer
 var detail_meta: Label
@@ -107,6 +109,7 @@ func _build_detail(wide: bool) -> void:
 	detail_action = Button.new();detail_action.text = "상세 정보";detail_action.custom_minimum_size = Vector2(96, 40);ArenaUI.secondary(detail_action);top.add_child(detail_action)
 	ArenaUI.bind(detail_action, func():if detail_open.is_valid():detail_open.call())
 	detail_text = Label.new();detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_text.add_theme_font_size_override("font_size", 13);detail_text.add_theme_constant_override("line_spacing", 2);detail_text.add_theme_color_override("font_color", Color("dfe6f6"));box.add_child(detail_text)
+	detail_rich = Keywords.label("", 13, Color("dfe6f6"));detail_rich.add_theme_constant_override("line_separation", 2);box.add_child(detail_rich)
 	detail_steps = VBoxContainer.new();detail_steps.add_theme_constant_override("separation", 10);box.add_child(detail_steps)
 	detail_cost = Label.new();detail_cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_cost.add_theme_font_size_override("font_size", 12);detail_cost.add_theme_color_override("font_color", ArenaUI.COST_RED);box.add_child(detail_cost)
 	detail_meta = Label.new();detail_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_meta.add_theme_font_size_override("font_size", 11);detail_meta.add_theme_color_override("font_color", ArenaUI.MUTED);box.add_child(detail_meta)
@@ -290,7 +293,7 @@ func _select(node_name: String) -> void:
 			detail_open = func():SynergyView.open_detail(self, syn)
 	detail_action.visible = detail_open.is_valid()
 	detail_steps.visible = detail_steps.get_child_count() > 0
-	detail_text.visible = not detail_text.text.is_empty()
+	detail_rich.text = Keywords.bbcode(detail_text.text);detail_rich.visible = not detail_text.text.is_empty();detail_text.visible = false
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
 	if tab not in ["item", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()

@@ -3,6 +3,13 @@ extends RefCounted
 ## Local vector pictograms. No emoji font, no dependency on OS glyph rendering.
 static var textures: Dictionary={}
 static func texture(kind: String) -> Texture2D:
+	if kind.begins_with("stat/"):return StatGlyph.texture(StringName(kind.substr(5)))
+	# Painted status icons (assets/ui/status/<key>.png), drawn as they are.
+	if kind.begins_with("status/"):
+		if not textures.has(kind):
+			var status_path: String = "res://assets/ui/" + kind + ".png"
+			textures[kind] = load(status_path) if ResourceLoader.exists(status_path) else null
+		return textures[kind]
 	var key: String={"boss":"room_boss","miniboss":"room_miniboss","recruit":"room_recruit","shop":"room_shop","rest":"room_rest","supply":"room_supply","hotSpring":"room_hotspring","prediction":"room_gambler","heal":"heart","vital":"heart","conquest":"crown","chapterConquest":"crown","promotion":"star","ironDefense":"iron","lightning":"charge","tokens":"gem","token":"gem","tokenShop":"gem","blacksmith":"room_blacksmith","enhance":"anvil","mangoSapling":"room_mango","gambler":"room_gambler","warmNecklace+verdantStone":"vigorTotem","currentOrb+ether":"chargeTotem","woodSword+redThorn":"predatorFang","woodSword+hawkFeather":"thickAwl","leatherArmor+hawkFeather":"goldToken"}.get(kind,kind)
 	if not textures.has(key):
 		if "+" in key:textures[key]=_combined(key.get_slice("+",0),key.get_slice("+",1));return textures[key]

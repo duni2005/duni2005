@@ -535,7 +535,7 @@ class SkillTile extends Control:
 	var skill: Array
 	var wave: ColorRect
 	func _init(skill_entry: Array, side: float) -> void:
-		skill = skill_entry;size = Vector2(side, side)
+		skill = skill_entry;size = Vector2(side, side);StatGlyph.flat_texture(skill[2])
 		wave = ColorRect.new();wave.show_behind_parent = true;wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new();m.shader = ArenaCard.WAVE_SHADER;wave.material = m
 		m.set_shader_parameter("face", skill[4]);m.set_shader_parameter("tone", Color(skill[5], .85));m.set_shader_parameter("lip_color", Color(skill[4]).darkened(.55))
@@ -554,8 +554,8 @@ class SkillTile extends Control:
 		var rim: Array = ArenaUI.rim_line(face, _radius(), 2, Color(skill[3]).lightened(.15))
 		draw_polyline_colors(rim[0], rim[1], 2, true)
 		var c: Vector2 = face.get_center();var icon: float = face.size.x * .72
-		StatGlyph.draw(self, c + Vector2(0, icon * .05), skill[2], icon, Color(0, 0, 0, .4))
-		StatGlyph.draw(self, c, skill[2], icon, Color.WHITE)
+		StatGlyph.draw_flat(self, c + Vector2(0, icon * .05), skill[2], icon, Color(0, 0, 0, .4))
+		StatGlyph.draw_flat(self, c, skill[2], icon, Color.WHITE)
 ## The chosen skill: emblem, its name and kind on top, then the description, its damage instances
 ## and effects.
 func _skill_page(skill: Array) -> VBoxContainer:

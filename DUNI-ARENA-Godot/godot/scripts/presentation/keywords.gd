@@ -29,15 +29,15 @@ const TERMS = [
 	["출혈", "stat/bleed", Color("ff5f6d")], ["회피", "stat/evade", Color("8fe3ff")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
-	["보호막", "shield", Color("8fd0ff")], ["회복", "heart", Color("7fe0a0")],
-	["화상", "stat/fire", Color("ff8a4c")], ["빙결", "stat/ice", Color("9fe4ff")],
-	["동상", "stat/ice", Color("9fe4ff")], ["감전", "stat/lightning", Color("ffd94a")],
-	["침식", "stat/dark", Color("b08cff")], ["기절", "star", Color("ffb05e")],
-	["둔화", "boots", Color("ffb05e")], ["속박", "iron", Color("ffb05e")],
-	["실명", "weakEye", Color("ff7f8a")], ["매혹", "heart", Color("ff8fc8")],
-	["도발", "taunt", Color("ffb05e")], ["넉백", "boots", Color("ffb05e")], ["놓침", "battle", Color("ffb05e")],
+	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
+	["화상", "status/burn", Color("ff8a4c")], ["빙결", "status/frozen", Color("9fe4ff")],
+	["동상", "status/frostbite", Color("9fe4ff")], ["감전", "status/shock", Color("ffd94a")],
+	["침식", "status/erosion", Color("b08cff")], ["기절", "status/stun", Color("ffb05e")],
+	["둔화", "status/slow", Color("ffb05e")], ["속박", "status/rooted", Color("ffb05e")],
+	["실명", "status/blind", Color("ff7f8a")], ["매혹", "status/charm", Color("ff8fc8")],
+	["도발", "status/taunt", Color("ffb05e")], ["넉백", "status/knockback", Color("ffb05e")], ["놓침", "status/disarmed", Color("ffb05e")],
 	# 자원.
-	["마법 토큰", "magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
+	["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
 ]
 ## Words that start like a term but are not one.
 const NOT_TERMS = ["빛깔", "빛나", "빛난"]
@@ -90,7 +90,10 @@ static func bbcode(text: String, icon_px: int = 14) -> String:
 		# A term never breaks over two lines: no-break spaces and word joiners inside it.
 		t = "\u2060".join(t.replace(" ", "\u00a0").split(""))
 		var tex: Texture2D = icon(int(s.term));var hex: String = color(int(s.term)).to_html(false)
-		if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, hex, tex.resource_path]
+		# A painted stat icon keeps its own colours; a one-colour one takes the term's colour.
+		var icon_key: String = TERMS[int(s.term)][1]
+		var tint: String = "ffffff" if icon_key.begins_with("status/") or (icon_key.begins_with("stat/") and StatGlyph.painted(StringName(icon_key.substr(5)))) else hex
+		if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, tint, tex.resource_path]
 		out += "[color=#%s]%s[/color]" % [hex, t]
 	return out
 ## A RichTextLabel that shows `text` with the terms marked, wrapped, as tall as its text.
