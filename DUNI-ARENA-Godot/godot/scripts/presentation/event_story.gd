@@ -58,7 +58,9 @@ func setup(k: StringName, square: float, story: bool, max_width: float = 520) ->
 	var holder := CenterContainer.new();add_child(holder)
 	art = Panel.new();art.custom_minimum_size = Vector2.ONE * side;art.mouse_filter = Control.MOUSE_FILTER_PASS
 	var look := StyleBoxFlat.new();look.bg_color = Color(STORIES[k].color);look.set_corner_radius_all(14)
-	look.border_color = Color(ArenaUI.GOLD, .55);look.set_border_width_all(2);art.add_theme_stylebox_override("panel", look)
+	# No light rim: a dark outline, thicker at the bottom, gives it the raised look of the other UI.
+	look.border_color = Color("0b0e17");look.set_border_width_all(3);look.border_width_bottom = 9
+	art.add_theme_stylebox_override("panel", look)
 	holder.add_child(art)
 	if story:
 		var row := CenterContainer.new();add_child(row)
