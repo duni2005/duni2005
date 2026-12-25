@@ -120,8 +120,10 @@ static func rim_shade(c: Color) -> Color:
 ## `top` down to `rim_shade(top)`.
 static func rim_line(rect: Rect2,radius: float,width: float,top: Color) -> Array:
 	var r: Rect2=rect.grow(-width*.5);var points:=PackedVector2Array();var colors:=PackedColorArray();var bottom: Color=rim_shade(top)
-	for i in range(73):
-		var p: Vector2=Motion.perimeter_point(r,maxf(0,radius-width*.5),i/72.0);points.append(p)
+	# A point every ~4px, so a large window's round corners stay round (72 points cut them flat).
+	var steps: int=clampi(int((r.size.x+r.size.y)*2/4.0),72,600)
+	for i in range(steps+1):
+		var p: Vector2=Motion.perimeter_point(r,maxf(0,radius-width*.5),float(i)/steps);points.append(p)
 		colors.append(top.lerp(bottom,clampf((p.y-r.position.y)/maxf(1,r.size.y),0,1)))
 	return [points,colors]
 ## Rounded gauge: a pill track with the fill inside it (never wider than the track). `edge` > 0

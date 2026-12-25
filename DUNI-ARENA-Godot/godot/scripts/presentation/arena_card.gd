@@ -756,15 +756,20 @@ func _draw_product() -> void:
 		var chip: StyleBoxFlat=ArenaUI.box(Color("3a2f18"),Color("c9a24a"));chip.set_corner_radius_all(6)
 		draw_style_box(chip,Rect2(w-cw-7,7,cw,17));write(Vector2(w-cw-1,20),"×%d"%copies,11,ArenaUI.GOLD)
 	# Art.
-	var art_h: float=clampf(size.y*.27,46,72);var art_c: Vector2=Vector2(w*.5,30+art_h*.5)
+	var art_h: float=clampf(size.y*.27,46,72)
+	var heading: Font=ArenaUI.heading_font();var name_size: int=14 if w>=110 else 13
+	var lines: int=clampi(int(ceil(heading.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x/maxf(1,w-14))),1,2)
+	# A short card with only a name (rewards): the name keeps inside the card, the art gives way.
+	var bare: bool=description.is_empty() and price.is_empty() and rule_text.is_empty()
+	if bare:art_h=clampf(size.y-30-10-lines*(name_size+4),30,art_h)
+	var art_c: Vector2=Vector2(w*.5,30+art_h*.5)
 	if rarity.a>0:VfxArt.glow(self,art_c,art_h*.75,rarity,.25)
 	draw_badge(art_c,art_h*.42,Color(accent,.9) if rarity.a>0 else ArenaUI.GOLD)
 	ArenaIcon.draw(self,art_c,kind,art_h*.52,Color(1,1,1,.5 if dim else 1))
 	# Name (up to two lines) and the rule line.
 	var y: float=30+art_h+20
+	if bare:y=minf(y,size.y-10-(lines-1)*(name_size+4))
 	var name_color: Color=rarity.lightened(.3) if rarity.a>0 else Color("eef1fa")
-	var heading: Font=ArenaUI.heading_font();var name_size: int=14 if w>=110 else 13
-	var lines: int=mini(2,int(ceil(heading.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x/maxf(1,w-14))))
 	draw_multiline_string(heading,Vector2(7,y),title,HORIZONTAL_ALIGNMENT_CENTER,w-14,name_size,2,Color(name_color,.55 if dim else 1))
 	y+=lines*(name_size+4)+2
 	if not rule_text.is_empty():
