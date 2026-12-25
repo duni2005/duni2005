@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The top of an event room: its square illustration and, on entering, its story in a text box
 ## under it. Tapping finishes the line being typed, then turns the page; after the last page (or
 ## 건너뛰기) the box goes away and `finished` fires, so the room can show its choices.
-## The illustrations are placeholders (one colour each) until the art comes.
+## Rooms without a picture in assets/ui/events show one colour until the art comes.
 signal finished
 
 const STORIES: Dictionary = {
@@ -24,13 +24,13 @@ const STORIES: Dictionary = {
 		"\"무기가 많이 상했구먼. 내가 손봐 주지.\"",
 		"대장장이가 불꽃 튀는 모루 앞에서 손짓한다."]},
 	&"mangoSapling": {"color": "3e6e30", "pages": [
-		"돌바닥을 뚫고 작은 망고나무 묘목이 자라 있다.",
-		"잎사귀 사이로 은은한 빛이 새어 나온다.",
-		"정성을 바치면 언젠가 보답할지도 모른다."]},
+		"거대한 협곡을 탐험하던 중, 저 멀리서 희미하게 빛나는 황금빛을 발견했습니다.",
+		"황금빛을 따라 발걸음을 옮기자, 그곳에는 눈부신 빛을 머금은 작은 묘목 하나가 자리하고 있었습니다."]},
 	&"tokenShop": {"color": "2a4a8a", "pages": [
-		"푸른 보석이 가득 진열된 작은 노점이 보인다.",
-		"\"토큰만 있으면 뭐든 내어 드리지요.\"",
-		"상인이 토큰 저울을 내밀며 눈을 반짝인다."]},
+		"탑의 외곽을 지나던 중, 어딘가를 가리키고 있는 낡은 푸른 팻말을 발견했습니다.",
+		"팻말이 가리키는 방향으로 발걸음을 옮기자, 찬란한 빛을 내뿜는 보석을 조심스레 닦고 있는 수상한 상인과 마주쳤습니다.",
+		"상인은 보석을 손에 들어 올리며 의미심장한 미소를 지었습니다.
+\"이 광석에 숨겨진 진짜 힘이 궁금하지 않나?\""]},
 	&"prediction": {"color": "5a2a2a", "pages": [
 		"함성 소리가 들린다. 탑 안의 작은 투기장이다.",
 		"두 팀이 결투를 앞두고 서로를 노려보고 있다.",
@@ -41,6 +41,12 @@ const STORIES: Dictionary = {
 		"안에서 무엇이 나올까?"]},
 }
 const TYPE_TIME: float = .028
+const ART_PATH: String = "res://assets/ui/events/%s.png"
+static var ROUND: Shader = _round_shader()
+static func _round_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform float radius = 0.05;\nvoid fragment(){\n\tvec2 d = abs(UV - 0.5) - (0.5 - radius);\n\tfloat m = length(max(d, 0.0)) - radius;\n\tCOLOR = texture(TEXTURE, UV);\n\tCOLOR.a *= 1.0 - smoothstep(-0.004, 0.004, m);\n}"
+	return sh
 
 var key: StringName
 var side: float = 200
@@ -69,6 +75,16 @@ func setup(k: StringName, square: float, story: bool, max_width: float = 520) ->
 	# No light rim: a dark outline, thicker at the bottom, gives it the raised look of the other UI.
 	look.border_color = Color("0b0e17");look.set_border_width_all(3);look.border_width_bottom = 9
 	art.add_theme_stylebox_override("panel", look)
+	# The room's illustration (assets/ui/events/<key>.png) when it has one: inside the same frame,
+	# corners rounded by a mask, the dark outline drawn over it.
+	var path: String = ART_PATH % String(k)
+	if ResourceLoader.exists(path):
+		var pic := TextureRect.new();pic.texture = load(path);pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);pic.offset_bottom = -6;pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mask := ShaderMaterial.new();mask.shader = ROUND;mask.set_shader_parameter("radius", 14.0 / side);pic.material = mask
+		art.add_child(pic)
+		var rim := Panel.new();rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var edge: StyleBoxFlat = look.duplicate();edge.draw_center = false;rim.add_theme_stylebox_override("panel", edge);art.add_child(rim)
 	holder.add_child(art)
 	if story:
 		var row := CenterContainer.new();add_child(row)

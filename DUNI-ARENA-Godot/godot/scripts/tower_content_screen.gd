@@ -407,7 +407,7 @@ func _story_done(id: String) -> void:
 ## choices) under it, so the room never scrolls.
 func _art_side(node: RoomState,story: bool) -> float:
 	var view: Vector2=get_viewport_rect().size
-	var below: float=150.0
+	var below: float=170.0
 	if not story:
 		var n: int=_option_count(node);var wide: bool=view.x>=700
 		var cols: int=mini(n,5) if wide else 2
