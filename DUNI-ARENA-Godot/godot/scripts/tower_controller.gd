@@ -49,7 +49,11 @@ func new_run(map_seed: int=1,combat_seed: int=2) -> bool:
 	if guild != null and guild.state.tower.phase in [&"deploy", &"battle", &"event_active"]: return false
 	release_runtime_connections()
 	var run:=RunState.new();guild=GuildManager.new(run);run.gold=1200;run.tokens=5;run.tower=TowerRunState.new()
-	for type in [0,0,1,5]:guild.create_member(type)
+	# Start: one 전사 and three different random 일반 units that are not 전사 (from the run's seed).
+	guild.create_member(0)
+	var commons: Array=CharacterCatalog.playable().filter(func(t):return t!=0 and guild.definition(t).recruit_tokens==1)
+	var start_rng:=RandomNumberGenerator.new();start_rng.seed=map_seed^0x51a7
+	for i in range(mini(3,commons.size())):guild.create_member(commons.pop_at(start_rng.randi_range(0,commons.size()-1)))
 	# 0.98: a fifth card (교란) so the first battle already fills the five-card hand.
 	for kind in [&"mango",&"evade",&"shield",&"shield",&"disrupt"]:run.give_strategy_card(kind)
 	run.tower.map=generator.generate(map_seed,run.run_id);story_seen={};combat_rng.seed=combat_seed;session=null;battle=null

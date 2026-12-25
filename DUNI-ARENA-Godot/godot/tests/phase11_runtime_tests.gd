@@ -107,13 +107,13 @@ func promotion_in_battle_room() -> void:
 	bs.queue_free();await frames()
 func promotion_events_prediction() -> void:
 	var c:=fresh();await frames();var s: SaveManager=c.save_manager
-	var a: GuildMemberState=c.guild.all_members()[0];var b: GuildMemberState=c.guild.all_members()[1];var donor: GuildMemberState=c.guild.create_member(0)
+	var a: GuildMemberState=c.guild.all_members()[0];var b: GuildMemberState=c.guild.create_member(0);var donor: GuildMemberState=c.guild.create_member(0)
 	for member in [a,b,donor]:member.level=2
 	var keep: ItemInstance=c.content.inventory.give(&"vital","promotion:keep");keep.equipped_to_member_id=a.member_id
 	var moved: ItemInstance=c.content.inventory.give(&"fang","promotion:move");moved.equipped_to_member_id=b.member_id
 	var writes: int=s.writes
 	verify(c.content_action(&"promote",{"member_id":a.member_id,"materials":[b.member_id,donor.member_id]}).ok,"real promotion transaction from the guild screen")
-	await frames();var loaded: SaveLoadResult=s.load_controller();verify(loaded.ok() and s.writes==writes+1 and loaded.run.guild_members.size()==3,"promotion one atomic autosave")
+	await frames();var loaded: SaveLoadResult=s.load_controller();verify(loaded.ok() and s.writes==writes+1 and loaded.run.guild_members.size()==4,"promotion one atomic autosave")
 	verify(loaded.controller.guild.get_member(a.member_id).stars==1 and loaded.controller.guild.get_member(a.member_id).total_exp==3*GrowthRules.exp_for_level(2)+GrowthRules.PROMOTION_BONUS_EXP and loaded.controller.guild.get_member(b.member_id)==null,"promotion identities/stars/EXP persisted")
 	verify(loaded.controller.content.inventory.get_item(keep.item_id).equipped_to_member_id==a.member_id and loaded.controller.content.inventory.get_item(moved.item_id).equipped_to_member_id==a.member_id,"material gear moves to the lead with the same IDs")
 	writes=s.writes;c.guild.state.gold=600;verify(c.content_action(&"sortie_upgrade").ok,"sortie upgrade")

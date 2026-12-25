@@ -226,7 +226,7 @@ func promotion() -> void:
 		var e:=TowerController.new();e.new_run(seed+3,seed+5);e.select_room("0:4")
 		verify(e.current_room().event_type in TowerController.EVENT_TYPES,"promotion is no longer an event room")
 	var t:=tower();t.guild.state.gold=10000
-	var members: Array=[t.guild.all_members()[0],t.guild.all_members()[1],t.guild.create_member(0)]
+	var members: Array=[t.guild.all_members()[0],t.guild.create_member(0),t.guild.create_member(0)]
 	var lead: GuildMemberState=members[0]
 	members[0].level=3;members[1].level=1;members[2].total_exp=50
 	members[0].current_hp=100;members[1].current_hp=60;members[2].current_hp=20
@@ -255,7 +255,7 @@ func promotion() -> void:
 	verify(t.guild.state.last_formation.entries.size()==1 and t.guild.state.last_formation.entries[0].member_id==lead.member_id,"formation removes consumed IDs")
 	var count: int=t.guild.all_members().size();verify(not t.content_action(&"promote",{"member_id":lead.member_id,"materials":[members[1].member_id,members[2].member_id]}).ok and t.guild.all_members().size()==count,"consumed materials cannot promote again")
 	# Second star: four slots; full HP at the new maximum; stars stop at two.
-	t=tower();members=[t.guild.all_members()[0],t.guild.all_members()[1],t.guild.create_member(0)]
+	t=tower();members=[t.guild.all_members()[0],t.guild.create_member(0),t.guild.create_member(0)]
 	for m in members:m.stars=1;m.level=10;m.current_hp=9999
 	verify(t.content_action(&"promote",{"member_id":members[0].member_id,"materials":[members[1].member_id,members[2].member_id]}).ok and members[0].stars==2 and GuildMemberCombatStats.equipment_limit(members[0])==4,"second star /four slots")
 	verify(members[0].current_hp==t.guild.member_stats(members[0]).max_hp,"full HP at the new maximum")
@@ -265,7 +265,7 @@ func promotion() -> void:
 func rest_events() -> void:
 	groups+=1
 	for choice in [&"player",&"resources",&"guild",&"revive"]:
-		var t:=tower();t.guild.state.player_hp=50;var m: GuildMemberState=t.guild.all_members()[0];var reserve: GuildMemberState=t.guild.all_members()[1]
+		var t:=tower();t.guild.state.player_hp=50;var m: GuildMemberState=t.guild.all_members()[0];var reserve: GuildMemberState=t.guild.create_member(0)
 		m.current_hp=40;m.energy=1;reserve.current_hp=0
 		give(t,&"greenNecklace",m)
 		var gold: int=t.guild.state.gold;var tokens: int=t.guild.state.tokens;t.select_room("0:2")
@@ -404,7 +404,7 @@ func blacksmith() -> void:
 func mango_sapling() -> void:
 	groups+=1
 	verify([1,2,3,4,5].map(TowerContentService.blessing_gold)==[500,700,1000,1400,1900] and TowerContentService.blessing_gold(0)==0,"blessing 500/700/1000/1400/1900")
-	var t:=tower();t.guild.state.gold=1000;var dead: GuildMemberState=t.guild.all_members()[1];dead.current_hp=0
+	var t:=tower();t.guild.state.gold=1000;var dead: GuildMemberState=t.guild.create_member(0);dead.current_hp=0
 	enter_event(t,&"mangoSapling");var gold: int=t.guild.state.gold
 	verify(not &"bless" in t.current_room().event.choices and not t.content_action(&"mango",{"choice":&"bless"}).ok,"no blessing without faith on entry")
 	verify(not t.return_map(),"open mango sapling locks map")
