@@ -222,7 +222,7 @@ func render() -> void:
 	# The tutorial points at the choices at once: no story box in its way.
 	if staged and not story_seen.has(node.room_id) and not controller.tutorial:
 		_render_story(node,story_key);return
-	if staged and story_key!=TowerController.BLACKSMITH:content_box.add_child(EventStory.new().setup(story_key,_art_side(node,false),false))
+	if staged and not story_key in ART_LEAVES:content_box.add_child(EventStory.new().setup(story_key,_art_side(node,false),false))
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)
 	elif node.room_type==RoomType.RECRUIT and content_tab=="dismiss":render_dismiss()
 	elif node.room_type==RoomType.RECRUIT:render_recruit(node)
@@ -381,11 +381,13 @@ func _refresh_party() -> void:
 		var c:=ArenaCard.new();c.card_type="mini_member";c.type_id=member.unit_type_id;c.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];c.hp=member.current_hp;c.hp_max=controller.guild.member_max_hp(member);c.dead=not member.is_alive();c.custom_minimum_size=Vector2(70,88);c.show_member(controller.guild,member);c.strip_style=true;party_members.add_child(c)
 ## Option grid sized so the room never needs scrolling: two columns on a phone (three for three
 ## or five options), one row of up to five on a wide screen.
+## Rooms whose own page fills the screen: the illustration leaves with the story.
+const ART_LEAVES: Array[StringName]=[TowerController.BLACKSMITH,&"prediction"]
 func _story_key(node: RoomState) -> StringName:return &"rest" if node.room_type==RoomType.REST else node.event_type
 func _render_story(node: RoomState,key: StringName) -> void:
 	party_strip.visible=false;content_tabs.visible=false
 	var stage: EventStory=EventStory.new().setup(key,_art_side(node,true),true,get_viewport_rect().size.x-72)
-	stage.art_leaves=key==TowerController.BLACKSMITH;stage.name="EventStory"
+	stage.art_leaves=key in ART_LEAVES;stage.name="EventStory"
 	content_box.add_child(stage);stage.finished.connect(_story_done.bind(node.room_id))
 	_play_story(stage)
 ## The story starts once the screen change and the room banner are out of the way.
