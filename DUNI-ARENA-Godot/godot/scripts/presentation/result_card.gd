@@ -20,7 +20,7 @@ func _fixed() -> float:
 	var h: float = 16 + 52
 	if not detail.is_empty():h += 22 * (1 + detail.count("\n"))
 	if not types.is_empty():h += 58 + (14 if not types_caption.is_empty() else 0)
-	if not chips.is_empty():h += 28 * chips.size() + 24
+	if not chips.is_empty():h += maxf(76, 28 * chips.size() + 24) + 8
 	return h + 16
 
 func _ready() -> void:
@@ -41,7 +41,7 @@ func _draw() -> void:
 	if not detail.is_empty():
 		draw_multiline_string(text_font, Vector2(24, y + 14), detail, HORIZONTAL_ALIGNMENT_CENTER, size.x - 48, 14, -1, Color(.7, .75, .88, show))
 		y += 22 * (1 + detail.count("\n"))
-	var art_h: float = clampf(size.y - _fixed(), 60, minf(260, size.x * .6))
+	var art_h: float = clampf(size.y - _fixed(), 60, minf(210, size.x * .5))
 	ResultArt.paint(self, Rect2(Vector2(size.x * .5 - art_h * .55, y + 4), Vector2(art_h * 1.1, art_h)), art, icon, accent, age)
 	y += art_h + 12
 	if not types.is_empty():
@@ -56,12 +56,14 @@ func _draw() -> void:
 	# The numbers one a line, each with its icon and colour, in one box (as in the battle result).
 	var a: float = clampf((age - .35) / .35, 0, 1);var widest: float = 0
 	for chip in chips:widest = maxf(widest, font.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + (28 if ResultLines.style(chip)[0] != "" else 0))
-	var box_w: float = minf(size.x - 32, maxf(220, widest + 48));var rect := Rect2(Vector2((size.x - box_w) * .5, y), Vector2(box_w, 28 * chips.size() + 16))
+	var box_w: float = minf(size.x - 32, maxf(300, widest + 48))
+	# Roomy (it can hold several numbers): at least 76 high, the lines centred in it.
+	var box_h: float = maxf(76, 28 * chips.size() + 24);var rect := Rect2(Vector2((size.x - box_w) * .5, y), Vector2(box_w, box_h))
 	draw_style_box(ArenaUI.card_style(), rect)
 	for i in range(chips.size()):
 		var st: Array = ResultLines.style(chips[i]);var col: Color = accent.lightened(.35) if st[0] == "" else st[1]
 		var w: float = font.get_string_size(chips[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + (28 if st[0] != "" else 0)
-		var x0: float = size.x * .5 - w * .5;var ly: float = rect.position.y + 8 + i * 28 + 8 * (1 - a)
+		var x0: float = size.x * .5 - w * .5;var ly: float = rect.position.y + (box_h - 28 * chips.size()) * .5 + i * 28 + 8 * (1 - a)
 		if st[0] != "":
 			var tex: Texture2D = ArenaIcon.texture(st[0])
 			if tex != null:draw_texture_rect(tex, Rect2(x0, ly + 2, 20, 20), false, Color(1, 1, 1, a))
