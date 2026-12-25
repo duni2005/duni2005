@@ -219,7 +219,8 @@ func render() -> void:
 	var story_key: StringName=_story_key(node)
 	var staged: bool=EventStory.has(story_key) and phase in [&"event_active",&"rest"] and not (node.event!=null and node.event.resolved)
 	compact_choices=staged
-	if staged and not story_seen.has(node.room_id):
+	# The tutorial points at the choices at once: no story box in its way.
+	if staged and not story_seen.has(node.room_id) and not controller.tutorial:
 		_render_story(node,story_key);return
 	if staged and story_key!=TowerController.BLACKSMITH:content_box.add_child(EventStory.new().setup(story_key,_art_side(node,false),false))
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)

@@ -17,7 +17,7 @@
 				"conquest": false,
 				"rooms": [
 					{"id": "1:0", "type": "recruit", "alias": "floor2_room1", "lane": 0,
-					 "recruits": [{"type": 0, "price": 2}, {"type": 3, "price": 2}, {"type": 24}, {"type": 11}]},
+					 "recruits": [{"type": 0, "price": 2}, {"type": 3, "price": 2}, {"type": 24}, {"type": 11}, {"type": 2}]},
 					{"id": "1:1", "type": "shop", "alias": "floor2_room2", "lane": 1, "locked": true,
 					 "shop": [{"item": "woodSword"}, {"card": "disrupt"}, {"card": "mango"}]},
 					{"id": "1:2", "type": "battle", "alias": "floor2_room3", "lane": 2, "locked": true, "turning_points": true, "no_rewards": true,

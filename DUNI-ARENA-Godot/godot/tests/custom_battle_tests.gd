@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4553,6 +4553,22 @@ func tutorial_affordable() -> void:
 		if int(r.type) in [0,3]:tokens-=int(r.get("price",UnitRarity.price(int(r.type))))
 	verify(tokens>=0,"튜토리얼: tokens cover the warrior and assassin recruits (left %d)"%tokens)
 
+## 튜토리얼 after the recent changes: its recruit room fills every slot, its rest room shows the
+## heal option at once (no story box over the pointer), and its battles have no 게임 종료 단계.
+func tutorial_rooms(tree: SceneTree) -> void:
+	var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial/chapter0.json"))
+	verify(data.world.floors[1].rooms[0].recruits.size()==TowerContentService.RECRUIT_SLOTS,"튜토리얼: the recruit room fills all %d slots"%TowerContentService.RECRUIT_SLOTS)
+	var c: TowerController=TutorialWorld.build(data.world)
+	c.guild.state.tower.selected_room_id="0:1";c.guild.state.tower.phase=&"rest"
+	var s:=TowerContentScreen.new();s.controller=c;tree.root.add_child(s);await tree.process_frame
+	verify(s.find_child("EventStory",true,false)==null and is_instance_valid(TutorialTargets.node("rest_heal_option")),"튜토리얼 휴식소: no story box, the heal option is there at once")
+	s.queue_free()
+	var room: RoomState=c.guild.state.tower.map.get_room("0:0");c.guild.state.tower.selected_room_id="0:0";c.guild.state.tower.phase=&"deploy"
+	var plan:=DeploymentPlan.new(c.guild);plan.place(c.guild.all_members()[0].member_id,Vector2(120,400))
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	var ok: bool=c.start_battle(plan,b)
+	verify(ok and b.endgame_at<0,"튜토리얼 전투: no 게임 종료 단계")
+	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
 func recruit_rolls_on_entry() -> void:

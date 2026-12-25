@@ -13,6 +13,8 @@ var turning_points: bool = true
 var kill_tokens: bool = true
 ## Tutorial rooms that pay nothing: kills pay no gold either.
 var kill_gold: bool = true
+## Off in the tutorial: no 게임 종료 단계.
+var endgame: bool = true
 var settlement_status: BattleSettlement.Status = BattleSettlement.Status.INVALID_RESULT
 
 func _init(manager: GuildManager, encounter: RoomState) -> void:
@@ -32,7 +34,7 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 		return false
 	battle = manager
 	battle.room_id = room.room_id
-	battle.endgame_at = EndgamePhase.TOWER_START
+	battle.endgame_at = EndgamePhase.TOWER_START if endgame else -1.0
 	# 0.97 items read the room and the sortie: 용사의 휘장, 고독한 왕의 검, 계약의 인장.
 	battle.set_meta("room_type", room.room_type)
 	battle.trials.assign(TrialCatalog.active(room, guild.state));battle.trial_floor = room.floor_index + 1

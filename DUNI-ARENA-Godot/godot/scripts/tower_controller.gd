@@ -134,7 +134,7 @@ func _prepare_battle(plan: DeploymentPlan,manager: BattleManager) -> Dictionary:
 	var room: RoomState=current_room()
 	if guild.state.tower.phase!=&"deploy" or room==null or manager==null:return {}
 	manager.common_combat_enabled=true;manager.full_characters_enabled=true;manager.synergies_off=tutorial
-	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial or room.room_id in tutorial_turning;session.kill_tokens=not tutorial;session.kill_gold=not (tutorial and room.room_id in tutorial_no_rewards)
+	session=RoomBattleSession.new(guild,room);session.settled.connect(_settled);session.turning_points=not tutorial or room.room_id in tutorial_turning;session.kill_tokens=not tutorial;session.kill_gold=not (tutorial and room.room_id in tutorial_no_rewards);session.endgame=not tutorial
 	if save_manager!=null:
 		if plan==null or plan.guild!=guild or manager.started or not session.can_enter():session=null;return {}
 		var blockers: Array[Vector2]=[]
