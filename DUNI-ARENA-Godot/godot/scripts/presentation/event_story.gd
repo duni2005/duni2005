@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The top of an event room: its square illustration and, on entering, its story in a text box
 ## under it. Tapping finishes the line being typed, then turns the page; after the last page (or
 ## 건너뛰기) the box goes away and `finished` fires, so the room can show its choices.
-## Rooms without a picture in assets/ui/events show one colour until the art comes.
+## Each room's picture is assets/ui/events/<key>.png; a room without one shows its colour.
 signal finished
 
 const STORIES: Dictionary = {
@@ -16,9 +16,8 @@ const STORIES: Dictionary = {
 		"그러던 중 어디선가 따뜻한 온기가 느껴졌습니다. 온기를 따라 발걸음을 옮기자, 눈앞에 김이 피어오르는 거대한 온천이 모습을 드러냈습니다.",
 		"\"이런 곳에 온천이 있다니... 잠시 몸을 녹이고 가도 좋겠는데?\""]},
 	&"gambler": {"color": "6e2f5e", "pages": [
-		"어두운 방 한가운데, 룰렛이 천천히 돌아가고 있다.",
-		"\"어서 오시게. 오늘은 운이 좋아 보이는군.\"",
-		"도박꾼이 주사위를 굴리며 눈을 가늘게 뜬다."]},
+		"기둥을 오르기 위해 무성하게 자란 덩굴을 걷어내던 중, 기둥 안쪽에서 수상한 공간을 발견했습니다.",
+		"안으로 들어서자 갑자기 밝은 조명이 켜지며, 거대한 룰렛과 주사위들이 모습을 드러냈습니다. 마치 누군가를 기다리고 있었던 것처럼 말입니다."]},
 	&"blacksmith": {"color": "7e4f24", "pages": [
 		"위험천만한 절벽을 뛰어넘은 순간, 어디선가 망치질 소리가 울려 퍼졌습니다.",
 		"소리를 따라가자, 작은 체구의 대장장이가 화로 앞에서 쇳덩이를 두드리고 있었습니다.",
