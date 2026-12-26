@@ -476,6 +476,24 @@ func _advance_ending(delta: float) -> void:
 	if is_instance_valid(glow_layer):glow_layer.queue_redraw()
 	if is_instance_valid(shader_fx):shader_fx.clear()
 func _process(delta: float) -> void:advance(delta)
+## 보조사격 round: how fast it flies (px/s).
+const SUPPORT_SPEED: float = 1500.0
+## 보조사격 rounds in flight: golden sparks fall off behind them; on arrival, the hit burst.
+func _advance_support() -> void:
+	for e in effects:
+		if e.kind!="support_round" or e.get("landed",false):continue
+		var flight: float=float(e.flight);var to: Vector2=e.to;var a: float=float(e.angle)
+		if float(e.age)<flight:
+			var head: Vector2=e.point.lerp(to,float(e.age)/flight)
+			particles.burst(head,Color("ffe6a0"),5,110,a+PI,"spark",true);particles.burst(head,Color("ff9a2a"),2,60,a+PI,"ember",true)
+			if int(float(e.age)*60)%2==0:add_effect("support_glint",head,Color("ffd27a"),12,.45)
+			continue
+		e["landed"]=true
+		# Impact: a white-gold flash, two rings, a shock, a spray of sparks, embers and shards.
+		add_effect("hit",to,Color("fff6dc"),58,.2,a);effects[-1]["spin_at"]=a
+		add_effect("hero_shock",to,Color("ffc34a"),90,.34);add_effect("slime_ring",to,Color("ffe6a0"),48,.3);add_effect("slime_ring",to,Color("ff9a2a"),26,.22)
+		particles.burst(to,Color("ffe6a0"),18,480,a,"spark",true);particles.burst(to,Color("ffb02a"),8,260,a,"ember",true);particles.burst(to,Color("e8b04a"),5,300,a,"shard",true)
+		camera.impact(3.5,to)
 func advance(delta: float) -> void:
 	if is_instance_valid(battle) and battle.finished:
 		if not cinematic.started:_prepare_ending(battle.result.end_reason)
@@ -497,6 +515,7 @@ func advance(delta: float) -> void:
 		shakes[id].age=float(shakes[id].age)+delta
 		if float(shakes[id].age)>=float(shakes[id].life):shakes.erase(id)
 
+	_advance_support()
 	for collection in [effects,numbers,afterimages]:
 		for e in collection:e.age=float(e.age)+delta
 		for i in range(collection.size()-1,-1,-1):
@@ -1119,14 +1138,17 @@ func advance(delta: float) -> void:
 					var hs_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var hs_a: float=(hs_to-e.point).angle()
 					var hs_off: Vector2=Vector2.from_angle(hs_a+PI*.5)*(float(int(e.metadata.get("n",0))%3)-1)*9
 					var hs_from: Vector2=e.point+Vector2.from_angle(hs_a)*24+hs_off
-					add_effect("support_trail",hs_from,Color("ffc34a"),9,.9);effects[-1]["to"]=hs_to+hs_off;effects[-1]["seed"]=randf()*100
-					add_effect("hunter_bullet",hs_from,Color("ffc34a"),0,.14);effects[-1]["to"]=hs_to+hs_off
-					add_effect("muzzle_flash",hs_from,Color("ffd86e"),52,.2,hs_a)
-					add_effect("slime_ring",hs_from,Color("ffe6a0"),30,.22)
-					add_effect("hero_shock",hs_to,Color("ffc34a"),70,.32);add_effect("slime_ring",hs_to,Color("fff6dc"),40,.28)
-					particles.burst(hs_from,Color("ffe6a0"),12,460,hs_a,"spark",false);particles.burst(hs_to,Color("ffc34a"),16,360,hs_a,"spark",true)
-					for k in range(5):particles.burst(hs_from.lerp(hs_to,(k+.5)/5.0),Color("ffd27a"),2,70,hs_a+PI*.5*(1 if k%2 else -1),"spark",true)
-					camera.impact(3,hs_to)
+					# The round itself flies (SUPPORT_SPEED); it sheds sparks on the way and bursts where it lands (see _advance_support).
+					var hs_flight: float=clampf(hs_from.distance_to(hs_to+hs_off)/SUPPORT_SPEED,.08,.4)
+					add_effect("support_round",hs_from,Color("ffc34a"),1,hs_flight+.05,hs_a);effects[-1]["to"]=hs_to+hs_off;effects[-1]["flight"]=hs_flight
+					# Muzzle: a golden star flash, a ring, a cone of sparks, smoke and a kicked-out casing.
+					add_effect("muzzle_flash",hs_from,Color("ffe08a"),64,.2,hs_a)
+					add_effect("hit",hs_from,Color("fff2c0"),38,.14,hs_a);effects[-1]["spin_at"]=hs_a
+					add_effect("slime_ring",hs_from,Color("ffd27a"),36,.24)
+					particles.burst(hs_from+Vector2.from_angle(hs_a)*10,Color("ffe6a0"),14,420,hs_a,"spark",true)
+					particles.burst(hs_from,Color("ffb02a"),6,220,hs_a,"ember",true)
+					particles.burst(hs_from,Color("6a5a48"),5,90,hs_a,"smoke",false)
+					particles.burst(hs_from-Vector2.from_angle(hs_a)*14,Color("e8b04a"),1,170,hs_a-PI*.6,"shard",true)
 				"hunter_suppress":
 					# 제압: a golden sight locks onto the strongest foe, a shot cracks in, and it is pinned.
 					var su_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
@@ -1847,15 +1869,21 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
-		elif e.kind=="support_trail":
-			# 보조사격's path: a golden streak that stays behind the round and fades, with glints along it.
-			var to: Vector2=e.get("to",e.point);var reach: float=minf(1,t/.14);var head: Vector2=e.point.lerp(to,reach);var f: float=1-t
-			draw_line(e.point,head,Color("ff9a1a",.35*f),e.radius*3,VfxArt.aa);draw_line(e.point,head,Color("ffc34a",.8*f),e.radius,VfxArt.aa)
-			draw_line(e.point,head,Color("fff6dc",.9*f),maxf(1.5,e.radius*.3),VfxArt.aa)
-			var sd: float=float(e.get("seed",0))
-			for i in range(6):
-				var q: float=fposmod(sd*.37+i*.17,1.0)
-				if q<=reach:VfxArt.glow(self,e.point.lerp(to,q),10+6*sin(t*14+i),Color("ffe6a0"),.7*f)
+		elif e.kind=="support_glint":
+			# A golden spark left on the round's path, shrinking as it fades.
+			var f: float=1-t;VfxArt.glow(self,e.point,e.radius*(1.4-t*.6),Color("ffc34a"),.7*f);draw_circle(e.point,3.2*f,Color("fff6dc",f))
+		elif e.kind=="support_round":
+			# 보조사격: a golden bullet (not a beam) — a bright slug with a short fading tail.
+			var flight: float=float(e.flight)
+			if float(e.age)<flight:
+				var to: Vector2=e.to;var dir: Vector2=Vector2.from_angle(float(e.angle));var head: Vector2=e.point.lerp(to,float(e.age)/flight)
+				var tail_len: float=minf(110,head.distance_to(e.point))
+				for k in range(6):
+					var a0: float=k/6.0;var a1: float=(k+1)/6.0
+					draw_line(head-dir*tail_len*a0,head-dir*tail_len*a1,Color("ffb02a",.6*(1-a0)),12*(1-a0*.7),VfxArt.aa)
+				VfxArt.glow(self,head,44,Color("ffc34a"),.95);VfxArt.glow(self,head,20,Color("fff6dc"),.9)
+				draw_line(head-dir*24,head+dir*6,Color("e89a1a"),14,VfxArt.aa);draw_line(head-dir*22,head+dir*5,Color("ffd86e"),10,VfxArt.aa)
+				draw_line(head-dir*18,head+dir*4,Color("fffbe8"),4,VfxArt.aa);draw_circle(head+dir*6,7,Color("ffe6a0"));draw_circle(head+dir*6,4,Color("ffffff"))
 		elif e.kind=="hunter_bullet":
 			# A thick golden slug with a hot trail.
 			var to: Vector2=e.get("to",e.point);var head: Vector2=e.point.lerp(to,minf(1,t*1.6));var tail: Vector2=e.point.lerp(to,maxf(0,t*1.6-.45))
