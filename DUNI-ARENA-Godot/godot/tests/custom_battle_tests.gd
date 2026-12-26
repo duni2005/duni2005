@@ -2841,15 +2841,15 @@ func city_jet_magic(tree: SceneTree) -> void:
 	b.units[1].source_member_id="m";b.synergy_tiers[0]={SynergyCatalog.CITY:1}
 	for k in [1,2,3]:b.units[k].alive=false
 	var room:=RoomState.new();room.room_type=RoomType.BATTLE;var boss:=RoomState.new();boss.room_type=RoomType.BOSS
-	verify(SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng).text=="일당 +4 (4)","타워 승리: 1 + 2명 처치 1 + 아군 사망 2")
+	verify(SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng).text=="일당 +3 (3)","타워 승리: 1 + 아군 사망 2 (no kill 일당 before step 4)")
 	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,boss,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,room,rng)
-	verify(SynergyCatalog.salary(run)==4+8+6,"보스 승리 5 · 패배 3 (+ the same kills and deaths)")
+	verify(SynergyCatalog.salary(run)==3+7+5,"보스 승리 5 · 패배 3 (+ the same deaths)")
 	run.synergy_state["salary"]=0
 	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,null,rng,0,true);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,null,rng,0,true)
-	verify(SynergyCatalog.salary(run)==5+8,"대전: 승리 3 · 패배 6, +1 per foe beaten")
+	verify(SynergyCatalog.salary(run)==3+6,"대전: 승리 3 · 패배 6 (no kill 일당 before step 4)")
 	run.synergy_state["salary"]=0;b.synergy_tiers[0]={SynergyCatalog.CITY:2}
 	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,null,rng,0,true)
-	verify(SynergyCatalog.salary(run)==7+11,"4단계: every part +1 (대전 +2: 승리 5 + 처치당 3)")
+	verify(SynergyCatalog.salary(run)==6+9,"4단계: every part +1 and 1 per 2 kills (대전: 승리 5 + 처치당 2)")
 	run.synergy_state["salary"]=12;run.synergy_state["fatigue"]=2;var gold: int=run.gold;var items: int=run.inventory.size()
 	var paid: String=SynergyCatalog.cash_out(run,rng)
 	verify(not paid.is_empty() and SynergyCatalog.salary(run)==0 and SynergyCatalog.fatigue(run)==0 and run.gold==gold+600 and run.inventory.size()==items+3,"청산 12: 600 G and 3 items; 일당 and 피로 clear")
@@ -2864,7 +2864,7 @@ func city_jet_magic(tree: SceneTree) -> void:
 	SynergyCatalog.apply(c,t.guild)
 	var waiting: int=t.guild.living_members().size()-3
 	verify(waiting>0 and is_equal_approx(SynergyCatalog.damage_factor(c.units[0],{"tags":[],"kind":&"physical"}),1+.02*waiting) and is_equal_approx(SynergyCatalog.damage_factor(c.units[2],{"tags":[],"kind":&"physical"}),1.0),"시민들의 응원: +2%% per unit left waiting (%d), 도시의 영웅 units only"%waiting)
-	verify(is_equal_approx(SynergyCatalog.fatigue_taken(c.units[0]),1.02) and is_equal_approx(SynergyCatalog.fatigue_taken(c.units[2]),1.0),"피로 2: 도시의 영웅 units take +2%")
+	verify(is_equal_approx(SynergyCatalog.fatigue_taken(c.units[0]),1.06) and is_equal_approx(SynergyCatalog.fatigue_taken(c.units[2]),1.0),"피로 2: 도시의 영웅 units take +6%")
 	c.free()
 	# 신앙 (3 units): the unit on the circle vanishes for 재물 by grade; three 신앙 deaths call the 사도.
 	var j:=duel(tree,[[37,0,Vector2(120,250)],[50,0,SynergyCatalog.OFFERING_POINT],[16,0,Vector2(120,600)],[0,1,Vector2(650,400)]])

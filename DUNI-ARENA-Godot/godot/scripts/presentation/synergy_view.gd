@@ -318,7 +318,7 @@ static func open_payday(parent: Node, run: RunState, rng: RandomNumberGenerator,
 	var parts: Array = ["%s G" % ArenaUI.grouped(int(row[1]))]
 	if int(row[2]) > 0:parts.append("토큰 %d" % int(row[2]))
 	for pair in row[3]:parts.append("%s %d" % ["일반~영웅" if pair[0] == &"mixed" else ItemTuning.GRADE_NAMES[pair[0]], int(pair[1])])
-	var info := Label.new();info.text = "일당 %d · 피로 %d\n청산: %s\n유지: 보상 없이 일당을 모으고 피로 +1 (받는 피해 +%d%%)" % [stack, SynergyCatalog.fatigue(run), " · ".join(parts), 3 if pvp else 1]
+	var info := Label.new();info.text = "일당 %d · 피로 %d\n청산: %s\n유지: 보상 없이 일당을 모으고 피로 +1 (받는 피해 +%d%%)" % [stack, SynergyCatalog.fatigue(run), " · ".join(parts), 5 if pvp else 3]
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;info.add_theme_font_size_override("font_size", 13);box.add_child(info)
 	var buttons := HBoxContainer.new();buttons.add_theme_constant_override("separation", 10);box.add_child(buttons)
 	var pick := func(cash: bool):
