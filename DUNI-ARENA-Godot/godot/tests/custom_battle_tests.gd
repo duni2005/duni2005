@@ -4739,6 +4739,17 @@ func custom_turning(tree: SceneTree) -> void:
 	tp.press_resume();b.simulate(1.0/60)
 	verify(plan.executed and String(boss.strategy_cast.get("kind",""))==String(EnemyTurningPlan.LEAP),"…and uses it on resume")
 	cs.queue_free()
+	# 환상 in a custom battle (team 1): the forced turning point's end brings its comet.
+	cs=CustomBattleScreen.new();tree.root.add_child(cs)
+	cs.setup.add(5,1,Vector2(200,330));cs.setup.add(28,1,Vector2(200,470));cs.setup.add(0,2,Vector2(600,400))
+	cs.start_battle();b=cs.battle;b.set_physics_process(false);cs.open_turning_point()
+	for i in 200:
+		b.simulate(1.0/60)
+		if b.turning.is_paused():break
+	var lit: bool=int(b.synergy_tiers.get(b.units[0].team,{}).get(SynergyCatalog.LIGHT,0))>0
+	b.turning.press_resume()
+	verify(lit and b.synergy_bombs.filter(func(x):return x.get("comet",false) and int(x.team)==b.units[0].team).size()==1,"커스텀: 환상's comet falls after a forced turning point")
+	cs.queue_free()
 
 ## 거대 슬라임 (0.116.57): bursts and splits 4 times with a spray, split slimes deal 10% less per
 ## split, and every slime of the family uses 물컹한 박치기 at once.

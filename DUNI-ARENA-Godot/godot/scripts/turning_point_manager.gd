@@ -322,7 +322,9 @@ func resolve() -> bool:
 	if not is_paused() or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0:
 		return false
 	current.resolved = true # Mark BEFORE effects/signals, guarding reentrant resume.
-	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)));SynergyCatalog.light_comets(battle, side.team)
+	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)))
+	# 찬란한 혜성: each side with 환상 (custom battles: every team on the field).
+	for t in (battle.synergy_tiers.keys() if sandbox else sides().map(func(x):return x.team) if pvp and rival != null else [team]):SynergyCatalog.light_comets(battle, int(t))
 	_end_copies()
 	if pvp and rival != null:rival._end_copies()
 	current.phase = TurningPointState.Phase.RESOLVED

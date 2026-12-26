@@ -132,7 +132,7 @@ func _ready() -> void:
 	revival_units=HBoxContainer.new();revival_scroll.add_child(revival_units)
 	var revival_footer:=HBoxContainer.new();revival_column.add_child(revival_footer)
 	revival_count=Label.new();revival_count.size_flags_horizontal=Control.SIZE_EXPAND_FILL;revival_footer.add_child(revival_count)
-	revive_confirm=button(revival_footer,"부활",_confirm_revive);revive_confirm.custom_minimum_size=Vector2(112,44);ArenaUI.primary(revive_confirm)
+	revive_confirm=button(revival_footer,"부활",_confirm_revive);revive_confirm.custom_minimum_size=Vector2(112,44);ArenaUI.primary(revive_confirm);ArenaUI.with_icon(revive_confirm,"revive",22)
 	revive_dialog.canceled.connect(func():selecting_revive=false;revive_selection.clear())
 	guild_dialog=AcceptDialog.new();guild_dialog.title="길드 / 인벤토리";guild_dialog.get_ok_button().text="닫기";add_child(guild_dialog)
 	guild_panel=GuildManagementPanel.new();guild_panel.controller=controller;guild_panel.header_room=controller.current_room();guild_dialog.add_child(guild_panel);guild_panel.modified.connect(refresh_wallet);guild_panel.promoted.connect(func(e):guild_dialog.hide();presentation_requested.emit(e));guild_panel.home_requested.connect(func():main_menu_requested.emit())
@@ -456,7 +456,7 @@ func render_rest() -> void:
 	_choice(grid,"resources","자원 획득","골드 +%d · 토큰 +%d"%[TowerContentService.REST_GOLD,TowerContentService.REST_TOKENS],"gold",_action.bind(&"rest",{"choice":&"resources"}))
 	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(content.rest_heal()*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
 	TutorialTargets.add("rest_heal_option",heal)
-	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"dead_unit",_show_revive.bind(&"rest"))
+	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"revive",_show_revive.bind(&"rest"))
 	revive.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
 func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_mode==&"rest" else 1
 func _show_revive(mode: StringName=&"rest") -> void:
@@ -493,7 +493,7 @@ func _toggle_revive(id: String) -> void:
 ## Token shop: five offers bought with tokens, each up to its limit; 상점 나가기 ends the event.
 func render_token_shop(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(5);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
-	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"dead_unit"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
+	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"revive"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
 	for row in offers:
 		var choice: StringName=row[0];var offer: Dictionary=controller.content.token_offer(choice);var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
 		var left: String="%d/%d"%[limit-bought,limit] if limit>0 else "무제한"
@@ -512,7 +512,7 @@ func render_mango(node: RoomState) -> void:
 	var picked: bool=not TowerContentService.mango_open(node.event)
 	_section("망고 신앙 %d스택"%faith)
 	var grid: GridContainer=_event_choices(3 if &"bless" in node.event.choices else 2)
-	var revive: ArenaCard=_choice(grid,"MangoRevive","아군 1명 부활","","dead_unit",_show_revive.bind(&"mango"))
+	var revive: ArenaCard=_choice(grid,"MangoRevive","아군 1명 부활","","revive",_show_revive.bind(&"mango"))
 	revive.disabled=left.call(&"revive")<=0 or controller.guild.all_members().all(func(m):return m.is_alive())
 	var offer: ArenaCard=_choice(grid,"MangoOffer","재물 올리기","신앙 +1","mango",_action.bind(&"mango",{"choice":&"offer"}),"%d G"%TowerContentService.MANGO_OFFERING)
 	offer.disabled=picked or run.gold<TowerContentService.MANGO_OFFERING
