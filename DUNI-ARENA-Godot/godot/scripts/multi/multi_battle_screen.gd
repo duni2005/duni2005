@@ -83,9 +83,9 @@ func _build_result_page() -> void:
 	foes_row = HBoxContainer.new();foes_row.name = "Foes";foes_row.alignment = BoxContainer.ALIGNMENT_CENTER;foes_row.add_theme_constant_override("separation", 14);column.add_child(foes_row)
 	result_art = ResultArt.new();result_art.custom_minimum_size = Vector2(260, 150);column.add_child(result_art)
 	var box_center := CenterContainer.new();column.add_child(box_center)
-	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 24;style.content_margin_right = 24;style.content_margin_top = 8;style.content_margin_bottom = 8;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
+	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 14;style.content_margin_right = 14;style.content_margin_top = 6;style.content_margin_bottom = 6;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
 	var lines := VBoxContainer.new();lines.alignment = BoxContainer.ALIGNMENT_CENTER;box.add_child(lines)
-	result_lines = ResultLines.label(16);lines.add_child(result_lines)
+	result_lines = ResultLines.label(14);lines.add_child(result_lines)
 	# result_label keeps the plain text (the box shows it with icons and colours).
 	column.add_child(result_scroll);result_scroll.hide();column.add_child(result_actions)
 	next_button.custom_minimum_size.x = 160;ArenaUI.with_icon(next_button, "play", 14, true)
@@ -248,7 +248,7 @@ func _show_result() -> void:
 	if game.phase == MultiMatch.Phase.RESULT and not gone:lines.append("골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y])
 	if not game.synergy_notes[me].is_empty():lines.append(" · ".join(game.synergy_notes[me]))
 	result_label.text = "\n".join(lines)
-	result_lines.text = ResultLines.bbcode(result_label.text, 16, 2)
+	result_lines.text = ResultLines.bbcode(result_label.text, 14, 2, get_viewport_rect().size.x - 100, 14)
 	# The winner's reward cards take the picture's room (nothing scrolls).
 	var picking: bool = game.phase == MultiMatch.Phase.RESULT and not game.rewards[me].is_empty()
 	result_art.visible = not picking

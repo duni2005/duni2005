@@ -179,17 +179,17 @@ func _build_tower_result() -> void:
 	result_kicker.hide()
 	result_heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font",ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size",30);result_heading.add_theme_color_override("font_color",Color("eef1fa"));result_column.add_child(result_heading)
 	var summary_center:=CenterContainer.new();result_column.add_child(summary_center)
-	var summary:=PanelContainer.new();summary.custom_minimum_size=Vector2(240,0);var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=24;summary_style.content_margin_right=24;summary_style.content_margin_top=8;summary_style.content_margin_bottom=8;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
-	result_detail=VBoxContainer.new();result_detail.alignment=BoxContainer.ALIGNMENT_CENTER;result_detail.add_theme_constant_override("separation",6);summary.add_child(result_detail)
+	var summary:=PanelContainer.new();summary.custom_minimum_size=Vector2(240,0);var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=14;summary_style.content_margin_right=14;summary_style.content_margin_top=6;summary_style.content_margin_bottom=6;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
+	result_detail=VBoxContainer.new();result_detail.alignment=BoxContainer.ALIGNMENT_CENTER;result_detail.add_theme_constant_override("separation",4);summary.add_child(result_detail)
 	# Losses on one red line; rewards under a gold heading, bright and outlined so they read on the panel.
 	result_losses=Label.new();result_losses.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_losses.add_theme_font_size_override("font_size",14);result_losses.add_theme_color_override("font_color",Color("ff9aa2"));_outline(result_losses);result_detail.add_child(result_losses)
-	result_reward_head=Label.new();result_reward_head.text="승리 보상";result_reward_head.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_reward_head.add_theme_font_override("font",ArenaUI.heading_font());result_reward_head.add_theme_font_size_override("font_size",16);result_reward_head.add_theme_color_override("font_color",ArenaUI.GOLD);_outline(result_reward_head);result_detail.add_child(result_reward_head)
+	result_reward_head=Label.new();result_reward_head.text="승리 보상";result_reward_head.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_reward_head.add_theme_font_override("font",ArenaUI.heading_font());result_reward_head.add_theme_font_size_override("font_size",14);result_reward_head.add_theme_color_override("font_color",ArenaUI.GOLD);_outline(result_reward_head);result_detail.add_child(result_reward_head)
 	# The text above is kept in plain labels (hidden); these show it with icons, colours, one item a line.
 	result_subtitle=Label.new();result_subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size",14);result_subtitle.add_theme_color_override("font_color",ArenaUI.MUTED);result_subtitle.visible=false
 	result_column.add_child(result_subtitle);result_column.move_child(result_subtitle,result_heading.get_index()+1)
 	result_art=ResultArt.new();result_art.custom_minimum_size=Vector2(260,150);result_column.add_child(result_art);result_column.move_child(result_art,result_subtitle.get_index()+1)
-	result_loss_rich=ResultLines.label(16);result_detail.add_child(result_loss_rich)
-	result_reward_rich=ResultLines.label(17);result_detail.add_child(result_reward_rich)
+	result_loss_rich=ResultLines.label(13);result_detail.add_child(result_loss_rich)
+	result_reward_rich=ResultLines.label(14);result_detail.add_child(result_reward_rich)
 	result_rewards=Label.new();result_rewards.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_rewards.add_theme_font_size_override("font_size",14);result_rewards.add_theme_constant_override("line_spacing",3);result_rewards.add_theme_color_override("font_color",Color("b8f5cf"));_outline(result_rewards);result_rewards.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_rewards.custom_minimum_size.x=250;result_detail.add_child(result_rewards)
 	result_column.add_child(result_scroll);result_scroll.hide();result_column.add_child(result_actions)
 	result_column.add_theme_constant_override("separation",12)
@@ -234,13 +234,17 @@ func _fit_result_art() -> void:
 		var next: float=clampf(result_art.custom_minimum_size.y+free,60,minf(210,get_viewport_rect().size.x*.5))
 		if absf(next-result_art.custom_minimum_size.y)>=1:result_art.custom_minimum_size.y=next
 var result_loss_rich: RichTextLabel
+## The screen width the result box's lines leave free (panel and box margins).
+const RESULT_SIDE := 100.0
 var result_reward_rich: RichTextLabel
 ## The plain result lines shown again with icons and colours.
 func _sync_rich() -> void:
 	if result_loss_rich==null:return
 	result_losses.self_modulate.a=0;result_rewards.self_modulate.a=0
-	result_loss_rich.visible=result_losses.visible;result_loss_rich.text=ResultLines.bbcode(result_losses.text,16,2)
-	result_reward_rich.visible=result_rewards.visible;result_reward_rich.text=ResultLines.bbcode(result_rewards.text,17,2)
+	# The box keeps inside the screen: its lines take only the items that fit.
+	var room_x: float=get_viewport_rect().size.x-RESULT_SIDE
+	result_loss_rich.visible=result_losses.visible;result_loss_rich.text=ResultLines.bbcode(result_losses.text,13,2,room_x,13)
+	result_reward_rich.visible=result_rewards.visible;result_reward_rich.text=ResultLines.bbcode(result_rewards.text,14,2,room_x,14)
 	# The plain labels only hold the text (and the effects attached to them): no height of their own.
 	for l in [result_losses,result_rewards]:l.custom_minimum_size.y=0;l.clip_text=true;l.size.y=0
 static func _outline(label: Label) -> void:label.add_theme_color_override("font_outline_color",Color(0,0,0,.7));label.add_theme_constant_override("outline_size",3)
