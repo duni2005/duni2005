@@ -17,7 +17,8 @@ extends Node
 ## tick (the computing phone's clock) and the turning point messages (tp_play / tp_stance /
 ## tp_ready one way, tp_log / tp_resolve the other). To everyone: chat. The server tells the
 ## phones when a seat has left ("gone"), is off the line ("away") or back ("back"), and when the
-## host has left ("left": the room is over); a phone that dropped rejoins (`key`).
+## room is over ("left"); a phone that dropped rejoins (`key`). When the host leaves a match, the
+## lowest seat still in takes over ("host"): its match runs the phases from there.
 signal status(text: String)
 ## The room's roster or code changed (the room page redraws).
 signal room_changed
@@ -49,6 +50,8 @@ var quick_tries: int = 0
 ## Bumped by every close(): a retry timer from before (취소 in the meantime) does nothing.
 var generation: int = 0
 var seat: int = -1
+## The host's seat (0 until the host leaves a match and another phone takes over).
+var host_seat: int = 0
 var game: MultiMatch
 var ping: float = 0
 var last_sent: Dictionary = {}
@@ -71,6 +74,8 @@ var rejoin_wait: float = 0
 var pending: Array = []
 ## Not the host: its last phase message, sent again after a rejoin if the phase is still the same.
 var last_guest: Dictionary = {}
+## Not the host: its last battle result (sent again to a new host).
+var last_bresult: Dictionary = {}
 ## Host: the last round's result; the last turning point log of this phone's battle. Sent again
 ## when a phone comes back (a socket that died without a close lost what was relayed to it).
 var last_result: Dictionary = {}
@@ -111,7 +116,7 @@ static func version() -> String:return str(ProjectSettings.get_setting("applicat
 ## This phone's roster entry.
 static func me_entry(at: int) -> Dictionary:
 	var mine: Dictionary = saved_profile();return {"seat": at, "name": mine.name, "icon": mine.icon}
-func is_host() -> bool:return seat == 0
+func is_host() -> bool:return seat == host_seat
 func bots() -> int:return roster.filter(func(e):return int(e.seat) < 0).size()
 
 # --- the room --------------------------------------------------------------------------------
@@ -147,7 +152,7 @@ func close() -> void:
 
 ## Leaving on purpose (나가기, 대전 포기, back from the match): the server tells the others.
 func leave() -> void:
-	send({"t": "bye"});close();key = "";in_room = false;roster = [];seat = -1;offline = false;begun = false
+	send({"t": "bye"});close();key = "";in_room = false;roster = [];seat = -1;offline = false;begun = false;host_seat = 0
 
 func send(message: Dictionary) -> void:
 	if ws != null and ws.get_ready_state() == WebSocketPeer.STATE_OPEN and rejoin_left < 0:ws.send_text(JSON.stringify(message, "", false, true))
@@ -237,11 +242,16 @@ func _process(dt: float) -> void:
 		if seat >= 0 and ping >= PING_EVERY:ping = 0;send({"t": "ping"})
 		# The phone that computes a battle sends its clock: the other player's replay keeps pace
 		# with it, and so does anyone watching it.
-		if game != null and game.phase == MultiMatch.Phase.BATTLE and is_instance_valid(game.battle) and game.battle.started and not game.battle.finished:
-			var p: int = game.pair_of(game.local)
-			if p >= 0 and game.authority(p) == game.local and (_partner_seat() >= 0 or game.count > 2):
-				tick += dt
-				if tick >= TICK_EVERY:tick = 0;send({"t": "tick", "to": "all", "pair": p, "round": game.round_no, "e": game.battle.clock.elapsed, "run": game.battle.clock.state == BattleClock.State.NORMAL})
+		# The host's unseen battles (bots only) send theirs too, for anyone watching them.
+		if game != null and game.phase == MultiMatch.Phase.BATTLE:
+			tick += dt
+			if tick >= TICK_EVERY:
+				tick = 0
+				for p in game.battles:
+					var b = game.battles[p]
+					if not is_instance_valid(b) or not b.started or b.finished or game.authority(p) != game.local:continue
+					if b == game.battle and _partner_seat() < 0 and game.count <= 2:continue
+					send({"t": "tick", "to": "all", "pair": p, "round": game.round_no, "e": b.clock.elapsed, "run": b.clock.state == BattleClock.State.NORMAL})
 	elif now == WebSocketPeer.STATE_CLOSED:
 		var was: int = open_state;ws = null;open_state = now
 		# In the match: a dropped line (or a failed rejoin) tries again; the server's own close
@@ -312,6 +322,7 @@ func _received(m: Dictionary) -> void:
 		"left":
 			if game == null:close();in_room = false;ended.emit("방장이 방을 닫았습니다");return
 			_gone("방장이 나가 대전이 끝났습니다")
+		"host":_new_host(int(m.get("seat", 0)))
 		"start":key = String(m.get("key", ""));_start(int(m.seat), int(m.seed), m.get("roster", roster))
 		"resumed":_resumed()
 		"away":link.emit("%s 연결 대기 중" % _name(int(m.get("seat", -1))))
@@ -325,6 +336,21 @@ func _received(m: Dictionary) -> void:
 		"tick":if game != null:game.clock_message(m)
 		"tp_play", "tp_stance", "tp_ready", "tp_log", "tp_refused", "tp_resolve", "tp_copy":if game != null:game.turning_message(m)
 		_:_play(m, from)
+
+## The host has left the match: seat `at` runs it now. That phone takes over the phases (and the
+## bots); the others send it again what the old host may have had from them.
+func _new_host(at: int) -> void:
+	var old: int = host_seat;host_seat = at
+	if game == null:return
+	game.host_index = index_of(at)
+	if is_host():
+		if game.sent.is_connected(_guest_sent):game.sent.disconnect(_guest_sent)
+		if not game.changed.is_connected(_host_changed):game.changed.connect(_host_changed)
+		last_sent = {};last_result = {}
+		game.take_over(index_of(old), range(roster.size()).filter(func(i):return i != game.local and int(roster[i].seat) >= 0 and int(roster[i].seat) != old))
+	else:
+		_guest_resend()
+		if not last_bresult.is_empty() and int(last_bresult.get("round", -1)) == game.round_no:send(last_bresult)
 
 func index_of(at: int) -> int:return roster.find_custom(func(e):return int(e.seat) == at)
 func _name(at: int) -> String:
@@ -402,7 +428,7 @@ func _play(m: Dictionary, from: int = -1) -> void:
 	if game == null:return
 	if is_host():
 		var i: int = index_of(from)
-		if i <= 0:return
+		if i < 0 or i == game.local:return
 		if m.has("state"):game.load_state(i, m.state)
 		match String(m.get("t", "")):
 			"rooms_ready":game.rooms_ready(i)
@@ -415,7 +441,7 @@ func _play(m: Dictionary, from: int = -1) -> void:
 	if m.has("states"):
 		for k in m.states:
 			if int(k) != game.local:game.load_state(int(k), m.states[k])
-	if m.has("state") and m.get("t", "") == "ready":game.load_state(0, m.state)
+	if m.has("state") and m.get("t", "") == "ready":game.load_state(index_of(from), m.state)
 	if m.get("t", "") == "battle":m.formations = m.formations.map(func(f):return decode(f))
 	game.follow(m)
 
@@ -425,6 +451,7 @@ func _guest_sent(message: Dictionary) -> void:
 	if out.t in ["rooms_ready", "submit"]:out.state = game.snapshot(game.local)
 	if out.has("formation"):out.formation = encode(out.formation)
 	if out.t != "bresult":last_guest = {"phase": game.phase, "message": out}
+	else:last_bresult = out
 	send(out)
 
 static func encode(formation: Array) -> Array:

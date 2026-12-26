@@ -2,7 +2,7 @@ class_name MultiBattleScreen
 extends RoomBattleScreen
 ## 멀티 대전 전투 준비 and battle: the round's cards and deployment (확정, or what is placed when
 ## the time runs out), the battle against the other player once both are set, and the result:
-## the winner picks a reward (리롤 for gold) and 다음 라운드. The result page shows the other
+## the loser picks a reward (리롤 for gold) and 다음 라운드. The result page shows the other
 ## players' icons: while their battles go on, one is tapped to watch its battle (관전).
 signal match_over
 var game: MultiMatch
@@ -133,7 +133,7 @@ func _update_watch() -> void:
 	var p: int = game.watch_pair
 	if p < 0 or p >= game.pairs.size():return
 	var a: String = String(game.profiles[int(game.pairs[p].a)].name);var b: String = String(game.profiles[int(game.pairs[p].b)].name) + (" 분신" if game.pairs[p].ghost else "")
-	watch_label.text = "관전 · %s vs %s%s" % [a, b, " · 전투 종료" if watch_battle.finished else ""]
+	watch_label.text = "%s · %s vs %s%s" % ["관전" if game.watch_live else "관전 준비 중", a, b, " · 전투 종료" if watch_battle.finished else ""]
 	match game.phase:
 		MultiMatch.Phase.RESULT:
 			if not game.rewards[me].is_empty():watch_next.text = "보상 선택";watch_next.disabled = false
@@ -249,7 +249,7 @@ func _show_result() -> void:
 	if not game.synergy_notes[me].is_empty():lines.append(" · ".join(game.synergy_notes[me]))
 	result_label.text = "\n".join(lines)
 	result_lines.text = ResultLines.bbcode(result_label.text, 14, 2, get_viewport_rect().size.x - 100, 14)
-	# The winner's reward cards take the picture's room (nothing scrolls).
+	# The loser's reward cards take the picture's room (nothing scrolls).
 	var picking: bool = game.phase == MultiMatch.Phase.RESULT and not game.rewards[me].is_empty()
 	result_art.visible = not picking
 	foes_row.get_parent().add_theme_constant_override("separation", 6 if picking else 10)
@@ -289,7 +289,8 @@ func _process(delta: float) -> void:
 	# The result duel once the battle's own ending has played and the result is in.
 	if is_instance_valid(watch_battle):
 		# The board keeps showing the watched battle (this player's own ending has played).
-		result_overlay.hide();result_panel.hide();board.presentation.show();_update_watch()
+		# Shown once the replay has reached where the battle is now.
+		result_overlay.hide();result_panel.hide();board.presentation.visible = game.watch_live;_update_watch()
 	elif is_instance_valid(battle) and battle.finished and not end_presenting and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER] and duel_round != game.round_no:
 		duel_round = game.round_no
 		var final: bool = game.phase == MultiMatch.Phase.OVER

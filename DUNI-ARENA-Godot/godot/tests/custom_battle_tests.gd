@@ -3953,12 +3953,12 @@ func multi_match(tree: SceneTree) -> void:
 	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
 	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
 	verify(m.players[loser].guild.state.player_hp==100-15-left and m.hp_lost[loser]==15+left and kept,"the loser loses 15 HP and 1 per enemy unit alive; units keep their battle HP")
-	verify(m.rewards[loser].is_empty(),"the loser gets no reward")
-	if m.last_winner==0:
-		verify(m.rewards[0].size()==4 and not m.rewards[0].any(func(r):return String(r).begins_with("heal:")),"the winner picks from 4 rewards, none of player HP")
-		var gold: int=p0.gold
-		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
-		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
+	verify(m.last_winner<0 or m.rewards[m.last_winner].is_empty(),"the winner gets no reward")
+	var lp: RunState=m.players[loser].guild.state
+	verify(m.rewards[loser].size()==4 and not m.rewards[loser].any(func(r):return String(r).begins_with("heal:")),"the loser picks from 4 rewards, none of player HP")
+	var gold: int=lp.gold
+	verify(m.reroll_reward(loser) and lp.gold==gold-100 and m.reroll_cost(loser)==250,"reward reroll 100 G, then 250 G")
+	verify(not m.pick_reward(loser,m.rewards[loser][0]).is_empty() and m.rewards[loser].is_empty(),"reward taken")
 	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level]
 	m.next_ready(0);verify(p0.gold==purse[0] and p0.tokens==purse[1] and p0.roster_level==purse[2]+1 and p0.odds_level==purse[3]+1,"a new round pays nothing more; roster and odds +1")
 	var early: Dictionary=ItemRewards.run_odds(p0,0);var late: Dictionary=ItemRewards.run_odds(p0,12)
@@ -3993,7 +3993,7 @@ func multi_match(tree: SceneTree) -> void:
 	verify(guest.phase==MultiMatch.Phase.BATTLE,"the guest's own replay does not settle the round")
 	var hurt: GuildMemberState=guest.players[1].guild.living_members()[0]
 	guest.follow({"t":"result","results":JSON.parse_string(JSON.stringify([{"winner":1,"units":[{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]}]))})
-	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and not guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the guest (the winner) picks a reward, the units' HP comes along")
+	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and guest.rewards[1].is_empty() and not guest.rewards[0].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left) and picks a reward, the guest (the winner) none, the units' HP comes along")
 ## 멀티 대전 turning points (0.114.46): both players' hands, 30 s, no special strategies; the bot
 ## plays its cards; over the network the host's log of both players' plays is what the guest repeats.
 ## Each side's synergies come from its own guild and pay after the battle.
@@ -4643,13 +4643,18 @@ func multi_players(tree: SceneTree) -> void:
 	verify(m.launch(b,m.battle_seed) and m.battle==b,"the local player's battle")
 	# 관전: the other pair's battle replayed here comes out as the real one.
 	var other: int=range(m.pairs.size()).filter(func(p):return not 0 in m.fighters(p))[0]
+	# It is watched late: the replay runs unseen up to the real battle's time, then live with it.
+	for i in range(6*60):m.advance(1.0/60)
 	var w:=BattleManager.new();w.auto_start=false;tree.root.add_child(w);w.set_physics_process(false)
 	verify(not m.can_watch(m.pair_of(0)) and m.watch(w,other) and m.watch_pair==other,"멀티: another pair's battle can be watched (not one's own)")
+	var live_at: float=-1;var real_at: float=-1
 	for i in range(240*60):
 		if m.phase!=MultiMatch.Phase.BATTLE and w.finished:break
 		if not b.finished:b.simulate(1.0/60)
-		if not w.finished:w.simulate(1.0/60)
+		if not w.finished:w._physics_process(1.0/60)
+		if live_at<0 and m.watch_live:live_at=w.clock.elapsed;real_at=m.battles[other].clock.elapsed if is_instance_valid(m.battles.get(other)) else -1.0
 		if m.phase==MultiMatch.Phase.BATTLE:m.advance(1.0/60)
+	verify(live_at>5 and (real_at<0 or absf(real_at-live_at)<.5),"관전 opens where the battle is now (%.1f s, the real one at %.1f s), not from its start"%[live_at,real_at])
 	var real: Dictionary=m.results.get(other,{})
 	var seen: Array=[[],[]]
 	for u in w.units:

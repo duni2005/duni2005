@@ -8,8 +8,8 @@ extends RefCounted
 ## when it can be); with an odd number, the one left over fights the 분신 of another player: a copy
 ## of that player's guild and deployment that only it fights (the copied player is not touched).
 ## The loser of a battle loses LOSS_HP player HP and 1 more for each enemy unit left alive; the
-## winner picks a reward; a draw counts as a loss for both. The next round starts once every player
-## still in has pressed 다음 라운드 (a winner after its reward). The result pays the next round's ROUND_GOLD and
+## loser picks a reward; a draw counts as a loss for both. The next round starts once every player
+## still in has pressed 다음 라운드 (a loser after its reward). The result pays the next round's ROUND_GOLD and
 ## start tokens at once, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round
 ## (LOSER_BONUS times as much after a loss); a new round raises the roster and recruit odds one level.
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
@@ -80,6 +80,8 @@ var bot: MultiBot:
 var match_seed: int = 0
 ## Not the host: the host runs the phases; this match follows them.
 var follower: bool = false
+## The host's player (0 until the host leaves the match and another phone takes over).
+var host_index: int = 0
 ## Host: the players played on other phones.
 var remotes: Array[int] = []
 ## The first other phone's player (-1: none).
@@ -233,7 +235,7 @@ func bot_of(i: int) -> MultiBot:
 ## The phone (its player) that computes pair `p`'s battle: the lower of its people, the host for bots.
 func authority(p: int) -> int:
 	var people: Array = fighters(p).filter(func(i):return not is_bot(i))
-	return 0 if people.is_empty() else people.min()
+	return host_index if people.is_empty() else people.min()
 ## This phone replays pair `p`'s battle and waits for its result.
 func replays(p: int) -> bool:return local in fighters(p) and authority(p) != local
 
@@ -367,11 +369,14 @@ func _start_pair(on: BattleManager, seed_value: int, p: int, guilds: Array = [])
 	return on.start_battle(placements, seed_value + p * 7919)
 
 ## 관전: a player whose battle is over watches another pair's battle, replayed on this phone. It
-## follows the clock the phone computing that battle sends (catching up quickly when it starts
-## late) and repeats each turning point from that phone's log (shared with everyone).
+## follows the clock the phone computing that battle sends and repeats each turning point from
+## that phone's log (shared with everyone). It opens where the battle is now: until it gets there
+## the replay runs unseen, as many steps as WATCH_BUDGET µs a frame allow (`watch_live` false).
 const WATCH_CATCHUP: int = 8
+const WATCH_BUDGET: int = 12000
 var watch_pair: int = -1
 var watching: BattleManager
+var watch_live: bool = false
 ## Per pair: the computing phone's battle clock [elapsed, running, received at (usec)].
 var watch_clocks: Dictionary = {}
 ## The turning point logs (tp_resolve) of the other pairs' battles this round.
@@ -385,7 +390,7 @@ func watch(on: BattleManager, p: int) -> bool:
 	var codec := SaveDomainCodec.new()
 	var guilds: Array = _side_guilds(p).map(func(g):return GuildManager.new(codec.decode(codec.encode(g.state, "run"), "run")))
 	if not _start_pair(on, battle_seed, p, guilds):return false
-	watch_pair = p;watching = on;on.pacer = _watch_pace
+	watch_pair = p;watching = on;watch_live = false;on.pacer = _watch_pace
 	# Battles with a person in them have turning points (bots alone play without).
 	if fighters(p).any(func(i):return not is_bot(i)):
 		var hands: Array = [TurningPointManager.new(on, guilds[0], 0), TurningPointManager.new(on, guilds[1], 1)]
@@ -393,13 +398,30 @@ func watch(on: BattleManager, p: int) -> bool:
 		for m in watch_logs.filter(func(v):return int(v.get("pair", -1)) == p and int(v.get("round", 0)) == round_no):hands[0].receive(m)
 	return true
 func stop_watching() -> void:
-	watch_pair = -1;watching = null
+	watch_pair = -1;watching = null;watch_live = false
+## How far (s) the watched replay is behind the real battle (none known: 0).
+func _watch_gap() -> float:
+	# This phone runs that battle itself (the host's bots): its own clock.
+	var own = battles.get(watch_pair, null)
+	if is_instance_valid(own) and own != watching:return own.clock.elapsed - watching.clock.elapsed
+	var c: Array = watch_clocks.get(watch_pair, [])
+	if c.size() < 4 or int(c[0]) != round_no:return 0.0
+	var since: float = minf((Time.get_ticks_usec() - int(c[3])) / 1e6, .3) if c[2] else 0.0
+	return float(c[1]) + since - watching.clock.elapsed
 func _watch_pace() -> int:
 	if not is_instance_valid(watching) or watching.clock.state != BattleClock.State.NORMAL:return 1
-	var c: Array = watch_clocks.get(watch_pair, [])
-	if c.size() < 4 or int(c[0]) != round_no:return 1
-	var since: float = minf((Time.get_ticks_usec() - int(c[3])) / 1e6, .3) if c[2] else 0.0
-	var gap: float = float(c[1]) + since - watching.clock.elapsed
+	var gap: float = _watch_gap()
+	if not watch_live:
+		# Unseen, up to where the battle is now (a turning point on the way plays as usual).
+		# A step that moves no battle time (its opening, a turning point) is left to the usual frame.
+		# At least WATCH_CATCHUP steps a frame, more while the budget lasts.
+		# Steps of the frame's own physics step, as the real battle takes them (the replay stays the same).
+		var until: int = Time.get_ticks_usec() + WATCH_BUDGET;var done: int = 0;var step: float = watching.get_physics_process_delta_time()
+		while gap > PACE_SLACK and not watching.finished and watching.clock.state == BattleClock.State.NORMAL and (done < WATCH_CATCHUP or Time.get_ticks_usec() < until):
+			var before: float = watching.clock.elapsed;watching.simulate(step);gap -= watching.clock.elapsed - before;done += 1
+			if watching.clock.elapsed == before and not watching.ending:return 1
+		if gap <= PACE_SLACK or watching.finished:watch_live = true
+		return 0
 	if gap > PACE_SLACK:return mini(1 + int(gap * Engine.physics_ticks_per_second), WATCH_CATCHUP)
 	if gap < -PACE_SLACK:return 0
 	return 1
@@ -408,7 +430,7 @@ func _watch_pace() -> int:
 func _start_hidden() -> void:
 	if stage == null or not is_instance_valid(stage) or not stage.is_inside_tree():return
 	for p in range(pairs.size()):
-		if authority(p) != local or local in fighters(p):continue
+		if authority(p) != local or local in fighters(p) or results.has(p) or battles.has(p):continue
 		var b := BattleManager.new();b.auto_start = false;b.name = "Unseen%d" % p;stage.add_child(b);b.set_physics_process(false);b.hide()
 		if not launch(b, battle_seed, p):b.queue_free()
 ## A frame's unseen battles stop after HIDDEN_BUDGET ms (a phone keeps its frame rate); each
@@ -547,9 +569,11 @@ func _settle_all(all) -> void:
 			state.count_card_win(state.card_loadout)
 			state.card_loadout.clear();state.tower.phase = &"route"
 			rewards[i] = [];reward_rerolls[i] = 0
-			if won == i:_roll_reward(i);continue
+			# The winner takes no HP loss; the loser (both on a draw) picks a reward.
+			if won == i:continue
 			var before: float = state.player_hp
 			state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive_units[1 - side]);hp_lost[i] = roundi(before - state.player_hp)
+			_roll_reward(i)
 	_eliminate(alive().filter(func(i):return players[i].guild.state.player_hp <= 0))
 	if _check_over():return
 	# The next round's gold and tokens come with the result (more for a loser).
@@ -658,6 +682,19 @@ func player_left(i: int) -> void:
 		Phase.PREP:if _all_ready():_begin_battle();return
 		Phase.BATTLE:if results.size() >= pairs.size():_settle_all(results);return
 		Phase.RESULT:if _all_ready():_open_round();return
+	changed.emit()
+
+## The host (player `old`) has left the match: this phone runs it now, with `people` the other
+## phones. The old host's word on who was ready is lost: the bots act again here and the other
+## phones send their last message again; the bots' battles start here.
+func take_over(old: int, people: Array) -> void:
+	follower = false;host_index = local;remotes.assign(people)
+	if phase in [Phase.ROOMS, Phase.PREP, Phase.RESULT]:
+		for i in range(count):
+			if i != local and not out[i]:ready[i] = false
+	if phase == Phase.BATTLE:_start_hidden()
+	player_left(old)
+	if phase != Phase.OVER:_bots_act()
 	changed.emit()
 
 ## Player `i` has left: this phone's battle against it no longer waits for its turning point plays.

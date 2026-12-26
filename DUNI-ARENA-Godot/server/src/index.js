@@ -9,8 +9,10 @@
 // "roster"}: the room then closes to newcomers and each seat gets {"t":"start","seat","key","seed",
 // "roster"}. Any other message is relayed with "s" (the sender's seat) set: to seat `to` (a
 // number), to everyone else (`to` "all"), else from the host to everyone and from the others to
-// the host. A seat that leaves is announced with {"t":"gone","seat"}; when the host leaves the
-// room ends ({"t":"left"} to everyone). A dropped phone may rejoin (Room). The host computes the match.
+// the host. A seat that leaves is announced with {"t":"gone","seat"}. When the host leaves before
+// the start, or with nobody else left, the room ends ({"t":"left"} to everyone); in a started match
+// the lowest seat still in becomes the host ({"t":"host","seat"} to everyone, then "gone" for the
+// old one). A dropped phone may rejoin (Room). The host computes the match.
 import { DurableObject } from "cloudflare:workers";
 
 const CODE = /^[A-Z0-9]{4,8}$/;
@@ -186,10 +188,16 @@ export class Room extends DurableObject {
     }
     data.s = from.seat;
     const text = JSON.stringify(data);
+    const host = (await this.ctx.storage.get("host")) || 0;
     let targets;
     if (typeof data.to === "number") targets = [data.to];
-    else if (data.to === "all" || from.seat === 0) targets = [0, 1, 2, 3].filter((s) => s !== from.seat);
-    else targets = [0];
+    else if (data.to === "all" || from.seat === host) targets = [0, 1, 2, 3].filter((s) => s !== from.seat);
+    else targets = [host];
+    await this.relay(targets, text, type, started);
+  }
+
+  // `text` to these seats; in a started match a seat that is away keeps it (not the battle clock).
+  async relay(targets, text, type, started) {
     const seats = started ? (await this.ctx.storage.get("seats")) || [] : [];
     for (const target of targets) {
       const other = this.seated(target);
@@ -215,15 +223,23 @@ export class Room extends DurableObject {
     await this.away(info.seat);
   }
 
-  // The seat has left for good. The host's leaving ends the room.
+  // The seat has left for good. The host's leaving ends a room that has not started (or has nobody
+  // else); in a match the lowest seat still in takes over as the host.
   async gone(seat, ws) {
     if (ws) {
       ws.serializeAttachment(null);
       try { ws.close(1000, "bye"); } catch (e) { /* closed */ }
     }
-    if (seat === 0) { await this.end(); return; }
+    const started = await this.ctx.storage.get("keys");
+    const host = (await this.ctx.storage.get("host")) || 0;
     const seats = ((await this.ctx.storage.get("seats")) || []).filter((s) => s !== seat);
-    if (await this.ctx.storage.get("keys")) await this.ctx.storage.put("seats", seats);
+    if (seat === host && (!started || seats.length === 0)) { await this.end(); return; }
+    if (started) await this.ctx.storage.put("seats", seats);
+    if (seat === host) {
+      const next = Math.min(...seats);
+      await this.ctx.storage.put("host", next);
+      await this.relay([0, 1, 2, 3].filter((s) => s !== seat), JSON.stringify({ t: "host", seat: next }), "host", started);
+    }
     await this.ctx.storage.delete("away" + seat);
     for (const other of this.sockets()) send(other, { t: "gone", seat });
     await this.publish();
@@ -249,7 +265,7 @@ export class Room extends DurableObject {
       if (!until) continue;
       if (until <= now) {
         await this.gone(seat, null);
-        if (seat === 0) return;
+        if (!(await this.ctx.storage.get("keys"))) return;
       } else next = next ? Math.min(next, until) : until;
     }
     if (next) await this.ctx.storage.setAlarm(next);

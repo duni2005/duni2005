@@ -174,7 +174,7 @@ func _over_lines() -> void:
 	else:over_title.text = "1위 · 승리" if game.winner == me else "%d위" % place if place > 0 else "대전 종료"
 	over_title.add_theme_color_override("font_color", ArenaUI.GOLD if game.winner == me else Color("dc8d7c"))
 	var lines: Array = ["라운드 %d · 남은 HP %s" % [game.round_no, ArenaUI.number(controller.guild.state.player_hp)]]
-	if not done and not game.follower and not game.remotes.is_empty():lines.append("다른 플레이어가 아직 대전 중입니다. 나가면 모두의 대전이 끝납니다.")
+	if not done and not game.follower and not game.remotes.is_empty():lines.append("다른 플레이어가 아직 대전 중입니다. 나가면 다음 플레이어가 방장을 이어받습니다.")
 	elif not done:lines.append("다른 플레이어가 아직 대전 중입니다")
 	if not over_note.is_empty():lines.append(over_note)
 	over_line.text = "\n".join(lines)
