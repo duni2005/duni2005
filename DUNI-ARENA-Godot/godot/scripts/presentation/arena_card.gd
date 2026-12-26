@@ -117,7 +117,7 @@ func draw_badge(at: Vector2,radius: float,ring: Color) -> void:
 func draw_member_summary(compact: bool=false) -> void:
 	var tint: Color=ArenaUI.DANGER if dead else ArenaUI.HP
 	if compact and strip_style:
-		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1)
+		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-15,4,30,30))
 		write(Vector2(0,48),subtitle,10,Color(ArenaUI.MUTED,.8),size.x,true)
 		if not equipment_kinds.is_empty():
 			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,57),equipment_kinds[i],11,Color.WHITE)
@@ -127,7 +127,7 @@ func draw_member_summary(compact: bool=false) -> void:
 		return
 	if compact:
 		var tiny: bool=size.y<84;var p: float=24 if tiny else 28
-		UnitIcon.draw(self,Rect2(size.x*.5-p*.5,4,p,p),type_id,.4 if dead else 1)
+		UnitIcon.draw(self,Rect2(size.x*.5-p*.5,4,p,p),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-p*.5,4,p,p))
 		if not tiny:write(Vector2(0,42),subtitle if not subtitle.is_empty() else title,9,ArenaUI.MUTED,size.x,true)
 		var hp_y: float=37 if tiny else 54
 		write(Vector2(0,hp_y),"사망" if dead else "HP %d/%d"%[ceili(hp),ceili(hp_max)],9,tint,size.x,true)
@@ -138,7 +138,7 @@ func draw_member_summary(compact: bool=false) -> void:
 	write(Vector2(0,17),title,fit_size(title,13 if small else 14,size.x-8),Color("eef1fa"),size.x,true)
 	var portrait: float=32 if small else 42
 	# Deploy cards: the portrait steps right, clear of the 배치 / 대기 chip on the left.
-	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5+(7 if small else 0),21,portrait,portrait),type_id,.4 if dead else 1)
+	UnitIcon.draw(self,Rect2(size.x*.5-portrait*.5+(7 if small else 0),21,portrait,portrait),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-portrait*.5+(7 if small else 0),21,portrait,portrait))
 	if not trial_warning.is_empty() and not dead:
 		var mark: Rect2=warning_rect()
 		draw_style_box(ArenaUI.box(Color("5a1418",.95),Color("ff5a5a")),mark)
@@ -474,7 +474,7 @@ func _draw() -> void:
 	if card_type=="party":
 		# Source compact party: portrait, purple readiness meter, percentage.
 		# HP/equipment remain in tooltip + selected details, not a text stack.
-		UnitIcon.draw(self,Rect2(size.x*.5-16,3,32,32),type_id,.28 if dead else 1)
+		UnitIcon.draw(self,Rect2(size.x*.5-16,3,32,32),type_id,.28 if dead else 1);_dead_mark(Rect2(size.x*.5-16,3,32,32))
 		bar(Rect2(6,34,size.x-12,3),clampf(hp/maxf(1,hp_max),0,1),ArenaUI.HP)
 		for i in range(mini(2,equipment_kinds.size())):ArenaIcon.draw(self,Vector2(size.x-8-i*9,30),equipment_kinds[i],8,Color.WHITE)
 		bar(Rect2(6,39,size.x-12,3),clampf(gauge/100,0,1),Color("b28bdf"))
@@ -558,7 +558,7 @@ func _draw() -> void:
 		write(Vector2(0,145),"부활 "+description,9,ArenaUI.HP,size.x,true)
 		return
 	if card_type=="promotion_member":
-		UnitIcon.draw(self,Rect2(size.x*.5-18,9,36,36),type_id,.4 if dead else 1)
+		UnitIcon.draw(self,Rect2(size.x*.5-18,9,36,36),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-18,9,36,36))
 		write(Vector2(0,64),title,12,Color("eef1fa"),size.x,true)
 		write(Vector2(0,81),subtitle,10,muted,size.x,true)
 		bar(Rect2(10,88,size.x-20,3),clampf(hp/maxf(1,hp_max),0,1),ArenaUI.HP)
@@ -638,7 +638,7 @@ func _draw() -> void:
 		if owner_type>=0:UnitIcon.draw(self,Rect2(size.x-21,3,18,18),owner_type)
 		return
 	if card_type=="mini_member":
-		UnitIcon.draw(self,Rect2(size.x*.5-16,4,32,32),type_id,.4 if dead else 1)
+		UnitIcon.draw(self,Rect2(size.x*.5-16,4,32,32),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-16,4,32,32))
 		write(Vector2(0,49),subtitle,10,muted,size.x,true)
 		bar(Rect2(6,56,size.x-12,3),clampf(hp/maxf(1,hp_max),0,1),Color("86e3a4"))
 		return
@@ -670,7 +670,7 @@ func _draw() -> void:
 		write(Vector2(34,40),description,9,muted,size.x-37)
 		return
 	if card_type=="ally":
-		UnitIcon.draw(self,Rect2(6,8,40,40),type_id,.4 if dead else 1)
+		UnitIcon.draw(self,Rect2(6,8,40,40),type_id,.4 if dead else 1);_dead_mark(Rect2(6,8,40,40))
 		write(Vector2(52,23),title,13,ArenaUI.GOLD if active else Color("eef1fa"))
 		write(Vector2(52,43),description,11,muted)
 		return
@@ -686,7 +686,7 @@ func _draw() -> void:
 	var compact: bool=size.y<170 and card_type=="member"
 	write(Vector2(0,20 if compact else 24),title,14 if compact else 15,Color("eef1fa"),size.x,true)
 	var portrait_size: float=50 if compact else 68
-	UnitIcon.draw(self,Rect2(Vector2(size.x*.5-portrait_size*.5,23 if compact else 29),Vector2.ONE*portrait_size),type_id,.4 if dead else 1)
+	UnitIcon.draw(self,Rect2(Vector2(size.x*.5-portrait_size*.5,23 if compact else 29),Vector2.ONE*portrait_size),type_id,.4 if dead else 1);_dead_mark(Rect2(Vector2(size.x*.5-portrait_size*.5,23 if compact else 29),Vector2.ONE*portrait_size))
 	write(Vector2(0,86 if compact else 111),subtitle,10 if compact else 11,muted,size.x,true)
 	if card_type=="recruit":
 		draw_multiline_string(get_theme_default_font(),Vector2(12,133),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-24,12,2,muted)
@@ -884,3 +884,8 @@ func _draw_stairs() -> void:
 	ArenaIcon.draw(self,icon_at,"room_stairs",r*1.55,Color.WHITE)
 	_ribbon(Vector2(at.x,at.y+r*.62+9),"다음 층  ▲",Color("e3c27a"),false)
 	queue_redraw()
+## A dead member's portrait carries the skull (사망 유닛).
+func _dead_mark(portrait: Rect2) -> void:
+	if not dead:return
+	var side: float=portrait.size.x*.62
+	ArenaIcon.draw(self,portrait.get_center(),"dead_unit",side,Color.WHITE)

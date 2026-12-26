@@ -15,7 +15,8 @@ static func style(part: String) -> Array:
 	if part.ends_with("없음"):return ["", HEAL]
 	if "토큰" in part:return ["gem", LOSS if minus else TOKEN]
 	if "골드" in part or part.ends_with(" G") or part.ends_with("G 반환"):return ["gold", LOSS if minus else GOLD]
-	if "손실" in part or "사망" in part:return ["skull", LOSS]
+	if "사망" in part:return ["dead_unit", LOSS]
+	if "손실" in part:return ["skull", LOSS]
 	# 플레이어 HP (the result's own and the other players') has its heart; a unit's HP the green one.
 	if "플레이어 HP" in part or part.begins_with("내 HP") or part.begins_with("상대 HP") or part.begins_with("분신 HP"):return ["player_hp", LOSS if minus else HEAL]
 	if "HP" in part:return ["heart", LOSS if minus else HEAL]

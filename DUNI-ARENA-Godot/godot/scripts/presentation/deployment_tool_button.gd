@@ -17,7 +17,9 @@ func _draw() -> void:
 	var at:=size*.5;var radius: float=minf(size.x,size.y)*.5-2
 	draw_circle(at+Vector2(0,1.5),radius,Color(0,0,0,.3));draw_circle(at,radius,fill);draw_arc(at,radius,0,TAU,64,edge,2 if active else 1,true)
 	var icon: Texture2D=ArenaIcon.texture(tool_kind)
-	if icon!=null:draw_texture_rect(icon,Rect2(at-Vector2.ONE*10,Vector2.ONE*20),false,color)
+	# The painted tools (undo, redo, eraser, trash) keep their own colours; a disabled one fades.
+	if icon!=null and ArenaIcon.painted(tool_kind):draw_texture_rect(icon,Rect2(at-Vector2.ONE*12,Vector2.ONE*24),false,Color(1,1,1,.35) if disabled else Color("ffe3a6") if active else Color.WHITE)
+	elif icon!=null:draw_texture_rect(icon,Rect2(at-Vector2.ONE*10,Vector2.ONE*20),false,color)
 	if active:
 		draw_circle(at+Vector2(13,12),6,Color("ffce8a"));draw_line(at+Vector2(10,12),at+Vector2(12,14),Color("29211b"),1.8,true);draw_line(at+Vector2(12,14),at+Vector2(16,10),Color("29211b"),1.8,true)
 	if has_focus():draw_arc(at,radius-3,0,TAU,64,Color(edge,.6),1,true)

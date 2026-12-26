@@ -115,13 +115,13 @@ func _strike(side: int, at: Vector2, target: Vector2, d: float, tilt: Array, str
 		tilt[side] = (.3 if side == 0 else -.3) * maxf(0, 1 - (t - _hit()) / .4)
 	return p
 
-## Player HP under the icon: blue for me, red for the opponent; the part lost drains away.
+## Player HP under the icon, red (플레이어 HP); the part lost drains away.
 func _bar(at: Vector2, d: float, player: int, mine: bool, drain: float, fade: float) -> void:
 	var state: RunState = game.players[player].guild.state
 	var top: float = maxf(1, state.player_max_hp);var after: float = state.player_hp;var before: float = after + game.hp_lost[player]
 	var now: float = lerpf(before, after, drain)
 	var w: float = d * 1.3;var rect := Rect2(at + Vector2(-w * .5, d * .5 + 30), Vector2(w, 12))
-	var tone: Color = ArenaUI.INFO if mine else ArenaUI.DANGER
+	var tone: Color = ArenaUI.PLAYER_HP
 	draw_string(get_theme_default_font(), rect.position - Vector2(0, 8), String(game.profiles[player].name), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(ArenaUI.TEXT, fade))
 	draw_rect(rect, Color(0, 0, 0, .6 * fade))
 	draw_rect(Rect2(rect.position, Vector2(w * clampf(before / top, 0, 1), 12)), Color(1, 1, 1, .5 * fade * (1 - drain)))

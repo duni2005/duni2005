@@ -456,7 +456,7 @@ func render_rest() -> void:
 	_choice(grid,"resources","자원 획득","골드 +%d · 토큰 +%d"%[TowerContentService.REST_GOLD,TowerContentService.REST_TOKENS],"gold",_action.bind(&"rest",{"choice":&"resources"}))
 	var heal: ArenaCard=_choice(grid,"guild","생존 유닛 회복","HP +%d%%"%roundi(content.rest_heal()*100),"rest",_action.bind(&"rest",{"choice":&"guild"}))
 	TutorialTargets.add("rest_heal_option",heal)
-	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"star",_show_revive.bind(&"rest"))
+	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"dead_unit",_show_revive.bind(&"rest"))
 	revive.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
 func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_mode==&"rest" else 1
 func _show_revive(mode: StringName=&"rest") -> void:
@@ -493,7 +493,7 @@ func _toggle_revive(id: String) -> void:
 ## Token shop: five offers bought with tokens, each up to its limit; 상점 나가기 ends the event.
 func render_token_shop(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(5);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
-	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"star"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
+	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"dead_unit"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
 	for row in offers:
 		var choice: StringName=row[0];var offer: Dictionary=controller.content.token_offer(choice);var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
 		var left: String="%d/%d"%[limit-bought,limit] if limit>0 else "무제한"
@@ -512,7 +512,7 @@ func render_mango(node: RoomState) -> void:
 	var picked: bool=not TowerContentService.mango_open(node.event)
 	_section("망고 신앙 %d스택"%faith)
 	var grid: GridContainer=_event_choices(3 if &"bless" in node.event.choices else 2)
-	var revive: ArenaCard=_choice(grid,"MangoRevive","아군 1명 부활","","star",_show_revive.bind(&"mango"))
+	var revive: ArenaCard=_choice(grid,"MangoRevive","아군 1명 부활","","dead_unit",_show_revive.bind(&"mango"))
 	revive.disabled=left.call(&"revive")<=0 or controller.guild.all_members().all(func(m):return m.is_alive())
 	var offer: ArenaCard=_choice(grid,"MangoOffer","재물 올리기","신앙 +1","mango",_action.bind(&"mango",{"choice":&"offer"}),"%d G"%TowerContentService.MANGO_OFFERING)
 	offer.disabled=picked or run.gold<TowerContentService.MANGO_OFFERING
