@@ -42,7 +42,7 @@ func golden() -> void:
 		if data.type_id in CharacterCatalog.TEST_TYPES or data.type_id in CharacterCatalog.BOSS_TYPES or data.type_id in CharacterCatalog.SUMMON_TYPES or data.type_id in CharacterCatalog.TOWER_TYPES:continue
 		verify(data.recruit_tokens>=1 and data.recruit_tokens<=5,"recruit price is a 1-5 token tier")
 		per_tier[clampi(data.recruit_tokens,0,5)]+=1;verify(UnitRarity.tier(data.type_id)==data.recruit_tokens,"rarity tier follows the recruit price")
-	verify(per_tier==[0,11,15,16,17,13],"11/15/16/17/13 units per rarity tier")
+	verify(per_tier==[0,12,15,17,17,13],"12/15/17/17/13 units per rarity tier")
 	verify(UnitRarity.label(27)=="전설" and UnitRarity.label(0)=="일반","rarity names")
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var inv:=InventoryService.new(g.state)
 	var base: Dictionary={}
@@ -513,7 +513,7 @@ func combat() -> void:
 	verify(is_equal_approx(m.current_hp,100) and b.result.final_hp_by_member_id[m.member_id]==m.current_hp,"no victory heal; snapshot keeps battle HP")
 	b.free()
 	# Charge totem + CC blocks, first battle awl, permanent fangs and retry.
-	t=tower();m=t.guild.all_members()[0];friend=t.guild.all_members()[1];give(t,&"chargeTotem",m);give(t,&"thickAwl",m);give(t,&"predatorFang",friend);give(t,&"predatorFang",friend)
+	t=tower();m=t.guild.all_members()[0];friend=t.guild.all_members().filter(func(x):return x!=m and not CharacterCatalog.all()[x.unit_type_id].tags.has("방황") and CharacterCatalog.all()[x.unit_type_id].ultimate_windup>=0)[0];give(t,&"chargeTotem",m);give(t,&"thickAwl",m);give(t,&"predatorFang",friend);give(t,&"predatorFang",friend)
 	t.select_room("0:5");b=create_battle(t,[m.member_id,friend.member_id]);u=b.units[0];a=b.units[1]
 	verify(b.projectiles.filter(func(p):return p.kind=="openingAwl").size()==1,"opening awl first attempt once")
 	var awl: BattleProjectile=b.projectiles.filter(func(p):return p.kind=="openingAwl")[0]

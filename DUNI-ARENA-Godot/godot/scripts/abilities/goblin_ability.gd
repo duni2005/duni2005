@@ -63,10 +63,10 @@ func _raid(u, r: Dictionary, dt: float) -> void:
 	elif dash_to(u, CharacterPersistence.vector(r.from, u.position), LEAP_SPEED, dt):
 		u.character_specific_state.erase("gobRaid")
 func _steal(u, v) -> void:
-	var items: Array = worn(v)
-	u.battle.emit_combat_event(&"goblin_steal", v.position, {"actor_id": u.battle_id, "victim": v.battle_id, "took": not items.is_empty()})
-	if items.is_empty() or u.combat_stats == null:return
-	var item: ItemData = items[u.battle.rng.randi_range(0, items.size() - 1)]
+	var items: Array = worn(v) if u.combat_stats != null else []
+	var item: ItemData = items[u.battle.rng.randi_range(0, items.size() - 1)] if not items.is_empty() else null
+	u.battle.emit_combat_event(&"goblin_steal", v.position, {"actor_id": u.battle_id, "victim": v.battle_id, "took": item != null, "kind": String(item.kind) if item != null else "", "name": item.display_name if item != null else ""})
+	if item == null:return
 	v.combat_stats.remove_item_live(item);v.current_hp = minf(v.current_hp, v.max_hp)
 	u.combat_stats.add_item_live(item)
 	u.character_specific_state["gobStolen"] = {"victim": v.actor_id(), "item": item}
@@ -101,6 +101,7 @@ func _dash(u, d: Dictionary, dt: float) -> void:
 		if e.alive and not out.avoided:
 			e.set_state("noHealUntil", maxf(e.state_value("noHealUntil"), u.battle.clock.elapsed + NO_HEAL));ElementEffects.add_bleed(e, ULT_BLEED)
 		earn(u, ULT_GOLD)
+		u.battle.emit_combat_event(&"goblin_snatch", e.position, {"actor_id": u.battle_id, "angle": (u.position - before).angle()})
 	if done:u.character_specific_state.erase("gobDash")
 func ultimate_danger(_u, _observer, _a: Dictionary) -> bool:return false
 func debug_state(u) -> String:return "gobRaid" if u.character_specific_state.has("gobRaid") else "gobDash" if u.character_specific_state.has("gobDash") else ""

@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==86 and CharacterCatalog.playable().size()==72,"86 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==88 and CharacterCatalog.playable().size()==74,"88 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==86,"all 86 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==88,"all 88 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==72,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==74,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2733,6 +2733,31 @@ func synergy_more(tree: SceneTree) -> void:
 	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
 	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
+	# 햄스터: seeds every 3 s (1 + 1 per 10% attack speed); eating one heals it and the nearest ally and spits a seed; 흡입! eats them all.
+	var ham:=duel(tree,[[CharacterCatalog.HAMSTER,0,Vector2(150,400)],[0,0,Vector2(180,520)],[0,1,Vector2(600,400)]])
+	var hm: BattleUnit=ham.units[0];var mate: BattleUnit=ham.units[1]
+	hm.combat_stats.attack_speed=1.2;hm.current_hp=50;mate.current_hp=50;hm.position=Vector2(-500,-500)
+	hm.ability.tick(hm,HamsterAbility.SEED_EVERY+.01)
+	verify(HamsterAbility.seeds(hm).size()==3 and not hm.ability.can_attack(hm,ham.units[2]),"해바라기 씨!: 1 + 2 seeds at 공격속도 +20%; no attack of its own")
+	hm.position=CharacterPersistence.vector(HamsterAbility.seeds(hm)[0]);var shots0: int=ham.projectiles.size();hm.ability.tick(hm,.01)
+	var gain: float=HamsterAbility.heal_amount(hm)
+	verify(HamsterAbility.seeds(hm).size()==2 and is_equal_approx(hm.current_hp,minf(hm.max_hp,50+gain)) and is_equal_approx(mate.current_hp,minf(mate.max_hp,50+gain)) and ham.projectiles.size()==shots0+1,"…eating one: HP +%d for it and the nearest ally, and a seed is spat"%int(gain))
+	verify(is_equal_approx(gain,HamsterAbility.HEAL+HamsterAbility.HEAL_PER_LEVEL*maxi(0,hm.combat_stats.level)),"…30 + 5 per level")
+	hm.position=Vector2(-500,-500);hm.ability.release_ultimate(hm,{},0)
+	verify(HamsterAbility.seeds(hm).is_empty() and ham.projectiles.size()==shots0+3,"흡입!: every seed eaten at once")
+	ham.free()
+	# 몰락한 척후병: 칼날 stacks; 칼날의 저주: attack speed +25%, 10 magic damage per 5 칼날.
+	var sc:=duel(tree,[[CharacterCatalog.FALLEN_SCOUT,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
+	var scout: BattleUnit=sc.units[0];var mark: BattleUnit=sc.units[1];mark.max_hp=9999;mark.current_hp=9999
+	for n in range(5):scout.ability.dealt_damage(scout,mark,1,{"dmg":&"basic"})
+	verify(int(mark.state_value("scoutBlades"))==5 and mark.current_hp==9999 and is_equal_approx(scout.ability.attack_rate(scout),1.0),"칼날: one stack a hit; no bonus outside the curse")
+	scout.ability.release_ultimate(scout,{},0)
+	verify(is_equal_approx(scout.ability.attack_rate(scout),1.25) and is_equal_approx(scout.state_value("bladeCurseTime"),9.0),"칼날의 저주: 9 s, 공격속도 +25%")
+	scout.ability.dealt_damage(scout,mark,1,{"dmg":&"basic"})
+	verify(mark.current_hp<9999 and int(mark.state_value("scoutBlades"))==6 and int(sc.combat_event_counts.get(&"blade_curse_hit",0))==1,"…a basic hit adds magic damage for 5 칼날")
+	scout.ability.tick(scout,9.1);verify(not FallenScoutAbility.cursed(scout),"…and ends after 9 s")
+	verify(UnitRarity.tier(CharacterCatalog.HAMSTER)==1 and UnitRarity.tier(CharacterCatalog.FALLEN_SCOUT)==3 and SynergyCatalog.of(CharacterCatalog.FALLEN_SCOUT).has(SynergyCatalog.RUIN) and SynergyCatalog.of(CharacterCatalog.FALLEN_SCOUT).has(SynergyCatalog.ARCHER) and SynergyCatalog.of(CharacterCatalog.HAMSTER).has(SynergyCatalog.WILD) and SynergyCatalog.of(CharacterCatalog.HAMSTER).has(SynergyCatalog.LUCK),"햄스터 일반 · 야생 · 행운; 척후병 희귀 · 파멸자 · 사수")
+	sc.free()
 	# 고블린: 강탈 takes an item of the strongest foe (back when it falls); gold per 5th attack and per foe dashed through.
 	var gob:=duel(tree,[[CharacterCatalog.GOBLIN,0,Vector2(150,400)],[0,1,Vector2(450,400)],[4,1,Vector2(600,700)]])
 	var gb: BattleUnit=gob.units[0];var rich: BattleUnit=GoblinAbility.strongest(gb);var gem: ItemData=ItemCatalog.all().values().filter(func(i):return i is ItemData and i.hp_bonus>0)[0]
@@ -4118,7 +4143,7 @@ func multi_turning(tree: SceneTree) -> void:
 	verify(b.finished and m.synergy_notes[1].size()>=1,"after the battle the other player's 크리스마스 gift comes too")
 	b.free()
 	# Over the network: both phones play the same battle and the same turning point.
-	var host:=MultiMatch.new(41);host.remote=1;var guest:=MultiMatch.new(41);guest.follower=true;guest.local=1
+	var host:=MultiMatch.new(42);host.remote=1;var guest:=MultiMatch.new(42);guest.follower=true;guest.local=1
 	var to_guest: Array=[];var to_host: Array=[]
 	host.turning_sent.connect(func(msg):to_guest.append(JSON.parse_string(JSON.stringify(msg,"",false,true))))
 	guest.turning_sent.connect(func(msg):to_host.append(JSON.parse_string(JSON.stringify(msg,"",false,true))))

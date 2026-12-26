@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0 or u.state_value("steelHidden")>0:return false
@@ -137,6 +137,24 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		VisualShapes.streak(canvas,at,a,60*scale,6*scale,Color("fff1c8"))
 		canvas.draw_circle(at,7*scale,Color("fff6e0"))
 		VfxArt.cross(canvas,at,30*scale,3*scale,Color("ffd6c4"),.8,a,4,.5)
+	elif kind=="scoutBlade":
+		# 칼날: a spinning dark blade with a violet trail.
+		VisualShapes.streak(canvas,at,a,56*scale,6*scale,Color("8a5aff"),.5)
+		var spin: float=time*22
+		for k in range(2):
+			var d: Vector2=Vector2.from_angle(spin+k*PI)
+			canvas.draw_colored_polygon(PackedVector2Array([at-d.orthogonal()*3*scale,at+d*14*scale,at+d.orthogonal()*3*scale]),Color("9a9ab0"))
+			canvas.draw_line(at,at+d*13*scale,Color("e0405a"),1.4*scale)
+		canvas.draw_circle(at,3*scale,Color("2a1a2a"))
+	elif kind=="sunSeed":
+		# 해바라기 씨: a spinning striped seed with a faint light trail.
+		VisualShapes.streak(canvas,at,a,40*scale,5*scale,Color("fff0b0"),.5)
+		var spin: float=time*16;var seed:=PackedVector2Array();var mid:=PackedVector2Array()
+		for i in range(12):
+			var q: float=i*TAU/12;seed.append(at+Vector2(cos(q)*9*scale,sin(q)*5*scale).rotated(spin))
+			mid.append(at+Vector2(cos(q)*7*scale,sin(q)*3.4*scale).rotated(spin))
+		canvas.draw_colored_polygon(seed,Color("1a1a20"));canvas.draw_colored_polygon(mid,Color("4a4a52"))
+		canvas.draw_line(at+Vector2(-6*scale,0).rotated(spin),at+Vector2(6*scale,0).rotated(spin),Color("ececf2"),1.5*scale)
 	elif kind=="ashArrow":
 		# 잿빛 화살: a grey ash shaft with a glowing ember head and a trail of sparks.
 		VfxArt.glow(canvas,at,22*scale,Color("ff6a3a"),.4)

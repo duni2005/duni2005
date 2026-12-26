@@ -26,7 +26,7 @@ const TERMS = [
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
-	["출혈", "stat/bleed", Color("ff5f6d")], ["회피", "stat/evade", Color("8fe3ff")],
+	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["회피", "stat/evade", Color("8fe3ff")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],

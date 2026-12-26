@@ -251,6 +251,20 @@ func _draw_snowball(u: BattleUnit) -> void:
 		for v in battle.units:
 			if v.battle_id==int(id) and v.alive:
 				for k in range(5):draw_circle(v.position+Vector2.from_angle(k*TAU/5+.4)*16,7,Color("ffffff",.8))
+## A striped sunflower seed (햄스터).
+func _seed(at: Vector2,k: float,angle: float) -> void:
+	var outer:=PackedVector2Array();var inner:=PackedVector2Array()
+	for i in range(12):
+		var q: float=i*TAU/12;outer.append(at+Vector2(cos(q)*9*k,sin(q)*5*k).rotated(angle));inner.append(at+Vector2(cos(q)*7*k,sin(q)*3.4*k).rotated(angle))
+	draw_colored_polygon(outer,Color("17171c"));draw_colored_polygon(inner,Color("4a4a54"))
+	for s in [-1.4,0.0,1.4]:draw_line(at+Vector2(-6*k,s*k).rotated(angle),at+Vector2(6*k,s*.8*k).rotated(angle),Color("e6e6ee"),1.2)
+## A small spinning gold coin (고블린).
+func _coin(at: Vector2,r: float,alpha: float) -> void:
+	var squash: float=absf(cos(real_age*9+at.x*.05))*.7+.3
+	var pts:=PackedVector2Array()
+	for i in range(12):pts.append(at+Vector2(cos(i*TAU/12)*r*squash,sin(i*TAU/12)*r))
+	draw_colored_polygon(pts,Color("b07a1a",alpha));draw_circle(at,r*.62,Color("ffd24a",alpha) if squash>.5 else Color("e0a830",alpha))
+	draw_circle(at+Vector2(-r*.25*squash,-r*.3),r*.2,Color("fff6c8",alpha))
 func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: float=28,life: float=.45,direction: float=0) -> void:
 	if not point.is_finite():return
 	if effects.size()>=MAX_EFFECTS:effects.pop_front()
@@ -1036,20 +1050,59 @@ func advance(delta: float) -> void:
 				"monster_grow":
 					# 무시무시한 괴물: a red pulse as the kill feeds it.
 					add_effect("slime_ring",e.point,Color("ff6a4a"),46,.4);particles.burst(e.point,Color("ff8a5a"),10,200,-PI*.5,"ember",true)
+				"blade_curse":
+					# 칼날의 저주: violet-red blades flare round the scout.
+					add_effect("hero_shock",e.point,Color("b05acf"),100,.45);add_effect("slime_ring",e.point,Color("e0405a"),60,.4)
+					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
+				"blade_curse_hit":
+					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
+				"hamster_seeds":
+					for hp in e.metadata.get("points",[]):
+						var hq: Vector2=CharacterPersistence.vector(hp);add_effect("hamster_drop",hq,Color("ffe08a"),22,.45)
+				"hamster_eat":
+					# Munch: seed shell bits, a heal glow, and a light thread to the healed ally.
+					particles.burst(e.point,Color("3a3a42"),8,160,-PI*.5,"shard",true);particles.burst(e.point,Color("8ff0b0"),10,120,-PI*.5,"heal",true)
+					add_effect("slime_ring",e.point,Color("8ff0b0"),34,.35)
+					var he_ally: BattleUnit=battle.find_unit(int(e.metadata.get("ally",-1)))
+					if he_ally!=null:add_effect("hamster_share",e.point,Color("8ff0b0"),0,.45);effects[-1]["to"]=he_ally.position;particles.burst(he_ally.position,Color("8ff0b0"),8,110,-PI*.5,"heal",true)
+				"hamster_inhale":
+					# 흡입!: every seed is pulled into the hamster along a swirl.
+					add_effect("hero_shock",e.point,Color("ffe08a"),110,.5);camera.impact(4,e.point)
+					for hp in e.metadata.get("points",[]):
+						add_effect("hamster_pull",CharacterPersistence.vector(hp),Color("ffe08a"),0,.45);effects[-1]["to"]=e.point
 				"goblin_leap":
 					particles.burst(e.point,Color("c8b48a"),8,140,-PI*.5,"smoke",true);add_effect("slime_ring",e.point,Color("c8e86a"),36,.3)
 				"goblin_steal":
-					# 강탈: a grab flash and, when an item came off, a gold sparkle.
-					add_effect("hit",e.point,Color("ffe08a"),34,.2)
-					if e.metadata.get("took",false):particles.burst(e.point,Color("ffd24a"),14,220,-PI*.5,"spark",true);add_effect("slime_ring",e.point,Color("ffd24a"),46,.4)
+					# 강탈: a grab flash on the victim; the stolen item pops out of it, shown in its grade
+					# colour with its name, and flies after the goblin (goblin_loot).
+					add_effect("hit",e.point,Color("ffe08a"),46,.22);add_effect("hero_shock",e.point,Color("c8e86a"),80,.3)
+					particles.burst(e.point,Color("c8e86a"),10,260,-PI*.5,"spark",true)
+					if e.metadata.get("took",false):
+						var gs_kind: String=String(e.metadata.get("kind",""))
+						add_effect("goblin_loot",e.point,ItemCatalog.grade_color(StringName(gs_kind)),30,1.9)
+						effects[-1]["item"]=gs_kind;effects[-1]["name"]=String(e.metadata.get("name",""));effects[-1]["actor"]=int(e.metadata.get("actor_id",-1))
+						particles.burst(e.point,Color("ffd24a"),22,320,-PI*.5,"spark",true);particles.burst(e.point,Color("ffe9a0"),8,140,-PI*.5,"heal",true)
+						add_effect("slime_ring",e.point,Color("ffd24a"),60,.5);camera.impact(5,e.point);impact_pause(60)
+					else:add_effect("slime_ring",e.point,Color("9aa0aa"),40,.35)
 				"goblin_return":
 					particles.burst(e.point,Color("ffd24a"),8,120,-PI*.5,"heal",true)
 				"goblin_gold":
-					particles.burst(e.point+Vector2(0,-30),Color("ffd24a"),6+int(e.metadata.get("gold",10))/5,160,-PI*.5,"spark",true)
+					# Coins spill up out of the goblin with a "+N G" tag.
+					var gg: int=int(e.metadata.get("gold",10))
+					add_effect("goblin_coins",e.point,Color("ffd24a"),18+gg*.4,.9);effects[-1]["gold"]=gg;effects[-1]["seed"]=randf()*TAU
+					particles.burst(e.point+Vector2(0,-30),Color("ffd24a"),6+gg/3,200,-PI*.5,"spark",true)
+				"goblin_snatch":
+					# 슬쩍하기 on one foe: a quick slash and coins knocked out of it.
+					add_effect("hit",e.point,Color("fff0a0"),40,.18,float(e.metadata.get("angle",0)))
+					add_effect("goblin_coins",e.point,Color("ffd24a"),30,1.0);effects[-1]["gold"]=0;effects[-1]["seed"]=randf()*TAU
+					particles.burst(e.point,Color("ffd24a"),16,340,float(e.metadata.get("angle",0)),"spark",true);particles.burst(e.point,Color("ff5f6d"),6,220,float(e.metadata.get("angle",0)),"ember",true)
+					camera.impact(3,e.point)
 				"goblin_dash":
 					var gd_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
-					add_effect("goblin_trail",e.point,Color("c8e86a"),26,.45);effects[-1]["to"]=gd_to
-					particles.burst(e.point,Color("c8b48a"),8,180,(gd_to-e.point).angle()+PI,"smoke",true)
+					add_effect("goblin_trail",e.point,Color("c8e86a"),30,.6);effects[-1]["to"]=gd_to
+					add_effect("slime_ring",e.point,Color("c8e86a"),44,.3)
+					particles.burst(e.point,Color("c8b48a"),12,220,(gd_to-e.point).angle()+PI,"smoke",true)
+					for k in range(5):particles.burst(e.point.lerp(gd_to,(k+.5)/5.0),Color("ffd24a"),3,160,-PI*.5,"spark",true)
 				"ash_charge":
 					particles.burst(e.point,Color("ff6a3a"),10,160,-PI*.5,"ember",true)
 				"ash_beam":
@@ -1476,6 +1529,26 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
+	# 칼날의 저주: blades circling the cursed scout.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or u.data.type_id!=CharacterCatalog.FALLEN_SCOUT or not FallenScoutAbility.cursed(u):continue
+		var cs_r: float=34*u.combat_scale()
+		VfxArt.glow(self,u.position,cs_r*1.4,Color("b05acf"),.25+.1*sin(real_age*5))
+		for i in range(3):
+			var ca: float=real_age*3.2+i*TAU/3;var cp: Vector2=u.position+Vector2.from_angle(ca)*cs_r
+			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
+			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
+			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
+	# 해바라기 씨!: the seeds lying on the field, bobbing a little.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or u.data.type_id!=CharacterCatalog.HAMSTER:continue
+		var hs: Array=HamsterAbility.seeds(u)
+		for i in range(hs.size()):
+			var sp: Vector2=CharacterPersistence.vector(hs[i]);var bob: float=sin(real_age*3+i*1.3)*2
+			draw_circle(sp+Vector2(0,9),13,Color(0,0,0,.2))
+			VfxArt.glow(self,sp,28,Color("ffe08a"),.5+.2*sin(real_age*4+i))
+			VfxArt.arc(self,sp,20+2*sin(real_age*4+i),0,TAU,24,Color("ffe08a",.55),2,VfxArt.aa)
+			_seed(sp+Vector2(0,bob),1.8,.6+i*.7)
 	# 붉은 여명: red power gathering at the 재의 주술사's staff while it charges.
 	for u in ([] if battle.finished else battle.units):
 		var ac: Dictionary=u.character_specific_state.get("ashCharge",{}) if u.alive else {}
@@ -1711,10 +1784,58 @@ func _draw_battle() -> void:
 				var mid: Vector2=e.point+Vector2.from_angle(a)*len*.5+Vector2.from_angle(a+PI*.5)*8*sin(i*1.7)
 				draw_polyline(PackedVector2Array([e.point,mid,e.point+Vector2.from_angle(a)*len]),Color("2a1a10",.8*f),4*f+1,VfxArt.aa)
 			VfxArt.arc(self,e.point,e.radius*grow,0,TAU,48,Color("e0a060",.6*f),4*f+1,VfxArt.aa)
+		elif e.kind=="hamster_drop":
+			# A seed lands with a little bounce and a ring.
+			var hop: float=(1-t)*(1-t)*40;_seed(e.point+Vector2(0,-hop),1.8,t*8)
+			VfxArt.arc(self,e.point,e.radius*(.4+t),0,TAU,24,Color("ffe08a",.7*(1-t)),2,VfxArt.aa)
+		elif e.kind=="hamster_share":
+			var to: Vector2=e.get("to",e.point);var f: float=1-t
+			draw_line(e.point,to,Color("8ff0b0",.5*f),5*f+1,VfxArt.aa);draw_line(e.point,to,Color("e8fff0",.9*f),1.5,VfxArt.aa)
+			VfxArt.glow(self,e.point.lerp(to,minf(1,t*2)),14,Color("8ff0b0"),.8*f)
+		elif e.kind=="hamster_pull":
+			var to: Vector2=e.get("to",e.point);var k: float=ease(t,2.2)
+			var at: Vector2=e.point.lerp(to,k)+(to-e.point).orthogonal()*.25*sin(k*PI)
+			draw_line(at,at-(to-e.point).normalized()*30*(1-t),Color("ffe08a",.6*(1-t)),4,VfxArt.aa)
+			_seed(at,1.8*(1-.5*t),t*14)
 		elif e.kind=="goblin_trail":
-			# 슬쩍하기: a green-gold slash line along the dash, fading.
-			var to: Vector2=e.get("to",e.point);var f: float=1-t;var head: Vector2=e.point.lerp(to,minf(1,t*3))
-			draw_line(e.point,head,Color("c8e86a",.35*f),e.radius*f+2,VfxArt.aa);draw_line(e.point,head,Color("fff4c0",.9*f),3*f+1,VfxArt.aa)
+			# 슬쩍하기: a green-gold streak along the dash with gold glints, fading.
+			var to: Vector2=e.get("to",e.point);var f: float=1-t;var head: Vector2=e.point.lerp(to,minf(1,t*3.5))
+			draw_line(e.point,head,Color("6a8a2a",.3*f),e.radius*1.8*f+2,VfxArt.aa);draw_line(e.point,head,Color("c8e86a",.55*f),e.radius*f+2,VfxArt.aa)
+			draw_line(e.point,head,Color("fff4c0",.95*f),3*f+1,VfxArt.aa);VfxArt.glow(self,head,26*f+6,Color("ffd24a"),.8*f)
+			for k in range(6):
+				var q: Vector2=e.point.lerp(head,(k+.5)/6.0)+Vector2(0,-14*sin(k*1.9+t*9))*f
+				_coin(q,4+2*f,f)
+		elif e.kind=="goblin_coins":
+			# Gold coins bursting up and falling, spinning; "+N G" rises over them.
+			var f: float=1-t;var seed: float=float(e.get("seed",0))
+			for k in range(7):
+				var a: float=-PI*.5+(fposmod(seed+k*.83,1.0)-.5)*2.0;var v: float=e.radius*(2.2+fposmod(k*.37+seed,1.0)*1.6)
+				var q: Vector2=e.point+Vector2(cos(a)*v*t*1.2,sin(a)*v*t*1.6+260*t*t)
+				_coin(q,6.5,minf(1,f*2))
+			var gold: int=int(e.get("gold",0))
+			if gold>0:
+				var font: Font=ThemeDB.fallback_font;var at: Vector2=e.point+Vector2(-40,-44-40*t)
+				draw_string_outline(font,at,"+%d G"%gold,HORIZONTAL_ALIGNMENT_CENTER,80,19,5,Color(.1,.06,0,.85*f))
+				draw_string(font,at,"+%d G"%gold,HORIZONTAL_ALIGNMENT_CENTER,80,19,Color("ffd24a",f))
+		elif e.kind=="goblin_loot":
+			# 강탈: the stolen item in a badge of its grade colour pops out of the victim, then rides
+			# over the goblin's head with its name, and fades.
+			var owner: BattleUnit=battle.find_unit(int(e.get("actor",-1))) if is_instance_valid(battle) else null
+			var goal: Vector2=(owner.position if owner!=null else e.point)+Vector2(0,-70)
+			var fly: float=clampf((float(e.age)-.15)/.55,0,1);var pop: float=minf(1,float(e.age)/.15)
+			var at: Vector2=(e.point+Vector2(0,-50)).lerp(goal,ease(fly,-1.8))+Vector2(0,-40*sin(fly*PI))
+			var fade: float=clampf((1-t)*4,0,1);var r: float=e.radius*(.6+.4*pop)*(1+.25*sin(minf(1,float(e.age)/.3)*PI))
+			VfxArt.glow(self,at,r*2.2,e.color,.7*fade)
+			for i in range(8):
+				var sa: float=i*TAU/8+real_age*1.5;draw_line(at+Vector2.from_angle(sa)*r*1.15,at+Vector2.from_angle(sa)*r*(1.5+.2*sin(real_age*6+i)),Color("ffe9a0",.6*fade),2,VfxArt.aa)
+			draw_circle(at,r+3,Color("11161c",.9*fade));draw_circle(at,r,Color(Color("1c2230").lerp(e.color,.25),fade))
+			VfxArt.arc(self,at,r,0,TAU,40,Color(e.color,fade),3,VfxArt.aa)
+			ArenaIcon.draw(self,at,String(e.get("item","")),r*1.3,Color(1,1,1,fade))
+			var name: String=String(e.get("name",""))
+			if not name.is_empty() and fly>.5:
+				var font: Font=ThemeDB.fallback_font;var nat: Vector2=at+Vector2(-80,r+20)
+				draw_string_outline(font,nat,name,HORIZONTAL_ALIGNMENT_CENTER,160,16,5,Color(0,0,0,.85*fade))
+				draw_string(font,nat,name,HORIZONTAL_ALIGNMENT_CENTER,160,16,Color(e.color.lightened(.35),fade))
 		elif e.kind=="ash_beam":
 			# A red-white core inside a red glow, thinning out as it fades.
 			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1+.6*minf(1,t*8))*f

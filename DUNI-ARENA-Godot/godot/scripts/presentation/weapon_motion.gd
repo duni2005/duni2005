@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82,83,84,85]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82,83,84,85,86,87]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -232,6 +232,25 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 				for k in range(3):
 					var x0: float=14+k*14
 					canvas.draw_polyline(PackedVector2Array([xf*Vector2(x0,-W*.6),xf*Vector2(x0+4,-1),xf*Vector2(x0+1,2),xf*Vector2(x0+6,W*.6)]),Color(Color("ff9a4a"),alpha),1.6)
+		87:
+			# 몰락한 척후병의 칼날: a dark throwing blade with a red-violet edge, drawn back to throw.
+			var xf:=Transform2D(_sweep(t)*.9,hand)
+			canvas.draw_line(xf*Vector2(-2,0),xf*Vector2(7,0),Color(Color("11161c"),alpha),5);canvas.draw_line(xf*Vector2(-2,0),xf*Vector2(7,0),Color(Color("3a2a3a"),alpha),3)
+			var bl:=PackedVector2Array([xf*Vector2(7,-3.5),xf*Vector2(24,-1.5),xf*Vector2(31,0),xf*Vector2(24,2),xf*Vector2(7,3.5)])
+			canvas.draw_colored_polygon(bl,Color(Color("11161c"),alpha))
+			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(8,-2.4),xf*Vector2(23,-.8),xf*Vector2(29,0),xf*Vector2(23,1.2),xf*Vector2(8,2.4)]),Color(Color("8a8aa0"),alpha))
+			canvas.draw_line(xf*Vector2(9,1.4),xf*Vector2(28,.2),Color(Color("e0405a"),alpha),1.2)
+		86:
+			# 햄스터의 해바라기 씨: a big striped seed hugged in its paws.
+			var xf:=Transform2D(-.4+.3*sin(t*PI),hand+Vector2(4,-2))
+			var seed:=PackedVector2Array();var stripe:=PackedVector2Array()
+			for i in range(14):
+				var a: float=i*TAU/14;seed.append(xf*Vector2(6+cos(a)*8,sin(a)*4.6))
+			canvas.draw_colored_polygon(seed,Color(Color("11161c"),alpha))
+			for i in range(14):
+				var a: float=i*TAU/14;stripe.append(xf*Vector2(6+cos(a)*6.6,sin(a)*3.4))
+			canvas.draw_colored_polygon(stripe,Color(Color("3a3a42"),alpha))
+			for k in [-1.6,0.0,1.6]:canvas.draw_line(xf*Vector2(0.5,k),xf*Vector2(12,k*.8),Color(Color("e8e8ee"),alpha),1)
 		85:
 			# 고블린의 단검: a short, notched dagger slashed quickly.
 			var xf:=Transform2D(_sweep(t),hand)

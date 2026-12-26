@@ -47,6 +47,8 @@ const ENTRIES = {
 	&"blade_wound":["칼날상처", &"debuff", "bleedBlade", "죄수 사냥꾼의 칼날 부메랑에 맞을 때마다 쌓인다. 4스택이 되면 모두 소모해 추가 피해와 출혈 4를 받는다."],
 	&"tower_beam":["감시 광선", &"debuff", "hawkEye", "감시탑 앞열의 광선을 맞는 중. 방어력 -40%."],
 	&"tower_slow":["감시 포격", &"debuff", "weakEye", "감시탑 후열의 포탄을 맞았다. 공격속도 -40%."],
+	&"scout_blade":["칼날", &"debuff", "bleedBlade", "몰락한 척후병의 칼날에 맞을 때마다 1 쌓인다. 칼날의 저주 상태의 척후병은 칼날 5당 마법 피해 10을 더 준다."],
+	&"blade_curse":["칼날의 저주", &"buff", "skull", "몰락한 척후병의 궁극기. 공격속도 +25%. 기본공격이 적의 칼날 5당 마법 피해 10을 더 준다."],
 	&"bombard":["폭격", &"buff", "shortFuse", "포병의 궁극기. 치명타 확률 +50%, 공격속도 +30%. 100%를 넘는 치명타 확률 10%당 기본공격마다 포탄을 1발 더 쏜다."],
 	&"hunt_time":["사냥시간", &"buff", "fang", "이동속도가 빨라지고 물기가 강해지며, 하운드 로드의 치명타 확률과 치명타 피해를 쓴다."],
 	&"vanishing_point":["소실점", &"debuff", "skull", "받는 피해가 5% 늘고, 6초마다 스택 수만큼 치명적인 파동을 일으켜 주변 아군에게 피해와 맹독을 준다."],
@@ -267,6 +269,8 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "krampusSack") > 0:add.call(&"krampus_sack", "%.1f초" % _num(s, "krampusSack"))
 	if u != null and CombatRules.WATCH_TOWER.beamed(u):add.call(&"tower_beam")
 	if _num(s, "towerSlowTime") > 0:add.call(&"tower_slow", _secs(_num(s, "towerSlowTime")))
+	if _num(s, "scoutBlades") > 0:add.call(&"scout_blade", "%d" % int(_num(s, "scoutBlades")))
+	if _num(s, "bladeCurseTime") > 0:add.call(&"blade_curse", _secs(_num(s, "bladeCurseTime")))
 	if _num(s, "bombardTime") > 0:add.call(&"bombard", _secs(_num(s, "bombardTime")))
 	if _num(s, "topBoost") > 0:add.call(&"top_boost", _secs(_num(s, "topBoost")))
 	if _num(s, "frenzyTime") > 0:add.call(&"drug_frenzy", _secs(_num(s, "frenzyTime")))
