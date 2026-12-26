@@ -61,6 +61,9 @@ var rival: TurningPointManager
 var follower: bool = false
 ## Host: the rival plays on the other phone (its plays and 전투 재개 come as messages).
 var remote: bool = false
+## 멀티 대전 (the phone computing the battle): each turning point's log also goes out for players
+## watching it.
+var share: bool = false
 ## Bot match: plays the rival's cards when a turning point opens (it is ready at once).
 var bot: Callable
 ## Teams that pressed 전투 재개 this turning point.
@@ -326,7 +329,7 @@ func resolve() -> bool:
 	current.remaining_real_time = 0.0
 	resolve_count += 1
 	if pvp:
-		if remote:sent.emit({"t": "tp_resolve", "serial": serial, "log": log.duplicate(true)})
+		if remote or share:sent.emit({"t": "tp_resolve", "serial": serial, "log": log.duplicate(true)})
 		rival.current.resolved = true;rival.current.phase = TurningPointState.Phase.RESOLVED;rival.current.remaining_real_time = 0.0
 		sent_cards.clear()
 		if not battle.finished:

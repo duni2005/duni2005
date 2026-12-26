@@ -235,12 +235,13 @@ func _process(dt: float) -> void:
 	if now == WebSocketPeer.STATE_OPEN:
 		ping += dt
 		if seat >= 0 and ping >= PING_EVERY:ping = 0;send({"t": "ping"})
-		# The phone that computes a battle of two people sends its clock to the other.
+		# The phone that computes a battle sends its clock: the other player's replay keeps pace
+		# with it, and so does anyone watching it.
 		if game != null and game.phase == MultiMatch.Phase.BATTLE and is_instance_valid(game.battle) and game.battle.started and not game.battle.finished:
 			var p: int = game.pair_of(game.local)
-			if p >= 0 and game.authority(p) == game.local and _partner_seat() >= 0:
+			if p >= 0 and game.authority(p) == game.local and (_partner_seat() >= 0 or game.count > 2):
 				tick += dt
-				if tick >= TICK_EVERY:tick = 0;_to_partner({"t": "tick", "round": game.round_no, "e": game.battle.clock.elapsed, "run": game.battle.clock.state == BattleClock.State.NORMAL})
+				if tick >= TICK_EVERY:tick = 0;send({"t": "tick", "to": "all", "pair": p, "round": game.round_no, "e": game.battle.clock.elapsed, "run": game.battle.clock.state == BattleClock.State.NORMAL})
 	elif now == WebSocketPeer.STATE_CLOSED:
 		var was: int = open_state;ws = null;open_state = now
 		# In the match: a dropped line (or a failed rejoin) tries again; the server's own close
@@ -348,8 +349,10 @@ func _start(at: int, seed_value: int, players: Array) -> void:
 		if int(roster[i].seat) < 0:game.bots.append(MultiBot.new(i))
 	game.said.connect(func(i, line):if i == game.local:send({"t": "chat", "to": "all", "line": line}))
 	game.turning_sent.connect(func(m):
-		if String(m.get("t", "")) == "tp_resolve":last_tp = m
-		_to_partner(m))
+		# A turning point's log goes to everyone (players watching the battle repeat it too).
+		if String(m.get("t", "")) != "tp_resolve":_to_partner(m);return
+		last_tp = m
+		var out: Dictionary = m.duplicate();out.to = "all";send(out))
 	if is_host():
 		game.remotes.assign(range(roster.size()).filter(func(i):return i != 0 and int(roster[i].seat) >= 0))
 		game.changed.connect(_host_changed);game._bots_act()

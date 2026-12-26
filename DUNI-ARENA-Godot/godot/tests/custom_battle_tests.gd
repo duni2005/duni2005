@@ -3920,7 +3920,7 @@ func void_nova(tree: SceneTree) -> void:
 	verify(nova.ability.release_ultimate(nova,{},0),"확산")
 	verify(far.state_value("voidStacks")==1 and c.state_value("voidStacks")==2 and far.stun_remaining>=2.9,"확산 picks enemies without 소실점 first and stuns them")
 	b.free()
-## 멀티 대전 (단계 1, 봇): rooms → 전투 준비 → battle → the loser's HP and reward → next round.
+## 멀티 대전 (단계 1, 봇): rooms → 전투 준비 → battle → the loser's HP, the winner's reward → next round.
 func multi_match(tree: SceneTree) -> void:
 	var m:=MultiMatch.new(11);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
@@ -3953,8 +3953,9 @@ func multi_match(tree: SceneTree) -> void:
 	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
 	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
 	verify(m.players[loser].guild.state.player_hp==100-15-left and m.hp_lost[loser]==15+left and kept,"the loser loses 15 HP and 1 per enemy unit alive; units keep their battle HP")
-	if loser==0:
-		verify(m.rewards[0].size()==4 and not m.rewards[0].any(func(r):return String(r).begins_with("heal:")),"the loser picks from 4 rewards, none of player HP")
+	verify(m.rewards[loser].is_empty(),"the loser gets no reward")
+	if m.last_winner==0:
+		verify(m.rewards[0].size()==4 and not m.rewards[0].any(func(r):return String(r).begins_with("heal:")),"the winner picks from 4 rewards, none of player HP")
 		var gold: int=p0.gold
 		verify(m.reroll_reward(0) and p0.gold==gold-100 and m.reroll_cost(0)==250,"reward reroll 100 G, then 250 G")
 		verify(not m.pick_reward(0,m.rewards[0][0]).is_empty() and m.rewards[0].is_empty(),"reward taken")
@@ -3992,7 +3993,7 @@ func multi_match(tree: SceneTree) -> void:
 	verify(guest.phase==MultiMatch.Phase.BATTLE,"the guest's own replay does not settle the round")
 	var hurt: GuildMemberState=guest.players[1].guild.living_members()[0]
 	guest.follow({"t":"result","results":JSON.parse_string(JSON.stringify([{"winner":1,"units":[{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]}]))})
-	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the units' HP comes along")
+	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and not guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the guest (the winner) picks a reward, the units' HP comes along")
 ## 멀티 대전 turning points (0.114.46): both players' hands, 30 s, no special strategies; the bot
 ## plays its cards; over the network the host's log of both players' plays is what the guest repeats.
 ## Each side's synergies come from its own guild and pay after the battle.
@@ -4640,10 +4641,25 @@ func multi_players(tree: SceneTree) -> void:
 	verify(m.phase==MultiMatch.Phase.BATTLE and m.battles.size()==range(m.pairs.size()).filter(func(p):return not 0 in m.fighters(p)).size(),"the host's battle with no person in it starts unseen")
 	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
 	verify(m.launch(b,m.battle_seed) and m.battle==b,"the local player's battle")
+	# 관전: the other pair's battle replayed here comes out as the real one.
+	var other: int=range(m.pairs.size()).filter(func(p):return not 0 in m.fighters(p))[0]
+	var w:=BattleManager.new();w.auto_start=false;tree.root.add_child(w);w.set_physics_process(false)
+	verify(not m.can_watch(m.pair_of(0)) and m.watch(w,other) and m.watch_pair==other,"멀티: another pair's battle can be watched (not one's own)")
 	for i in range(240*60):
-		if m.phase!=MultiMatch.Phase.BATTLE:break
+		if m.phase!=MultiMatch.Phase.BATTLE and w.finished:break
 		if not b.finished:b.simulate(1.0/60)
-		m.advance(1.0/60)
+		if not w.finished:w.simulate(1.0/60)
+		if m.phase==MultiMatch.Phase.BATTLE:m.advance(1.0/60)
+	var real: Dictionary=m.results.get(other,{})
+	var seen: Array=[[],[]]
+	for u in w.units:
+		if not u.source_member_id.is_empty() and u.alive:seen[u.team].append(u.source_member_id)
+	var kept: Array=[[],[]]
+	for side in range(2):
+		for id in real.get("units",[{},{}])[side]:
+			if float(real.units[side][id].current_hp)>0:kept[side].append(id)
+	verify(w.finished and not real.is_empty() and seen.map(func(x):x.sort();return x)==kept.map(func(x):x.sort();return x),"멀티: the watched replay ends as the real battle (the same units left)")
+	w.free()
 	verify(m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER] and m.results.size()==2,"the round settles once both battles are done")
 	var hit: bool=int(ghost_pair.a)!=copied and m.hp_lost[copied]>0 and m.pair_of(copied)<0
 	verify(not hit,"the 분신's player loses nothing for its copy's battle")

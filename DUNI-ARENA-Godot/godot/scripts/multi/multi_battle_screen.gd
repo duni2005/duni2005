@@ -2,7 +2,8 @@ class_name MultiBattleScreen
 extends RoomBattleScreen
 ## 멀티 대전 전투 준비 and battle: the round's cards and deployment (확정, or what is placed when
 ## the time runs out), the battle against the other player once both are set, and the result:
-## the loser picks a reward (리롤 for gold) and 다음 라운드.
+## the winner picks a reward (리롤 for gold) and 다음 라운드. The result page shows the other
+## players' icons: while their battles go on, one is tapped to watch its battle (관전).
 signal match_over
 var game: MultiMatch
 var me: int = 0
@@ -26,6 +27,13 @@ var result_subtitle: Label
 var result_lines: RichTextLabel
 var result_page_title: Label
 var fit_run: int = 0
+## The other players' icons on the result page (tap: watch that player's battle).
+var foes_row: HBoxContainer
+## 관전: another pair's battle on the board, with its bar (돌아가기 · 다음 라운드) at the bottom.
+var watch_battle: BattleManager
+var watch_bar: PanelContainer
+var watch_label: Label
+var watch_next: Button
 
 func _ready() -> void:
 	guild = game.players[me].guild
@@ -72,6 +80,7 @@ func _build_result_page() -> void:
 	result_banner.hide();column.add_child(result_banner)
 	result_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font", ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size", 44);column.add_child(result_heading)
 	result_subtitle = Label.new();result_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size", 14);result_subtitle.add_theme_color_override("font_color", ArenaUI.MUTED);column.add_child(result_subtitle)
+	foes_row = HBoxContainer.new();foes_row.name = "Foes";foes_row.alignment = BoxContainer.ALIGNMENT_CENTER;foes_row.add_theme_constant_override("separation", 14);column.add_child(foes_row)
 	result_art = ResultArt.new();result_art.custom_minimum_size = Vector2(260, 150);column.add_child(result_art)
 	var box_center := CenterContainer.new();column.add_child(box_center)
 	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 24;style.content_margin_right = 24;style.content_margin_top = 8;style.content_margin_bottom = 8;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
@@ -80,6 +89,62 @@ func _build_result_page() -> void:
 	# result_label keeps the plain text (the box shows it with icons and colours).
 	column.add_child(result_scroll);result_scroll.hide();column.add_child(result_actions)
 	next_button.custom_minimum_size.x = 160;ArenaUI.with_icon(next_button, "play", 14, true)
+	watch_bar = PanelContainer.new();watch_bar.name = "WatchBar";watch_bar.z_index = 60;watch_bar.add_theme_stylebox_override("panel", ArenaUI.card_style());add_child(watch_bar);watch_bar.hide()
+	watch_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);watch_bar.offset_left = 8;watch_bar.offset_right = -8;watch_bar.offset_bottom = -8;watch_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var bar := VBoxContainer.new();bar.add_theme_constant_override("separation", 6);watch_bar.add_child(bar)
+	watch_label = Label.new();watch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;watch_label.clip_text = true;watch_label.add_theme_font_size_override("font_size", 14);bar.add_child(watch_label)
+	var buttons := HBoxContainer.new();buttons.add_theme_constant_override("separation", 8);bar.add_child(buttons)
+	var back := Button.new();back.text = "결과 보기";back.custom_minimum_size.y = 48;back.size_flags_horizontal = Control.SIZE_EXPAND_FILL;ArenaUI.quiet(back);ArenaUI.bind(back, _stop_watch);buttons.add_child(back)
+	watch_next = Button.new();watch_next.custom_minimum_size.y = 48;watch_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL;ArenaUI.primary(watch_next);ArenaUI.bind(watch_next, _watch_next);buttons.add_child(watch_next)
+
+## The other players: icon, name and HP (탈락 when out; 관전 while their battle goes on).
+func _render_foes() -> void:
+	for child in foes_row.get_children():foes_row.remove_child(child);child.queue_free()
+	var foe: int = game.opponent(me)
+	for i in range(game.count):
+		if i == me:continue
+		var p: int = game.pair_of(i);var live: bool = game.can_watch(p) and not game.out[i]
+		var cell := VBoxContainer.new();cell.add_theme_constant_override("separation", 2);cell.custom_minimum_size.x = 80;foes_row.add_child(cell)
+		var icon := Button.new();icon.flat = true;icon.custom_minimum_size = Vector2(44, 44);icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;icon.disabled = not live;cell.add_child(icon)
+		var type: int = int(game.profiles[i].icon);var tone: Color = ArenaUI.DANGER if i == foe else ArenaUI.MUTED;var faded: bool = game.out[i]
+		icon.draw.connect(func():
+			if type in CharacterCatalog.playable():UnitIcon.draw_team(icon, Rect2(Vector2.ZERO, icon.size), type, tone, .35 if faded else .6 if icon.is_pressed() else 1.0))
+		if live:ArenaUI.bind(icon, _watch.bind(p))
+		# One line under the icon: the name, then 관전 · 탈락 · its HP.
+		var note := Label.new();note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;note.clip_text = true;note.custom_minimum_size.x = 80;note.add_theme_font_size_override("font_size", 11)
+		note.text = "%s · %s" % [String(game.profiles[i].name), "탈락" if game.out[i] else "관전" if live else "HP %s" % ArenaUI.number(game.players[i].guild.state.player_hp)]
+		note.add_theme_color_override("font_color", ArenaUI.GOLD if live else ArenaUI.MUTED);cell.add_child(note)
+
+## 관전: pair `p`'s battle on the board in place of this player's (already over).
+func _watch(p: int) -> void:
+	if is_instance_valid(watch_battle) or not is_instance_valid(battle) or not battle.finished:return
+	var w := BattleManager.new();w.auto_start = false;w.view_team = 0;board.add_child(w)
+	if not game.watch(w, p):board.remove_child(w);w.queue_free();return
+	watch_battle = w;battle.hide();board.battle = w;board.presentation.camera.mirror = false;chat_row.hide()
+	if is_instance_valid(duel):duel.queue_free()
+	result_overlay.hide();watch_bar.show();_update_watch()
+func _stop_watch() -> void:
+	if not is_instance_valid(watch_battle):return
+	game.stop_watching();board.remove_child(watch_battle);watch_battle.queue_free();watch_battle = null
+	if is_instance_valid(battle):battle.show();board.battle = battle
+	board.presentation.camera.mirror = _team() == 1
+	watch_bar.hide();chat_row.show();result_overlay.show();_show_result()
+func _update_watch() -> void:
+	var p: int = game.watch_pair
+	if p < 0 or p >= game.pairs.size():return
+	var a: String = String(game.profiles[int(game.pairs[p].a)].name);var b: String = String(game.profiles[int(game.pairs[p].b)].name) + (" 분신" if game.pairs[p].ghost else "")
+	watch_label.text = "관전 · %s vs %s%s" % [a, b, " · 전투 종료" if watch_battle.finished else ""]
+	match game.phase:
+		MultiMatch.Phase.RESULT:
+			if not game.rewards[me].is_empty():watch_next.text = "보상 선택";watch_next.disabled = false
+			elif game.ready[me]:watch_next.text = "다른 플레이어 대기 중";watch_next.disabled = true
+			else:watch_next.text = "다음 라운드";watch_next.disabled = false
+		MultiMatch.Phase.OVER:watch_next.text = "대전 결과";watch_next.disabled = false
+		_:watch_next.text = "다음 라운드";watch_next.disabled = true
+## 다음 라운드 from the watch: a reward still to pick (or the match's end) goes back to the result.
+func _watch_next() -> void:
+	if game.phase == MultiMatch.Phase.RESULT and game.rewards[me].is_empty():game.next_ready(me);_update_watch();return
+	_stop_watch()
 
 ## After layout the picture takes the height the page has left (so nothing scrolls).
 static func _lowest(c: Control) -> float:
@@ -159,7 +224,12 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 func _show_result() -> void:
 	if game.phase == MultiMatch.Phase.BATTLE:
 		# The guest waits for the host's result.
-		result_heading.text = "다른 대전 진행 중" if game.count > 2 else "결과 확인 중";result_label.text = "";result_lines.text = "";result_subtitle.text = "";result_art.key = "";next_button.disabled = true;_render_reward();return
+		_render_foes()
+		result_heading.text = "결과 대기 중" if game.count > 2 else "결과 확인 중";result_label.text = "";result_lines.text = "";result_art.key = ""
+		result_subtitle.text = "다른 대전이 끝나면 결과가 나옵니다 · 아이콘을 눌러 관전" if game.count > 2 else ""
+		result_heading.add_theme_color_override("font_color", ArenaUI.TEXT)
+		next_button.text = "다음 라운드";next_button.disabled = true;_render_reward();return
+	_render_foes()
 	var over: bool = game.phase == MultiMatch.Phase.OVER
 	var won: bool = (game.winner if over else game.last_winner) == me;var draw: bool = not over and game.last_winner == -1
 	var foe: int = game.opponent(me)
@@ -179,6 +249,10 @@ func _show_result() -> void:
 	if not game.synergy_notes[me].is_empty():lines.append(" · ".join(game.synergy_notes[me]))
 	result_label.text = "\n".join(lines)
 	result_lines.text = ResultLines.bbcode(result_label.text, 16, 2)
+	# The winner's reward cards take the picture's room (nothing scrolls).
+	var picking: bool = game.phase == MultiMatch.Phase.RESULT and not game.rewards[me].is_empty()
+	result_art.visible = not picking
+	foes_row.get_parent().add_theme_constant_override("separation", 6 if picking else 10)
 	_fit_result_art()
 	if over or gone:
 		next_button.text = "대전 결과";next_button.disabled = false
@@ -213,7 +287,10 @@ func _process(delta: float) -> void:
 	retreat_button.hide()
 	if board.editing and not confirmed:game.drafts[me] = _formation()
 	# The result duel once the battle's own ending has played and the result is in.
-	if is_instance_valid(battle) and battle.finished and not end_presenting and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER] and duel_round != game.round_no:
+	if is_instance_valid(watch_battle):
+		# The board keeps showing the watched battle (this player's own ending has played).
+		result_overlay.hide();result_panel.hide();board.presentation.show();_update_watch()
+	elif is_instance_valid(battle) and battle.finished and not end_presenting and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER] and duel_round != game.round_no:
 		duel_round = game.round_no
 		var final: bool = game.phase == MultiMatch.Phase.OVER
 		if final:game.set_meta("finale_shown", true)

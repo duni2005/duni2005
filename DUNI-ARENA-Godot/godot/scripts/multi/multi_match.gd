@@ -7,8 +7,9 @@ extends RefCounted
 ## The players still in are paired at random each round (a repeat of the last opponent is avoided
 ## when it can be); with an odd number, the one left over fights the 분신 of another player: a copy
 ## of that player's guild and deployment that only it fights (the copied player is not touched).
-## The loser of a battle loses LOSS_HP player HP and 1 more for each enemy unit left alive, and
-## picks a reward; a draw counts as a loss for both. The result pays the next round's ROUND_GOLD and
+## The loser of a battle loses LOSS_HP player HP and 1 more for each enemy unit left alive; the
+## winner picks a reward; a draw counts as a loss for both. The next round starts once every player
+## still in has pressed 다음 라운드 (a winner after its reward). The result pays the next round's ROUND_GOLD and
 ## start tokens at once, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round
 ## (LOSER_BONUS times as much after a loss); a new round raises the roster and recruit odds one level.
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
@@ -155,7 +156,7 @@ func _make_player(seed_value: int, index: int) -> TowerController:
 
 ## A new floor of rooms for each player (the same event for all), and the round's pairs.
 func _open_round() -> void:
-	round_no += 1
+	round_no += 1;watch_logs = [];watch_clocks = {};watch_pair = -1;watching = null
 	# The same event on every phone.
 	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
 	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
@@ -334,19 +335,7 @@ func _side_guilds(p: int) -> Array:
 func launch(on: BattleManager, seed_value: int, p: int = -1) -> bool:
 	if p < 0:p = pair_of(local)
 	if phase != Phase.BATTLE or on == null or on.started or p < 0 or p >= pairs.size() or battles.has(p):return false
-	var who: Array = [int(pairs[p].a), int(pairs[p].b)];var guilds: Array = _side_guilds(p)
-	var placements: Array[Dictionary] = []
-	for side in range(2):
-		for f in formations[who[side]]:
-			var at: Vector2 = f.position if side == 0 else Vector2(ArenaMap.BOARD - f.position.x, f.position.y)
-			var placed: Dictionary = BattleUnitFactory.guild_placement(guilds[side], f.member_id, at, side)
-			if not placed.is_empty():placements.append(placed)
-	on.common_combat_enabled = true;on.full_characters_enabled = true
-	on.room_id = "pvp:%d" % round_no;on.synergy_guild = guilds[0]
-	# Each side's synergies come from its own guild.
-	on.synergy_guilds = {0: guilds[0], 1: guilds[1]}
-	on.endgame_at = EndgamePhase.START
-	if not on.start_battle(placements, seed_value + p * 7919):return false
+	if not _start_pair(on, seed_value, p):return false
 	battles[p] = on
 	if local in fighters(p):
 		battle = on
@@ -360,6 +349,60 @@ func launch(on: BattleManager, seed_value: int, p: int = -1) -> bool:
 	on.battle_finished.connect(settle.bind(p))
 	on.unit_died.connect(_card_bounty)
 	return true
+## Pair `p`'s battle on `on` (the same on every phone: the same runs, deployments and seed).
+func _start_pair(on: BattleManager, seed_value: int, p: int, guilds: Array = []) -> bool:
+	var who: Array = [int(pairs[p].a), int(pairs[p].b)]
+	if guilds.is_empty():guilds = _side_guilds(p)
+	var placements: Array[Dictionary] = []
+	for side in range(2):
+		for f in formations[who[side]]:
+			var at: Vector2 = f.position if side == 0 else Vector2(ArenaMap.BOARD - f.position.x, f.position.y)
+			var placed: Dictionary = BattleUnitFactory.guild_placement(guilds[side], f.member_id, at, side)
+			if not placed.is_empty():placements.append(placed)
+	on.common_combat_enabled = true;on.full_characters_enabled = true
+	on.room_id = "pvp:%d" % round_no;on.synergy_guild = guilds[0]
+	# Each side's synergies come from its own guild.
+	on.synergy_guilds = {0: guilds[0], 1: guilds[1]}
+	on.endgame_at = EndgamePhase.START
+	return on.start_battle(placements, seed_value + p * 7919)
+
+## 관전: a player whose battle is over watches another pair's battle, replayed on this phone. It
+## follows the clock the phone computing that battle sends (catching up quickly when it starts
+## late) and repeats each turning point from that phone's log (shared with everyone).
+const WATCH_CATCHUP: int = 8
+var watch_pair: int = -1
+var watching: BattleManager
+## Per pair: the computing phone's battle clock [elapsed, running, received at (usec)].
+var watch_clocks: Dictionary = {}
+## The turning point logs (tp_resolve) of the other pairs' battles this round.
+var watch_logs: Array = []
+func can_watch(p: int) -> bool:
+	return phase == Phase.BATTLE and p >= 0 and p < pairs.size() and not local in fighters(p)
+func watch(on: BattleManager, p: int) -> bool:
+	if not can_watch(p) or on == null or on.started:return false
+	# Copies of the two runs as they went into the battle: the replay may outlast the round (the
+	# next one changes the players' runs).
+	var codec := SaveDomainCodec.new()
+	var guilds: Array = _side_guilds(p).map(func(g):return GuildManager.new(codec.decode(codec.encode(g.state, "run"), "run")))
+	if not _start_pair(on, battle_seed, p, guilds):return false
+	watch_pair = p;watching = on;on.pacer = _watch_pace
+	# Battles with a person in them have turning points (bots alone play without).
+	if fighters(p).any(func(i):return not is_bot(i)):
+		var hands: Array = [TurningPointManager.new(on, guilds[0], 0), TurningPointManager.new(on, guilds[1], 1)]
+		hands[0].pair(hands[1]);hands[0].follower = true;on.turning = hands[0]
+		for m in watch_logs.filter(func(v):return int(v.get("pair", -1)) == p and int(v.get("round", 0)) == round_no):hands[0].receive(m)
+	return true
+func stop_watching() -> void:
+	watch_pair = -1;watching = null
+func _watch_pace() -> int:
+	if not is_instance_valid(watching) or watching.clock.state != BattleClock.State.NORMAL:return 1
+	var c: Array = watch_clocks.get(watch_pair, [])
+	if c.size() < 4 or int(c[0]) != round_no:return 1
+	var since: float = minf((Time.get_ticks_usec() - int(c[3])) / 1e6, .3) if c[2] else 0.0
+	var gap: float = float(c[1]) + since - watching.clock.elapsed
+	if gap > PACE_SLACK:return mini(1 + int(gap * Engine.physics_ticks_per_second), WATCH_CATCHUP)
+	if gap < -PACE_SLACK:return 0
+	return 1
 
 ## Host: the battles with no person in them run unseen here.
 func _start_hidden() -> void:
@@ -368,13 +411,17 @@ func _start_hidden() -> void:
 		if authority(p) != local or local in fighters(p):continue
 		var b := BattleManager.new();b.auto_start = false;b.name = "Unseen%d" % p;stage.add_child(b);b.set_physics_process(false);b.hide()
 		if not launch(b, battle_seed, p):b.queue_free()
+## A frame's unseen battles stop after HIDDEN_BUDGET ms (a phone keeps its frame rate); each
+## still takes at least one step a frame, so none falls behind the battle on screen.
+const HIDDEN_BUDGET: int = 3000
 func _step_hidden() -> void:
+	var until: int = Time.get_ticks_usec() + HIDDEN_BUDGET
 	for p in battles:
 		var b: BattleManager = battles[p]
 		if not is_instance_valid(b) or b == battle or b.finished or not b.is_inside_tree() or b.is_physics_processing():continue
 		for k in range(HIDDEN_STEPS):
 			b.simulate(1.0 / 60.0)
-			if b.finished:break
+			if b.finished or Time.get_ticks_usec() >= until:break
 func _clear_battles() -> void:
 	for p in battles:
 		var b = battles[p]
@@ -403,7 +450,8 @@ func _enable_turning(p: int) -> void:
 	if pairs[p].ghost:mine.bot = func(_m):pass
 	elif is_bot(other):mine.bot = bot_of(other).play_cards
 	else:mine.remote = authority(p) == local
-	mine.sent.connect(func(m):m.round = round_no;turning_sent.emit(m))
+	mine.share = not mine.follower
+	mine.sent.connect(func(m):m.round = round_no;m.pair = p;turning_sent.emit(m))
 	on.turning = mine
 	for m in turning_inbox.filter(func(v):return int(v.get("round", 0)) == round_no):mine.receive(m)
 	turning_inbox.clear()
@@ -412,6 +460,8 @@ func _enable_turning(p: int) -> void:
 var host_clock: Array = []
 ## The authority's battle clock (MultiNet sends it a few times a second during the battle).
 func clock_message(message: Dictionary) -> void:
+	if message.has("pair") and int(message.pair) != pair_of(local):
+		watch_clocks[int(message.pair)] = [int(message.get("round", 0)), float(message.get("e", 0)), bool(message.get("run", false)), Time.get_ticks_usec()];return
 	host_clock = [int(message.get("round", 0)), float(message.get("e", 0)), bool(message.get("run", false)), Time.get_ticks_usec()]
 ## A replay: physics steps for this tick, catching up (up to 4) when its battle is behind the
 ## authority's and holding (0) when it is ahead; 1 otherwise.
@@ -428,6 +478,12 @@ func pace_steps() -> int:
 func turning_message(message: Dictionary) -> void:
 	var at: int = int(message.get("round", 0))
 	if at < round_no:return
+	# Another pair's turning point log: for watching it.
+	if message.has("pair") and int(message.pair) != pair_of(local):
+		if String(message.get("t", "")) != "tp_resolve":return
+		watch_logs.append(message)
+		if at == round_no and is_instance_valid(watching) and watching.turning != null and int(message.pair) == watch_pair:watching.turning.receive(message)
+		return
 	if at == round_no and phase == Phase.BATTLE and is_instance_valid(battle) and battle.started and battle.turning != null:battle.turning.receive(message)
 	else:turning_inbox.append(message)
 
@@ -491,10 +547,9 @@ func _settle_all(all) -> void:
 			state.count_card_win(state.card_loadout)
 			state.card_loadout.clear();state.tower.phase = &"route"
 			rewards[i] = [];reward_rerolls[i] = 0
-			if won == i:continue
+			if won == i:_roll_reward(i);continue
 			var before: float = state.player_hp
 			state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive_units[1 - side]);hp_lost[i] = roundi(before - state.player_hp)
-			_roll_reward(i)
 	_eliminate(alive().filter(func(i):return players[i].guild.state.player_hp <= 0))
 	if _check_over():return
 	# The next round's gold and tokens come with the result (more for a loser).
