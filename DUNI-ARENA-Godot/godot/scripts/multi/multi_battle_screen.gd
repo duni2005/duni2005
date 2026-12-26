@@ -17,13 +17,22 @@ var duel_round: int = 0
 var duel: MultiDuel
 ## 마법 토큰 상점 (학회), as on the tower's result page.
 var shop_button: Button
+## The result page, laid out as the tower's: round and wallet on top, then a window with the
+## mood behind it (gold for a win, red for a loss), the title, the picture, the numbers in an
+## inset box, the loser's rewards and the actions.
+var result_emblem: PanelEmblem
+var result_art: ResultArt
+var result_subtitle: Label
+var result_lines: RichTextLabel
+var result_page_title: Label
+var fit_run: int = 0
 
 func _ready() -> void:
 	guild = game.players[me].guild
 	# Over the network both phones must play the same battle: no hand-cast 초월, no speed change.
 	full_character_debug = not _networked()
 	room = RoomState.new("pvp:%d" % game.round_no);room.floor_index = game.round_no - 1;room.source_run_id = guild.state.run_id
-	_build_ui();begin_deployment()
+	_build_ui();begin_deployment();_build_result_page()
 	title_label = status.get_parent().get_child(0)
 	title_label.add_theme_font_override("font", ArenaUI.heading_font());title_label.add_theme_font_size_override("font_size", 18);title_label.custom_minimum_size.y = 44
 	var nav := HBoxContainer.new();title_label.add_child(nav);nav.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);nav.offset_bottom = 44;nav.alignment = BoxContainer.ALIGNMENT_END
@@ -46,6 +55,49 @@ func _ready() -> void:
 	_sync()
 
 func _networked() -> bool:return game.follower or game.remote >= 0
+
+func _build_result_page() -> void:
+	for control in [result_heading, result_scroll, result_actions, result_banner]:control.get_parent().remove_child(control)
+	result_heading.show();result_banner.heading = null
+	for child in result_overlay.get_children():result_overlay.remove_child(child);child.queue_free()
+	result_overlay.color = ArenaUI.BACKGROUND
+	var margin := MarginContainer.new();margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);result_overlay.add_child(margin);ArenaUI.safe_margin(margin)
+	var page := VBoxContainer.new();margin.add_child(page)
+	result_page_title = Label.new();result_page_title.custom_minimum_size.y = 44;result_page_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;result_page_title.add_theme_font_override("font", ArenaUI.heading_font());result_page_title.add_theme_font_size_override("font_size", 19);page.add_child(result_page_title)
+	var wallet := WalletBar.new();wallet.guild = guild;page.add_child(wallet)
+	result_panel = PanelContainer.new();result_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL;result_panel.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.window_style()));page.add_child(result_panel)
+	result_emblem = PanelEmblem.new();result_emblem.mode = "result";result_panel.add_child(result_emblem)
+	var inset := MarginContainer.new();inset.add_theme_constant_override("margin_top", 10);inset.add_theme_constant_override("margin_bottom", 10);result_panel.add_child(inset)
+	var column := VBoxContainer.new();column.name = "ResultColumn";column.add_theme_constant_override("separation", 10);column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN;inset.add_child(column)
+	result_banner.hide();column.add_child(result_banner)
+	result_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font", ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size", 44);column.add_child(result_heading)
+	result_subtitle = Label.new();result_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size", 14);result_subtitle.add_theme_color_override("font_color", ArenaUI.MUTED);column.add_child(result_subtitle)
+	result_art = ResultArt.new();result_art.custom_minimum_size = Vector2(260, 150);column.add_child(result_art)
+	var box_center := CenterContainer.new();column.add_child(box_center)
+	var box := PanelContainer.new();box.custom_minimum_size = Vector2(300, 76);var style := ArenaUI.card_style();style.content_margin_left = 24;style.content_margin_right = 24;style.content_margin_top = 12;style.content_margin_bottom = 12;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
+	var lines := VBoxContainer.new();lines.alignment = BoxContainer.ALIGNMENT_CENTER;box.add_child(lines)
+	result_lines = ResultLines.label(16);lines.add_child(result_lines)
+	# result_label keeps the plain text (the box shows it with icons and colours).
+	column.add_child(result_scroll);result_scroll.hide();column.add_child(result_actions)
+	next_button.custom_minimum_size.x = 160;ArenaUI.with_icon(next_button, "play", 14, true)
+
+## After layout the picture takes the height the page has left (so nothing scrolls).
+static func _lowest(c: Control) -> float:
+	var y: float = c.get_global_rect().end.y
+	for child in c.get_children():
+		if child is Control and child.visible:y = maxf(y, _lowest(child))
+	return y
+func _fit_result_art() -> void:
+	fit_run += 1;var run: int = fit_run;var shown: int = 0
+	for i in range(600):
+		await get_tree().process_frame;await get_tree().process_frame
+		if run != fit_run or not is_instance_valid(result_art):return
+		if not result_art.is_visible_in_tree():continue
+		shown += 1
+		if shown > 30:return
+		var free: float = result_overlay.get_global_rect().end.y - 40 - _lowest(result_art.get_parent())
+		var next: float = clampf(result_art.custom_minimum_size.y + free, 60, minf(210, get_viewport_rect().size.x * .5))
+		if absf(next - result_art.custom_minimum_size.y) >= 1:result_art.custom_minimum_size.y = next
 
 ## 길드: items and units before the battle (as the tower's deployment screen).
 func _open_management() -> void:
@@ -100,15 +152,25 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 func _show_result() -> void:
 	if game.phase == MultiMatch.Phase.BATTLE:
 		# The guest waits for the host's result.
-		result_heading.text = "결과 확인 중";result_label.text = "";next_button.disabled = true;_render_reward();return
-	var won: bool = game.last_winner == me;var draw: bool = game.last_winner == -1
+		result_heading.text = "결과 확인 중";result_label.text = "";result_lines.text = "";result_subtitle.text = "";result_art.key = "";next_button.disabled = true;_render_reward();return
+	var over: bool = game.phase == MultiMatch.Phase.OVER
+	var won: bool = (game.winner if over else game.last_winner) == me;var draw: bool = not over and game.last_winner == -1
 	var mine: RunState = guild.state;var theirs: RunState = game.players[1 - me].guild.state
-	result_heading.text = "승리!" if won else "무승부" if draw else "패배"
-	result_label.text = "%.1f초\n내 HP %s%s · 상대 HP %s" % [battle.result.elapsed if battle.result != null else 0.0, ArenaUI.hp(mine.player_hp, mine.player_max_hp), " (-%d)" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", ArenaUI.hp(theirs.player_hp, theirs.player_max_hp)]
-	if not game.synergy_notes[me].is_empty():result_label.text += "\n" + " · ".join(game.synergy_notes[me])
-	if game.phase == MultiMatch.Phase.RESULT:result_label.text += "\n다음 라운드 골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y]
-	if game.phase == MultiMatch.Phase.OVER:
-		result_label.text += "\n대전 종료"
+	result_page_title.text = "라운드 %d · 결과" % game.round_no
+	result_heading.text = ("대전 승리!" if won else "대전 패배") if over else "무승부" if draw else "전투 승리!" if won else "전투 패배"
+	var tint: Color = ArenaUI.GOLD if won else ArenaUI.MUTED if draw else ArenaUI.DANGER
+	result_heading.add_theme_color_override("font_color", tint)
+	result_subtitle.text = "%.1f초" % (battle.result.elapsed if battle.result != null else 0.0) + (" · 대전 종료" if over else "")
+	result_art.key = "victory" if won else "" if draw else "defeat";result_art.icon = "battle";result_art.accent = tint;result_art.queue_redraw()
+	result_emblem.tint = Color("f0d490") if won else Color("8a96c8");result_emblem.mood = "gold" if won else "" if draw else "red"
+	result_panel.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.window_style(Color("a88a4a") if won else ArenaUI.WINDOW_RIM)))
+	var lines: PackedStringArray = ["내 HP %s%s · 상대 HP %s" % [ArenaUI.number(mine.player_hp), " -%d" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", ArenaUI.number(theirs.player_hp)]]
+	if game.phase == MultiMatch.Phase.RESULT:lines.append("골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y])
+	if not game.synergy_notes[me].is_empty():lines.append(" · ".join(game.synergy_notes[me]))
+	result_label.text = "\n".join(lines)
+	result_lines.text = ResultLines.bbcode(result_label.text, 16, 2)
+	_fit_result_art()
+	if over:
 		next_button.text = "대전 결과";next_button.disabled = false
 	else:
 		var waiting: bool = game.ready[me]

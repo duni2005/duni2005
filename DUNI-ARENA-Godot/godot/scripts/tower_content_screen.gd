@@ -279,7 +279,8 @@ func render_recruit(node: RoomState) -> void:
 	# 잠금: keeps these candidates for the next recruit room.
 	var lock: Button=button(reroll_row,"잠김" if locked else "잠금",_action.bind(&"lock_recruit"),"Lock");ArenaUI.quiet(lock,locked);ArenaUI.with_icon(lock,"locked",16);lock.custom_minimum_size.x=84
 	if deal_cards:deal_cards=false;UiMotion.deal(grid.get_children())
-## 길드원 추방: pick a unit (its own scrolling grid), see what it wears, then pay to send it away;
+## 길드원 추방: pick a unit (its own scrolling grid; tap it again for its unit sheet), see what it
+## wears, then pay to send it away;
 ## its gear goes back to the inventory. The last living unit cannot be sent away.
 var dismiss_pick: String=""
 func render_dismiss() -> void:
@@ -293,7 +294,11 @@ func render_dismiss() -> void:
 		var stats: UnitCombatStats=guild.member_stats(member)
 		var card:=ArenaCard.new();card.name=member.member_id;card.card_type="mini_member";card.type_id=member.unit_type_id;card.subtitle="%s · Lv.%d"%[ArenaUI.member_label(member.member_id),member.level];card.hp=member.current_hp;card.hp_max=stats.max_hp;card.dead=not member.is_alive()
 		card.custom_minimum_size=Vector2(70,88);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.show_member(guild,member,stats.max_hp);card.toggle_mode=true;card.set_pressed_no_signal(member.member_id==dismiss_pick)
-		var id: String=member.member_id;ArenaUI.bind(card,func():dismiss_pick=id;call_deferred("render"));grid.add_child(card)
+		# Tapping the chosen unit again opens its unit sheet (as in the guild screen).
+		var id: String=member.member_id;var m: GuildMemberState=member
+		ArenaUI.bind(card,func():
+			if id==dismiss_pick:card.set_pressed_no_signal(true);UnitInfoSheet.open(self,m.unit_type_id,guild.member_stats(m),m,null,guild);return
+			dismiss_pick=id;call_deferred("render"));grid.add_child(card)
 	var picked: GuildMemberState=guild.get_member(dismiss_pick);var data: UnitData=guild.definition(picked.unit_type_id);var gear: Array=controller.content.inventory.equipped(dismiss_pick)
 	var panel:=PanelContainer.new();panel.name="DismissDetail";panel.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style(Color("86504b"),Color("1c1416"))));content_box.add_child(panel)
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",4);panel.add_child(box)
