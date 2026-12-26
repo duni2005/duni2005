@@ -4070,7 +4070,15 @@ func multi_match(tree: SceneTree) -> void:
 	p0.player_hp=12;var r:=BattleResult.new();r.end_reason=BattleEndReason.Value.DEFEAT;r.winner_team=1;m.settle(r)
 	verify(m.phase==MultiMatch.Phase.OVER and m.winner==1,"0 HP: the match is lost")
 	var n:=MultiMatch.new(12);n.players[1].guild.state.guild_members.clear();n.rooms_ready(0);n.rooms_ready(1)
-	verify(n.phase==MultiMatch.Phase.OVER and n.winner==0,"no unit to deploy: the match is lost")
+	verify(n.phase==MultiMatch.Phase.PREP and not n.out[1],"no unit to deploy: still in the match (전투 준비)")
+	n.submit(0,[]);n.submit(1,[])
+	var nb:=BattleManager.new();nb.auto_start=false;tree.root.add_child(nb);nb.set_physics_process(false)
+	verify(n.phase==MultiMatch.Phase.BATTLE and n.formations[1].is_empty() and n.launch(nb,n.battle_seed),"…the battle starts with nobody on its side")
+	var hp_before: float=n.players[1].guild.state.player_hp
+	step(nb,BattleManager.EMPTY_SIDE_HOLD*.5);verify(not nb.finished,"…it is shown for a moment")
+	step(nb,BattleManager.EMPTY_SIDE_HOLD+.2)
+	verify(nb.finished and nb.result.winner_team==0 and n.players[1].guild.state.player_hp<hp_before,"…then it is lost: 패배 and HP lost")
+	nb.free()
 	# Over the network: the host runs the phases, the guest follows them.
 	var host:=MultiMatch.new(21);host.remote=1;var guest:=MultiMatch.new(21);guest.follower=true;guest.local=1
 	var out: Array=[];guest.sent.connect(func(msg):out.append(msg))

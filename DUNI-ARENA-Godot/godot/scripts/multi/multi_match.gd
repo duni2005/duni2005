@@ -284,13 +284,7 @@ func _enter_prep() -> void:
 	# Whatever room a player is in closes.
 	for c in players:
 		c.guild.state.tower.phase = &"deploy";c.guild.state.card_loadout.clear()
-	if not follower:
-		# A player with no unit left is out; the others are paired again.
-		var empty: Array = alive().filter(func(i):return players[i].guild.living_members().is_empty())
-		if not empty.is_empty():
-			_eliminate(empty)
-			if _check_over():return
-			_pair_up()
+	# A player with no unit left still fights: its battle starts and is lost (see _start_pair).
 	phase = Phase.PREP;time_left = PREP_TIME;_reset_ready()
 	for i in range(count):formations[i] = [];drafts[i] = []
 	changed.emit()
@@ -305,12 +299,6 @@ func submit(i: int, formation: Array) -> void:
 	if _all_ready():_begin_battle();return
 	changed.emit()
 func _begin_battle() -> void:
-	# A side with nothing to deploy is out.
-	var empty: Array = alive().filter(func(p):return formations[p].is_empty())
-	if not empty.is_empty():
-		_eliminate(empty)
-		if _check_over():return
-		_pair_up()
 	battle_seed = rng.randi();phase = Phase.BATTLE;results = {};ghosts = {}
 	_start_hidden()
 	changed.emit()
@@ -370,6 +358,8 @@ func _start_pair(on: BattleManager, seed_value: int, p: int, guilds: Array = [])
 	# Each side's synergies come from its own guild.
 	on.synergy_guilds = {0: guilds[0], 1: guilds[1]}
 	on.endgame_at = EndgamePhase.START
+	# A side with nothing placed: the battle still starts and that side loses once it has begun.
+	if placements.filter(func(x):return int(x.team) == 0).is_empty() or placements.filter(func(x):return int(x.team) == 1).is_empty():on.set_meta("empty_side", true)
 	return on.start_battle(placements, seed_value + p * 7919)
 
 ## 관전: a player whose battle is over watches another pair's battle, replayed on this phone. It

@@ -334,11 +334,15 @@ func _on_unit_died(unit: BattleUnit, source) -> void:
 	unit_died.emit(unit, source)
 	# Never decide victory during individual damage: other contacts may still kill.
 
+const EMPTY_SIDE_HOLD: float = 1.5
 func check_outcome() -> void:
 	if not started or finished or ending:
 		return
 	if run_end_requested:
 		finish_with_reason(BattleEndReason.Value.RUN_ENDED, -1)
+		return
+	# 멀티: a side that placed nobody loses only once the battle is visibly under way.
+	if has_meta("empty_side") and clock.elapsed < EMPTY_SIDE_HOLD:
 		return
 	var factions: Dictionary = {}
 	for unit in units:

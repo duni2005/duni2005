@@ -178,7 +178,8 @@ func _formation() -> Array:
 ## 확정: this deployment goes in; the battle starts when the other player is set too.
 func start_battle() -> void:
 	if not board.editing or card_stage or confirmed or game.phase != MultiMatch.Phase.PREP:return
-	if plan.entries().is_empty():status.text = "유닛을 배치하세요";return
+	# With nobody left to place, 확정 starts the battle anyway (it is lost).
+	if plan.entries().is_empty() and not game.auto_formation(me).is_empty():status.text = "유닛을 배치하세요";return
 	confirmed = true;management_dialog.hide()
 	game.submit(me, _formation())
 
