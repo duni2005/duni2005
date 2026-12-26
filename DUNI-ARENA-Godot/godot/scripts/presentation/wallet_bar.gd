@@ -138,7 +138,7 @@ func _draw() -> void:
 	for kind in pulses:
 		var c: Color=Color("ffdb75") if kind=="gold" else Color("92e6ff")
 		draw_style_box(ArenaUI.box(Color(c,float(pulses[kind])*.22),Color(c,float(pulses[kind])*1.4)),Rect2(2 if kind=="gold" else w,2,w-3,64))
-	ArenaIcon.draw(self,Vector2(18,16),"gold",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w+16,16),"gem",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w*2+14,16),"heart",16,Color.WHITE)
+	ArenaIcon.draw(self,Vector2(18,16),"gold",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w+16,16),"gem",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w*2+14,16),"player_hp",16,Color.WHITE)
 	draw_string(font,Vector2(30,20),"골드",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
 	var amount: String=ArenaUI.grouped(int(round(shown_gold if shown_gold>=0 else guild.state.gold)))
 	_figure(numbers,Vector2(12,48),amount,26,"gold")
@@ -148,10 +148,10 @@ func _draw() -> void:
 	_figure(numbers,Vector2(w+10,48),str(int(round(shown_tokens if shown_tokens>=0 else guild.state.tokens))),26,"gem")
 	draw_string(font,Vector2(w*2+26,20),"플레이어 HP",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
 	var health: String=str(ceili(guild.state.player_hp));var health_width: float=numbers.get_string_size(health,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
-	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,26,ArenaUI.HP)
+	draw_string(numbers,Vector2(w*2+8,48),health,HORIZONTAL_ALIGNMENT_LEFT,-1,26,ArenaUI.PLAYER_HP)
 	draw_string(numbers,Vector2(w*2+13+health_width,48),"/ %d"%ceili(guild.state.player_max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	var bar_w: float=maxf(12,size.x-w*2-20)
-	ArenaUI.bar(self,Rect2(w*2+8,55,bar_w,4),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
+	ArenaUI.bar(self,Rect2(w*2+8,55,bar_w,4),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.PLAYER_HP,Color("26304a"))
 	_draw_floats(numbers,{"gold":Vector2(16+gold_width+12,40),"gem":Vector2(w+52,40)})
 	_draw_trials()
 func _draw_compact() -> void:
@@ -160,15 +160,15 @@ func _draw_compact() -> void:
 	for kind in pulses:
 		var c: Color=Color("ffdb75") if kind=="gold" else Color("92e6ff")
 		draw_style_box(ArenaUI.box(Color(c,float(pulses[kind])*.22),Color(c,float(pulses[kind])*1.4)),Rect2(2 if kind=="gold" else w,2,w-3,36))
-	ArenaIcon.draw(self,Vector2(18,21),"gold",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w+16,21),"gem",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w*2+14,21),"heart",16,Color.WHITE)
+	ArenaIcon.draw(self,Vector2(18,21),"gold",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w+16,21),"gem",16,Color.WHITE);ArenaIcon.draw(self,Vector2(w*2+14,21),"player_hp",16,Color.WHITE)
 	_figure(numbers,Vector2(32,29),ArenaUI.grouped(int(round(shown_gold if shown_gold>=0 else guild.state.gold))),22,"gold")
 	_figure(numbers,Vector2(w+30,29),str(int(round(shown_tokens if shown_tokens>=0 else guild.state.tokens))),22,"gem")
 	_draw_floats(numbers,{"gold":Vector2(w-34,26),"gem":Vector2(w+64,26)})
 	var health: String="%d / %d"%[ceili(guild.state.player_hp),ceili(guild.state.player_max_hp)];var hw: float=numbers.get_string_size(health,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
-	draw_string(numbers,Vector2(w*2+28,29),health,HORIZONTAL_ALIGNMENT_LEFT,-1,22,ArenaUI.HP)
+	draw_string(numbers,Vector2(w*2+28,29),health,HORIZONTAL_ALIGNMENT_LEFT,-1,22,ArenaUI.PLAYER_HP)
 	var bar_x: float=w*2+36+hw;var bar_w: float=size.x-bar_x-14
 	if bar_w>24:
-		ArenaUI.bar(self,Rect2(bar_x,18,bar_w,5),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.HP,Color("26304a"))
+		ArenaUI.bar(self,Rect2(bar_x,18,bar_w,5),clampf(guild.state.player_hp/maxf(1,guild.state.player_max_hp),0,1),ArenaUI.PLAYER_HP,Color("26304a"))
 ## A wallet figure; right after a roll lands it pops up a little and flashes from white back to gold.
 func _figure(font: Font,at: Vector2,text: String,font_size: int,kind: String) -> void:
 	var color: Color=ArenaUI.GOLD

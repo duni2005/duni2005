@@ -37,7 +37,7 @@ const TERMS = [
 	["실명", "status/blind", Color("ff7f8a")], ["매혹", "status/charm", Color("ff8fc8")],
 	["도발", "status/taunt", Color("ffb05e")], ["넉백", "status/knockback", Color("ffb05e")], ["놓침", "status/disarmed", Color("ffb05e")],
 	# 자원.
-	["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
+	["플레이어 HP", "player_hp", Color("ff5a72")], ["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["토큰", "gem", Color("8fd0ff")],
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.

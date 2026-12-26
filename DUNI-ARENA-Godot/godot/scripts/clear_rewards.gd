@@ -15,7 +15,7 @@ const AMOUNTS = {
 	&"heal": {&"common": 5, &"rare": 10, &"epic": 15, &"legendary": 25},
 	&"restore": {&"common": .10, &"rare": .15, &"epic": .22, &"legendary": .30},
 }
-const ICONS = {&"tokens": "gem", &"gold": "gold", &"heal": "heart", &"restore": "rest"}
+const ICONS = {&"tokens": "gem", &"gold": "gold", &"heal": "player_hp", &"restore": "rest"}
 
 ## `count` rewards for a room on a floor (grade odds from ItemRewards.odds).
 ## The choices never repeat: different items, different cards, and at most one of each amount
