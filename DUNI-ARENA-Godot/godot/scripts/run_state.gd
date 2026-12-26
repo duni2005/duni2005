@@ -15,10 +15,7 @@ var player_hp: float = 100.0:
 	set(value):
 		if not is_finite(value):
 			return
-		var before: float = player_hp
 		player_hp = clampf(value, 0, player_max_hp)
-		# 빛의 시련: player HP restored.
-		if player_hp > before:SynergyCatalog.light_event(self, &"heal", player_hp - before)
 		if player_hp <= 0:
 			game_over = true
 			game_over_reason = GameOverReason.PLAYER_HP
@@ -47,7 +44,7 @@ var roster_level: int = 0
 var odds_level: int = 0
 ## Mango faith stacks from offerings at mango saplings; a blessing spends them all.
 var mango_faith: int = 0
-## 시너지 progress that outlives a battle (SynergyCatalog): 빛의 시련 of the floor, and later more.
+## 시너지 progress that outlives a battle (SynergyCatalog): 신성, 월급, 마법 토큰 and more.
 var synergy_state: Dictionary = {}
 ## A one-time note from the save conversion (removed items refunded), shown after continuing.
 var item_notice: String = ""

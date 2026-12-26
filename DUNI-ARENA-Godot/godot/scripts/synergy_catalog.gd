@@ -104,8 +104,9 @@ const DEFS = {
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
 	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [41, 42, 50, 53], "steps": [2, 4], "effect": &"gift",
 		"text": "크리스마스 유닛. 전투가 끝날 때마다(승리 · 패배 · 후퇴) 무작위 선물을 받습니다: 골드 · 토큰 · 아이템 · 전략카드 · 생존 유닛 회복.", "later": ""},
-	LIGHT: {"name": "환상", "glyph": "환", "color": Color("ffe27a"), "kind": &"main", "units": [5, 28, 42, 60, 71], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
-		"text": "환상 유닛의 공격력이 증가합니다.\n빛의 시련: 층마다 빛의 시련이 주어집니다(챕터 1: 2개 · 2: 3개 · 3: 4개 · 4: 5개). 그 층에서 마지막 전투에 환상이 활성화되어 있으면 그 전투부터 다음 전투 전까지 시련을 달성할 수 있습니다.\n신성: 시련을 완수하면 난이도에 따라 신성 스택(쉬움 1 · 어려움 2 · 매우 어려움 3)을 얻습니다. 신성 1당 환상 유닛의 공격력이 3% 증가합니다.", "later": ""},
+	LIGHT: {"name": "환상", "glyph": "환", "color": Color("ffe27a"), "kind": &"main", "units": [5, 28, 42, 60, 71], "steps": MAIN_STEPS, "effect": &"main", "attack": [.30, .50, 1.20],
+		"comet_per": [20, 15, 10], "comet_radius": [130.0, 170.0, 220.0], "comet_share": [2.5, 4.0, 6.5],
+		"text": "환상 유닛의 공격력이 증가합니다.\n찬란한 혜성: 터닝포인트가 끝나면 적 근처 무작위 위치에 거대한 빛의 혜성이 떨어져 큰 피해를 줍니다. 혜성에 맞은 적 1명당 신성 1을 얻습니다(혜성 하나당 최대 4). 혜성은 1개에 신성 20마다 1개씩 더 떨어집니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [13, 26, 30, 43, 60], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
 	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "kind": &"main", "units": [25, 38, 45, 53, 67], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_hp": [.004, .01, .05], "gear": [1, 3, 4],
@@ -240,6 +241,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			if d.has("win"):text += " · 승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
+			if d.has("comet_per"):text += " · 혜성 범위 %d · 피해 ×%s · 신성 %d당 혜성 +1" % [int(d.comet_radius[i]), str(d.comet_share[i]), int(d.comet_per[i])]
 			if d.has("volley"):text += " · 일제사격 %d발" % int(d.volley[i])
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
@@ -332,13 +334,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		if active.has(VITALITY):
 			for u in battle.units.filter(func(v):return v.team == team):u.healing_received *= 1 + _share(VITALITY, active[VITALITY], u)
 		if active.has(WILD):summon_beast(battle, units, int(active[WILD]), g)
-		# 빛의 시련: this battle opens (or closes) the floor's trials; 신성 lifts its units.
-		if g != null and g.state.tower != null:
-			light_trials(g.state).open = active.has(LIGHT)
-			if team == 0:battle.set_meta("divinity_start", divinity(g.state))
-			if active.has(LIGHT):
-				for u in units.filter(func(v):return LIGHT in of(v.data.type_id)):u.synergy_attack *= 1 + DIVINITY_ATTACK * divinity(g.state)
-			if active.size() >= 3:light_event(g.state, &"synergy3", 1, battle, team)
+		# 찬란한 혜성: the side's 신성 (the run's in the tower; this battle's elsewhere).
+		battle.synergy_counts["divinity_%d" % team] = divinity(g.state) if g != null and g.state.tower != null else 0
+		if g != null and g.state.tower != null:battle.set_meta("divinity_run_%d" % team, g.state)
 		# 강인한 결의: extra max HP, filled at the start; it comes off again when the battle is saved.
 		if active.has(RESOLVE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):
@@ -622,6 +620,7 @@ static func tick(battle, delta: float) -> void:
 		battle.synergy_bombs.remove_at(i)
 		if bomb.get("flare", false):_flare_blast(battle, bomb);continue
 		if bomb.get("soul", false):_raise_believer(battle, bomb);continue
+		if bomb.get("comet", false):_comet_blast(battle, bomb);continue
 		var side: Array = battle.units.filter(func(u):return u.alive and u.team == int(bomb.team))
 		battle.emit_combat_event(&"bomb_blast", bomb.point, {"radius": bomb.radius})
 		if side.is_empty():continue
@@ -894,77 +893,49 @@ static func christmas_gift(guild: GuildManager, battle, rng: RandomNumberGenerat
 	if picked.is_empty():guild.state.gold += 500;return {"kind": &"gold", "text": "골드 +500 G"}
 	InventoryService.new(guild.state).give(picked[0])
 	return {"kind": kind, "text": "%s %s" % [ItemCatalog.grade_name(picked[0]), ItemCatalog.get_item(picked[0]).display_name]}
-## 빛의 시련: each floor gives LIGHT_SLOTS[chapter] trials (one of LIGHT_TRIALS each, seeded by
-## the run and floor; a slot's level sets its 신성). The floor's trials count only while open: the
-## floor's last battle had 빛의 시련 on (from that battle until the next one). A done trial adds
-## DIVINITY[level] 신성 for the rest of the run; a new floor brings new trials, closed.
-## kind → [text, goal, event].
-const LIGHT_TRIALS = {
-	&"expel2": ["길드원 2명 추방하기", 2, &"expel"],
-	&"heal5": ["플레이어 HP 5 이상 회복하기", 5, &"heal"],
-	&"equip2": ["유닛들에게 아이템 2개 장착하기", 2, &"equip"],
-	&"retreat1": ["전투 1회 후퇴하기", 1, &"retreat"],
-	&"retreat2": ["전투 2회 후퇴하기", 2, &"retreat"],
-	&"expel1": ["길드원 1명 추방하기", 1, &"expel"],
-	&"roster1": ["길드 인원 한도 1회 늘리기", 1, &"roster"],
-	&"sortie1": ["출정 가능 수 1회 늘리기", 1, &"sortie"],
-	&"unconquered": ["정복하지 않고 다음 층 입장하기", 1, &"unconquered"],
-	&"deaths2": ["유닛 2명 사망시키기", 2, &"death"],
-	&"revive2": ["유닛 2명 부활시키기", 2, &"revive"],
-	&"cards5": ["전략카드 5번 사용하기", 5, &"card"],
-	&"short_win": ["최대 출정 수보다 2명 적게 출정해 승리하기", 1, &"short_win"],
-	&"synergy3": ["한 전투에 시너지 3종류 이상 활성화하기", 1, &"synergy3"],
-}
-## Trial levels per chapter (0 쉬움, 1 어려움, 2 매우 어려움); later chapters use the last row.
-const LIGHT_SLOTS = [[0, 0], [0, 1, 1], [1, 1, 1, 2], [1, 1, 2, 2, 2]]
-const LIGHT_LEVELS = ["쉬움", "어려움", "매우 어려움"]
-const DIVINITY = [1, 2, 3]
-const DIVINITY_ATTACK: float = .03
+## 찬란한 혜성 (환상): after each turning point, 1 comet (+1 per DEFS comet_per 신성, at most
+## COMET_MAX) falls near a random enemy: `comet_share` of the strongest 환상 unit's basic damage to
+## every enemy within `comet_radius` (against its defense); each enemy hit gives 1 신성 (at most COMET_HITS a comet).
+## In the tower the 신성 stays with the run.
+const COMET_FALL: float = .9
+const COMET_GAP: float = .25
+const COMET_HITS: int = 4
+const COMET_MAX: int = 10
 static func divinity(run: RunState) -> int:return int(run.synergy_state.get("divinity", 0))
-## The current floor's trials {floor, open, trials: [{kind, level, progress, done}]}, made anew
-## (closed) when the party stands on another floor.
-static func light_trials(run: RunState) -> Dictionary:
-	var floor_index: int = run.strategy_progress.current_depth
-	var state = run.synergy_state.get("light", {})
-	if state is Dictionary and state.has("trials") and int(state.floor) == floor_index:return state
-	var chapter: int = run.tower.map.floors[floor_index].chapter_index if run.tower != null and floor_index < run.tower.map.floors.size() else floor_index / 5 + 1
-	var levels: Array = LIGHT_SLOTS[clampi(chapter - 1, 0, LIGHT_SLOTS.size() - 1)]
-	var rng := RandomNumberGenerator.new();rng.seed = hash("%s:light:%d" % [run.run_id, floor_index])
-	var kinds: Array = LIGHT_TRIALS.keys()
-	for i in range(kinds.size() - 1, 0, -1):
-		var k: int = rng.randi_range(0, i);var t = kinds[i];kinds[i] = kinds[k];kinds[k] = t
-	var trials: Array = []
-	for i in range(levels.size()):trials.append({"kind": String(kinds[i]), "level": int(levels[i]), "progress": 0.0, "done": false})
-	state = {"floor": floor_index, "open": false, "trials": trials}
-	run.synergy_state["light"] = state
-	return state
-static func light_open(run: RunState) -> bool:return run != null and run.tower != null and bool(light_trials(run).open)
-static func light_text(trial: Dictionary) -> String:
-	var d: Array = LIGHT_TRIALS[StringName(trial.kind)]
-	return "%s (%d/%d)" % [d[0], mini(int(float(trial.progress)), int(d[1])), int(d[1])]
-## Something a trial counts happened (`event` × `amount`); counts only while the floor's trials are
-## open. Returns the 신성 gained; with `battle`, a trial done shows on the field.
-static func light_event(run: RunState, event: StringName, amount: float = 1.0, battle = null, team: int = 0) -> int:
-	if not light_open(run) or amount <= 0:return 0
-	var gained: int = 0
-	for trial in light_trials(run).trials:
-		var d: Array = LIGHT_TRIALS[StringName(trial.kind)]
-		if trial.done or d[2] != event:continue
-		trial.progress = float(trial.progress) + amount
-		if float(trial.progress) >= float(d[1]):trial.done = true;gained += int(DIVINITY[int(trial.level)])
-	if gained > 0:
-		run.synergy_state["divinity"] = divinity(run) + gained
-		if is_instance_valid(battle):
-			var side: Array = battle.units.filter(func(u):return u.alive and u.team == team)
-			battle.emit_combat_event(&"light_trial_met", side[0].position if not side.is_empty() else Vector2(400, 400), {"text": "빛의 시련 완수! 신성 +%d" % gained})
-	return gained
-## A settled room battle: retreats and a short-handed win count; returns the 신성 this battle
-## brought (0: none).
-static func settle_light(guild: GuildManager, battle, result: BattleResult) -> int:
-	if not is_instance_valid(battle) or not battle.has_meta("divinity_start"):return 0
-	if result.end_reason == BattleEndReason.Value.RETREAT:light_event(guild.state, &"retreat")
-	if result.end_reason == BattleEndReason.Value.VICTORY and result.participating_member_ids.size() <= TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state), TrialCatalog.active(guild.state.tower.map.get_room(battle.room_id), guild.state)) - 2:light_event(guild.state, &"short_win")
-	return divinity(guild.state) - int(battle.get_meta("divinity_start"))
+static func light_comets(battle, team: int) -> void:
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(LIGHT, 0))
+	if step <= 0 or battle.finished:return
+	var foes: Array = battle.units.filter(func(v):return v.alive and v.team != team and not v.unavailable())
+	var own: Array = battle.units.filter(func(v):return v.alive and v.team == team and LIGHT in of(v.data.type_id))
+	if foes.is_empty() or own.is_empty():return
+	own.sort_custom(func(a, b):return UnitStatTable.raw(a, &"basic") * CombatRules.attack_factor(a) > UnitStatTable.raw(b, &"basic") * CombatRules.attack_factor(b))
+	var source = own[0];var d: Dictionary = DEFS[LIGHT];var i: int = step - 1
+	var count: int = mini(COMET_MAX, 1 + int(battle.synergy_counts.get("divinity_%d" % team, 0)) / int(d.comet_per[i]))
+	var radius: float = float(d.comet_radius[i]);var damage: float = roundf(UnitStatTable.raw(source, &"basic") * CombatRules.attack_factor(source) * float(d.comet_share[i]))
+	for n in range(count):
+		var foe = foes[battle.rng.randi_range(0, foes.size() - 1)]
+		var point: Vector2 = foe.position + Vector2.from_angle(battle.rng.randf() * TAU) * battle.rng.randf() * radius * .6
+		point = point.clamp(Vector2(40, 40), Vector2(ArenaMap.side - 40, ArenaMap.side - 40))
+		var t: float = COMET_FALL + n * COMET_GAP
+		battle.synergy_bombs.append({"t": t, "point": point, "team": team, "damage": damage, "radius": radius, "comet": true, "actor": source.actor_id()})
+		battle.emit_combat_event(&"light_comet_fall", point, {"radius": radius, "time": t, "fall": COMET_FALL, "team": team})
+static func _comet_blast(battle, comet: Dictionary) -> void:
+	var team: int = int(comet.team);var source = battle.find_actor(String(comet.actor))
+	if source == null or not is_instance_valid(source) or not source.alive:
+		var side: Array = battle.units.filter(func(u):return u.alive and u.team == team)
+		if side.is_empty():return
+		source = side[0]
+	var hits: int = 0
+	for v in battle.units.duplicate():
+		if v.alive and v.team != team and not v.unavailable() and v.position.distance_to(comet.point) <= float(comet.radius) + 20 * v.combat_scale():
+			battle.damage_resolver.resolve(source, v, float(comet.damage), {"dmg": &"basic", "plain": true, "light_comet": true, "critical": false, "impulse": 0});hits += 1
+			if v.alive:KnockbackController.apply(v, (v.position - comet.point).normalized() * 220, source)
+	var gained: int = mini(hits, COMET_HITS);var key: String = "divinity_%d" % team
+	battle.synergy_counts[key] = int(battle.synergy_counts.get(key, 0)) + gained
+	if gained > 0 and battle.has_meta("divinity_run_%d" % team):
+		var run: RunState = battle.get_meta("divinity_run_%d" % team);run.synergy_state["divinity"] = divinity(run) + gained
+	if gained > 0 and team == 0:battle.set_meta("light_result", int(battle.get_meta("light_result", 0)) + gained)
+	battle.emit_combat_event(&"light_comet_blast", comet.point, {"radius": comet.radius, "gained": gained, "stacks": int(battle.synergy_counts[key])})
 ## 열정 (강인한 결의): a won battle gives every unit that fought in it (fallen ones too) EXP.
 ## Returns the EXP each got (0: none).
 static func settle_victory(guild: GuildManager, result: BattleResult, battle, team: int = 0) -> int:

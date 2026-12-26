@@ -322,7 +322,7 @@ func resolve() -> bool:
 	if not is_paused() or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0:
 		return false
 	current.resolved = true # Mark BEFORE effects/signals, guarding reentrant resume.
-	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)))
+	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)));SynergyCatalog.light_comets(battle, side.team)
 	_end_copies()
 	if pvp and rival != null:rival._end_copies()
 	current.phase = TurningPointState.Phase.RESOLVED
@@ -477,7 +477,6 @@ func play(card_id: int, target_actor_id: String = "", point: Vector2 = Vector2.I
 			var again: StrategyCardInstance = guild.state.get_strategy_card(card_id)
 			again.consumed = false;again.wins_left = 0;used_cards.erase(card_id)
 		if pvp:log.append({"team": team, "card": card_id, "target": target_actor_id, "p": [point.x, point.y] if point.is_finite() else null, "req": request});_relay(log[-1])
-		SynergyCatalog.light_event(guild.state, &"card", 1, battle, team)
 		var card: StrategyCardInstance = guild.state.get_strategy_card(card_id);var target: BattleUnit = battle.find_actor(target_actor_id) if not target_actor_id.is_empty() else null
 		TutorialEvents.emit("card_used", {"card_id": String(card.kind) if card != null else "", "target_id": (target.source_enemy_id if target.team == 1 else target.source_member_id) if target != null else "", "target_type": target.data.type_id if target != null else -1})
 	return current.last_card_result

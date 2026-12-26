@@ -200,7 +200,7 @@ static func v13_to_v14(source: Dictionary) -> Dictionary:
 	for room in map.get("rooms",[]) if map is Dictionary and map.get("rooms") is Array else []:
 		if room is Dictionary and not room.has("field_objects"):room["field_objects"]=[]
 	return document
-## Runs start without synergy progress (빛의 시련, 월급, 마법 토큰).
+## Runs start without synergy progress (신성, 월급, 마법 토큰).
 static func v14_to_v15(source: Dictionary) -> Dictionary:
 	var document: Dictionary=source.duplicate(true);document.schema_version=15;document.migration_version=MIGRATION_LABEL
 	if document.get("run") is Dictionary and not document.run.has("synergy_state"):document.run["synergy_state"]={}

@@ -35,7 +35,7 @@ var synergy_tiers: Dictionary = {}
 var synergy_attack: Dictionary = {}
 ## 몬스터: team → the guild's living units left waiting.
 var synergy_waiting: Dictionary = {}
-## Counts this battle for 빛의 시련 (light_kills, light_damage, healing).
+## Per-battle synergy counts (신성 per side, bombs, souls ...).
 var synergy_counts: Dictionary = {}
 ## 폭발! bombs on their way down ({team, point, t, radius, damage}).
 var synergy_bombs: Array = []

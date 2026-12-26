@@ -49,7 +49,6 @@ func _ready() -> void:
 	ArenaUI.bind(next_button,_return_map)
 	next_button.text="탐험 지도로"
 	character_debug_row.hide()
-	navigation_row.add_child(LightTrialButton.new(func():return guild.state))
 	management_button=ArenaUI.nav_button("guild",_open_management);navigation_row.add_child(management_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);navigation_row.add_child(menu_button)
 	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("guild_button",management_button);TutorialTargets.add("battle_menu",menu_button);TutorialTargets.add("to_map_button",next_button)
@@ -301,7 +300,7 @@ func _format_result(result: BattleResult) -> void:
 	if not lunch.is_empty():
 		result_rewards.text=(result_rewards.text+"\n" if result_rewards.visible else "")+"망고 도시락 · %d명 HP +%d"%[lunch.size(),roundi(lunch.values().reduce(func(x,y):return x+float(y),0.0))];result_rewards.visible=true
 		if not result_rewards.has_node("LunchHeal"):var heal:=LunchHeal.new();heal.name="LunchHeal";result_rewards.add_child(heal)
-	# 시너지 results on one line (크리스마스 선물, 빛의 시련, 월급, 마법 토큰), each with its own effect.
+	# 시너지 results on one line (크리스마스 선물, 신성, 월급, 마법 토큰), each with its own effect.
 	var syn_parts: Array=[]
 	var gift: Dictionary=battle.get_meta("christmas_gift",{}) if is_instance_valid(battle) else {}
 	if not gift.is_empty():
@@ -402,7 +401,7 @@ class CoinPop extends Control:
 		for i in range(12):
 			var x: float=size.x*(.08+.07*i);var y: float=-10+fmod(age*180+i*37,size.y+20)
 			draw_circle(Vector2(x,y),5,Color(ArenaUI.GOLD,fade));draw_arc(Vector2(x,y),5,0,TAU,12,Color(Color("8a6a2a"),fade),1.2)
-## 빛의 시련 완수: golden rays sweep the reward lines.
+## 신성 gained (찬란한 혜성): golden rays sweep the reward lines.
 class LightPop extends Control:
 	var age: float = 0
 	func _ready() -> void:

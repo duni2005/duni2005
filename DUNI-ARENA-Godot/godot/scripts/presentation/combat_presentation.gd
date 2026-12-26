@@ -773,13 +773,17 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,180,.8,Color("8d7ad0"))
 					add_effect("gift_text",e.point+Vector2(0,-80),Color("cbb8ff"),0,2.0);effects[-1]["text"]="재물 +1 (스택 %d)"%int(e.metadata.get("stacks",1))
 					impact_pause(90);camera.impact(8,e.point)
-				"light_trial_met":
-					# The trial done mid-battle: a burst of light.
-					add_effect("hero_shock",e.point,Color("ffe9a0"),260,1.0);add_effect("slime_ring",e.point,Color("ffffff"),180,.7)
-					particles.burst(e.point,Color("fff3c0"),36,420,0,"spark",true);particles.burst(e.point,Color("ffe27a"),20,200,-PI*.5,"mote",true)
-					if use_shader_fx:shader_fx.shock(e.point,220,.7,Color("ffe27a"))
-					add_effect("gift_text",e.point+Vector2(0,-90),Color("fff3c0"),0,2.2);effects[-1]["text"]=String(e.metadata.get("text","빛의 시련 완수!"))
-					camera.impact(6,e.point)
+				"light_comet_fall":
+					# 찬란한 혜성: a radiant cross-star falls onto a ring of light.
+					add_effect("light_comet_fall",e.point,Color("fff0a8"),float(e.metadata.get("radius",150)),float(e.metadata.get("time",.9)));effects[-1]["fall"]=float(e.metadata.get("fall",.9))
+				"light_comet_blast":
+					var lr: float=float(e.metadata.get("radius",150))
+					add_effect("light_comet_blast",e.point,Color("fff3c4"),lr,.9)
+					add_effect("hero_shock",e.point,Color("ffe27a"),lr*1.35,.7);add_effect("slime_ring",e.point,Color("ffffff"),lr*1.1,.55)
+					particles.burst(e.point,Color("fff3c0"),34,lr*3,0,"spark",true);particles.burst(e.point,Color("ffe27a"),20,lr*1.8,-PI*.5,"mote",true);particles.burst(e.point,Color("bfe1ff"),12,lr*2.2,0,"shard",true)
+					if use_shader_fx:shader_fx.shock(e.point,lr*1.2,.6,Color("fff0b0"))
+					if int(e.metadata.get("gained",0))>0:add_effect("gift_text",e.point+Vector2(0,-lr*.6),Color("fff3c0"),0,1.6);effects[-1]["text"]="신성 +%d"%int(e.metadata.get("gained",0))
+					impact_pause(50);camera.impact(9,e.point)
 				"beast_summon":
 					# 야생의 신수 arrives: a ring of leaves spirals in, a green pillar, a howl ring.
 					var step: int=int(e.metadata.get("step",1));var br: float=70+20*step
@@ -1769,6 +1773,24 @@ func _draw_battle() -> void:
 			for k in range(12):
 				var a1: float=k*1.7+t*14;var d1: float=e.radius*fposmod(.95-t*1.3+k*.08,1.0)
 				VfxArt.flare(self,e.point+Vector2.from_angle(a1)*d1,a1+PI*.5,14,Color("ffffff"),.8*fade2)
+		elif e.kind=="light_comet_fall":
+			# The cross-star comet streaks down in the last `fall` s; the ring of light closes all along.
+			var left: float=e.life-e.age;var fall: float=float(e.get("fall",.9));var land: float=clampf(1-left/fall,0,1)
+			VfxArt.arc(self,e.point,e.radius*(1.25-.25*t),0,TAU,64,Color("fff0a8",.2+.5*t),2+3*t,VfxArt.aa)
+			VfxArt.glow(self,e.point,e.radius*.8*t,Color("ffe27a"),.35*t)
+			if land>0:
+				var dir:=Vector2(.35,1).normalized();var head: Vector2=e.point-dir*640*(1-land*land);var sz: float=e.radius*.32
+				VisualShapes.streak(self,head-dir*sz*3,dir.angle(),sz*7,sz*.9,Color("ffe79a"),.5)
+				VisualShapes.streak(self,head-dir*sz*1.4,dir.angle(),sz*3.2,sz*.35,Color("fffbe6"),.9)
+				VfxArt.glow(self,head,sz*2.4,Color("fff3c4"),.85)
+				VfxArt.cross(self,head,sz*2.2,sz*.32,Color("ffe27a"),1,t*3,8)
+				VfxArt.glow(self,head,sz*.9,Color("ffffff"),1)
+		elif e.kind=="light_comet_blast":
+			# The landing: a white-gold flash, a cross of light and waves running out.
+			var rr: float=e.radius*(1-pow(1-t,3))
+			VfxArt.glow(self,e.point,e.radius*(1.5-.6*t),Color("fff3c4"),.9*(1-t))
+			VfxArt.cross(self,e.point,e.radius*(1.6-.8*t),e.radius*.12*(1-t)+2,Color("ffe27a"),1-t,.3,8)
+			for k in range(3):VfxArt.arc(self,e.point,rr*(.6+.3*k),0,TAU,64,Color("fff0a8",.7*(1-t)),(8-2*k)*(1-t)+1.5,VfxArt.aa)
 		elif e.kind=="comet_fall":
 			# 혜성: a ring closes on the landing spot while the comet streaks down onto it.
 			var land: float=t*t;var dir:=Vector2(-.55,1).normalized();var head: Vector2=e.point-dir*520*(1-land)

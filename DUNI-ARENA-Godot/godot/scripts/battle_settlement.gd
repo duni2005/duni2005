@@ -64,7 +64,6 @@ func record_member_death(unit: BattleUnit, guild: GuildManager, room: RoomState)
 	var loss: float = death_loss(guild, member) * BattlePassives.death_share(unit.battle) * SynergyCatalog.death_share(unit)
 	receipts[member.member_id] = loss
 	guild.state.death_losses_by_result_id[result_id] = receipts
-	SynergyCatalog.light_event(guild.state, &"death", 1, unit.battle)
 	var before: float = guild.state.player_hp
 	guild.state.player_hp = maxf(0, before - loss)
 	return before - guild.state.player_hp

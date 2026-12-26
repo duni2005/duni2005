@@ -2789,53 +2789,33 @@ func christmas_gifts(tree: SceneTree) -> void:
 	verify(golds.all(func(x):return x in [300,700,500]) and not items.is_empty() and not items.has(&"common"),"step 2: gold doubled (300 / 700), items a grade higher (no 일반)")
 	b.free()
 
-## 빛의 시련 (0.99.95): trials per floor by chapter, counted only while the floor's last battle had
-## the synergy on; a done trial gives 신성 (+3% attack each to 빛의 시련 units); saved with the run.
+## 환상 찬란한 혜성: after a turning point comets fall near enemies; every enemy hit gives 1 신성
+## (4 a comet at most), and 신성 (kept with the tower run) brings more comets.
 func light_trials(tree: SceneTree) -> void:
+	var d: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.LIGHT]
+	verify(d.attack==[.30,.50,1.20] and d.comet_per==[20,15,10],"환상: 공격력 +30/50/120%, 신성 20/15/10당 혜성 +1")
 	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
-	var st: Dictionary=SynergyCatalog.light_trials(run)
-	verify(int(st.floor)==0 and st.trials.size()==2 and st.trials.all(func(x):return int(x.level)==0) and not st.open,"chapter 1: two easy trials, closed")
-	st.trials[0].kind="heal5";st.trials[1].kind="cards5"
-	run.player_hp-=20;run.player_hp+=10
-	verify(float(st.trials[0].progress)==0 and not SynergyCatalog.light_open(run),"closed: nothing counts")
-	st.open=true;run.player_hp-=20;run.player_hp+=4
-	verify(is_equal_approx(float(st.trials[0].progress),4) and not st.trials[0].done,"open: HP 4 restored counts")
-	run.player_hp+=3
-	verify(st.trials[0].done and SynergyCatalog.divinity(run)==1,"HP 5 restored: done, 신성 +1 (쉬움)")
-	run.player_hp-=10;run.player_hp+=10
-	verify(SynergyCatalog.divinity(run)==1,"a done trial pays once")
-	var levels: Array=[]
-	for depth in [5,10,15]:
-		run.strategy_progress.current_depth=depth;var next: Dictionary=SynergyCatalog.light_trials(run)
-		var kinds: Dictionary={}
-		for x in next.trials:kinds[x.kind]=true
-		levels.append([next.trials.map(func(x):return int(x.level)),kinds.size()==next.trials.size(),next.open])
-	verify(levels==[[[0,1,1],true,false],[[1,1,1,2],true,false],[[1,1,2,2,2],true,false]],"chapters 2-4: 3/4/5 trials by level, all different; a new floor starts closed")
-	# 어려움 cards: 2 신성.
-	st=SynergyCatalog.light_trials(run);st.open=true
-	for i in range(5):st.trials[i].kind=["cards5","revive2","retreat1","equip2","expel2"][i]
-	for i in range(5):SynergyCatalog.light_event(run,&"card")
-	verify(st.trials[0].done and SynergyCatalog.divinity(run)==3,"전략카드 5번: 어려움, 신성 +2")
-	# Revive, retreat and the battle that opens or closes the trials.
-	var members: Array=t.guild.all_members().slice(0,2)
-	for m in members:m.current_hp=0;GuildMemberCombatStats.heal(t.guild,m,9999,true)
-	verify(st.trials[1].done and SynergyCatalog.divinity(run)==5,"유닛 2명 부활")
-	var b:=duel(tree,[[5,0,Vector2(150,300)],[28,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
+	var b:=duel(tree,[[5,0,Vector2(150,300)],[28,0,Vector2(150,450)],[0,1,Vector2(650,400)],[0,1,Vector2(710,400)],[0,1,Vector2(590,400)],[0,1,Vector2(650,460)],[0,1,Vector2(650,340)]])
 	for u in b.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	for u in b.units:u.stun_remaining=999
+	for u in b.units.filter(func(v):return v.team==1):u.max_hp=99999;u.current_hp=99999
 	SynergyCatalog.apply(b,t.guild)
-	verify(SynergyCatalog.light_open(run) and is_equal_approx(b.units[0].synergy_attack,1.3*(1+.03*5)),"환상 battle opens; 공격력 +10% · 신성 5: attack +15%")
-	var result:=BattleResult.new();result.end_reason=BattleEndReason.Value.RETREAT
-	verify(SynergyCatalog.settle_light(t.guild,b,result)==3 and st.trials[2].done,"후퇴 1회: 매우 어려움 +3")
+	verify(is_equal_approx(b.units[0].synergy_attack,1.3),"환상 2: its units' attack +30% (no 신성 bonus)")
+	SynergyCatalog.light_comets(b,0)
+	verify(b.synergy_bombs.filter(func(x):return x.get("comet",false)).size()==1,"신성 0: one comet")
+	verify(b.units.filter(func(v):return v.team==1).size()==5,"five enemies")
+	for x in b.synergy_bombs:x.point=b.units[2].position
+	var hp: float=b.units[2].current_hp
+	for i in range(80):b.simulate(1.0/60)
+	verify(b.units[2].current_hp<hp and SynergyCatalog.divinity(run)==4 and int(b.get_meta("light_result",0))==4,"the comet hits 5 enemies: big damage, 신성 +4 (at most 4 a comet), kept with the run")
+	run.synergy_state["divinity"]=41;b.synergy_counts["divinity_0"]=41;b.synergy_bombs.clear()
+	SynergyCatalog.light_comets(b,0)
+	verify(b.synergy_bombs.filter(func(x):return x.get("comet",false)).size()==3,"신성 41: 1 + 2 comets")
 	b.free()
-	var c:=duel(tree,[[0,0,Vector2(150,300)],[0,1,Vector2(650,400)]])
-	c.units[0].source_member_id=t.guild.create_member(0).member_id
-	SynergyCatalog.apply(c,t.guild)
-	verify(not SynergyCatalog.light_open(run),"a battle without 빛의 시련 closes them")
-	c.free()
 	# Saved with the run.
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"light",1).document))
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc)
-	verify(back.ok() and SynergyCatalog.divinity(back.run)==8 and SynergyCatalog.light_trials(back.run).trials.size()==5 and SynergyCatalog.light_trials(back.run).trials[2].done,"trials and 신성 are saved with the run")
+	verify(back.ok() and SynergyCatalog.divinity(back.run)==41,"신성 is saved with the run")
 	verify(SaveMigrator.v14_to_v15({"schema_version":14,"run":{}}).run.synergy_state=={},"older saves start without synergy progress")
 
 ## 도시 월급, 칠흑 재물, 마법 토큰 (0.99.29).
