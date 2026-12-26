@@ -38,12 +38,28 @@ func tick(u, dt: float) -> void:
 	var list: Array = seeds(u)
 	for i in range(list.size() - 1, -1, -1):
 		if CharacterPersistence.vector(list[i]).distance_to(u.position) <= EAT_RADIUS * u.combat_scale():_eat(u, i)
+## 방황: it never walks at the enemy. It wanders the field and runs to a seed when there is one;
+## after eating it stands still for SPIT_PAUSE s, facing the enemy it spits at.
+const SPIT_PAUSE: float = .6
 func modify_movement(u, _t, dt: float) -> bool:
-	var list: Array = seeds(u)
-	if list.is_empty() or u.combat_state != CombatController.State.IDLE:return false
-	var goal: int = int(u.character_specific_state.get("seedGoal", -1))
-	if goal < 0 or goal >= list.size():goal = u.battle.rng.randi_range(0, list.size() - 1);u.character_specific_state["seedGoal"] = goal
-	var to: Vector2 = CharacterPersistence.vector(list[goal], u.position)
+	var s: Dictionary = u.character_specific_state
+	if float(s.get("spitPause", 0)) > 0:
+		s.spitPause = float(s.spitPause) - dt;u.velocity = Vector2.ZERO
+		var foe = u.nearest_enemy()
+		if foe != null:u.facing = (foe.position - u.position).angle()
+		return true
+	var list: Array = seeds(u);var to: Vector2
+	if not list.is_empty():
+		var goal: int = int(s.get("seedGoal", -1))
+		if goal < 0 or goal >= list.size():goal = u.battle.rng.randi_range(0, list.size() - 1);s["seedGoal"] = goal
+		to = CharacterPersistence.vector(list[goal], u.position)
+	else:
+		s["wanderClock"] = float(s.get("wanderClock", 0)) - dt
+		var wander: Vector2 = CharacterPersistence.vector(s.get("wanderTo", {}), u.position)
+		if float(s.wanderClock) <= 0 or wander.distance_to(u.position) < 40:
+			s.wanderClock = u.battle.rng.randf_range(1.2, 2.4)
+			wander = Vector2(u.battle.rng.randf_range(MARGIN, ArenaMap.side - MARGIN), u.battle.rng.randf_range(MARGIN, ArenaMap.side - MARGIN));s["wanderTo"] = CharacterPersistence.point(wander)
+		to = wander
 	u.brain.steer(u, (to - u.position).normalized(), dt);return true
 func _eat(u, i: int) -> void:
 	var list: Array = seeds(u);var at: Vector2 = CharacterPersistence.vector(list[i], u.position)
@@ -52,10 +68,12 @@ func _eat(u, i: int) -> void:
 	var ally = nearest(u, u.friends().filter(func(v):return v.alive))
 	if ally != null:restore_hp(ally, amount, u)
 	u.battle.emit_combat_event(&"hamster_eat", at, {"actor_id": u.battle_id, "ally": ally.battle_id if ally != null else -1})
+	u.character_specific_state["spitPause"] = SPIT_PAUSE
 	_spit(u)
 func _spit(u) -> void:
 	var t = u.nearest_enemy()
 	if t == null:return
+	u.facing = (t.position - u.position).angle()
 	shoot(u, (t.position - u.position).angle(), UnitStatTable.raw(u, &"basic"), {"kind": "sunSeed", "dmg": &"basic", "speed": u.data.attack_profile.projectile_speed, "radius": 12, "life": u.data.attack_profile.projectile_lifetime})
 func can_ultimate(u, _t) -> bool:return not seeds(u).is_empty()
 func release_ultimate(u, _a: Dictionary, _dt: float) -> bool:

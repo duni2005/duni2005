@@ -120,7 +120,7 @@ const DEFS = {
 		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻고(피로 1당 받는 피해 +3%, 대전 +5%), 다른 생존 유닛이 등급에 따라 확률로 일당 1씩 더 줍니다(일반 · 고급 2% · 희귀 4% · 영웅 7% · 전설 15%).", "later": ""},
 	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [1, 33, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.4, 2.0],
+	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [.8, 1.1, 1.6],
 		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57, 84], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
 		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
@@ -481,7 +481,7 @@ static func attack_speed(unit) -> float:
 static func _shot(battle, shooter, target, share: float, golden: int = -1) -> void:
 	if not is_instance_valid(target) or not target.alive:return
 	var damage: float = UnitStatTable.raw(shooter, &"basic") * CombatRules.attack_factor(shooter) * share * damage_factor(shooter, {"tags": [&"projectile"], "kind": &"physical"})
-	if golden >= 0:battle.emit_combat_event(&"hunter_shot", shooter.position, {"to": CharacterPersistence.point(target.position), "n": golden})
+	if golden >= 0:battle.emit_combat_event(&"support_shot", shooter.position, {"to": CharacterPersistence.point(target.position), "n": golden})
 	else:battle.emit_combat_event(&"synergy_shot", shooter.position, {"to": CharacterPersistence.point(target.position)})
 	battle.damage_resolver.resolve(shooter, target, damage, {"dmg": &"basic", "plain": true, "synergy_shot": true, "critical": false, "impulse": 0})
 ## 일제사격: an ally's ultimate makes every 특수부대 unit on its side shoot random enemies.

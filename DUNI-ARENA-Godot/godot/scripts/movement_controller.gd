@@ -65,6 +65,8 @@ func advance_common(unit, delta: float) -> void:
 		if unit.data.type_id==CharacterCatalog.SKI_MASTER and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		# 크람푸스 (기회주의): runs to a quiet corner until it sees prey.
 		if unit.data.type_id==CharacterCatalog.KRAMPUS and unit.combat_state==CombatController.State.IDLE and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
+		# 햄스터 (방황): wanders and runs to seeds, never at the enemy.
+		if unit.data.type_id==CharacterCatalog.HAMSTER and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		if unit.threat_response.movement(unit,delta):return
 		if unit.area_evaluator.advance(unit,delta):return
 		if unit.command_retreat_until>unit.battle.clock.elapsed:StrategyMovementController.advance(unit,delta);return

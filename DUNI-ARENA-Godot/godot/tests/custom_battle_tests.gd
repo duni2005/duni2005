@@ -2727,11 +2727,11 @@ func synergy_more(tree: SceneTree) -> void:
 	SynergyCatalog.tick(m,SynergyCatalog.SUPPRESS_DELAY+.05)
 	verify(strong.stun_remaining>=3.9 and int(m.combat_event_counts.get(&"hunter_suppress",0))==1,"…then the strongest foe is stunned 4 s")
 	for n in range(4):SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":100+n})
-	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1 and foe.current_hp<9999,"보조사격: the 4th basic attack fires a golden shot")
+	verify(int(m.combat_event_counts.get(&"support_shot",0))==1 and foe.current_hp<9999,"보조사격: the 4th basic attack fires a golden shot")
 	SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":103})
 	verify(archer.synergy_hits==4,"…one count per attack, not per target hit")
 	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
-	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
+	verify(int(m.combat_event_counts.get(&"support_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
 	# 햄스터: seeds every 3 s (1 + 1 per 10% attack speed); eating one heals it and the nearest ally and spits a seed; 흡입! eats them all.
 	var ham:=duel(tree,[[CharacterCatalog.HAMSTER,0,Vector2(150,400)],[0,0,Vector2(180,520)],[0,1,Vector2(600,400)]])
@@ -2745,6 +2745,15 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(is_equal_approx(gain,HamsterAbility.HEAL+HamsterAbility.HEAL_PER_LEVEL*maxi(0,hm.combat_stats.level)),"…30 + 5 per level")
 	hm.position=Vector2(-500,-500);hm.ability.release_ultimate(hm,{},0)
 	verify(HamsterAbility.seeds(hm).is_empty() and ham.projectiles.size()==shots0+3,"흡입!: every seed eaten at once")
+
+	# 방황: it never walks at the enemy; after eating it stands still a moment to spit.
+	hm.position=Vector2(150,400);hm.character_specific_state.erase("spitPause")
+	verify(hm.ability.modify_movement(hm,ham.units[2],.1) and hm.velocity.length()>0,"방황: with no seed it wanders by itself")
+	hm.character_specific_state["seeds"]=[CharacterPersistence.point(Vector2(150,200))];hm.character_specific_state.erase("seedGoal")
+	hm.ability.modify_movement(hm,ham.units[2],.1);verify(hm.velocity.normalized().dot(Vector2.UP)>.5,"…and runs to a seed, not to the enemy")
+	hm.position=Vector2(150,200);hm.ability.tick(hm,.01);hm.ability.modify_movement(hm,ham.units[2],.1)
+	verify(hm.velocity==Vector2.ZERO and absf(angle_difference(hm.facing,(ham.units[2].position-hm.position).angle()))<.01,"…after eating it stops and faces the enemy")
+	hm.ability.modify_movement(hm,ham.units[2],HamsterAbility.SPIT_PAUSE);hm.ability.modify_movement(hm,ham.units[2],.1);verify(hm.velocity.length()>0,"…then wanders on")
 	ham.free()
 	# 몰락한 척후병: 칼날 stacks; 칼날의 저주: attack speed +25%, 10 magic damage per 5 칼날.
 	var sc:=duel(tree,[[CharacterCatalog.FALLEN_SCOUT,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
@@ -2945,7 +2954,7 @@ func city_jet_magic(tree: SceneTree) -> void:
 	verify(apostle.size()==1 and apostle[0].team==0 and not j.finished and int(j.combat_event_counts.get(&"apostle_burst",0))==1,"…then the 사도 bursts out at the middle for its side")
 	var want: float=0.0
 	for k in [0,1,2]:want+=j.units[k].combat_stats.max_hp*.1
-	verify(apostle.size()==1 and is_equal_approx(apostle[0].max_hp,roundf((CharacterCatalog.all()[CharacterCatalog.APOSTLE].max_hp*UnitBalance.hp(CharacterCatalog.all()[CharacterCatalog.APOSTLE])+want)*(1+.006*UnitRarity.tier(50)))),"사도 HP: its own + 10% of each 신앙 unit, ×(1 + 0.6% per 재물)")
+	verify(SynergyCatalog.DEFS[SynergyCatalog.JET].apostle==[.8,1.1,1.6],"사도 단계 배율 ×0.8 / ×1.1 / ×1.6");verify(apostle.size()==1 and is_equal_approx(apostle[0].max_hp,roundf((CharacterCatalog.all()[CharacterCatalog.APOSTLE].max_hp*UnitBalance.hp(CharacterCatalog.all()[CharacterCatalog.APOSTLE])+want)*SynergyCatalog.DEFS[SynergyCatalog.JET].apostle[0]*(1+.006*UnitRarity.tier(50)))),"사도 HP: its own + 10% of each 신앙 unit, ×0.8 at 3 신앙, ×(1 + 0.6% per 재물)")
 	# 세라핌: 실명 and 치유불가 on every enemy.
 	if apostle.size()==1:
 		apostle[0].ability.release_ultimate(apostle[0],{},0)

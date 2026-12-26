@@ -1114,14 +1114,19 @@ func advance(delta: float) -> void:
 					for k in range(6):particles.burst(e.point.lerp(ab_to,(k+.5)/6.0),Color("ff7a3a"),5,200,ab_a+PI*.5*(1 if k%2 else -1),"ember",true)
 					if use_shader_fx:shader_fx.shock(e.point,120,.4,Color("ff6a4a"))
 					camera.impact(6,e.point)
-				"hunter_shot":
-					# 보조사격: a heavy golden round — a big muzzle flash, a bright slug racing to the target, a hard hit.
+				"support_shot":
+					# 보조사격: a golden round fired fast from the unit; its path keeps a golden trail.
 					var hs_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var hs_a: float=(hs_to-e.point).angle()
-					var hs_off: Vector2=Vector2.from_angle(hs_a+PI*.5)*(float(int(e.metadata.get("n",0))%3)-1)*7
-					add_effect("hunter_bullet",e.point+hs_off,Color("ffc34a"),0,.22);effects[-1]["to"]=hs_to+hs_off
-					add_effect("muzzle_flash",e.point,Color("ffcf6e"),34,.16,hs_a)
-					add_effect("slime_ring",hs_to,Color("ffd27a"),34,.3);add_effect("slime_ring",hs_to,Color("fff6dc"),18,.2)
-					particles.burst(e.point,Color("ffe6a0"),8,320,hs_a,"spark",false);particles.burst(hs_to,Color("ffc34a"),10,300,hs_a,"spark",false)
+					var hs_off: Vector2=Vector2.from_angle(hs_a+PI*.5)*(float(int(e.metadata.get("n",0))%3)-1)*9
+					var hs_from: Vector2=e.point+Vector2.from_angle(hs_a)*24+hs_off
+					add_effect("support_trail",hs_from,Color("ffc34a"),9,.9);effects[-1]["to"]=hs_to+hs_off;effects[-1]["seed"]=randf()*100
+					add_effect("hunter_bullet",hs_from,Color("ffc34a"),0,.14);effects[-1]["to"]=hs_to+hs_off
+					add_effect("muzzle_flash",hs_from,Color("ffd86e"),52,.2,hs_a)
+					add_effect("slime_ring",hs_from,Color("ffe6a0"),30,.22)
+					add_effect("hero_shock",hs_to,Color("ffc34a"),70,.32);add_effect("slime_ring",hs_to,Color("fff6dc"),40,.28)
+					particles.burst(hs_from,Color("ffe6a0"),12,460,hs_a,"spark",false);particles.burst(hs_to,Color("ffc34a"),16,360,hs_a,"spark",true)
+					for k in range(5):particles.burst(hs_from.lerp(hs_to,(k+.5)/5.0),Color("ffd27a"),2,70,hs_a+PI*.5*(1 if k%2 else -1),"spark",true)
+					camera.impact(3,hs_to)
 				"hunter_suppress":
 					# 제압: a golden sight locks onto the strongest foe, a shot cracks in, and it is pinned.
 					var su_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
@@ -1842,6 +1847,15 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="support_trail":
+			# 보조사격's path: a golden streak that stays behind the round and fades, with glints along it.
+			var to: Vector2=e.get("to",e.point);var reach: float=minf(1,t/.14);var head: Vector2=e.point.lerp(to,reach);var f: float=1-t
+			draw_line(e.point,head,Color("ff9a1a",.35*f),e.radius*3,VfxArt.aa);draw_line(e.point,head,Color("ffc34a",.8*f),e.radius,VfxArt.aa)
+			draw_line(e.point,head,Color("fff6dc",.9*f),maxf(1.5,e.radius*.3),VfxArt.aa)
+			var sd: float=float(e.get("seed",0))
+			for i in range(6):
+				var q: float=fposmod(sd*.37+i*.17,1.0)
+				if q<=reach:VfxArt.glow(self,e.point.lerp(to,q),10+6*sin(t*14+i),Color("ffe6a0"),.7*f)
 		elif e.kind=="hunter_bullet":
 			# A thick golden slug with a hot trail.
 			var to: Vector2=e.get("to",e.point);var head: Vector2=e.point.lerp(to,minf(1,t*1.6));var tail: Vector2=e.point.lerp(to,maxf(0,t*1.6-.45))
