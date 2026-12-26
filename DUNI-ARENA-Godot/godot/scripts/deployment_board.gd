@@ -156,8 +156,9 @@ func _process(_delta: float) -> void:
 		elif cam.user_zoom>cam.user_zoom_max:cam.user_relax(_delta,cam.user_zoom_max)
 		elif not turning and cam.user.idle>ArenaCameraController.USER_HOLD:cam.user_relax(_delta,1,ArenaCameraController.USER_RETURN_RATE)
 	if editing:_sync_edit_view();_advance_entrance(_delta)
-	# A zoomed placing view stays inside the board (never over the wallet or the toolbar).
-	clip_contents=editing
+	# The placing view is never cut to the board's square: units, the zone and effects show across
+	# the whole field (the HUD and the toolbar are drawn over it, as in battle).
+	clip_contents=false
 	queue_redraw()
 
 func hit_member(point: Vector2) -> String:

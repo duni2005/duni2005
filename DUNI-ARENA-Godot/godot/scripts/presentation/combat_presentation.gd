@@ -103,6 +103,8 @@ class GroundLayer extends Control:
 	func _process(_dt: float) -> void:
 		queue_redraw()
 		var in_battle: bool=host!=null and is_instance_valid(host.battle) and host.board!=null
+		# Placing: the light is not cut to the board's square (the field shows past it).
+		clip_contents=in_battle
 		# Placing: the sunlight follows the zoomable board view, lined up with the scenery's.
 		light.reach=ArenaFloor.MARGIN if in_battle else 0.0
 		if in_battle:light.set_view(host.ground_transform(),host.map_side)

@@ -93,6 +93,10 @@ func _build_ui() -> void:
 	trans_scroll=ScrollContainer.new();trans_scroll.set_meta("hold_drag",true);trans_scroll.custom_minimum_size.y=58
 	trans_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(trans_scroll);column.move_child(trans_scroll,board.get_index());trans_row=HBoxContainer.new();trans_row.add_theme_constant_override("separation",6);trans_scroll.add_child(trans_row)
+	# The placing field is not cut to the board (DeploymentBoard): the title and wallet rows above it
+	# are drawn over a zoomed field.
+	for row in column.get_children():
+		if row.get_index() < board.get_index() and row is CanvasItem:row.z_index = 1
 	trans_cutin=PanelContainer.new();add_child(trans_cutin)
 	trans_cutin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	trans_cutin.offset_left=12;trans_cutin.offset_top=-155;trans_cutin.offset_right=260;trans_cutin.offset_bottom=-12
