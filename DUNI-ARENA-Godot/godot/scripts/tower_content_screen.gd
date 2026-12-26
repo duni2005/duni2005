@@ -409,6 +409,9 @@ func _play_story(stage: EventStory) -> void:
 	stage.play()
 func _story_done(id: String) -> void:
 	controller.story_seen[id]=true;render()
+	# The choices take no taps for 0.6 s (a tap meant for the story must not pick one).
+	var guard:=Control.new();guard.name="StoryGuard";guard.mouse_filter=Control.MOUSE_FILTER_STOP;guard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(guard)
+	get_tree().create_timer(.6).timeout.connect(guard.queue_free)
 	UiMotion.entrance(UiMotion.cells(event_grid) if event_grid!=null else UiMotion.cells(content_box),"rise")
 ## The illustration's side: one size for every event room on a screen (room for the party strip
 ## and two rows of small choices under it, one row on a wide screen); the story keeps that size.

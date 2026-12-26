@@ -114,7 +114,6 @@ func setup(k: StringName, square: float, story: bool, max_width: float = 520) ->
 		skip = Button.new();skip.text = "건너뛰기";skip.flat = true;skip.custom_minimum_size = Vector2(72, 32)
 		skip.add_theme_font_size_override("font_size", 11);skip.add_theme_color_override("font_color", ArenaUI.MUTED);foot.add_child(skip)
 		skip.pressed.connect(close)
-		box.gui_input.connect(_tap);art.gui_input.connect(_tap)
 		box.modulate.a = 0
 	return self
 
@@ -138,12 +137,19 @@ func play() -> void:
 	await b.finished
 	_next()
 
-func _tap(e: InputEvent) -> void:
-	if done:return
+## A tap anywhere on the screen moves the story on (buttons, 건너뛰기 among them, keep their own taps).
+func _input(e: InputEvent) -> void:
+	if done or box == null or not is_visible_in_tree() or box.modulate.a < .5:return
 	# A touch also arrives as an emulated mouse click: take only the click, so one tap is one step
 	# (two steps at once showed the next page whole instead of typing it).
 	var up: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed
-	if up:advance()
+	if up and not _on_button(get_tree().root, e.position):advance()
+static func _on_button(n: Node, at: Vector2) -> bool:
+	if n is CanvasItem and not n.visible:return false
+	if n is BaseButton and n.is_visible_in_tree() and not n.disabled and n.mouse_filter != Control.MOUSE_FILTER_IGNORE and n.get_global_rect().has_point(at):return true
+	for c in n.get_children():
+		if _on_button(c, at):return true
+	return false
 ## Finish the line, or the next page, or the end.
 func advance() -> void:
 	if done or box == null:return

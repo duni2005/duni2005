@@ -55,7 +55,7 @@ const TOKEN_SHOP = {
 	&"heal":{"tokens":1,"limit":10},
 	&"item":{"tokens":2,"limit":3},
 	&"card":{"tokens":2,"limit":0},
-	&"restore":{"tokens":5,"limit":2},
+	&"restore":{"tokens":4,"limit":2},
 }
 var guild: GuildManager
 var rng: RandomNumberGenerator
@@ -306,7 +306,7 @@ func rest_revive_hp() -> float:return PVP_REST_REVIVE_HP if pvp() else REST_REVI
 func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
 func token_offer(choice: StringName) -> Dictionary:return PVP_TOKEN_SHOP[choice] if pvp() and PVP_TOKEN_SHOP.has(choice) else TOKEN_SHOP[choice]
 func token_revive_hp() -> float:return PVP_TOKEN_REVIVE_HP if pvp() else REST_REVIVE_HP
-func token_heal() -> float:return PVP_TOKEN_HEAL if pvp() else .05
+func token_heal() -> float:return PVP_TOKEN_HEAL if pvp() else .10
 func guild_full() -> bool:return guild.roster_count()>=GrowthRules.roster_limit(guild.state)
 func upgrade_sortie() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")
