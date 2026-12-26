@@ -2660,7 +2660,7 @@ func synergy(tree: SceneTree) -> void:
 	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
 	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.flat_points(warrior,melee).x,30) and is_equal_approx(SynergyCatalog.flat_points(archer,melee).x,22),"검술 2: melee +15% on its units, +10% on other allies")
 	verify(is_equal_approx(SynergyCatalog.flat_points(archer,{"tags":[&"projectile"],"kind":&"physical"}).x,0) and is_equal_approx(SynergyCatalog.flat_points(foe,melee).x,0),"…other hits and the enemies unchanged")
-	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.69) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 · 메아리 공격력 ×1.3 each on their units (%s)"%warrior.synergy_attack)
+	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.25*1.3) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 공격력 ×1.25 · 메아리 ×1.3 on their units (%s)"%warrior.synergy_attack)
 	b.free()
 	# 활력 2 (힐러 + 슬라임): healing received +12% on them, +8% on the others.
 	var w:=duel(tree,[[5,0,Vector2(200,300)],[35,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
@@ -2705,6 +2705,9 @@ func synergy_more(tree: SceneTree) -> void:
 	var q:=duel(tree,[[6,0,Vector2(150,300)],[23,0,Vector2(150,450)],[3,0,Vector2(150,600)],[0,0,Vector2(200,400)],[0,1,Vector2(600,400)],[1,1,Vector2(650,500)]]);side.call(q);SynergyCatalog.apply(q)
 	for u in q.units:u.combat.cooldown=999
 	verify(is_equal_approx(SynergyCatalog.crit_chance(q.units[3]),.08) and is_equal_approx(SynergyCatalog.ult_charge(q.units[3]),0.0),"집행자 2: 치명타 확률 +5% · 특수부대: 궁극기 충전 없음")
+	verify(is_equal_approx(SynergyCatalog.crit_damage(q.units[3]),.15) and SynergyCatalog.DEFS[SynergyCatalog.EXECUTOR].crit_damage==[.15,.35,.90],"집행자: 치명타 피해량 +15% / +35% / +90%")
+	verify(SynergyCatalog.DEFS[SynergyCatalog.SQUAD].steps==[2,4,6,8] and SynergyCatalog.DEFS[SynergyCatalog.SQUAD].attack==[.25,.50,.85,1.55] and SynergyCatalog.DEFS[SynergyCatalog.SQUAD].volley==[1,1,2,4],"특수부대 2/4/6/8: 공격력 +25/50/85/155%, 일제사격 1/1/2/4발")
+	verify(SynergyCatalog.DEFS[SynergyCatalog.GLADIATOR].steps==[2,4,7,10] and SynergyCatalog.DEFS[SynergyCatalog.GLADIATOR].attack==[.25,.50,.95,1.90] and SynergyCatalog.DEFS[SynergyCatalog.GLADIATOR].king_hold==[18.0,17.0,14.0,10.0],"용병단 2/4/7/10: 공격력 +25/50/95/190%, 검의 왕 18/17/14/10초")
 	q.emit_combat_event(&"ultimate",q.units[3].position,{"actor":q.units[3].actor_id(),"type":0})
 	verify(int(q.combat_event_counts.get(&"synergy_shot",0))==2,"일제사격: each of the two 특수부대 units shoots once")
 	q.free()
@@ -2889,7 +2892,7 @@ func custom_synergies(tree: SceneTree) -> void:
 	verify(b.synergy_tiers.get(0,{}).get(SynergyCatalog.GLADIATOR,0)==1 and not b.synergy_tiers.get(0,{}).has(SynergyCatalog.WILD),"블루: 검투사 from its own 전사 + 두비두밤")
 	verify(b.synergy_tiers.get(1,{}).get(SynergyCatalog.WILD,0)==1 and b.units.any(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST and u.team==1),"레드: 야생, and its 신수 joins red")
 	verify(b.synergy_tiers.get(2,{}).is_empty(),"a lone unit turns nothing on")
-	verify(is_equal_approx(b.units[0].synergy_attack,1.3) and is_equal_approx(b.units[4].synergy_attack,1.0),"each team only its own bonuses")
+	verify(is_equal_approx(b.units[0].synergy_attack,1.25) and is_equal_approx(b.units[4].synergy_attack,1.0),"each team only its own bonuses")
 	b.free()
 	var g:=duel(tree,[[43,0,Vector2(150,300)],[30,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
 	for u in g.units.filter(func(v):return v.team==0):ItemEffects._own(u).items.assign([&"sovereignSword"])
@@ -2908,7 +2911,7 @@ func king_storm_bombs(tree: SceneTree) -> void:
 	var b: BattleManager=make.call([[0,0,Vector2(120,250)],[3,0,Vector2(120,550)],[14,0,SynergyCatalog.KING_POINT],[0,1,Vector2(650,400)]])
 	var king: BattleUnit=b.units[2];var hp: float=king.max_hp
 	SynergyCatalog.apply(b,t.guild)
-	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*1.0)) and is_equal_approx(king.synergy_attack,1.8*1.3) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 20 s")
+	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*1.0)) and is_equal_approx(king.synergy_attack,1.8*1.25) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 20 s")
 	var at: Vector2=king.position;step(b,1.0)
 	verify(king.position.distance_to(at)<1,"…it does not move while it waits")
 	king.synergy_hold_until=b.clock.elapsed+.01;step(b,.1)

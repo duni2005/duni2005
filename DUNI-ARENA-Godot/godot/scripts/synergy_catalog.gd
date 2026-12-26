@@ -95,9 +95,9 @@ const CHAIN_SHARE: float = .45
 const CHAIN_BURN: int = 1
 
 const DEFS = {
-	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 4, 10, 14, 40, 56, 70, 75], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
-		"king_hp": [2.0, 3.0, 5.0], "king_attack": [1.8, 2.6, 4.5],
-		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 20초 동안 멈춰 있다가 움직입니다(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
+	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 10, 14, 40, 56, 70, 75], "steps": [2, 4, 7, 10], "effect": &"main", "attack": [.25, .50, .95, 1.90],
+		"king_hp": [2.0, 3.0, 5.0, 7.0], "king_attack": [1.8, 2.6, 4.5, 6.5], "king_hold": [18.0, 17.0, 14.0, 10.0],
+		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 18초 동안 멈춰 있다가 움직입니다(단계가 오를수록 짧아집니다)(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "kind": &"main", "units": [11, 24, 33, 36, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "beasts": [1, 2, 3],
 		"text": "야생 유닛의 공격력이 증가합니다.\n야생의 신수: 전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 7단계에서 엄청나게 강해집니다.", "later": ""},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [32, 40, 55, 65], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.18, .38, 1.2], "own": [.25, .55, 1.6], "chain": CHAIN_TARGETS,
@@ -127,13 +127,13 @@ const DEFS = {
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
 		"text": "아군이 지속 피해량을 얻습니다.", "later": ""},
-	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "volley": [1, 2, 2],
+	SQUAD: {"name": "특수부대", "glyph": "특", "color": Color("8fae5a"), "kind": &"main", "units": [6, 7, 15, 18, 23, 32, 59], "steps": [2, 4, 6, 8], "effect": &"main", "attack": [.25, .50, .85, 1.55], "volley": [1, 1, 2, 4],
 		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [11, 31, 41, 51], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
 	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_wait": [.08, .15, .30], "lost": [.008, .015, .03],
 		"text": "몬스터 유닛의 공격력이 증가합니다.\n참전하지 않고 대기 중인 길드원 수만큼, 그리고 자신이 잃은 HP에 비례해 몬스터 유닛의 피해량이 증가합니다.", "later": ""},
-	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
+	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [4, 17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 아주 잠깐 뒤 준비 동작 없이 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
@@ -175,8 +175,8 @@ const DEFS = {
 		"text": "아군의 타겟팅 피해가 증가합니다. 정밀 유닛은 더 많이 증가합니다.", "later": ""},
 	TEMPEST: {"name": "폭풍", "glyph": "풍", "color": Color("8f74e8"), "units": [2, 22, 63, 66], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 소용돌이 피해가 증가합니다. 폭풍 유닛은 더 많이 증가합니다.", "later": ""},
-	EXECUTOR: {"name": "집행자", "glyph": "행", "color": Color("a8c070"), "units": [3, 6, 71, 72], "steps": [2, 4, 7], "effect": &"crit", "crit": [.08, .15, .40],
-		"text": "아군의 치명타 확률이 증가합니다.", "later": ""},
+	EXECUTOR: {"name": "집행자", "glyph": "행", "color": Color("a8c070"), "units": [3, 6, 71, 72], "steps": [2, 4, 7], "effect": &"crit", "crit": [.08, .15, .40], "crit_damage": [.15, .35, .90],
+		"text": "아군의 치명타 확률과 치명타 피해량이 증가합니다.", "later": ""},
 	BLADE: {"name": "검술", "glyph": "검", "color": Color("f0b878"), "units": [14, 60, 64], "steps": [2, 4, 7], "effect": &"tag", "tag": &"melee", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군이 근접공격 피해량을 얻습니다. 검술 유닛은 더 많이 얻습니다.", "later": ""},
 	DARKNESS: {"name": "암흑", "glyph": "암", "color": Color("9f8ae0"), "units": [37, 61], "steps": [2, 3, 4], "effect": &"tag", "tag": &"dark", "ally": [.20, .35, .60], "own": [.30, .50, .90],
@@ -234,13 +234,13 @@ static func step_text(key: StringName, step: int) -> String:
 	match d.effect:
 		&"main":
 			var text: String = "%s 공격력 +%d%%" % [d.name, roundi(d.attack[i] * 100)]
-			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s" % [str(d.king_hp[i]), str(d.king_attack[i])]
+			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s · %d초 뒤 출격" % [str(d.king_hp[i]), str(d.king_attack[i]), int(d.king_hold[i])]
 			if d.has("beasts") and int(d.beasts[i]) > 1:text += " · 신수 %d마리" % int(d.beasts[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
 			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			if d.has("win"):text += " · 승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
-			if d.has("volley"):text += " · 일제사격 %d회" % int(d.volley[i])
+			if d.has("volley"):text += " · 일제사격 %d발" % int(d.volley[i])
 			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
@@ -256,7 +256,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("bombs"):text += " · 폭탄 %d개 (범위 %d · 피해 %d)" % [int(d.bombs[i]), int(d.bomb_radius[i]), int(d.bomb_damage[i])]
 			return text
 		&"element":return "모든 속성 +%d / %s +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
-		&"crit":return "치명타 확률 +%d%%" % roundi(d.crit[i] * 100)
+		&"crit":return "치명타 확률 +%d%% · 치명타 피해량 +%d%%" % [roundi(d.crit[i] * 100), roundi(d.crit_damage[i] * 100)]
 		&"area":return "범위 +%d" % roundi(d.area[i] * 100)
 		&"pressure":return "지속 +%d" % roundi(d.dot[i] * 100)
 		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
@@ -450,9 +450,11 @@ const ECHO_DAMAGE: float = .8
 static func echo_casts(unit) -> int:
 	if not is_instance_valid(unit) or not unit.data.type_id in DEFS[ECHO].units:return 0
 	var step: int = step_of(unit, ECHO);return int(DEFS[ECHO].echoes[step - 1]) if step > 0 else 0
-## 집행자 critical chance; 집중 ultimate charge.
+## 집행자 critical chance and critical damage; 집중 ultimate charge.
 static func crit_chance(unit) -> float:
 	var step: int = step_of(unit, EXECUTOR);return float(DEFS[EXECUTOR].crit[step - 1]) if step > 0 else 0.0
+static func crit_damage(unit) -> float:
+	var step: int = step_of(unit, EXECUTOR);return float(DEFS[EXECUTOR].crit_damage[step - 1]) if step > 0 else 0.0
 static func ult_charge(unit) -> float:
 	var focus: int = step_of(unit, FOCUS)
 	return _share(FOCUS, focus, unit) if focus > 0 else 0.0
@@ -500,7 +502,8 @@ static func first_attempt(battle, guild: GuildManager) -> bool:
 ## 검투사 검의 왕: the spot at the right end of the ally area, half way down (board space).
 const KING_POINT := Vector2(270, 400)
 const KING_RADIUS: float = 50.0
-const KING_HOLD: float = 20.0
+## The 검의 왕 waits this long at the 용병단's first step (each step's own: DEFS king_hold).
+const KING_HOLD: float = 18.0
 static func _crown_king(battle, units: Array, step: int, team: int = 0) -> void:
 	var at: Vector2 = ArenaMap.from_board(side_point(KING_POINT, team));var reach: float = KING_RADIUS * ArenaMap.side / ArenaMap.BOARD
 	var on: Array = units.filter(func(u):return u.alive and u.position.distance_to(at) <= reach)
@@ -510,7 +513,7 @@ static func _crown_king(battle, units: Array, step: int, team: int = 0) -> void:
 	if stats == null:return
 	var extra: float = roundf(stats.max_hp * (float(d.king_hp[step - 1]) - 1))
 	stats.max_hp += extra;king.current_hp += extra;king.synergy_hp += extra
-	king.synergy_attack = float(d.king_attack[step - 1]);king.synergy_hold_until = KING_HOLD;king.set_meta("sword_king", step)
+	king.synergy_attack = float(d.king_attack[step - 1]);king.synergy_hold_until = float(d.king_hold[step - 1]);king.set_meta("sword_king", step)
 	battle.emit_combat_event(&"sword_king", king.position, {"actor_id": king.battle_id, "step": step})
 ## 폭발! 폭탄 투하: every BOMB_EVERY of the side's total max HP lost drops bombs at random spots;
 ## each lands after BOMB_FUSE s and hurts only enemies.

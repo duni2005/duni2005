@@ -93,7 +93,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			var side: Vector2=SynergyCatalog.flat_points(source,spec)
 			damage*=UnitStatTable.flat_factor(stats,spec_type,spec,UnitStatTable.flat_points(stats,spec)+side.x+TagItems.extra_points(source,spec),side.y)
 			damage*=CombatRules.attack_factor(source)*SynergyCatalog.damage_factor(source,spec)
-			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)+Growth.crit_damage(source)
+			if out.critical:damage*=(stats.crit_damage if stats!=null else UnitStatTable.CRIT_DAMAGE)+ElementEffects.crit_taken(target)+Growth.crit_damage(source)+SynergyCatalog.crit_damage(source)
 			if out.ultimate or spec.skill==&"ultimate":out.ultimate=true;damage*=stats.ult_damage if stats!=null else 1.0
 			if not status:damage*=StanceRules.spend_counter(source)
 	if battle.full_characters_enabled:

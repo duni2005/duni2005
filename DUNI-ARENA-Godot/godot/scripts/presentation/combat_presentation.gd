@@ -1433,7 +1433,7 @@ func _draw_battle() -> void:
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
 	if not battle.finished and not battle.trials.is_empty():trial_fx.draw_over(self)
-	# 검의 왕: a golden aura and blades above it; while it waits, a ring counts down its 30 s.
+	# 검의 왕: a golden aura and blades above it; while it waits, a ring counts down its wait.
 	if not battle.finished:
 		for u in battle.units:
 			if u.alive and u.has_meta("sword_king"):
@@ -1443,7 +1443,7 @@ func _draw_battle() -> void:
 					var ka: float=-PI*.5+(i-2)*.32;var tip: Vector2=u.position+Vector2(0,-kr-14)+Vector2.from_angle(ka)*10
 					draw_line(tip,tip+Vector2.from_angle(ka)*10,Color("ffe6a0"),2.5,true)
 				if u.synergy_hold_until>0:
-					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/SynergyCatalog.KING_HOLD,0,1)
+					var left: float=clampf((u.synergy_hold_until-battle.clock.elapsed)/float(SynergyCatalog.DEFS[SynergyCatalog.GLADIATOR].king_hold[int(u.get_meta("sword_king",1))-1]),0,1)
 					VfxArt.arc(self,u.position,kr+10,-PI*.5,-PI*.5+TAU*left,48,Color("ffd36b",.9),4,true);VfxArt.arc(self,u.position,kr+10,0,TAU,48,Color("ffd36b",.2),4,true)
 	if not battle.finished:_draw_krampus();_draw_ski();_draw_parasite_bleed();_draw_artillery();_draw_watch_towers()
 	# 시너지 on a unit: motes in each active synergy's colour circle its feet (one per step), a ground
