@@ -697,6 +697,13 @@ func take_over(old: int, people: Array) -> void:
 	if phase != Phase.OVER:_bots_act()
 	changed.emit()
 
+## Not the host: player `i` has left. Its player HP goes to 0 here as on the host (whichever comes
+## first, this or the round's result), and this phone's battle against it stops waiting for it.
+func left_elsewhere(i: int) -> void:
+	if i < 0 or i >= count or phase == Phase.OVER:return
+	players[i].guild.state.player_hp = 0
+	release_turning(i);changed.emit()
+
 ## Player `i` has left: this phone's battle against it no longer waits for its turning point plays.
 func release_turning(i: int) -> void:
 	if phase != Phase.BATTLE or opponent(local) != i or fights_ghost(local) or not is_instance_valid(battle) or battle.turning == null:return

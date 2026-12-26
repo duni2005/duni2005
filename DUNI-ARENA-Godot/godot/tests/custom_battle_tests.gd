@@ -4626,6 +4626,12 @@ func multi_resend() -> void:
 	g._received({"t":"back"})
 	verify(g.pending.size()==1 and g.pending[0].t=="submit","멀티: the guest sends its last phase message again when the host is back")
 	g.free()
+	# A player who left reads 0 HP on every phone (the host sets it; the others on "gone").
+	var follow:=MultiMatch.new(5,3);follow.follower=true;follow.local=2
+	var gn:=MultiNet.new();gn.seat=2;gn.roster=[{"seat":0},{"seat":1},{"seat":2}];gn.game=follow
+	gn._received({"t":"gone","seat":0})
+	verify(follow.players[0].guild.state.player_hp==0 and follow.players[1].guild.state.player_hp>0,"멀티: a player who has left has 0 HP on the other phones too")
+	gn.free()
 
 ## 멀티 대전 for 3-4 players (0.116.110): random pairs each round, the odd one out fights another
 ## player's 분신 (that player is not touched), bot-only battles run unseen on the host, players at

@@ -318,7 +318,7 @@ func _received(m: Dictionary) -> void:
 				return
 			var i: int = index_of(who)
 			if is_host() and i >= 0:game.player_left(i)
-			elif i >= 0:game.release_turning(i)
+			elif i >= 0:game.left_elsewhere(i)
 		"left":
 			if game == null:close();in_room = false;ended.emit("방장이 방을 닫았습니다");return
 			_gone("방장이 나가 대전이 끝났습니다")
