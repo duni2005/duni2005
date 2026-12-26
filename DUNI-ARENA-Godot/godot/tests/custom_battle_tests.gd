@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==84 and CharacterCatalog.playable().size()==70,"84 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==85 and CharacterCatalog.playable().size()==71,"85 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==84,"all 84 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==85,"all 85 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==70,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==71,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2733,6 +2733,18 @@ func synergy_more(tree: SceneTree) -> void:
 	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
 	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
+	# 재의 주술사: 잿빛 화살 sets 화상 2; 붉은 여명 charges 2 s ÷ attack speed, then a beam hits along its line with 화상 5.
+	var ash:=duel(tree,[[CharacterCatalog.ASH_SHAMAN,0,Vector2(150,400)],[0,1,Vector2(500,400)],[0,1,Vector2(700,410)],[0,1,Vector2(500,700)]])
+	var sh: BattleUnit=ash.units[0];for u in ash.units.slice(1):u.max_hp=9999;u.current_hp=9999
+	sh.ability.dealt_damage(sh,ash.units[1],1,{"dmg":&"basic"})
+	verify(ash.units[1].state_value("burnStacks")==2,"잿빛 화살: 화상 2")
+	sh.combat_stats.attack_speed=2.0;sh.ability.release_ultimate(sh,{"angle":0.0},0)
+	verify(is_equal_approx(float(sh.character_specific_state.ashCharge.time),1.0) and sh.ability.locked(sh),"붉은 여명: 2초 ÷ 공격속도 2 = 1초 모으기, 움직이지 않음")
+	sh.ability.tick(sh,.5);verify(int(ash.combat_event_counts.get(&"ash_beam",0))==0,"…no beam yet")
+	sh.ability.tick(sh,.6)
+	verify(int(ash.combat_event_counts.get(&"ash_beam",0))==1 and ash.units[1].current_hp<9999 and ash.units[2].current_hp<9999 and ash.units[3].current_hp==9999 and ash.units[2].state_value("burnStacks")>=5,"…then the beam hits both enemies on its line (화상 5), not the one off it")
+	verify(CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.MAGIC].units and CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.BLAZE].units and CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.SWIFT].units and UnitRarity.tier(CharacterCatalog.ASH_SHAMAN)==5,"재의 주술사: 전설 · 학회 · 타오르는 힘 · 신속")
+	ash.free()
 	# 몬스터 2: damage by the HP lost; kills grow its units for the run; 괴수 도약; 파괴 2: area damage +10%.
 	var t:=TowerController.new();t.new_run(19,73)
 	var g:=duel(tree,[[35,0,Vector2(150,300)],[39,0,Vector2(150,500)],[18,0,Vector2(150,700)],[0,1,Vector2(600,400)],[0,1,Vector2(640,560)]])

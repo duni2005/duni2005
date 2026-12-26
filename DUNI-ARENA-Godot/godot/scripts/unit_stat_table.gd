@@ -84,6 +84,7 @@ const STATS = {
 	"giant_slime":[&"physical", 50, 5, 5, 40, 10],
 	"black_hunter":[&"physical", 55, 8, 8, 44, 10],
 	"sorcerer":[&"magic", 35, 0, 10, 10, 30],
+	"ash_shaman":[&"magic", 35, 0, 15, 10, 40],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -285,6 +286,9 @@ const DAMAGE = {
 		&"moon_spike":[&"passive", &"physical", 10, 0.6, [&"dark", &"area"], "검은달 · 검은 가시 (매초 가까운 적 3명)"]},
 	"sorcerer":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "마나탄"]},
+	"ash_shaman":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"fire", &"projectile"], "잿빛 화살 (화상 2스택)"],
+		&"ult":[&"ultimate", &"magic", 30, 3.0, [&"fire", &"area"], "붉은 여명 (화상 5스택 · 공격속도에 비례해 빠르고 두껍고 강하게)"]},
 	"mana_familiar":{
 		&"basic":[&"basic", &"magic", 0, 0.7, [&"projectile", &"summon"], "마나 투사체"],
 		&"shock":[&"basic", &"magic", 20, 2.2, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},

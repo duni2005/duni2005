@@ -1036,6 +1036,17 @@ func advance(delta: float) -> void:
 				"monster_grow":
 					# 무시무시한 괴물: a red pulse as the kill feeds it.
 					add_effect("slime_ring",e.point,Color("ff6a4a"),46,.4);particles.burst(e.point,Color("ff8a5a"),10,200,-PI*.5,"ember",true)
+				"ash_charge":
+					particles.burst(e.point,Color("ff6a3a"),10,160,-PI*.5,"ember",true)
+				"ash_beam":
+					# 붉은 여명: a thin, blinding red beam; it widens with attack speed.
+					var ab_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var ab_w: float=float(e.metadata.get("width",16))
+					add_effect("ash_beam",e.point,Color("ff3a2a"),ab_w,.6);effects[-1]["to"]=ab_to
+					add_effect("slime_ring",e.point,Color("ffd0a0"),40,.3)
+					var ab_a: float=(ab_to-e.point).angle()
+					for k in range(6):particles.burst(e.point.lerp(ab_to,(k+.5)/6.0),Color("ff7a3a"),5,200,ab_a+PI*.5*(1 if k%2 else -1),"ember",true)
+					if use_shader_fx:shader_fx.shock(e.point,120,.4,Color("ff6a4a"))
+					camera.impact(6,e.point)
 				"hunter_shot":
 					# 보조사격: a heavy golden round — a big muzzle flash, a bright slug racing to the target, a hard hit.
 					var hs_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var hs_a: float=(hs_to-e.point).angle()
@@ -1451,6 +1462,17 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
+	# 붉은 여명: red power gathering at the 재의 주술사's staff while it charges.
+	for u in ([] if battle.finished else battle.units):
+		var ac: Dictionary=u.character_specific_state.get("ashCharge",{}) if u.alive else {}
+		if ac.is_empty():continue
+		var ak: float=clampf(float(ac.t)/maxf(.01,float(ac.time)),0,1);var ap: Vector2=u.position+Vector2.from_angle(float(ac.angle))*34*u.combat_scale()
+		VfxArt.glow(self,ap,18+30*ak,Color("ff3a2a"),.4+.5*ak)
+		VfxArt.arc(self,ap,60*(1-ak)+10,0,TAU,40,Color("ff7a4a",.4+.5*ak),2.5,VfxArt.aa)
+		for i in range(10):
+			var fa: float=fposmod(real_age*1.4+i*.1,1.0);var aa: float=i*2.399+real_age;var d: Vector2=Vector2.from_angle(aa)*70*(1-fa)
+			draw_circle(ap+d,2+2*fa,Color("ffb06a",fa))
+		draw_line(ap,ap+Vector2.from_angle(float(ac.angle))*900,Color("ff3a2a",.12+.25*ak),1.5,VfxArt.aa)
 	# 신앙 부름: dark-red energy gathering at the field's middle.
 	for team in battle.synergy_tiers:
 		if SynergyCatalog.gathering(battle,int(team)):_apostle_gather(1-float(battle.synergy_counts["apostle_gather_%d"%int(team)])/SynergyCatalog.APOSTLE_GATHER)
@@ -1675,6 +1697,12 @@ func _draw_battle() -> void:
 				var mid: Vector2=e.point+Vector2.from_angle(a)*len*.5+Vector2.from_angle(a+PI*.5)*8*sin(i*1.7)
 				draw_polyline(PackedVector2Array([e.point,mid,e.point+Vector2.from_angle(a)*len]),Color("2a1a10",.8*f),4*f+1,VfxArt.aa)
 			VfxArt.arc(self,e.point,e.radius*grow,0,TAU,48,Color("e0a060",.6*f),4*f+1,VfxArt.aa)
+		elif e.kind=="ash_beam":
+			# A red-white core inside a red glow, thinning out as it fades.
+			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1+.6*minf(1,t*8))*f
+			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
+			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
+			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
 		elif e.kind=="hunter_bullet":
 			# A thick golden slug with a hot trail.
 			var to: Vector2=e.get("to",e.point);var head: Vector2=e.point.lerp(to,minf(1,t*1.6));var tail: Vector2=e.point.lerp(to,maxf(0,t*1.6-.45))
