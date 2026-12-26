@@ -2733,15 +2733,24 @@ func synergy_more(tree: SceneTree) -> void:
 	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
 	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
-	# 몬스터 2: its units +5% per waiting guild unit and by the HP they have lost; 파괴 2: area damage +10%.
+	# 몬스터 2: damage by the HP lost; kills grow its units for the run; 괴수 도약; 파괴 2: area damage +10%.
 	var t:=TowerController.new();t.new_run(19,73)
-	var g:=duel(tree,[[35,0,Vector2(150,300)],[39,0,Vector2(150,500)],[18,0,Vector2(150,700)],[0,1,Vector2(600,400)]])
+	var g:=duel(tree,[[35,0,Vector2(150,300)],[39,0,Vector2(150,500)],[18,0,Vector2(150,700)],[0,1,Vector2(600,400)],[0,1,Vector2(640,560)]])
 	for u in g.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
 	SynergyCatalog.apply(g,t.guild)
-	var waiting: int=t.guild.living_members().size()-3
-	verify(int(g.synergy_waiting[0])==waiting and is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1+.08*waiting) and is_equal_approx(SynergyCatalog.flat_points(g.units[0],{"tags":[&"area"],"kind":&"physical"}).x,15),"몬스터 2: +5%% per waiting unit (%d) and area +10%%"%waiting)
+	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.flat_points(g.units[0],{"tags":[&"area"],"kind":&"physical"}).x,15),"몬스터 2: no bonus at full HP; area +10")
 	g.units[0].current_hp=g.units[0].max_hp*.5
-	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[],"kind":&"physical"}),(1+.08*waiting)*1.4) and is_equal_approx(SynergyCatalog.damage_factor(g.units[2],{"tags":[],"kind":&"physical"}),1.0),"몬스터: half HP lost → +25%; not on other allies")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[],"kind":&"physical"}),1.1) and is_equal_approx(SynergyCatalog.damage_factor(g.units[2],{"tags":[],"kind":&"physical"}),1.0),"몬스터: half HP lost → +10% (0.4% per 2%); not on other allies")
+	var beast: BattleUnit=g.units[1];var hp0: float=beast.max_hp;var size0: float=beast.combat_scale()
+	g.units[3].invincible_remaining=0;g.units[3].receive_damage(g.units[3].current_hp+g.units[3].shield_hp+1,beast)
+	verify(not g.units[3].alive and is_equal_approx(beast.max_hp,hp0+10) and beast.combat_scale()>size0,"무시무시한 괴물: a kill → max HP +10 and a little bigger")
+	SynergyCatalog.settle_monster(t.guild,g)
+	verify(SynergyCatalog.monster_kills(t.guild.state,beast.source_member_id)==1 and SynergyCatalog.monster_hp(t.guild.state,beast.source_member_id)==10,"…kept for the run (+10 max HP in the guild)")
+	var mfoe: BattleUnit=g.units[4];var hp1: float=mfoe.current_hp
+	SynergyCatalog.tick(g,SynergyCatalog.SUPPRESS_DELAY-.01);SynergyCatalog.tick(g,.02)
+	verify(int(g.combat_event_counts.get(&"monster_leap",0))==2,"괴수 도약: at the start every 몬스터 unit leaps at its nearest foe")
+	for n in range(40):SynergyCatalog.tick(g,1.0/60)
+	verify(mfoe.current_hp<hp1 and mfoe.stun_remaining>=.4 and int(g.combat_event_counts.get(&"monster_land",0))>=1,"…lands for area damage and a 0.5 s stun")
 	g.free()
 
 ## 야생의 신수 (0.99.29): joins the 야생 side, outside the sortie; stronger per step; leaves when

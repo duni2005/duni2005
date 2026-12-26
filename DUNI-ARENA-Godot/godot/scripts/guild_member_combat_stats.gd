@@ -26,6 +26,8 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	if stats.has(&"greedPouch"):stats.attack*=1+ItemEffects.greed_attack(inventory.run.gold)
 	# 마나 압축 (마나 가디언): max HP from the 마법 토큰 spent this run.
 	stats.max_hp+=SynergyCatalog.mana_hp(inventory.run,member.member_id) if inventory.run!=null else 0.0
+	# 무시무시한 괴물 (몬스터): max HP from this run's kills.
+	stats.max_hp+=SynergyCatalog.monster_hp(inventory.run,member.member_id) if inventory.run!=null else 0.0
 	stats.max_hp=floorf(stats.max_hp+.5)
 	stats.equipment_attack_without_growth=stats.attack
 	stats.attack*=1+member.fang_kills*stats.fang_rate()

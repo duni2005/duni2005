@@ -165,6 +165,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	var items: Dictionary=BuildItems.settle(guild,result)
 	SynergyCatalog.settle_victory(guild,result,battle)
 	SynergyCatalog.settle_jet(guild,battle)
+	SynergyCatalog.settle_monster(guild,battle)
 	BattlePassives.train(battle,guild,result)
 	# 크리스마스: a gift whatever the result; the result page shows it.
 	if is_instance_valid(battle) and not guild.state.game_over:battle.set_meta("christmas_gift",SynergyCatalog.christmas_gift(guild,battle,generator.rng))

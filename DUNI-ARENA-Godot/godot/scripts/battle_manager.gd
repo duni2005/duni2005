@@ -581,5 +581,5 @@ func character_death(victim,source) -> void:
 	TrialEffects.on_death(self,victim)
 	if enemy_kill:
 		source.ability.on_kill(source,victim)
-		EquipmentCombatEffects.on_kill(source);ItemEffects.on_kill(source,victim)
+		EquipmentCombatEffects.on_kill(source);ItemEffects.on_kill(source,victim);SynergyCatalog.on_kill(source,victim)
 	CharacterLifecycle.on_death(victim)

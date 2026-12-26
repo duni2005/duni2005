@@ -1021,6 +1021,21 @@ func advance(delta: float) -> void:
 					# Muzzle flash at the shooter, a small burst where it lands.
 					add_effect("slime_ring",e.point,Color("fff1c8"),16,.2);particles.burst(e.point,Color("ffe6a0"),4,180,(shot_to-e.point).angle(),"spark",false)
 					add_effect("slime_ring",shot_to,Color("ffd27a"),20,.25);particles.burst(shot_to,Color("fff1c8"),6,160,(shot_to-e.point).angle(),"spark",false)
+				"monster_leap":
+					# 괴수 도약: dust and a roar ring as the beast springs.
+					add_effect("slime_ring",e.point,Color("c98a4a"),60,.35)
+					particles.burst(e.point,Color("b89a7a"),14,240,-PI*.5,"smoke",true);particles.burst(e.point,Color("e0b080"),8,300,0,"spark",false)
+				"monster_land":
+					# The beast crashes down: shock rings, cracked ground, flying rock and dust.
+					var ml_r: float=float(e.metadata.get("radius",110))
+					add_effect("monster_crater",e.point,Color("c98a4a"),ml_r,.9)
+					add_effect("hero_shock",e.point,Color("e09a50"),ml_r*1.3,.55);add_effect("slime_ring",e.point,Color("fff0d8"),ml_r*.8,.35)
+					particles.burst(e.point,Color("8a6a4a"),22,420,0,"smoke",true);particles.burst(e.point,Color("e0b080"),18,520,0,"spark",true);particles.burst(e.point,Color("5a4030"),12,360,-PI*.5,"ember",true)
+					if use_shader_fx:shader_fx.shock(e.point,ml_r*1.5,.6,Color("e0a060"))
+					impact_pause(60);camera.impact(9,e.point)
+				"monster_grow":
+					# 무시무시한 괴물: a red pulse as the kill feeds it.
+					add_effect("slime_ring",e.point,Color("ff6a4a"),46,.4);particles.burst(e.point,Color("ff8a5a"),10,200,-PI*.5,"ember",true)
 				"hunter_shot":
 					# 보조사격: a heavy golden round — a big muzzle flash, a bright slug racing to the target, a hard hit.
 					var hs_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var hs_a: float=(hs_to-e.point).angle()
@@ -1651,6 +1666,15 @@ func _draw_battle() -> void:
 			for i in range(12):
 				var a: float=i*2.399+float(e.age)*.3;var q: Vector2=e.point+Vector2.from_angle(a)*e.radius*(.25+.5*fmod(i*.618,1.0))+Vector2(0,-t*20)
 				VfxArt.glow(self,q,e.radius*.4,Color("9f6bd6") if i%2 else Color("8fd86a"),.35*fade)
+		elif e.kind=="monster_crater":
+			# Cracks running out from the landing spot, fading.
+			var f: float=1-t;var grow: float=minf(1,t*5)
+			VfxArt.glow(self,e.point,e.radius*.9,Color("5a3a20"),.35*f)
+			for i in range(9):
+				var a: float=i*TAU/9+fposmod(e.point.x*.013,1.0);var len: float=e.radius*(.6+.4*fposmod(i*.37,1.0))*grow
+				var mid: Vector2=e.point+Vector2.from_angle(a)*len*.5+Vector2.from_angle(a+PI*.5)*8*sin(i*1.7)
+				draw_polyline(PackedVector2Array([e.point,mid,e.point+Vector2.from_angle(a)*len]),Color("2a1a10",.8*f),4*f+1,VfxArt.aa)
+			VfxArt.arc(self,e.point,e.radius*grow,0,TAU,48,Color("e0a060",.6*f),4*f+1,VfxArt.aa)
 		elif e.kind=="hunter_bullet":
 			# A thick golden slug with a hot trail.
 			var to: Vector2=e.get("to",e.point);var head: Vector2=e.point.lerp(to,minf(1,t*1.6));var tail: Vector2=e.point.lerp(to,maxf(0,t*1.6-.45))

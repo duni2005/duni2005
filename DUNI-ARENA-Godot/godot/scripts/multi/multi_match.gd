@@ -632,6 +632,7 @@ func _settle_synergies(i: int, units: Array, side: int = -1, on: BattleManager =
 	notes.append(SynergyCatalog.settle_city(guild, on, result.end_reason, null, draw, side).get("text", ""))
 	notes.append(SynergyCatalog.settle_magic(guild, on, result.end_reason, null, draw, side).get("text", ""))
 	notes.append(SynergyCatalog.settle_luck(guild, on, won, side).get("text", ""))
+	SynergyCatalog.settle_monster(guild, on, side)
 	synergy_notes[i] = notes.filter(func(t):return not String(t).is_empty())
 
 func _roll_reward(i: int) -> void:

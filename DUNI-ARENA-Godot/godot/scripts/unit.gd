@@ -279,7 +279,7 @@ func is_dashing() -> bool:return not hero_rescue.is_empty() or ultimate.cast.get
 func combat_scale() -> float:
 	var permanent: float=maxf(.4,pow(.94,state_value("dolphinStacks"))) if data.type_id==11 else minf(2.4,1+state_value("predatorStacks")*.04) if data.type_id==12 else 1
 	var s: Dictionary=character_specific_state
-	return permanent*base_body_scale*(.65 if s.has("curseTime") and state_value("curseTime")>0 else 1)*(1+(state_value("leapHeight") if s.has("leapHeight") else 0.0))
+	return permanent*SynergyCatalog.monster_size(self)*base_body_scale*(.65 if s.has("curseTime") and state_value("curseTime")>0 else 1)*(1+(state_value("leapHeight") if s.has("leapHeight") else 0.0))
 
 var movement_phase: float = 0
 var equipment_fang_kills: int = 0

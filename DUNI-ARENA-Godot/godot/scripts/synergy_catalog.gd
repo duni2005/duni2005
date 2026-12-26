@@ -132,8 +132,8 @@ const DEFS = {
 		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [11, 31, 41, 51], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
-	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_wait": [.08, .15, .30], "lost": [.008, .015, .03],
-		"text": "몬스터 유닛의 공격력이 증가합니다.\n참전하지 않고 대기 중인 길드원 수만큼, 그리고 자신이 잃은 HP에 비례해 몬스터 유닛의 피해량이 증가합니다.", "later": ""},
+	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69], "steps": MAIN_STEPS, "effect": &"main", "attack": [.20, .40, 1.00], "lost": [.002, .004, .01], "leap": [1.0, 1.6, 2.6], "leap_stun": [.5, 1.5, 3.0],
+		"text": "몬스터 유닛의 공격력이 증가합니다.\n무시무시한 괴물: 몬스터 유닛이 적을 처치할 때마다 몸집이 아주 조금 커지고 최대 HP 10이 영구히 오릅니다. 잃은 HP 2%마다 공격력이 오릅니다.\n괴수 도약: 전투 시작 시(후퇴했던 전투 제외)와 터닝포인트가 끝날 때마다 몬스터 유닛이 가까운 적에게 도약해 범위 피해를 주고 기절시킵니다.", "later": ""},
 	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [4, 17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
@@ -248,7 +248,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
 			if d.has("souls"):text += " · 이끌린 영혼 %d회 · 신자 %d초" % [int(d.souls[i]), int(d.soul_time[i])]
-			if d.has("per_wait"):text += " · 대기 유닛당 피해 +%d%% · 잃은 HP 1%%당 피해 +%s%%" % [roundi(d.per_wait[i] * 100), ItemCatalog._num(float(d.lost[i]) * 100)]
+			if d.has("leap"):text += " · 잃은 HP 2%%당 공격력 +%s%% · 괴수 도약 기절 %s초" % [ItemCatalog._num(float(d.lost[i]) * 200), ItemCatalog._num(float(d.leap_stun[i]))]
 			return text
 		&"tag":
 			# 정수 스텟: tag / element points (1% = 1), physical / magic damage per REF_DAMAGE.
@@ -309,6 +309,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		var first: bool = first_attempt(battle, g)
 		if active.has(JET) and g != null and first:_offering(battle, units, g, team)
 		if active.has(MARKSMAN) and first:battle.synergy_counts["suppress_%d" % team] = SUPPRESS_DELAY
+		if active.has(MONSTER) and first:battle.synergy_counts["monster_start_%d" % team] = SUPPRESS_DELAY
 		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0
 		if active.has(GLADIATOR) and g != null and first:_crown_king(battle, units, int(active[GLADIATOR]), team)
 		if active.has(BOOM):
@@ -353,9 +354,10 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 인내: flat defense on every ally for this battle.
 		if active.has(ENDURE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
-		# 몬스터: the guild's living units left out of the battle.
-		if active.has(MONSTER) and g != null:
-			battle.synergy_waiting[team] = maxi(0, g.living_members().filter(func(m):return not m.unit_type_id in CharacterCatalog.TOWER_TYPES).size() - units.filter(func(v):return not v.data.type_id in CharacterCatalog.TOWER_TYPES).size())
+		# 몬스터 무시무시한 괴물: the kills of this run so far (size; the HP is in the member's stats).
+		if active.has(MONSTER):
+			for u in units:
+				if MONSTER in of(u.data.type_id):u.set_state("monsterKills", float(monster_kills(g.state, u.source_member_id)) if g != null else 0.0);u.set_state("monsterGained", 0.0)
 ## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
 const BEAST_HP = [1.3, 2.2, 3.5]
 const BEAST_ATTACK = [1.3, 1.8, 2.6]
@@ -410,10 +412,9 @@ static func damage_factor(source, spec: Dictionary) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle):return 1.0
 	var active: Dictionary = source.battle.synergy_tiers.get(source.team, {})
 	var factor: float = 1
-	# 몬스터: its own units, per guild unit left waiting and by the HP they have lost.
+	# 몬스터: its own units, by the HP they have lost.
 	if active.has(MONSTER) and MONSTER in of(source.data.type_id):
 		var d: Dictionary = DEFS[MONSTER];var i: int = int(active[MONSTER]) - 1
-		factor *= 1 + float(d.per_wait[i]) * int(source.battle.synergy_waiting.get(source.team, 0))
 		factor *= 1 + float(d.lost[i]) * 100 * clampf(1 - source.current_hp / maxf(1, source.max_hp), 0, 1)
 	return factor
 ## 정수 스텟 from the side's synergies and trait cards for one hit: x = tag / element points
@@ -619,6 +620,7 @@ static func tick(battle, delta: float) -> void:
 	_ruin(battle, delta)
 	_gathers(battle, delta)
 	_suppressions(battle, delta)
+	_monster_leaps(battle, delta)
 	_holes(battle, delta)
 	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
@@ -734,6 +736,61 @@ static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) 
 	var victims: Array = battle.get_meta("jet_victim", []);victims.append([victim.battle_id, int(guild.state.synergy_state.offerings)]);battle.set_meta("jet_victim", victims)
 ## A spot of the ally side in team 0's board space; team 1 (멀티 대전) stands mirrored.
 static func side_point(point: Vector2, team: int) -> Vector2:return point if team == 0 else Vector2(ArenaMap.BOARD - point.x, point.y)
+## 몬스터 무시무시한 괴물: every kill by a 몬스터 unit adds MONSTER_KILL_HP max HP and a little size,
+## kept for the run (run.synergy_state.monster_kills, written back by settle_monster).
+const MONSTER_KILL_HP: float = 10.0
+const MONSTER_KILL_SIZE: float = .004
+const MONSTER_SIZE_MAX: float = .3
+static func monster_kills(run: RunState, member_id: String) -> int:return int(run.synergy_state.get("monster_kills", {}).get(member_id, 0)) if run != null else 0
+static func monster_hp(run: RunState, member_id: String) -> float:return MONSTER_KILL_HP * monster_kills(run, member_id)
+static func monster_size(u) -> float:return 1 + minf(MONSTER_SIZE_MAX, MONSTER_KILL_SIZE * u.state_value("monsterKills")) if u.character_specific_state.has("monsterKills") else 1.0
+static func on_kill(source, _victim) -> void:
+	if step_of(source, MONSTER) <= 0 or not MONSTER in of(source.data.type_id) or not source.alive:return
+	source.set_state("monsterKills", source.state_value("monsterKills") + 1);source.set_state("monsterGained", source.state_value("monsterGained") + 1)
+	var stats: UnitCombatStats = ItemEffects._own(source)
+	if stats != null:stats.max_hp += MONSTER_KILL_HP;source.current_hp += MONSTER_KILL_HP
+	source.battle.emit_combat_event(&"monster_grow", source.position, {"actor_id": source.battle_id})
+static func settle_monster(guild: GuildManager, battle, team: int = 0) -> void:
+	if guild == null or not is_instance_valid(battle):return
+	var kills: Dictionary = guild.state.synergy_state.get("monster_kills", {})
+	for u in battle.units:
+		if u.team != team and u.original_team != team or u.source_member_id.is_empty() or u.state_value("monsterGained") <= 0:continue
+		kills[u.source_member_id] = int(kills.get(u.source_member_id, 0)) + int(u.state_value("monsterGained"));u.set_state("monsterGained", 0.0)
+	guild.state.synergy_state["monster_kills"] = kills
+## 몬스터 괴수 도약: at the battle's start (not a retried room) and at each turning point's end,
+## every 몬스터 unit leaps at its nearest foe: an area blow (physical) and a stun on landing.
+const MONSTER_LEAP_TIME: float = .55
+const MONSTER_LEAP_RADIUS: float = 110.0
+static func monster_leap(battle, team: int) -> void:
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(MONSTER, 0))
+	if step <= 0:return
+	for u in battle.units:
+		if u.team != team or not u.alive or u.unavailable() or not MONSTER in of(u.data.type_id) or u.character_specific_state.has("slimeLeap") or u.character_specific_state.has("monsterLeap"):continue
+		var best = null;var near: float = INF
+		for e in u.enemies(false):
+			if e.alive and not e.unavailable() and u.position.distance_to(e.position) < near:near = u.position.distance_to(e.position);best = e
+		if best == null:continue
+		u.combat.cancel(u);u.velocity = Vector2.ZERO;u.knockback_velocity = Vector2.ZERO
+		var to: Vector2 = best.position + (u.position - best.position).normalized() * 30 * u.combat_scale()
+		u.character_specific_state["monsterLeap"] = {"t": 0.0, "from": CharacterPersistence.point(u.position), "to": CharacterPersistence.point(to), "step": step}
+		battle.emit_combat_event(&"monster_leap", u.position, {"actor_id": u.battle_id, "to": CharacterPersistence.point(to)})
+static func _monster_leaps(battle, delta: float) -> void:
+	for u in battle.units:
+		var leap: Dictionary = u.character_specific_state.get("monsterLeap", {})
+		if leap.is_empty():continue
+		if not u.alive:u.character_specific_state.erase("monsterLeap");u.set_state("leapHeight", 0.0);continue
+		leap.t = float(leap.t) + delta;var k: float = clampf(float(leap.t) / MONSTER_LEAP_TIME, 0, 1)
+		u.position = MovementController.clamp_position(CharacterPersistence.vector(leap.from).lerp(CharacterPersistence.vector(leap.to), k * k * (3 - 2 * k)))
+		u.velocity = Vector2.ZERO;u.set_state("leapHeight", sin(k * PI) * .6);u.invincible_remaining = maxf(u.invincible_remaining, .05)
+		if k < 1:continue
+		u.character_specific_state.erase("monsterLeap");u.set_state("leapHeight", 0.0)
+		var step: int = int(leap.step);var r: float = MONSTER_LEAP_RADIUS * u.combat_scale();var d: Dictionary = DEFS[MONSTER]
+		var damage: float = UnitStatTable.raw(u, &"monster_leap") * float(d.leap[step - 1])
+		for v in battle.units.duplicate():
+			if v.alive and v.team != u.team and not v.unavailable() and v.position.distance_to(u.position) <= r + 20 * v.combat_scale():
+				battle.damage_resolver.resolve(u, v, damage, {"dmg": &"monster_leap", "critical": false, "impulse": 0})
+				if v.alive:StatusController.stun(v, float(d.leap_stun[step - 1]))
+		battle.emit_combat_event(&"monster_land", u.position, {"actor_id": u.battle_id, "radius": r})
 ## 사냥꾼 제압: at the start of a battle (not a retried room) the strongest enemy is stunned, once
 ## the BATTLE stamp has cleared (SUPPRESS_DELAY s).
 const SUPPRESS_DELAY: float = 1.2
@@ -744,6 +801,10 @@ static func _suppressions(battle, delta: float) -> void:
 		if float(battle.synergy_counts[key]) > 0:continue
 		battle.synergy_counts.erase(key);var team: int = int(String(key).trim_prefix("suppress_"))
 		_suppress(battle, team, int(battle.synergy_tiers.get(team, {}).get(MARKSMAN, 1)))
+	for key in battle.synergy_counts.keys():
+		if not String(key).begins_with("monster_start_"):continue
+		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
+		if float(battle.synergy_counts[key]) <= 0:battle.synergy_counts.erase(key);monster_leap(battle, int(String(key).trim_prefix("monster_start_")))
 static func _suppress(battle, team: int, step: int) -> void:
 	var best = null;var best_score: float = -1
 	for e in battle.units:
