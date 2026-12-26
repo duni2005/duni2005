@@ -732,7 +732,8 @@ func _draw_product() -> void:
 	if is_card:
 		# Strategy card product (shop, rewards, codex): the card itself, large, price chip under it.
 		var bottom: float=44.0 if not price.is_empty() else 4.0
-		StrategyCardArt.draw(self,Rect2(Vector2(3,3),Vector2(size.x-6,size.y-3-bottom)),kind,"ready","",0,1)
+		# A chosen reward card is drawn lit (its selected state).
+		StrategyCardArt.draw(self,Rect2(Vector2(3,3),Vector2(size.x-6,size.y-3-bottom)),kind,"selected" if has_meta("reward") and (selected or button_pressed) else "ready","",0,1)
 		if copies>1:
 			var cfont: Font=get_theme_default_font();var cw: float=cfont.get_string_size("×%d"%copies,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+12
 			var chip: StyleBoxFlat=ArenaUI.box(Color("3a2f18"),Color("c9a24a"));chip.set_corner_radius_all(6)

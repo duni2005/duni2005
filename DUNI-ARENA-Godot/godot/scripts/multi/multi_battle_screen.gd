@@ -74,7 +74,7 @@ func _build_result_page() -> void:
 	result_subtitle = Label.new();result_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;result_subtitle.add_theme_font_size_override("font_size", 14);result_subtitle.add_theme_color_override("font_color", ArenaUI.MUTED);column.add_child(result_subtitle)
 	result_art = ResultArt.new();result_art.custom_minimum_size = Vector2(260, 150);column.add_child(result_art)
 	var box_center := CenterContainer.new();column.add_child(box_center)
-	var box := PanelContainer.new();box.custom_minimum_size = Vector2(300, 76);var style := ArenaUI.card_style();style.content_margin_left = 24;style.content_margin_right = 24;style.content_margin_top = 12;style.content_margin_bottom = 12;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
+	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 24;style.content_margin_right = 24;style.content_margin_top = 8;style.content_margin_bottom = 8;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
 	var lines := VBoxContainer.new();lines.alignment = BoxContainer.ALIGNMENT_CENTER;box.add_child(lines)
 	result_lines = ResultLines.label(16);lines.add_child(result_lines)
 	# result_label keeps the plain text (the box shows it with icons and colours).

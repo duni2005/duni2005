@@ -29,7 +29,7 @@ func setup(kinds: Array, chosen: StringName, odds: Dictionary = {}) -> void:
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 6);row.alignment = BoxContainer.ALIGNMENT_CENTER;add_child(row)
 	for i in range(kinds.size()):
 		var kind: StringName = kinds[i];var card := _reward_card(kind);card.name = "reward_%d" % i
-		card.custom_minimum_size = Vector2(0, 100);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 140);card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true;card.selected = chosen == kind;card.set_pressed_no_signal(card.selected)
 		# After the pick the cards stay readable: the others just fade and stop taking taps.
 		if chosen != &"":card.mouse_filter = Control.MOUSE_FILTER_IGNORE;card.modulate.a = 1.0 if chosen == kind else .45
@@ -97,8 +97,8 @@ static func _reward_card(entry: StringName) -> ArenaCard:
 			var data: ItemData = ItemCatalog.get_item(r.value)
 			card.slot_kind = "item";card.tag_text = "소모품" if data.consumable else ItemCatalog.grade_name(r.value) + " 아이템"
 			card.item_grade = data.grade if not data.consumable else &"";card.rarity = ItemCatalog.grade_color(r.value) if not data.consumable else Color(0, 0, 0, 0)
-		# A strategy card: its icon and name like the others (no rule text), tagged 전략카드.
-		&"card":card.slot_kind = "item";card.tag_text = "전략카드"
+		# A strategy card: the card itself (its picture, name and frame), as in the shop.
+		&"card":card.slot_kind = "card";card.tag_text = "전략카드"
 		_:
 			card.slot_kind = "item";card.tag_text = ItemTuning.GRADE_NAMES.get(grade, "");card.item_grade = grade;card.rarity = ItemTuning.GRADE_COLORS.get(grade, Color(0, 0, 0, 0))
 	return card

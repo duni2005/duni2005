@@ -179,7 +179,7 @@ func _build_tower_result() -> void:
 	result_kicker.hide()
 	result_heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;result_heading.add_theme_font_override("font",ArenaUI.heading_font());result_heading.add_theme_font_size_override("font_size",30);result_heading.add_theme_color_override("font_color",Color("eef1fa"));result_column.add_child(result_heading)
 	var summary_center:=CenterContainer.new();result_column.add_child(summary_center)
-	var summary:=PanelContainer.new();summary.custom_minimum_size=Vector2(300,76);var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=24;summary_style.content_margin_right=24;summary_style.content_margin_top=12;summary_style.content_margin_bottom=12;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
+	var summary:=PanelContainer.new();summary.custom_minimum_size=Vector2(240,0);var summary_style:=ArenaUI.card_style();summary_style.content_margin_left=24;summary_style.content_margin_right=24;summary_style.content_margin_top=8;summary_style.content_margin_bottom=8;summary.add_theme_stylebox_override("panel",summary_style);summary_center.add_child(summary)
 	result_detail=VBoxContainer.new();result_detail.alignment=BoxContainer.ALIGNMENT_CENTER;result_detail.add_theme_constant_override("separation",6);summary.add_child(result_detail)
 	# Losses on one red line; rewards under a gold heading, bright and outlined so they read on the panel.
 	result_losses=Label.new();result_losses.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_losses.add_theme_font_size_override("font_size",14);result_losses.add_theme_color_override("font_color",Color("ff9aa2"));_outline(result_losses);result_detail.add_child(result_losses)
