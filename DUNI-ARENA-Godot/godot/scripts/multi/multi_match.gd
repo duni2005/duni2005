@@ -1,26 +1,34 @@
 class_name MultiMatch
 extends RefCounted
-## 1대1 멀티 대전 (단계 1: the opponent is a bot on this phone; the network comes in stage 2).
-## Each round: ROOMS (상점 · 길드원 모집 · 이벤트 (both players get the same kind) · 길드 휴식소 ·
-## 토큰상점, up to ROOM_TIME s, or until both press 전투 준비) → PREP (cards and deployment, up to
-## PREP_TIME s, or until both press 확정) → BATTLE (player 0's phone computes it) → RESULT (the
-## loser loses LOSS_HP player HP and 1 more for each enemy unit left alive, and picks a reward; a
-## draw counts as a loss for both) → next round. The result pays the next round's ROUND_GOLD and
+## 멀티 대전 for 2 to MAX_PLAYERS players (people and bots), played like an auto battler.
+## Each round: ROOMS (상점 · 길드원 모집 · 이벤트 (every player gets the same kind) · 길드 휴식소 ·
+## 토큰상점, up to ROOM_TIME s, or until everyone presses 전투 준비) → PREP (cards and deployment,
+## up to PREP_TIME s, or until everyone presses 확정) → BATTLE → RESULT → next round.
+## The players still in are paired at random each round (a repeat of the last opponent is avoided
+## when it can be); with an odd number, the one left over fights the 분신 of another player: a copy
+## of that player's guild and deployment that only it fights (the copied player is not touched).
+## The loser of a battle loses LOSS_HP player HP and 1 more for each enemy unit left alive, and
+## picks a reward; a draw counts as a loss for both. The result pays the next round's ROUND_GOLD and
 ## start tokens at once, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round
 ## (LOSER_BONUS times as much after a loss); a new round raises the roster and recruit odds one level.
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
-## with no unit to deploy when PREP starts, loses the match.
+## with no unit to deploy when PREP starts, is out (its place is the number of players still in);
+## the last one in wins (1위).
 ## Players act through rooms_ready / submit / pick_reward / reroll_reward / next_ready. Over the
-## network (MultiNet) the host's match runs the phases and the battle; the guest's match is a
-## `follower`: its actions go out through `sent` and the host's phases come back through `follow`.
+## network (MultiNet) player 0's phone (the host) runs the phases; the others' matches are
+## `follower`s: their actions go out through `sent` and the host's phases come back through
+## `follow`. Each battle is computed by one phone (`authority`: the lower of its people, the host
+## for bots only); the other person in it replays it and the host settles the round once every
+## battle's result is in.
 signal changed
 signal sent(message: Dictionary)
 ## A chat line (CHAT index) from player `player`.
 signal said(player: int, line: int)
 signal profile_changed
-## A turning point message for the other phone (MultiNet sends it).
+## A turning point message for the other phone in this phone's battle (MultiNet sends it).
 signal turning_sent(message: Dictionary)
 enum Phase { ROOMS, PREP, BATTLE, RESULT, OVER }
+const MAX_PLAYERS: int = 4
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
 const LOSS_HP: float = 15
@@ -37,60 +45,99 @@ const START_UNITS: int = 2
 const NAME_LIMIT: int = 7
 ## 정해진 채팅: the only lines a player can send.
 const CHAT: Array[String] = ["덤벼보시지!", "안녕!", "빨리해!", "최강의 길드를 만들었어!", "겨우 그거야?", "각오해!", "운이 없네..", "떴다!!", "말도 안돼!", "컷", "GG", "하하", "?", "ㅋㅋ", "캐리", "한 라운드만 봐주세요..", "그래", "제발!", "봐줄게", "고마워!", "이걸 지네", "아"]
-## The host waits this long past 2:00 for the other phone's deployment.
+## The host waits this long past 2:00 for the other phones' deployments.
 const REMOTE_GRACE: float = 8
+## The host's battles with no person in them (bots only) run this many steps a frame, unseen.
+const HIDDEN_STEPS: int = 30
 ## The random event room (토큰상점 has its own room).
 const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler"]
 const ROOMS: Array = [[RoomType.SHOP, &""], [RoomType.RECRUIT, &""], [RoomType.EVENT, &"random"], [RoomType.REST, &""], [RoomType.EVENT, &"tokenShop"]]
 var players: Array[TowerController] = []
+var count: int = 2
 var rng := RandomNumberGenerator.new()
 var phase: Phase = Phase.ROOMS
 var round_no: int = 0
 var time_left: float = ROOM_TIME
-var ready: Array[bool] = [false, false]
+var ready: Array[bool] = []
 ## Each player's deployment for this round: [{member_id, position}] in its own board space.
-var formations: Array = [[], []]
+var formations: Array = []
 ## PREP drafts (what is on the board now), used when the time runs out before 확정.
-var drafts: Array = [[], []]
-var rewards: Array = [[], []]
-var reward_rerolls: Array[int] = [0, 0]
-## Last battle: 0 / 1 won, -1 draw.
+var drafts: Array = []
+var rewards: Array = []
+var reward_rerolls: Array[int] = []
+## The local player's last battle: the winner's player index (-1 draw; the 분신's player when it won).
 var last_winner: int = -1
-## The match: 0 / 1 won, -1 draw (while OVER).
+## The match: the last player in (-1: the last ones went out together) (while OVER).
 var winner: int = -1
-var bot: MultiBot
+var bots: Array[MultiBot] = []
+## The first bot (a match with one bot).
+var bot: MultiBot:
+	get:return bots[0] if not bots.is_empty() else null
+	set(value):
+		bots.clear()
+		if value != null:bots.append(value)
 var match_seed: int = 0
-## Guest: the host runs the phases; this match follows them.
+## Not the host: the host runs the phases; this match follows them.
 var follower: bool = false
-## Host: the seat played on the other phone (-1: none).
-var remote: int = -1
-## This phone's seat.
+## Host: the players played on other phones.
+var remotes: Array[int] = []
+## The first other phone's player (-1: none).
+var remote: int:
+	get:return remotes[0] if not remotes.is_empty() else -1
+	set(value):
+		remotes.clear()
+		if value >= 0:remotes.append(value)
+## This phone's player.
 var local: int = 0
 var battle_seed: int = 0
 ## The tower's start tokens: paid again at every new round.
 var start_tokens: int = 0
-## Player HP each side lost in the last battle (0: it won).
-var hp_lost: Array[int] = [0, 0]
+## Player HP each player lost in the last battle (0: it won).
+var hp_lost: Array[int] = []
 ## What the last result paid each player for the next round: Vector2i(gold, tokens).
-var round_pay: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+var round_pay: Array[Vector2i] = []
+## The local player's battle.
 var battle: BattleManager
-## The bot answers a chat line after this many seconds (-1: no answer due).
+## The battles this phone runs, by pair.
+var battles: Dictionary = {}
+## Where the host's unseen battles (bots only) run (MultiScreen sets it).
+var stage: Node
+## A bot answers a chat line after this many seconds (-1: no answer due).
 var bot_reply: float = -1
 ## Turning point messages for a battle that has not started here yet.
 var turning_inbox: Array = []
 ## What each player's synergies paid after the last battle (lines for the result page).
-var synergy_notes: Array = [[], []]
+var synergy_notes: Array = []
 ## Each player's icon (a unit type, -1: none) and name.
-var profiles: Array = [{"icon": -1, "name": ""}, {"icon": -1, "name": ""}]
+var profiles: Array = []
+## Players out of the match, and their places (1: the winner; 0: still in).
+var out: Array[bool] = []
+var places: Array[int] = []
+## This round's battles: {a, b, ghost} (a stands on the left as team 0; with `ghost`, b is the 분신).
+var pairs: Array = []
+## Each pair's result: {winner (player index, -1 draw), units [{member_id: snapshot}, {}]}.
+var results: Dictionary = {}
+## Each player's last opponent (-1: none).
+var last_foe: Array[int] = []
+## The 분신 guilds of this round, by pair.
+var ghosts: Dictionary = {}
 
-func _init(seed_value: int = 1) -> void:
-	match_seed = seed_value;rng.seed = seed_value
-	for i in range(2):players.append(_make_player(seed_value + i * 7919, i))
+func _init(seed_value: int = 1, player_count: int = 2) -> void:
+	match_seed = seed_value;rng.seed = seed_value;count = clampi(player_count, 2, MAX_PLAYERS)
+	for i in range(count):players.append(_make_player(seed_value + i * 7919, i))
 	start_tokens = players[0].guild.state.tokens
-	# One run id for the battle (placements from both guilds share it), the same on both phones;
+	# One run id for the battle (placements from both guilds share it), the same on every phone;
 	# the member ids differ.
 	for c in players:c.guild.state.run_id = "pvp_%d" % seed_value
+	for i in range(count):
+		reward_rerolls.append(0);hp_lost.append(0);round_pay.append(Vector2i.ZERO);out.append(false);places.append(0);last_foe.append(-1)
+		formations.append([]);drafts.append([]);rewards.append([]);synergy_notes.append([]);profiles.append({"icon": -1, "name": ""})
 	_open_round()
+
+func _reset_ready() -> void:ready.assign(range(count).map(func(_i):return false))
+## Everyone still in is ready.
+func _all_ready() -> bool:return range(count).all(func(i):return out[i] or ready[i])
+func alive() -> Array:return range(count).filter(func(i):return not out[i])
 
 ## A tower run (gold, tokens, cards and HP as the tower starts) with START_UNITS random 1-token units.
 func _make_player(seed_value: int, index: int) -> TowerController:
@@ -106,10 +153,10 @@ func _make_player(seed_value: int, index: int) -> TowerController:
 	state.tower.map = TowerMapState.new()
 	return c
 
-## A new floor of rooms for each player (the same event for both).
+## A new floor of rooms for each player (the same event for all), and the round's pairs.
 func _open_round() -> void:
 	round_no += 1
-	# The same event on both phones.
+	# The same event on every phone.
 	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
 	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
 	for c in players:
@@ -129,67 +176,136 @@ func _open_round() -> void:
 		map.floors.append(floor)
 		state.tower.unlocked_floor = floor.floor_index;state.strategy_progress.current_depth = floor.floor_index
 		state.tower.phase = &"route";state.tower.selected_room_id = ""
-	phase = Phase.ROOMS;time_left = ROOM_TIME;ready = [false, false]
+	_clear_battles();_pair_up()
+	phase = Phase.ROOMS;time_left = ROOM_TIME;_reset_ready()
 	changed.emit()
-	if bot != null:bot.act(self)
+	_bots_act()
+
+func _bots_act() -> void:
+	if follower:return
+	for b in bots:
+		if not out[b.index]:b.act(self)
+
+## This round's pairs (the same on every phone): a shuffle of the players still in, the one with
+## the fewest repeats of last opponents; an odd one out fights another player's 분신.
+func _pair_up() -> void:
+	pairs = []
+	var left: Array = alive()
+	if left.size() < 2:return
+	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 7907 + round_no
+	var best: Array = [];var best_repeats: int = 99
+	for attempt in range(12):
+		var order: Array = left.duplicate()
+		for k in range(order.size() - 1, 0, -1):
+			var j: int = pick.randi_range(0, k);var t: int = order[k]
+			order[k] = order[j];order[j] = t
+		var repeats: int = 0
+		for k in range(0, order.size() - 1, 2):
+			if last_foe[order[k]] == order[k + 1]:repeats += 1
+		if repeats < best_repeats:best = order;best_repeats = repeats
+		if repeats == 0:break
+	for k in range(0, best.size() - 1, 2):pairs.append({"a": mini(best[k], best[k + 1]), "b": maxi(best[k], best[k + 1]), "ghost": false})
+	if best.size() % 2 == 1:
+		var extra: int = best[-1];var others: Array = left.filter(func(i):return i != extra)
+		pairs.append({"a": extra, "b": others[pick.randi_range(0, others.size() - 1)], "ghost": true})
+
+## The pair where player `i` fights in person (-1: none).
+func pair_of(i: int) -> int:
+	for p in range(pairs.size()):
+		if int(pairs[p].a) == i or int(pairs[p].b) == i and not pairs[p].ghost:return p
+	return -1
+## Player `i`'s opponent this round (for a 분신 fight, the copied player; -1: none).
+func opponent(i: int) -> int:
+	var p: int = pair_of(i)
+	if p < 0:return -1
+	return int(pairs[p].b) if int(pairs[p].a) == i else int(pairs[p].a)
+## Player `i` fights a 분신 this round.
+func fights_ghost(i: int) -> bool:
+	var p: int = pair_of(i);return p >= 0 and bool(pairs[p].ghost)
+## The players who fight in person in pair `p`.
+func fighters(p: int) -> Array:return [int(pairs[p].a)] if pairs[p].ghost else [int(pairs[p].a), int(pairs[p].b)]
+func is_bot(i: int) -> bool:return bots.any(func(b):return b.index == i)
+func bot_of(i: int) -> MultiBot:
+	for b in bots:
+		if b.index == i:return b
+	return null
+## The phone (its player) that computes pair `p`'s battle: the lower of its people, the host for bots.
+func authority(p: int) -> int:
+	var people: Array = fighters(p).filter(func(i):return not is_bot(i))
+	return 0 if people.is_empty() else people.min()
+## This phone replays pair `p`'s battle and waits for its result.
+func replays(p: int) -> bool:return local in fighters(p) and authority(p) != local
 
 func advance(dt: float) -> void:
 	if bot_reply >= 0:
 		bot_reply -= dt
-		if bot_reply < 0:say(bot.index, randi() % CHAT.size())
+		if bot_reply < 0 and not bots.is_empty():say(bots[randi() % bots.size()].index, randi() % CHAT.size())
+	if phase == Phase.BATTLE:_step_hidden();return
 	if phase not in [Phase.ROOMS, Phase.PREP]:return
 	time_left -= dt
 	if time_left > 0:return
 	if follower:
 		# The host moves the rooms on; this phone's deployment goes in when its 2:00 is up.
-		if phase == Phase.PREP and not ready[local]:submit(local, drafts[local] if not drafts[local].is_empty() else auto_formation(local))
+		if phase == Phase.PREP and not ready[local] and not out[local]:submit(local, drafts[local] if not drafts[local].is_empty() else auto_formation(local))
 		return
 	if phase == Phase.ROOMS:_enter_prep()
 	else:
-		for i in range(2):
-			if ready[i] or i == remote and time_left > -REMOTE_GRACE:continue
+		for i in range(count):
+			if out[i] or ready[i] or i in remotes and time_left > -REMOTE_GRACE:continue
 			submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
 
 func set_profile(i: int, icon: int, name: String) -> void:
+	if i < 0 or i >= count:return
 	profiles[i] = {"icon": icon if icon in CharacterCatalog.playable() else -1, "name": name.strip_edges().left(NAME_LIMIT)}
 	profile_changed.emit()
 
-## Player `i` sends chat line `line`; the bot answers with a random line.
+## Player `i` sends chat line `line`; a bot answers with a random line.
 func say(i: int, line: int) -> void:
 	if line < 0 or line >= CHAT.size():return
 	said.emit(i, line)
-	if bot != null and i != bot.index and bot_reply < 0:bot_reply = randf_range(1.0, 2.5)
+	if not bots.is_empty() and not is_bot(i) and bot_reply < 0:bot_reply = randf_range(1.0, 2.5)
 
 ## 전투 준비 pressed in the rooms.
 func rooms_ready(i: int) -> void:
-	if phase != Phase.ROOMS or ready[i]:return
+	if phase != Phase.ROOMS or ready[i] or out[i]:return
 	ready[i] = true
 	if follower:sent.emit({"t": "rooms_ready"});changed.emit();return
-	if ready[0] and ready[1]:_enter_prep()
+	if _all_ready():_enter_prep()
 	else:changed.emit()
 
 func _enter_prep() -> void:
 	# Whatever room a player is in closes.
 	for c in players:
 		c.guild.state.tower.phase = &"deploy";c.guild.state.card_loadout.clear()
-	var empty: Array = range(2).filter(func(i):return players[i].guild.living_members().is_empty())
-	if not empty.is_empty() and not follower:
-		_finish(-1 if empty.size() == 2 else 1 - empty[0]);return
-	phase = Phase.PREP;time_left = PREP_TIME;ready = [false, false];formations = [[], []];drafts = [[], []]
+	if not follower:
+		# A player with no unit left is out; the others are paired again.
+		var empty: Array = alive().filter(func(i):return players[i].guild.living_members().is_empty())
+		if not empty.is_empty():
+			_eliminate(empty)
+			if _check_over():return
+			_pair_up()
+	phase = Phase.PREP;time_left = PREP_TIME;_reset_ready()
+	for i in range(count):formations[i] = [];drafts[i] = []
 	changed.emit()
-	if bot != null:bot.act(self)
+	_bots_act()
 
 ## 확정: the player's deployment ([{member_id, position}]); empty means every unit placed for it.
 func submit(i: int, formation: Array) -> void:
-	if phase != Phase.PREP or ready[i]:return
+	if phase != Phase.PREP or ready[i] or out[i]:return
 	formations[i] = formation if not formation.is_empty() else auto_formation(i)
 	ready[i] = true
 	if follower:sent.emit({"t": "submit", "formation": formations[i]});changed.emit();return
-	if ready[0] and ready[1]:
-		# A side with nothing to deploy loses the match.
-		var empty: Array = range(2).filter(func(p):return formations[p].is_empty())
-		if not empty.is_empty():_finish(-1 if empty.size() == 2 else 1 - empty[0]);return
-		battle_seed = rng.randi();phase = Phase.BATTLE
+	if _all_ready():_begin_battle();return
+	changed.emit()
+func _begin_battle() -> void:
+	# A side with nothing to deploy is out.
+	var empty: Array = alive().filter(func(p):return formations[p].is_empty())
+	if not empty.is_empty():
+		_eliminate(empty)
+		if _check_over():return
+		_pair_up()
+	battle_seed = rng.randi();phase = Phase.BATTLE;results = {};ghosts = {}
+	_start_hidden()
 	changed.emit()
 
 ## Living units in columns from the front of the player's side (as many as it may send out).
@@ -204,34 +320,66 @@ func auto_formation(i: int) -> Array:
 			if plan.place(member.member_id, spot) == DeploymentRules.Code.OK:spots.erase(spot);break
 	return plan.entries().map(func(e):return {"member_id": e.member_id, "position": e.position})
 
-## Starts this round's battle on `battle` (already in the tree): player 0 on the left as team 0,
-## player 1 mirrored on the right as team 1.
-func launch(on: BattleManager, seed_value: int) -> bool:
-	if phase != Phase.BATTLE or on == null or on.started:return false
-	battle = on
+## The 분신 of pair `p`: a copy of its b player's guild (no strategy cards).
+func ghost(p: int) -> GuildManager:
+	if not ghosts.has(p):
+		var codec := SaveDomainCodec.new();var run = codec.decode(codec.encode(players[int(pairs[p].b)].guild.state, "run"), "run")
+		var copy := GuildManager.new(run);copy.state.card_loadout.clear();ghosts[p] = copy
+	return ghosts[p]
+func _side_guilds(p: int) -> Array:
+	return [players[int(pairs[p].a)].guild, ghost(p) if pairs[p].ghost else players[int(pairs[p].b)].guild]
+
+## Starts pair `p`'s battle (the local player's when -1) on `on` (already in the tree): player a
+## on the left as team 0, player b (or its 분신) mirrored on the right as team 1.
+func launch(on: BattleManager, seed_value: int, p: int = -1) -> bool:
+	if p < 0:p = pair_of(local)
+	if phase != Phase.BATTLE or on == null or on.started or p < 0 or p >= pairs.size() or battles.has(p):return false
+	var who: Array = [int(pairs[p].a), int(pairs[p].b)];var guilds: Array = _side_guilds(p)
 	var placements: Array[Dictionary] = []
-	for i in range(2):
-		var guild: GuildManager = players[i].guild
-		for f in formations[i]:
-			var at: Vector2 = f.position if i == 0 else Vector2(ArenaMap.BOARD - f.position.x, f.position.y)
-			var p: Dictionary = BattleUnitFactory.guild_placement(guild, f.member_id, at, i)
-			if not p.is_empty():placements.append(p)
-	battle.common_combat_enabled = true;battle.full_characters_enabled = true
-	battle.room_id = "pvp:%d" % round_no;battle.synergy_guild = players[0].guild
+	for side in range(2):
+		for f in formations[who[side]]:
+			var at: Vector2 = f.position if side == 0 else Vector2(ArenaMap.BOARD - f.position.x, f.position.y)
+			var placed: Dictionary = BattleUnitFactory.guild_placement(guilds[side], f.member_id, at, side)
+			if not placed.is_empty():placements.append(placed)
+	on.common_combat_enabled = true;on.full_characters_enabled = true
+	on.room_id = "pvp:%d" % round_no;on.synergy_guild = guilds[0]
 	# Each side's synergies come from its own guild.
-	battle.synergy_guilds = {0: players[0].guild, 1: players[1].guild}
-	battle.endgame_at = EndgamePhase.START
-	if not battle.start_battle(placements, seed_value):return false
-	_enable_turning()
-	if follower:battle.pacer = pace_steps
+	on.synergy_guilds = {0: guilds[0], 1: guilds[1]}
+	on.endgame_at = EndgamePhase.START
+	if not on.start_battle(placements, seed_value + p * 7919):return false
+	battles[p] = on
+	if local in fighters(p):
+		battle = on
+		_enable_turning(p)
+		if replays(p):on.pacer = pace_steps
 	# The next 전투 준비 starts from this deployment, as in the tower.
-	for i in range(2):
+	for i in fighters(p):
 		var kept := FormationState.new()
 		for f in formations[i]:kept.entries.append(DeploymentEntry.new(f.member_id, f.position, 0))
 		players[i].guild.state.last_formation = kept
-	battle.battle_finished.connect(settle)
-	battle.unit_died.connect(_card_bounty)
+	on.battle_finished.connect(settle.bind(p))
+	on.unit_died.connect(_card_bounty)
 	return true
+
+## Host: the battles with no person in them run unseen here.
+func _start_hidden() -> void:
+	if stage == null or not is_instance_valid(stage) or not stage.is_inside_tree():return
+	for p in range(pairs.size()):
+		if authority(p) != local or local in fighters(p):continue
+		var b := BattleManager.new();b.auto_start = false;b.name = "Unseen%d" % p;stage.add_child(b);b.set_physics_process(false);b.hide()
+		if not launch(b, battle_seed, p):b.queue_free()
+func _step_hidden() -> void:
+	for p in battles:
+		var b: BattleManager = battles[p]
+		if not is_instance_valid(b) or b == battle or b.finished or not b.is_inside_tree() or b.is_physics_processing():continue
+		for k in range(HIDDEN_STEPS):
+			b.simulate(1.0 / 60.0)
+			if b.finished:break
+func _clear_battles() -> void:
+	for p in battles:
+		var b = battles[p]
+		if is_instance_valid(b) and b != battle and b.get_parent() == stage and stage != null:b.queue_free()
+	battles = {};ghosts = {}
 
 ## 현상금 (strategy card): a unit killed in its time pays the card's player its gold (paid at the
 ## result, from the fallen unit's snapshot).
@@ -239,102 +387,147 @@ func _card_bounty(unit, _source) -> void:
 	if unit.alive or unit.state_value("cardBountyTime") <= 0:return
 	unit.set_state("cardBountyPaid", unit.state_value("cardBountyPaid") + unit.state_value("cardBountyGold"));unit.set_state("cardBountyTime", 0.0)
 
-## Turning points for both players: each has its hand (team 0 first, the same on both phones);
-## this phone's player drives them (battle.turning). Over the network the host decides each
-## turning point and the guest repeats it; the bot plays its cards when one opens.
-func _enable_turning() -> void:
-	if battle.finished:return
-	var hands: Array = [TurningPointManager.new(battle, players[0].guild, 0), TurningPointManager.new(battle, players[1].guild, 1)]
+## Turning points in pair `p` (the local player's): each side has its hand (team 0 first, the same
+## on both phones); this phone's player drives its own. With another person the battle's
+## authority decides each turning point and the other phone repeats it; a bot plays its cards when
+## one opens; a 분신 has none.
+func _enable_turning(p: int) -> void:
+	var on: BattleManager = battles[p]
+	if on.finished:return
+	var guilds: Array = _side_guilds(p);var who: Array = [int(pairs[p].a), int(pairs[p].b)]
+	var hands: Array = [TurningPointManager.new(on, guilds[0], 0), TurningPointManager.new(on, guilds[1], 1)]
 	hands[0].pair(hands[1])
-	var mine: TurningPointManager = hands[local]
-	mine.follower = follower;mine.remote = remote >= 0
-	if bot != null:mine.bot = bot.play_cards
+	var side: int = 0 if who[0] == local else 1
+	var mine: TurningPointManager = hands[side];var other: int = who[1 - side]
+	mine.follower = authority(p) != local
+	if pairs[p].ghost:mine.bot = func(_m):pass
+	elif is_bot(other):mine.bot = bot_of(other).play_cards
+	else:mine.remote = authority(p) == local
 	mine.sent.connect(func(m):m.round = round_no;turning_sent.emit(m))
-	battle.turning = mine
+	on.turning = mine
 	for m in turning_inbox.filter(func(v):return int(v.get("round", 0)) == round_no):mine.receive(m)
 	turning_inbox.clear()
 
-## Guest: the host's battle clock [round, elapsed, running, received at (usec)], from its ticks.
+## A replay's authority's battle clock [round, elapsed, running, received at (usec)], from its ticks.
 var host_clock: Array = []
-## The host's battle clock (MultiNet sends it a few times a second during the battle).
+## The authority's battle clock (MultiNet sends it a few times a second during the battle).
 func clock_message(message: Dictionary) -> void:
-	if follower:host_clock = [int(message.get("round", 0)), float(message.get("e", 0)), bool(message.get("run", false)), Time.get_ticks_usec()]
-## Guest: physics steps for this tick, catching up (up to 4) when its battle is behind the host's
-## and holding (0) when it is ahead; 1 otherwise.
+	host_clock = [int(message.get("round", 0)), float(message.get("e", 0)), bool(message.get("run", false)), Time.get_ticks_usec()]
+## A replay: physics steps for this tick, catching up (up to 4) when its battle is behind the
+## authority's and holding (0) when it is ahead; 1 otherwise.
 const PACE_SLACK: float = .12
 func pace_steps() -> int:
-	if not follower or host_clock.size() < 4 or int(host_clock[0]) != round_no or not is_instance_valid(battle) or battle.clock.state != BattleClock.State.NORMAL:return 1
+	if host_clock.size() < 4 or int(host_clock[0]) != round_no or not is_instance_valid(battle) or battle.clock.state != BattleClock.State.NORMAL:return 1
 	var since: float = minf((Time.get_ticks_usec() - int(host_clock[3])) / 1e6, .3) if host_clock[2] else 0.0
 	var gap: float = float(host_clock[1]) + since - battle.clock.elapsed
 	if gap > PACE_SLACK:return mini(1 + int(gap * Engine.physics_ticks_per_second), 4)
 	if gap < -PACE_SLACK:return 0
 	return 1
 
-## A turning point message from the other phone.
+## A turning point message from the other phone in this phone's battle.
 func turning_message(message: Dictionary) -> void:
 	var at: int = int(message.get("round", 0))
 	if at < round_no:return
 	if at == round_no and phase == Phase.BATTLE and is_instance_valid(battle) and battle.started and battle.turning != null:battle.turning.receive(message)
 	else:turning_inbox.append(message)
 
-## The battle's end: the units' HP and deaths carry on, HP for the loser (both on a draw), rewards
-## to pick.
-func settle(result: BattleResult) -> void:
-	# The guest's replay of the battle waits for the host's result.
-	if phase != Phase.BATTLE or follower:return
-	_settle(result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1, outcome())
+## Pair `p`'s battle has ended (the local player's when -1). Its authority records the result; a
+## replay waits for the host's.
+func settle(result: BattleResult, p: int = -1) -> void:
+	if p < 0:p = pair_of(local)
+	if phase != Phase.BATTLE or p < 0 or results.has(p) or authority(p) != local:return
+	var team: int = result.winner_team if result.end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT] else -1
+	battle_done(p, -1 if team < 0 else [int(pairs[p].a), int(pairs[p].b)][team], outcome(p))
 
-## Each side's deployed units as they ended the battle: [{member_id: unit snapshot}, ...] (sent to
-## the guest with the result).
-func outcome() -> Array:
-	var out: Array = [{}, {}]
-	if not is_instance_valid(battle):return out
-	for unit in battle.units:
+## Pair `p`'s result: kept by the host (the round settles once every pair's is in), sent to it by
+## another phone.
+func battle_done(p: int, won: int, units: Array) -> void:
+	if phase != Phase.BATTLE or p < 0 or p >= pairs.size() or results.has(p):return
+	results[p] = {"winner": won, "units": units}
+	if follower:sent.emit({"t": "bresult", "pair": p, "winner": won, "units": units, "round": round_no});return
+	if results.size() >= pairs.size():_settle_all(results)
+
+## Each side's deployed units as they ended pair `p`'s battle: [{member_id: unit snapshot}, ...].
+func outcome(p: int = -1) -> Array:
+	if p < 0:p = pair_of(local)
+	var out_units: Array = [{}, {}]
+	var on = battles.get(p, battle)
+	if not is_instance_valid(on):return out_units
+	for unit in on.units:
 		if unit.team in [0, 1] and not unit.source_member_id.is_empty() and not unit.data.type_id in CharacterCatalog.SUMMON_TYPES:
 			var snap: Dictionary = UnitStateCodec.snapshot(unit)
 			# 현상금 and 탐욕 gold this unit earned.
 			if not snap.is_empty():snap.bounty = int(unit.state_value("bountyGold"));snap.greed = ItemEffects.greed_gold(unit);snap.card_bounty = int(unit.state_value("cardBountyPaid"))
-			if not snap.is_empty():out[unit.team][unit.source_member_id] = snap
-	return out
+			if not snap.is_empty():out_units[unit.team][unit.source_member_id] = snap
+	return out_units
 
-func _settle(won: int, units: Array = [{}, {}]) -> void:
-	last_winner = won
-	var alive: Array = units.map(func(side):return side.values().filter(func(s):return float(s.current_hp) > 0).size())
-	for i in range(2):
-		var state: RunState = players[i].guild.state
-		for id in units[i]:
-			var member: GuildMemberState = players[i].guild.get_member(id)
-			if member != null:UnitStateCodec.restore(member, units[i][id])
-		players[i].guild.clamp_member_hp()
-		_settle_synergies(i, units)
-		# A battle brings every strategy card cooldown one round closer (not the cards it took in).
-		state.count_card_win(state.card_loadout)
-		state.card_loadout.clear();state.tower.phase = &"route"
-		rewards[i] = [];reward_rerolls[i] = 0;hp_lost[i] = 0
-		if last_winner == i:continue
-		var before: float = state.player_hp
-		state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive[1 - i]);hp_lost[i] = roundi(before - state.player_hp)
-		_roll_reward(i)
-	var out: Array = range(2).filter(func(i):return players[i].guild.state.player_hp <= 0)
-	if not out.is_empty():_finish(-1 if out.size() == 2 else 1 - out[0]);return
-	# The next round's gold and tokens come with the result (more for the loser).
-	for i in range(2):
+static func _result_of(all, p: int) -> Dictionary:
+	var r = null
+	if all is Array:r = all[p] if p < all.size() else null
+	elif all is Dictionary:r = all.get(p, all.get(str(p), null))
+	return r if r is Dictionary else {"winner": -1, "units": [{}, {}]}
+
+## The round's end: the units' HP and deaths carry on, HP off each loser (both on a draw), rewards
+## to pick; players at 0 HP are out.
+func _settle_all(all) -> void:
+	for i in range(count):hp_lost[i] = 0
+	for p in range(pairs.size()):
+		var r: Dictionary = _result_of(all, p);var who: Array = [int(pairs[p].a), int(pairs[p].b)];var won: int = int(r.winner)
+		var units: Array = r.get("units", [{}, {}])
+		var alive_units: Array = units.map(func(side):return side.values().filter(func(s):return float(s.current_hp) > 0).size())
+		if local in fighters(p):last_winner = won
+		for side in range(2):
+			if side == 1 and pairs[p].ghost:continue
+			var i: int = who[side];var state: RunState = players[i].guild.state
+			last_foe[i] = who[1 - side]
+			for id in units[side]:
+				var member: GuildMemberState = players[i].guild.get_member(id)
+				if member != null:UnitStateCodec.restore(member, units[side][id])
+			players[i].guild.clamp_member_hp()
+			# Synergies pay on the player's own phone (bots on the host's), from the battle it ran.
+			synergy_notes[i] = []
+			if (i == local or is_bot(i) and not follower) and battles.has(p):_settle_synergies(i, units, side, battles[p], 1 if won == i else 0)
+			# A battle brings every strategy card cooldown one round closer (not the cards it took in).
+			state.count_card_win(state.card_loadout)
+			state.card_loadout.clear();state.tower.phase = &"route"
+			rewards[i] = [];reward_rerolls[i] = 0
+			if won == i:continue
+			var before: float = state.player_hp
+			state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive_units[1 - side]);hp_lost[i] = roundi(before - state.player_hp)
+			_roll_reward(i)
+	_eliminate(alive().filter(func(i):return players[i].guild.state.player_hp <= 0))
+	if _check_over():return
+	# The next round's gold and tokens come with the result (more for a loser).
+	for i in alive():
 		var bonus: float = LOSER_BONUS if hp_lost[i] > 0 else 1.0
 		var step: int = round_no - 1
 		round_pay[i] = Vector2i(roundi((ROUND_GOLD + ROUND_GOLD_STEP * step) * bonus), roundi((start_tokens + ROUND_TOKEN_STEP * step) * bonus))
 		players[i].guild.state.gold += round_pay[i].x;players[i].guild.state.tokens += round_pay[i].y
-	phase = Phase.RESULT;ready = [false, false]
+	phase = Phase.RESULT;_reset_ready()
 	changed.emit()
-	if bot != null:bot.act(self)
+	_bots_act()
+
+## Players out together share the place after those still in.
+func _eliminate(list: Array) -> void:
+	var place: int = alive().size()
+	for i in list:
+		if not out[i]:out[i] = true;places[i] = place;rewards[i] = []
+## One player left (or none): the match is over.
+func _check_over() -> bool:
+	var left: Array = alive()
+	if left.size() > 1:return false
+	_finish(left[0] if left.size() == 1 else -1);return true
 
 ## The synergies that pay after a battle (열정 EXP, 크리스마스 선물, 도시 월급, 마법 토큰, 행운), for
-## player `i` (team i). Their draws use a generator of their own, the same on both phones.
-func _settle_synergies(i: int, units: Array) -> void:
-	var fought: Dictionary = units[i]
+## player `i` (team `side` of `on`).
+func _settle_synergies(i: int, units: Array, side: int = -1, on: BattleManager = null, won_flag: int = -1) -> void:
+	if side < 0:side = i
+	if on == null:on = battle
+	var fought: Dictionary = units[side]
 	synergy_notes[i] = []
-	if not is_instance_valid(battle):return
+	if not is_instance_valid(on):return
 	var guild: GuildManager = players[i].guild
-	var won: bool = last_winner == i
+	var won: bool = last_winner == i if won_flag < 0 else won_flag == 1
 	var result := BattleResult.new();result.end_reason = BattleEndReason.Value.VICTORY if won else BattleEndReason.Value.DEFEAT
 	result.participating_member_ids.assign(fought.keys())
 	result.surviving_member_ids.assign(fought.keys().filter(func(id):return float(fought[id].current_hp) > 0))
@@ -347,19 +540,19 @@ func _settle_synergies(i: int, units: Array) -> void:
 	if bounty > 0:notes.append("현상금 +%d G" % bounty)
 	if greed > 0:notes.append("탐욕 +%d G" % greed)
 	var card_gold: int = 0
-	for id in units[1 - i]:card_gold += int(units[1 - i][id].get("card_bounty", 0))
+	for id in units[1 - side]:card_gold += int(units[1 - side][id].get("card_bounty", 0))
 	guild.state.gold += card_gold
 	if card_gold > 0:notes.append("현상금 카드 +%d G" % card_gold)
 	var items: Dictionary = BuildItems.settle(guild, result)
 	if int(items.gold) > 0:notes.append("황금 거위 +%d G" % int(items.gold))
-	var exp: int = SynergyCatalog.settle_victory(guild, result, battle, i)
-	var trained: int = BattlePassives.train(battle, guild, result, i)
+	var exp: int = SynergyCatalog.settle_victory(guild, result, on, side)
+	var trained: int = BattlePassives.train(on, guild, result, side)
 	if exp > 0:notes.append("열정 EXP +%d" % exp)
 	if trained > 0:notes.append("훈련 교본 EXP +%d" % trained)
-	notes.append(SynergyCatalog.christmas_gift(guild, battle, draw, i).get("text", ""))
-	notes.append(SynergyCatalog.settle_city(guild, battle, result.end_reason, null, draw, i).get("text", ""))
-	notes.append(SynergyCatalog.settle_magic(guild, battle, result.end_reason, null, draw, i).get("text", ""))
-	notes.append(SynergyCatalog.settle_luck(guild, battle, won, i).get("text", ""))
+	notes.append(SynergyCatalog.christmas_gift(guild, on, draw, side).get("text", ""))
+	notes.append(SynergyCatalog.settle_city(guild, on, result.end_reason, null, draw, side).get("text", ""))
+	notes.append(SynergyCatalog.settle_magic(guild, on, result.end_reason, null, draw, side).get("text", ""))
+	notes.append(SynergyCatalog.settle_luck(guild, on, won, side).get("text", ""))
 	synergy_notes[i] = notes.filter(func(t):return not String(t).is_empty())
 
 func _roll_reward(i: int) -> void:
@@ -374,46 +567,92 @@ func reroll_reward(i: int) -> bool:
 	changed.emit();return true
 func pick_reward(i: int, kind: StringName) -> Dictionary:
 	if phase != Phase.RESULT or not kind in rewards[i]:return {}
-	var out: Dictionary = ClearRewards.apply(kind, players[i].guild, players[i].content.inventory, "pvp:%d:%d" % [round_no, i])
-	if not out.is_empty():rewards[i] = []
-	changed.emit();return out
+	var got: Dictionary = ClearRewards.apply(kind, players[i].guild, players[i].content.inventory, "pvp:%d:%d" % [round_no, i])
+	if not got.is_empty():rewards[i] = []
+	changed.emit();return got
 
-## 다음 라운드 (after the loser's reward).
+## 다음 라운드 (after a loser's reward).
 func next_ready(i: int) -> void:
-	if phase != Phase.RESULT or not rewards[i].is_empty() or ready[i]:return
+	if phase != Phase.RESULT or not rewards[i].is_empty() or ready[i] or out[i]:return
 	ready[i] = true
 	if follower:sent.emit({"t": "next"});changed.emit();return
-	if ready[0] and ready[1]:_open_round()
+	if _all_ready():_open_round()
 	else:changed.emit()
 
 func _finish(won: int) -> void:
-	winner = won;phase = Phase.OVER;changed.emit()
+	winner = won
+	if won >= 0:places[won] = 1
+	phase = Phase.OVER;changed.emit()
 
-## Guest: the host's phase messages (see MultiNet).
+## Host: player `i`'s phone has left the match: it is out (its battle, if any, is lost).
+func player_left(i: int) -> void:
+	if i < 0 or i >= count or out[i] or phase == Phase.OVER:return
+	if phase == Phase.BATTLE:
+		var p: int = pair_of(i)
+		if p >= 0 and not results.has(p) and authority(p) == i:
+			var other: int = opponent(i)
+			results[p] = {"winner": other if not pairs[p].ghost else -1, "units": [{}, {}]}
+	release_turning(i)
+	players[i].guild.state.player_hp = 0
+	_eliminate([i])
+	if _check_over():return
+	# Before the battle the others are paired again (nobody fights a player who has left).
+	if phase in [Phase.ROOMS, Phase.PREP] and not follower:_pair_up()
+	match phase:
+		Phase.ROOMS:if _all_ready():_enter_prep();return
+		Phase.PREP:if _all_ready():_begin_battle();return
+		Phase.BATTLE:if results.size() >= pairs.size():_settle_all(results);return
+		Phase.RESULT:if _all_ready():_open_round();return
+	changed.emit()
+
+## Player `i` has left: this phone's battle against it no longer waits for its turning point plays.
+func release_turning(i: int) -> void:
+	if phase != Phase.BATTLE or opponent(local) != i or fights_ghost(local) or not is_instance_valid(battle) or battle.turning == null:return
+	var mine: TurningPointManager = battle.turning
+	if not mine.remote:return
+	mine.remote = false;mine.bot = func(_m):pass
+	if mine.is_paused():
+		mine.ready_sides[mine.rival.team] = true
+		if mine.ready_sides.has(mine.team):mine.resolve()
+
+## The pairs and outs the host sent with a phase.
+func _adopt(message: Dictionary) -> void:
+	if message.has("pairs"):pairs = message.pairs.map(func(v):return {"a": int(v.a), "b": int(v.b), "ghost": bool(v.ghost)})
+	if message.has("out"):
+		for i in range(mini(count, message.out.size())):out[i] = bool(message.out[i])
+	if message.has("places"):
+		for i in range(mini(count, message.places.size())):places[i] = int(message.places[i])
+
+## A follower: the host's phase messages (see MultiNet).
 func follow(message: Dictionary) -> void:
 	match String(message.get("t", "")):
 		"round":
 			while round_no < int(message.round):_open_round()
-			time_left = float(message.time);changed.emit()
+			_adopt(message);time_left = float(message.time);changed.emit()
 		"prep":
 			if phase == Phase.ROOMS:_enter_prep()
-			time_left = float(message.time);changed.emit()
+			_adopt(message);time_left = float(message.time);changed.emit()
 		"ready":
-			for i in range(2):ready[i] = bool(message.ready[i])
-			changed.emit()
+			for i in range(mini(count, message.ready.size())):ready[i] = bool(message.ready[i])
+			_adopt(message);changed.emit()
 		"battle":
-			formations = message.formations;battle_seed = int(message.seed);ready = [true, true];phase = Phase.BATTLE;host_clock = []
+			_adopt(message)
+			for i in range(mini(count, message.formations.size())):formations[i] = message.formations[i]
+			battle_seed = int(message.seed);ready.assign(range(count).map(func(_i):return true));phase = Phase.BATTLE;host_clock = [];results = {};ghosts = {}
 			changed.emit()
 		"result":
 			# A result sent again after a rejoin settles only the battle it belongs to.
-			if phase == Phase.BATTLE and int(message.get("round", round_no)) == round_no:_settle(int(message.winner), message.get("units", [{}, {}]))
+			if phase == Phase.BATTLE and int(message.get("round", round_no)) == round_no:_settle_all(message.get("results", []))
 		"over":
-			if phase != Phase.OVER:_finish(int(message.winner))
+			# The last round's results come with it (the host's match ended as it settled them).
+			if phase == Phase.BATTLE and message.has("results") and int(message.get("round", round_no)) == round_no:_settle_all(message.results)
+			_adopt(message);_finish(int(message.winner))
 
-## A player's run as plain data (the save codec), sent to the other phone.
+## A player's run as plain data (the save codec), sent to the other phones.
 func snapshot(i: int) -> Dictionary:return SaveDomainCodec.new().encode(players[i].guild.state, "run")
-## The other phone's run (from `snapshot`) in place of this match's copy of it.
+## Another phone's run (from `snapshot`) in place of this match's copy of it.
 func load_state(i: int, data: Variant) -> bool:
+	if i < 0 or i >= count:return false
 	var codec := SaveDomainCodec.new();var run = codec.decode(data, "run")
 	if run == null or not codec.error.is_empty():return false
 	var c: TowerController = players[i];c.guild = GuildManager.new(run);c.content = TowerContentService.new(c.guild, c.content_rng)

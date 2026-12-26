@@ -126,6 +126,7 @@ func run(tree: SceneTree) -> void:
 	void_nova(tree)
 	multi_match(tree)
 	multi_turning(tree)
+	multi_players(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -3990,7 +3991,7 @@ func multi_match(tree: SceneTree) -> void:
 	var won:=BattleResult.new();won.end_reason=BattleEndReason.Value.VICTORY;won.winner_team=0;guest.settle(won)
 	verify(guest.phase==MultiMatch.Phase.BATTLE,"the guest's own replay does not settle the round")
 	var hurt: GuildMemberState=guest.players[1].guild.living_members()[0]
-	guest.follow({"t":"result","winner":1,"units":JSON.parse_string(JSON.stringify([{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]))})
+	guest.follow({"t":"result","results":JSON.parse_string(JSON.stringify([{"winner":1,"units":[{},{hurt.member_id:{"member_id":hurt.member_id,"unit_type_id":hurt.unit_type_id,"current_hp":7.0,"ultimate_gauge":0.0,"transcendence_gauge":0.0,"character_specific_state":{}}}]}]))})
 	verify(guest.phase==MultiMatch.Phase.RESULT and guest.players[0].guild.state.player_hp==84 and hurt.current_hp==7.0 and guest.rewards[1].is_empty(),"the host's result settles it: the host lost (15 + 1 unit left), the units' HP comes along")
 ## 멀티 대전 turning points (0.114.46): both players' hands, 30 s, no special strategies; the bot
 ## plays its cards; over the network the host's log of both players' plays is what the guest repeats.
@@ -3999,11 +4000,19 @@ func multi_turning(tree: SceneTree) -> void:
 	# Different game versions do not play together (each phone runs the battle itself).
 	var net:=MultiNet.new();var why: Array=[]
 	net.ended.connect(func(r):why.append(r))
-	net._received({"t":"profile","icon":-1,"name":"a","v":MultiNet.version()})
-	net._received({"t":"profile","icon":-1,"name":"b","v":"0.0.1"})
-	net._received({"t":"profile","icon":-1,"name":"c"})
-	verify(why.size()==2 and why[0].contains("버전"),"멀티: a profile from another (or an older) version ends the match")
+	net.seat=1
+	net._received({"t":"roster","roster":[{"seat":0,"name":"a","icon":-1}],"v":MultiNet.version()})
+	net._received({"t":"roster","roster":[],"v":"0.0.1"})
+	net._received({"t":"roster","roster":[]})
+	verify(why.size()==2 and why[0].contains("버전"),"멀티: a room from another (or an older) version is left")
 	net.free()
+	var host_net:=MultiNet.new();host_net.seat=0;host_net.roster=[MultiNet.me_entry(0)]
+	host_net._received({"t":"hello","s":1,"name":"b","icon":-1,"v":"0.0.1"})
+	host_net._received({"t":"hello","s":2,"name":"c","icon":-1,"v":MultiNet.version()})
+	verify(host_net.roster.size()==2 and int(host_net.roster[1].seat)==2,"멀티: the host lets in only phones on its version")
+	verify(host_net.add_bot() and host_net.add_bot() and not host_net.add_bot() and host_net.roster.size()==4,"멀티: 봇 추가 up to four players")
+	host_net.remove_bot(3);verify(host_net.roster.size()==3 and host_net.bots()==1,"멀티: a bot can be taken out")
+	host_net.free()
 	var m:=MultiMatch.new(31);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
 	verify(not p0.strategy_cards.any(func(c):return c.kind==&"disrupt") and StrategyCardCatalog.banned(p0).size()==10 and StrategyCardCatalog.banned(RunState.new())==[&"counter",&"mimic"],"멀티: no plan-removal card (start cards, and none can be rolled)")
@@ -4603,19 +4612,49 @@ func multi_recruit_lock() -> void:
 ## the host sends the last result, its phase and the last turning point log again, and a result
 ## of an older round settles nothing.
 func multi_resend() -> void:
-	var net:=MultiNet.new();net.seat=0;net.game=MultiMatch.new(51);net.game.remote=1;net.rejoin_left=1 # sends wait in `pending`
+	var net:=MultiNet.new();net.seat=0;net.roster=[{"seat":0},{"seat":1}];net.game=MultiMatch.new(51);net.game.remote=1;net.rejoin_left=1 # sends wait in `pending`
 	net.last_result={"t":"result","round":0,"winner":0,"units":[{},{}]};net.last_tp={"t":"tp_resolve","serial":3,"log":[]}
 	net._received({"t":"back"})
 	var kinds: Array=net.pending.map(func(m):return String(m.t))
 	verify(kinds.size()>=3 and kinds[0]=="result" and "round" in kinds and kinds[-1]=="tp_resolve","멀티: the host sends the last result, its phase and the last turning point log again when the guest is back")
 	net.free()
 	var guest:=MultiMatch.new(52);guest.follower=true;guest.local=1;guest.phase=MultiMatch.Phase.BATTLE;guest.round_no=3
-	guest.follow({"t":"result","round":2,"winner":0,"units":[{},{}]})
+	guest.follow({"t":"result","round":2,"results":[{"winner":0,"units":[{},{}]}]})
 	verify(guest.phase==MultiMatch.Phase.BATTLE,"멀티: a result sent again from an older round settles nothing")
-	var g:=MultiNet.new();g.seat=1;g.game=guest;g.rejoin_left=1;guest.ready=[true,true];g.last_guest={"phase":guest.phase,"message":{"t":"submit"}}
+	var g:=MultiNet.new();g.seat=1;g.roster=[{"seat":0},{"seat":1}];g.game=guest;g.rejoin_left=1;guest.ready=[true,true];g.last_guest={"phase":guest.phase,"message":{"t":"submit"}}
 	g._received({"t":"back"})
 	verify(g.pending.size()==1 and g.pending[0].t=="submit","멀티: the guest sends its last phase message again when the host is back")
 	g.free()
+
+## 멀티 대전 for 3-4 players (0.116.110): random pairs each round, the odd one out fights another
+## player's 분신 (that player is not touched), bot-only battles run unseen on the host, players at
+## 0 HP are out with their place, the last one in wins.
+func multi_players(tree: SceneTree) -> void:
+	var m:=MultiMatch.new(71,3);m.bots.assign([MultiBot.new(1),MultiBot.new(2)]);m.stage=tree.root
+	verify(m.count==3 and m.pairs.size()==2 and m.pairs.filter(func(p):return p.ghost).size()==1 and m.pairs.all(func(p):return p.a!=p.b),"3 players: one battle and one 분신 battle a round")
+	var ghost_pair: Dictionary=m.pairs.filter(func(p):return p.ghost)[0]
+	var copied: int=int(ghost_pair.b);var copied_hp: float=m.players[copied].guild.state.player_hp
+	m._bots_act();m.rooms_ready(0)
+	verify(m.phase==MultiMatch.Phase.PREP and m.ready[1] and m.ready[2],"everyone ready: 전투 준비, the bots have deployed")
+	m.submit(0,[])
+	verify(m.phase==MultiMatch.Phase.BATTLE and m.battles.size()==range(m.pairs.size()).filter(func(p):return not 0 in m.fighters(p)).size(),"the host's battle with no person in it starts unseen")
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	verify(m.launch(b,m.battle_seed) and m.battle==b,"the local player's battle")
+	for i in range(240*60):
+		if m.phase!=MultiMatch.Phase.BATTLE:break
+		if not b.finished:b.simulate(1.0/60)
+		m.advance(1.0/60)
+	verify(m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER] and m.results.size()==2,"the round settles once both battles are done")
+	var hit: bool=int(ghost_pair.a)!=copied and m.hp_lost[copied]>0 and m.pair_of(copied)<0
+	verify(not hit,"the 분신's player loses nothing for its copy's battle")
+	b.queue_free()
+	var four:=MultiMatch.new(72,4)
+	verify(four.pairs.size()==2 and not four.pairs.any(func(p):return p.ghost) and range(4).all(func(i):return four.opponent(i)>=0),"4 players: two battles, everyone has an opponent")
+	four.player_left(3);verify(four.out[3] and four.places[3]==4 and four.alive().size()==3,"a player who leaves is out in last place")
+	four.players[2].guild.state.player_hp=0;four._eliminate([2]);verify(four.places[2]==3,"the next one out takes the next place")
+	four.player_left(1);verify(four.phase==MultiMatch.Phase.OVER and four.winner==0 and four.places[0]==1 and four.places[1]==2,"the last one in wins (1위)")
+	var later:=MultiMatch.new(73,3);later.round_no=1;later.last_foe.assign([1,0,-1]);later._pair_up()
+	verify(later.pairs.size()==2,"pairs again each round")
 
 ## 멀티 대전 (0.116.50): after a battle the 마법 토큰 상점 opens with 학회 on, and 현상금 · 탐욕 gold, the
 ## 현상금 card's gold and the items that pay after a battle (황금 거위) come as in the tower.

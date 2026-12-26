@@ -54,7 +54,7 @@ func _ready() -> void:
 	game.changed.connect(_sync)
 	_sync()
 
-func _networked() -> bool:return game.follower or game.remote >= 0
+func _networked() -> bool:return game.follower or not game.remotes.is_empty()
 
 func _build_result_page() -> void:
 	for control in [result_heading, result_scroll, result_actions, result_banner]:control.get_parent().remove_child(control)
@@ -122,7 +122,10 @@ func _sync() -> void:
 	if game.phase == MultiMatch.Phase.BATTLE and not is_instance_valid(battle):_launch()
 	if game.phase == MultiMatch.Phase.PREP or game.phase == MultiMatch.Phase.BATTLE and not is_instance_valid(battle):
 		confirmed = game.ready[me]
-		start_button.disabled = confirmed;start_button.text = "상대 대기 중" if confirmed else "확정"
+		start_button.disabled = confirmed;start_button.text = ("다른 플레이어 대기 중" if game.count > 2 else "상대 대기 중") if confirmed else "확정"
+	# The result came while this replay still runs (the phone that computed it has left): it ends here.
+	if is_instance_valid(battle) and battle.started and not battle.finished and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER]:
+		battle.finish_with_reason(BattleEndReason.Value.VICTORY if game.last_winner == me else BattleEndReason.Value.DEFEAT, _team() if game.last_winner == me else 1 - _team())
 	if is_instance_valid(battle) and battle.finished:_show_result()
 
 func _launch() -> void:
@@ -130,9 +133,9 @@ func _launch() -> void:
 	for icon in trans_row.get_children():trans_row.remove_child(icon);icon.queue_free()
 	trans_press.clear()
 	UiTransition.play("battle");BackgroundMusic.play(&"battle")
-	battle = BattleManager.new();battle.auto_start = false;battle.view_team = me;board.add_child(battle)
-	# The guest (team 1, standing on the right) sees the battle mirrored: its own side on the left, in blue.
-	board.presentation.camera.mirror = me == 1
+	battle = BattleManager.new();battle.auto_start = false;battle.view_team = _team();board.add_child(battle)
+	# Team 1 (standing on the right) sees the battle mirrored: its own side on the left, in blue.
+	board.presentation.camera.mirror = _team() == 1
 	if not game.launch(battle, game.battle_seed):
 		board.remove_child(battle);battle.queue_free();battle = null
 		status.text = "전투를 시작할 수 없습니다";return
@@ -141,10 +144,14 @@ func _launch() -> void:
 	for button in [start_button, clear_button, remove_button, restore_button]:button.disabled = true
 	_refresh_roster();_update_room_hud()
 
+## This player's team in its battle (0: on the left).
+func _team() -> int:
+	var p: int = game.pair_of(me)
+	return 1 if p >= 0 and int(game.pairs[p].b) == me and not game.pairs[p].ghost else 0
 func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> void:
-	# The guest is team 1: its banner and music are the other way round.
+	# Team 1: its banner and music are the other way round.
 	var reason: BattleEndReason.Value = result.end_reason
-	if me == 1:result.end_reason = {BattleEndReason.Value.VICTORY: BattleEndReason.Value.DEFEAT, BattleEndReason.Value.DEFEAT: BattleEndReason.Value.VICTORY}.get(reason, reason)
+	if _team() == 1:result.end_reason = {BattleEndReason.Value.VICTORY: BattleEndReason.Value.DEFEAT, BattleEndReason.Value.DEFEAT: BattleEndReason.Value.VICTORY}.get(reason, reason)
 	super._room_finished(result, applied)
 	result.end_reason = reason
 	_show_result()
@@ -152,29 +159,32 @@ func _room_finished(result: BattleResult, applied: BattleSettlement.Status) -> v
 func _show_result() -> void:
 	if game.phase == MultiMatch.Phase.BATTLE:
 		# The guest waits for the host's result.
-		result_heading.text = "결과 확인 중";result_label.text = "";result_lines.text = "";result_subtitle.text = "";result_art.key = "";next_button.disabled = true;_render_reward();return
+		result_heading.text = "다른 대전 진행 중" if game.count > 2 else "결과 확인 중";result_label.text = "";result_lines.text = "";result_subtitle.text = "";result_art.key = "";next_button.disabled = true;_render_reward();return
 	var over: bool = game.phase == MultiMatch.Phase.OVER
 	var won: bool = (game.winner if over else game.last_winner) == me;var draw: bool = not over and game.last_winner == -1
-	var mine: RunState = guild.state;var theirs: RunState = game.players[1 - me].guild.state
+	var foe: int = game.opponent(me)
+	var mine: RunState = guild.state;var theirs: RunState = game.players[foe if foe >= 0 else 1 - me].guild.state
+	# Out of the match while the others play on: its place.
+	var gone: bool = game.out[me] and not over
 	result_page_title.text = "라운드 %d · 결과" % game.round_no
-	result_heading.text = ("대전 승리!" if won else "대전 패배") if over else "무승부" if draw else "전투 승리!" if won else "전투 패배"
+	result_heading.text = ("대전 승리!" if won else "대전 패배" if game.count == 2 else "%d위" % game.places[me]) if over else "%d위 · 탈락" % game.places[me] if gone else "무승부" if draw else "전투 승리!" if won else "전투 패배"
 	var tint: Color = ArenaUI.GOLD if won else ArenaUI.MUTED if draw else ArenaUI.DANGER
 	result_heading.add_theme_color_override("font_color", tint)
 	result_subtitle.text = "%.1f초" % (battle.result.elapsed if battle.result != null else 0.0) + (" · 대전 종료" if over else "")
 	result_art.key = "victory" if won else "" if draw else "defeat";result_art.icon = "battle";result_art.accent = tint;result_art.queue_redraw()
 	result_emblem.tint = Color("f0d490") if won else Color("8a96c8");result_emblem.mood = "gold" if won else "" if draw else "red"
 	result_panel.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.window_style(Color("a88a4a") if won else ArenaUI.WINDOW_RIM)))
-	var lines: PackedStringArray = ["내 HP %s%s · 상대 HP %s" % [ArenaUI.number(mine.player_hp), " -%d" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", ArenaUI.number(theirs.player_hp)]]
-	if game.phase == MultiMatch.Phase.RESULT:lines.append("골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y])
+	var lines: PackedStringArray = ["내 HP %s%s · %s HP %s" % [ArenaUI.number(mine.player_hp), " -%d" % game.hp_lost[me] if game.hp_lost[me] > 0 else "", "분신" if game.fights_ghost(me) else "상대", ArenaUI.number(theirs.player_hp)]]
+	if game.phase == MultiMatch.Phase.RESULT and not gone:lines.append("골드 +%s · 토큰 +%d" % [ArenaUI.number(game.round_pay[me].x), game.round_pay[me].y])
 	if not game.synergy_notes[me].is_empty():lines.append(" · ".join(game.synergy_notes[me]))
 	result_label.text = "\n".join(lines)
 	result_lines.text = ResultLines.bbcode(result_label.text, 16, 2)
 	_fit_result_art()
-	if over:
+	if over or gone:
 		next_button.text = "대전 결과";next_button.disabled = false
 	else:
 		var waiting: bool = game.ready[me]
-		next_button.text = "상대 대기 중" if waiting else "다음 라운드"
+		next_button.text = ("다른 플레이어 대기 중" if game.count > 2 else "상대 대기 중") if waiting else "다음 라운드"
 		next_button.disabled = waiting or not game.rewards[me].is_empty()
 	_render_reward()
 
@@ -195,7 +205,7 @@ func _render_reward() -> void:
 	ArenaUI.bind(reroll, func():game.reroll_reward(me))
 
 func _next_round() -> void:
-	if game.phase == MultiMatch.Phase.OVER:match_over.emit();return
+	if game.phase == MultiMatch.Phase.OVER or game.out[me]:match_over.emit();return
 	game.next_ready(me)
 
 func _process(delta: float) -> void:
@@ -207,7 +217,7 @@ func _process(delta: float) -> void:
 		duel_round = game.round_no
 		var final: bool = game.phase == MultiMatch.Phase.OVER
 		if final:game.set_meta("finale_shown", true)
-		duel = MultiDuel.play(self, game, me, game.winner if final else game.last_winner, final)
+		duel = MultiDuel.play(self, game, me, game.winner if final and game.count == 2 else game.last_winner, final and game.count == 2)
 		# The result card comes in (its banner again) once the duel is over.
 		duel.finished.connect(func():result_banner.reveal("victory" if game.last_winner == me else "defeat"))
 	if is_instance_valid(duel):result_panel.hide();result_overlay.hide()

@@ -7,7 +7,9 @@ extends Control
 signal finished
 var game: MultiMatch
 var me: int = 0
-## 0 / 1: the winner, -1: a draw.
+## The opponent (this round's; the copied player in a 분신 fight).
+var other: int = 1
+## The winner (a player index), -1: a draw.
 var winner: int = -1
 var final: bool = false
 var t: float = 0
@@ -18,6 +20,7 @@ const ENTER: float = .35
 
 static func play(host: Control, match_game: MultiMatch, seat: int, won: int, is_final: bool) -> MultiDuel:
 	var duel := MultiDuel.new();duel.game = match_game;duel.me = seat;duel.winner = won;duel.final = is_final
+	var foe: int = match_game.opponent(seat);duel.other = foe if foe >= 0 else (1 - seat if match_game.count == 2 else seat)
 	duel.z_index = 100;host.add_child(duel);duel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return duel
 
@@ -74,7 +77,7 @@ func _draw() -> void:
 	var blown: bool = final and winner != -1 and t >= _blast()
 	var loser_side: int = -1 if winner == -1 else (1 if winner == me else 0)
 	for side in range(2):
-		var player: int = me if side == 0 else 1 - me
+		var player: int = me if side == 0 else other
 		var p: Vector2 = pos[side]
 		if not (blown and side == loser_side):
 			var grow: float = 1.0;var white: float = 0.0

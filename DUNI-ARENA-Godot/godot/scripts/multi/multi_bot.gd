@@ -10,6 +10,8 @@ extends RefCounted
 const GOLD_RESERVE: int = 300
 var index: int = 1
 
+func _init(i: int = 1) -> void:index = i
+
 func act(game: MultiMatch) -> void:
 	var c: TowerController = game.players[index]
 	match game.phase:

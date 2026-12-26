@@ -5,9 +5,14 @@ extends RefCounted
 
 ## The icon row: the opponent (tap: `rival_tap`) · space · 메시지 · me; the bubbles show under
 ## the icons with `below`.
-static func row(host: Control, game: MultiMatch, me: int, rival_tap: Callable, below: bool = false) -> HBoxContainer:
+## With `everyone`, every other player's icon (this round's opponent first); else the opponent's.
+static func row(host: Control, game: MultiMatch, me: int, rival_tap: Callable, below: bool = false, everyone: bool = false) -> HBoxContainer:
 	var bar := HBoxContainer.new();bar.name = "ChatRow";bar.mouse_filter = Control.MOUSE_FILTER_IGNORE;bar.add_theme_constant_override("separation", 8)
-	bar.add_child(ChatBadge.make(game, 1 - me, false, below, -1, rival_tap))
+	var foe: int = game.opponent(me)
+	var others: Array = [foe] if foe >= 0 else []
+	if everyone:others += range(game.count).filter(func(i):return i != me and i != foe)
+	for k in range(others.size()):
+		bar.add_child(ChatBadge.make(game, others[k], false, below, -1 if k == 0 else 0, rival_tap.bind(others[k]) if rival_tap.is_valid() else Callable(), 60 if others.size() < 3 else 52))
 	var space := Control.new();space.size_flags_horizontal = Control.SIZE_EXPAND_FILL;space.mouse_filter = Control.MOUSE_FILTER_IGNORE;bar.add_child(space)
 	var dialog := _dialog(host, game, me)
 	var send: ArenaCard = ArenaUI.nav_button("chat", func():dialog.popup_centered(Vector2i(mini(360, int(host.get_viewport_rect().size.x) - 24), 0)))
