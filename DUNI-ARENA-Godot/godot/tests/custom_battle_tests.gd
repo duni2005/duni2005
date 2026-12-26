@@ -2856,8 +2856,14 @@ func city_jet_magic(tree: SceneTree) -> void:
 	run.synergy_state["salary"]=95;gold=run.gold;var tokens: int=run.tokens
 	SynergyCatalog.cash_out(run,rng)
 	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"일당 90+: 8000 G, 20 tokens, 2 고대 items")
-	SynergyCatalog.keep_salary(run);SynergyCatalog.keep_salary(run)
-	verify(SynergyCatalog.fatigue(run)==2,"유지: 피로 +1 each time")
+	run.synergy_state["salary"]=0;var others: int=run.guild_members.values().filter(func(m):return m.is_alive() and not SynergyCatalog.CITY in SynergyCatalog.of(m.unit_type_id)).size()
+	var kept: int=SynergyCatalog.keep_salary(run,rng)+SynergyCatalog.keep_salary(run,rng)
+	verify(SynergyCatalog.fatigue(run)==2 and SynergyCatalog.salary(run)==kept and kept<=2*others,"유지: 피로 +1 each time; other units may add 일당")
+	var lucky:=RandomNumberGenerator.new();var total: int=0;var legend:=t.guild.create_member(CharacterCatalog.playable().filter(func(k):return UnitRarity.tier(k)==5 and not SynergyCatalog.CITY in SynergyCatalog.of(k))[0])
+	for m in run.guild_members.values().filter(func(v):return v!=legend):m.current_hp=0
+	for n in range(2000):lucky.seed=n;total+=SynergyCatalog.keep_salary(run,lucky)
+	verify(total>200 and total<400,"전설 unit: about 15%% (%d / 2000)"%total)
+	run.synergy_state["fatigue"]=2
 	b.free()
 	var c:=duel(tree,[[17,0,Vector2(150,300)],[29,0,Vector2(150,450)],[0,0,Vector2(150,600)],[0,1,Vector2(650,400)]])
 	for u in c.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
@@ -2939,7 +2945,7 @@ func king_storm_bombs(tree: SceneTree) -> void:
 	var b: BattleManager=make.call([[0,0,Vector2(120,250)],[3,0,Vector2(120,550)],[14,0,SynergyCatalog.KING_POINT],[0,1,Vector2(650,400)]])
 	var king: BattleUnit=b.units[2];var hp: float=king.max_hp
 	SynergyCatalog.apply(b,t.guild)
-	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*1.0)) and is_equal_approx(king.synergy_attack,1.8*1.25) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 20 s")
+	verify(king.has_meta("sword_king") and is_equal_approx(king.max_hp,hp+roundf(hp*.4)) and is_equal_approx(king.synergy_attack,1.4*1.25) and is_equal_approx(king.synergy_hold_until,SynergyCatalog.KING_HOLD) and not b.units[0].has_meta("sword_king"),"검의 왕 on the spot: HP ×1.6, attack ×1.5, waits 20 s")
 	var at: Vector2=king.position;step(b,1.0)
 	verify(king.position.distance_to(at)<1,"…it does not move while it waits")
 	king.synergy_hold_until=b.clock.elapsed+.01;step(b,.1)

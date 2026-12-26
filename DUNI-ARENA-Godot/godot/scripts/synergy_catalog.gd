@@ -96,7 +96,7 @@ const CHAIN_BURN: int = 1
 
 const DEFS = {
 	GLADIATOR: {"name": "용병단", "glyph": "용", "color": Color("e8a860"), "kind": &"main", "units": [0, 10, 14, 40, 56, 70, 75], "steps": [2, 4, 7, 10], "effect": &"main", "attack": [.25, .50, .95, 1.90],
-		"king_hp": [2.0, 3.0, 5.0, 7.0], "king_attack": [1.8, 2.6, 4.5, 6.5], "king_hold": [18.0, 17.0, 14.0, 10.0],
+		"king_hp": [1.4, 1.8, 2.6, 3.4], "king_attack": [1.4, 1.8, 2.75, 3.75], "king_hold": [18.0, 17.0, 14.0, 10.0],
 		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 18초 동안 멈춰 있다가 움직입니다(단계가 오를수록 짧아집니다)(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "kind": &"main", "units": [11, 24, 33, 36, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "beasts": [1, 2, 3],
 		"text": "야생 유닛의 공격력이 증가합니다.\n야생의 신수: 전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 7단계에서 엄청나게 강해집니다.", "later": ""},
@@ -117,7 +117,7 @@ const DEFS = {
 		"bombs": [1, 2, 4], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 75, 130],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
 	CITY: {"name": "도시의 영웅", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .40, 1.00], "extra": [0, 1, 2], "extra_pvp": [0, 2, 4],
-		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻습니다(피로 1당 받는 피해 +3%, 대전 +5%).", "later": ""},
+		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻고(피로 1당 받는 피해 +3%, 대전 +5%), 다른 생존 유닛이 등급에 따라 확률로 일당 1씩 더 줍니다(일반 · 고급 2% · 희귀 4% · 영웅 7% · 전설 15%).", "later": ""},
 	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [1, 33, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
 	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.4, 2.0],
@@ -933,8 +933,17 @@ static func cash_out(run: RunState, rng: RandomNumberGenerator) -> String:
 	var missing: int = items.size() - given.size()
 	if missing > 0:run.gold += missing * 900;parts.append("(남은 전설 대신 +%d G)" % (missing * 900))
 	return "일당 %d 청산 · %s" % [stack, " · ".join(parts)]
-## 일당 유지: no reward; the 도시의 영웅 units gain 피로 1.
-static func keep_salary(run: RunState) -> void:run.synergy_state["fatigue"] = fatigue(run) + 1
+## 일당 유지: no reward; the 도시의 영웅 units gain 피로 1, and every other living unit of the guild may
+## add 1 일당 (KEEP_CHANCE by grade: 일반 · 고급 2%, 희귀 4%, 영웅 7%, 전설 15%). Returns the 일당 added.
+const KEEP_CHANCE = [.02, .02, .04, .07, .15]
+static func keep_salary(run: RunState, rng: RandomNumberGenerator) -> int:
+	run.synergy_state["fatigue"] = fatigue(run) + 1
+	var gained: int = 0
+	for m in run.guild_members.values():
+		if not m.is_alive() or m.unit_type_id in CharacterCatalog.TOWER_TYPES or CITY in of(m.unit_type_id):continue
+		if rng.randf() < float(KEEP_CHANCE[UnitRarity.tier(m.unit_type_id) - 1]):gained += 1
+	run.synergy_state["salary"] = salary(run) + gained
+	return gained
 ## Damage taken from 피로 (도시의 영웅 units only).
 static func fatigue_taken(unit) -> float:
 	if not is_instance_valid(unit.battle) or not CITY in of(unit.data.type_id):return 1.0
