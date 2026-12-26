@@ -74,6 +74,7 @@ func _process(dt: float) -> void:
 func _chapter_banner(_chapter: int, cleared: bool) -> void:
 	if fx == null or cleared or shown_round == game.round_no:return
 	shown_round = game.round_no
+	if game.round_no % 2 == 0 and not game.out[me]:_payday(true, "round:%d" % game.round_no)
 	fx.enqueue({"kind": "chapter", "key": "round:%d:%d" % [game.round_no, Time.get_ticks_msec()], "kicker": "ROUND %d" % game.round_no, "title": "라운드 %d" % game.round_no, "detail": ""})
 
 func show_map() -> void:

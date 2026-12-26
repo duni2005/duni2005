@@ -162,6 +162,10 @@ func _open_round() -> void:
 	# The same event on every phone.
 	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
 	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
+	# 도시의 영웅 일당: a bot cashes out at each even round (people choose on their own phone).
+	if round_no % 2 == 0:
+		for b in bots:
+			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick)
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
 		if round_no > 1:
@@ -629,7 +633,7 @@ func _settle_synergies(i: int, units: Array, side: int = -1, on: BattleManager =
 	if exp > 0:notes.append("열정 EXP +%d" % exp)
 	if trained > 0:notes.append("훈련 교본 EXP +%d" % trained)
 	notes.append(SynergyCatalog.christmas_gift(guild, on, draw, side).get("text", ""))
-	notes.append(SynergyCatalog.settle_city(guild, on, result.end_reason, null, draw, side).get("text", ""))
+	notes.append(SynergyCatalog.settle_city(guild, on, result.end_reason, null, draw, side, true).get("text", ""))
 	notes.append(SynergyCatalog.settle_magic(guild, on, result.end_reason, null, draw, side).get("text", ""))
 	notes.append(SynergyCatalog.settle_luck(guild, on, won, side).get("text", ""))
 	SynergyCatalog.settle_monster(guild, on, side)

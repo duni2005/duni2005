@@ -116,8 +116,8 @@ const DEFS = {
 	BOOM: {"name": "폭발!", "glyph": "폭", "color": Color("ffb347"), "units": [13, 68, 69, 75], "steps": [2, 3, 5], "effect": &"tag", "tag": &"explosion", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"bombs": [1, 2, 4], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 75, 130],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
-	CITY: {"name": "도시", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "win": [2, 5, 12], "boss": [4, 8, 16],
-		"text": "도시 유닛의 공격력이 증가합니다.\n월급: 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
+	CITY: {"name": "도시의 영웅", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .40, 1.00], "extra": [0, 1, 2], "extra_pvp": [0, 2, 4],
+		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻습니다(피로 1당 받는 피해 +1%, 대전 +3%).", "later": ""},
 	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [1, 33, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
 	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.4, 2.0],
@@ -248,6 +248,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
 			if d.has("souls"):text += " · 이끌린 영혼 %d회 · 신자 %d초" % [int(d.souls[i]), int(d.soul_time[i])]
+			if d.has("extra") and i > 0:text += " · 일당 +%d씩 더 (대전 +%d)" % [int(d.extra[i]), int(d.extra_pvp[i])]
 			if d.has("leap"):text += " · 잃은 HP 2%%당 공격력 +%s%% · 괴수 도약 기절 %s초" % [ItemCatalog._num(float(d.lost[i]) * 200), ItemCatalog._num(float(d.leap_stun[i]))]
 			return text
 		&"tag":
@@ -354,6 +355,10 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 인내: flat defense on every ally for this battle.
 		if active.has(ENDURE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
+		# 도시의 영웅: the guild's living units left out of the battle (시민들의 응원), and its 피로.
+		if active.has(CITY) and g != null:
+			battle.synergy_waiting[team] = maxi(0, g.living_members().filter(func(m):return not m.unit_type_id in CharacterCatalog.TOWER_TYPES).size() - units.filter(func(v):return not v.data.type_id in CharacterCatalog.TOWER_TYPES).size())
+		if g != null and fatigue(g.state) > 0:battle.synergy_counts["fatigue_%d" % team] = fatigue(g.state) * (FATIGUE_PVP if g.state.run_id.begins_with("pvp_") else FATIGUE_TOWER)
 		# 몬스터 무시무시한 괴물: the kills of this run so far (size; the HP is in the member's stats).
 		if active.has(MONSTER):
 			for u in units:
@@ -412,6 +417,8 @@ static func damage_factor(source, spec: Dictionary) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle):return 1.0
 	var active: Dictionary = source.battle.synergy_tiers.get(source.team, {})
 	var factor: float = 1
+	# 도시의 영웅 시민들의 응원: its own units, per guild unit left waiting.
+	if active.has(CITY) and CITY in of(source.data.type_id):factor *= 1 + CITY_CHEER * int(source.battle.synergy_waiting.get(source.team, 0))
 	# 몬스터: its own units, by the HP they have lost.
 	if active.has(MONSTER) and MONSTER in of(source.data.type_id):
 		var d: Dictionary = DEFS[MONSTER];var i: int = int(active[MONSTER]) - 1
@@ -882,22 +889,35 @@ static func finish_offering(battle) -> void:
 		battle.emit_combat_event(&"jet_offering", victim.position, {"actor_id": victim.battle_id, "stacks": int(pair[1])})
 		victim.invincible_remaining = 0;victim.receive_damage(victim.current_hp + victim.shield_hp + 1, null)
 
-## 도시 월급: [lowest stack, gold, tokens, [grade, count]...] — the highest row the stack reaches.
+## 도시의 영웅 일당 보상: [lowest stack, gold, tokens, [grade, count]...] — the highest row the stack reaches.
 const SALARY_PAY = [[90, 8000, 20, [[&"ancient", 2], [&"legendary", 6]]], [70, 5000, 15, [[&"ancient", 3], [&"legendary", 1]]], [50, 3000, 10, [[&"legendary", 4]]], [30, 2000, 0, [[&"legendary", 2]]], [20, 1000, 0, [[&"epic", 3]]], [10, 600, 0, [[&"mixed", 3]]], [5, 600, 0, []], [1, 200, 0, []]]
 static func salary(run: RunState) -> int:return int(run.synergy_state.get("salary", 0))
-## A win with 도시 on adds to the stack; a defeat or a retreat pays the stack out and empties it.
-## Returns {text, paid} for the result page ({} when nothing happens).
-static func settle_city(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator, team: int = 0) -> Dictionary:
+## 도시의 영웅 일당: earned after every battle with it on, by the result. Tower: a win 1, a boss win 5,
+## a loss 3, +1 per 2 foes beaten and +2 per fallen ally. 대전: a win 3, a loss 6, +1 per foe beaten.
+## Steps 4 and 7 add `extra` (대전 `extra_pvp`) to every part. Returns {text} ({} when nothing).
+const CITY_CHEER: float = .02
+const FATIGUE_TOWER: float = .01
+const FATIGUE_PVP: float = .03
+static func fatigue(run: RunState) -> int:return int(run.synergy_state.get("fatigue", 0))
+static func settle_city(guild: GuildManager, battle, end_reason: int, room: RoomState, _rng: RandomNumberGenerator, team: int = 0, pvp: bool = false) -> Dictionary:
 	var run: RunState = guild.state;var stack: int = salary(run)
-	if end_reason == BattleEndReason.Value.VICTORY:
-		var step: int = int(battle.synergy_tiers.get(team, {}).get(CITY, 0)) if is_instance_valid(battle) else 0
-		if step <= 0:return {}
-		var boss: bool = room != null and room.room_type in [RoomType.BOSS, RoomType.MINIBOSS]
-		var add: int = int(DEFS[CITY].boss[step - 1] if boss else DEFS[CITY].win[step - 1])
-		run.synergy_state["salary"] = stack + add
-		return {"text": "월급 +%d (%d)" % [add, stack + add], "paid": false}
-	if stack <= 0 or not end_reason in [BattleEndReason.Value.DEFEAT, BattleEndReason.Value.RETREAT]:return {}
-	run.synergy_state["salary"] = 0
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(CITY, 0)) if is_instance_valid(battle) else 0
+	if step <= 0 or not end_reason in [BattleEndReason.Value.VICTORY, BattleEndReason.Value.DEFEAT, BattleEndReason.Value.RETREAT]:return {}
+	var won: bool = end_reason == BattleEndReason.Value.VICTORY;var extra: int = int(DEFS[CITY].extra_pvp[step - 1] if pvp else DEFS[CITY].extra[step - 1])
+	var beaten: int = battle.units.filter(func(u):return not u.alive and u.team != team and u.original_team != team).size()
+	var add: int
+	if pvp:add = (3 if won else 6) + extra + beaten * (1 + extra)
+	else:
+		var fallen: int = battle.units.filter(func(u):return not u.alive and u.original_team == team and not u.source_member_id.is_empty()).size()
+		var boss: bool = won and room != null and room.room_type == RoomType.BOSS
+		add = (5 if boss else 1 if won else 3) + extra + (beaten / 2) * (1 + extra) + fallen * (2 + extra)
+	run.synergy_state["salary"] = stack + add
+	return {"text": "일당 +%d (%d)" % [add, stack + add], "paid": false}
+## 일당 청산: the whole stack pays its SALARY_PAY row and 피로 clears. Returns the reward text.
+static func cash_out(run: RunState, rng: RandomNumberGenerator) -> String:
+	var stack: int = salary(run)
+	run.synergy_state["salary"] = 0;run.synergy_state["fatigue"] = 0
+	if stack <= 0:return ""
 	var row: Array = SALARY_PAY[-1]
 	for r in SALARY_PAY:
 		if stack >= int(r[0]):row = r;break
@@ -912,7 +932,13 @@ static func settle_city(guild: GuildManager, battle, end_reason: int, room: Room
 	if not given.is_empty():parts.append("아이템 %d개" % given.size())
 	var missing: int = items.size() - given.size()
 	if missing > 0:run.gold += missing * 900;parts.append("(남은 전설 대신 +%d G)" % (missing * 900))
-	return {"text": "월급 %d 정산 · %s" % [stack, " · ".join(parts)], "paid": true}
+	return "일당 %d 청산 · %s" % [stack, " · ".join(parts)]
+## 일당 유지: no reward; the 도시의 영웅 units gain 피로 1.
+static func keep_salary(run: RunState) -> void:run.synergy_state["fatigue"] = fatigue(run) + 1
+## Damage taken from 피로 (도시의 영웅 units only).
+static func fatigue_taken(unit) -> float:
+	if not is_instance_valid(unit.battle) or not CITY in of(unit.data.type_id):return 1.0
+	return 1 + float(unit.battle.synergy_counts.get("fatigue_%d" % unit.team, 0))
 ## One salary item: 고대 straight from its pool; 전설 never one the run already owns ("" when none left).
 static func _salary_item(run: RunState, grade: StringName, rng: RandomNumberGenerator) -> StringName:
 	if grade == &"ancient":

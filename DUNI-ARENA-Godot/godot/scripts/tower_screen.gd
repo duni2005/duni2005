@@ -239,6 +239,7 @@ func _ascend() -> void:
 	var enter_chapter:=func():
 		if after>before:_chapter_banner(after,false)
 		TutorialEvents.emit("floor_entered",{"floor":controller.current_floor()+1})
+		_payday(false)
 	LoadingScreen.run(self,show_map,enter_chapter,true)
 ## 챕터 입장 / 클리어: a text banner over the map instead of the old cutscenes.
 func _chapter_banner(chapter: int,cleared: bool) -> void:
@@ -407,3 +408,13 @@ func _discovery_flight(id: String,origin: Vector2) -> void:
 	# New room Controls need a container layout pass before their wallet has a rect.
 	await get_tree().process_frame
 	if fx!=null and controller.guild.state.tower.selected_room_id==id and controller.guild.state.tower.phase!=&"battle":fx.sync_wallet(_current_wallet(),origin)
+## 도시의 영웅 일당: 청산 or 유지 (on entering a floor; 대전: each even round), once per moment.
+func _payday(pvp: bool,moment: String="") -> void:
+	var run: RunState=controller.guild.state
+	if SynergyCatalog.salary(run)<=0:return
+	var key: String=moment if not moment.is_empty() else "floor:%d"%controller.current_floor()
+	if String(run.synergy_state.get("payday",""))==key or has_node("Payday"):return
+	run.synergy_state["payday"]=key
+	SynergyView.open_payday(self,run,controller.generator.rng,pvp,func(text: String):
+		if not text.is_empty():fx.toast(text,"gold")
+		show_map())

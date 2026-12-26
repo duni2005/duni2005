@@ -2833,22 +2833,39 @@ func light_trials(tree: SceneTree) -> void:
 	verify(back.ok() and SynergyCatalog.divinity(back.run)==41,"신성 is saved with the run")
 	verify(SaveMigrator.v14_to_v15({"schema_version":14,"run":{}}).run.synergy_state=={},"older saves start without synergy progress")
 
-## 도시 월급, 칠흑 재물, 마법 토큰 (0.99.29).
+## 도시의 영웅 일당, 신앙, 마법 토큰.
 func city_jet_magic(tree: SceneTree) -> void:
 	var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state;var rng:=RandomNumberGenerator.new();rng.seed=3
-	var b:=duel(tree,[[17,0,Vector2(150,300)],[29,0,Vector2(150,450)],[0,1,Vector2(650,400)]])
-	b.synergy_tiers[0]={SynergyCatalog.CITY:1}
+	# 도시의 영웅 일당: by the result, kills and fallen allies; 청산 pays the stack, 유지 adds 피로.
+	var b:=duel(tree,[[17,0,Vector2(150,300)],[29,0,Vector2(150,450)],[0,1,Vector2(650,400)],[0,1,Vector2(650,500)],[0,1,Vector2(650,600)]])
+	b.units[1].source_member_id="m";b.synergy_tiers[0]={SynergyCatalog.CITY:1}
+	for k in [1,2,3]:b.units[k].alive=false
 	var room:=RoomState.new();room.room_type=RoomType.BATTLE;var boss:=RoomState.new();boss.room_type=RoomType.BOSS
-	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,boss,rng)
-	verify(SynergyCatalog.salary(run)==6,"월급: a win +1, a boss win +2")
-	run.synergy_state["salary"]=12;var gold: int=run.gold;var items: int=run.inventory.size()
-	var paid: Dictionary=SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,room,rng)
-	verify(paid.paid and SynergyCatalog.salary(run)==0 and run.gold==gold+600 and run.inventory.size()==items+3,"a defeat pays 12 out: 600 G and 3 items; the stack empties")
-	verify(SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng).is_empty(),"nothing to pay: nothing happens")
+	verify(SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng).text=="일당 +4 (4)","타워 승리: 1 + 2명 처치 1 + 아군 사망 2")
+	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,boss,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,room,rng)
+	verify(SynergyCatalog.salary(run)==4+8+6,"보스 승리 5 · 패배 3 (+ the same kills and deaths)")
+	run.synergy_state["salary"]=0
+	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,null,rng,0,true);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.DEFEAT,null,rng,0,true)
+	verify(SynergyCatalog.salary(run)==5+8,"대전: 승리 3 · 패배 6, +1 per foe beaten")
+	run.synergy_state["salary"]=0;b.synergy_tiers[0]={SynergyCatalog.CITY:2}
+	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,room,rng);SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.VICTORY,null,rng,0,true)
+	verify(SynergyCatalog.salary(run)==7+11,"4단계: every part +1 (대전 +2: 승리 5 + 처치당 3)")
+	run.synergy_state["salary"]=12;run.synergy_state["fatigue"]=2;var gold: int=run.gold;var items: int=run.inventory.size()
+	var paid: String=SynergyCatalog.cash_out(run,rng)
+	verify(not paid.is_empty() and SynergyCatalog.salary(run)==0 and SynergyCatalog.fatigue(run)==0 and run.gold==gold+600 and run.inventory.size()==items+3,"청산 12: 600 G and 3 items; 일당 and 피로 clear")
 	run.synergy_state["salary"]=95;gold=run.gold;var tokens: int=run.tokens
-	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng)
-	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"월급 90+: 8000 G, 20 tokens, 2 고대 items")
+	SynergyCatalog.cash_out(run,rng)
+	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"일당 90+: 8000 G, 20 tokens, 2 고대 items")
+	SynergyCatalog.keep_salary(run);SynergyCatalog.keep_salary(run)
+	verify(SynergyCatalog.fatigue(run)==2,"유지: 피로 +1 each time")
 	b.free()
+	var c:=duel(tree,[[17,0,Vector2(150,300)],[29,0,Vector2(150,450)],[0,0,Vector2(150,600)],[0,1,Vector2(650,400)]])
+	for u in c.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
+	SynergyCatalog.apply(c,t.guild)
+	var waiting: int=t.guild.living_members().size()-3
+	verify(waiting>0 and is_equal_approx(SynergyCatalog.damage_factor(c.units[0],{"tags":[],"kind":&"physical"}),1+.02*waiting) and is_equal_approx(SynergyCatalog.damage_factor(c.units[2],{"tags":[],"kind":&"physical"}),1.0),"시민들의 응원: +2%% per unit left waiting (%d), 도시의 영웅 units only"%waiting)
+	verify(is_equal_approx(SynergyCatalog.fatigue_taken(c.units[0]),1.02) and is_equal_approx(SynergyCatalog.fatigue_taken(c.units[2]),1.0),"피로 2: 도시의 영웅 units take +2%")
+	c.free()
 	# 신앙 (3 units): the unit on the circle vanishes for 재물 by grade; three 신앙 deaths call the 사도.
 	var j:=duel(tree,[[37,0,Vector2(120,250)],[50,0,SynergyCatalog.OFFERING_POINT],[16,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
 	for u in j.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id

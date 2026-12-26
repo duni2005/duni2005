@@ -113,12 +113,12 @@ static func open_detail(host: Node, key: StringName, count: int = -1) -> Control
 	var state: String = ""
 	if run != null:
 		if key == SynergyCatalog.LIGHT and run.tower != null:state = "신성 %d" % SynergyCatalog.divinity(run)
-		else:state = {SynergyCatalog.CITY: "모인 월급 %d" % SynergyCatalog.salary(run), SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d개" % SynergyCatalog.magic_tokens(run)}.get(key, "")
+		else:state = {SynergyCatalog.CITY: "일당 %d · 피로 %d" % [SynergyCatalog.salary(run), SynergyCatalog.fatigue(run)], SynergyCatalog.JET: "재물 스택 %d" % int(run.synergy_state.get("offerings", 0)), SynergyCatalog.MAGIC: "마법 토큰 %d개" % SynergyCatalog.magic_tokens(run)}.get(key, "")
 	if not state.is_empty():
 		var chip := PanelContainer.new();var chip_style: StyleBoxFlat = ArenaUI.box(Color(col, .14), Color(col, .6));chip_style.content_margin_left = 8;chip_style.content_margin_right = 8;chip_style.content_margin_top = 3;chip_style.content_margin_bottom = 3;chip.add_theme_stylebox_override("panel", chip_style);box.add_child(chip)
 		var now := Label.new();now.text = state;now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;now.add_theme_font_size_override("font_size", 12);now.add_theme_color_override("font_color", col.lightened(.35));chip.add_child(now)
 	if key == SynergyCatalog.CITY:
-		var more := Button.new();more.name = "ListButton";more.text = "도시 보상 보기";more.focus_mode = Control.FOCUS_NONE
+		var more := Button.new();more.name = "ListButton";more.text = "일당 보상 보기";more.focus_mode = Control.FOCUS_NONE
 		more.custom_minimum_size = Vector2(0, 48);more.add_theme_font_size_override("font_size", 14);ArenaUI.secondary(more);box.add_child(more)
 		more.pressed.connect(func():_open_list(sheet, key))
 	var later: String = SynergyCatalog.DEFS[key].get("later", "") if SynergyCatalog.DEFS.has(key) else ""
@@ -153,20 +153,20 @@ static func _open_list(sheet: Control, key: StringName) -> void:
 	panel.add_child(margin)
 	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 5);margin.add_child(box)
 	var head := HBoxContainer.new();box.add_child(head)
-	var title := Label.new();title.text = "도시 보상";title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.add_theme_color_override("font_color", col.lightened(.3));head.add_child(title)
+	var title := Label.new();title.text = "일당 보상";title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.add_theme_color_override("font_color", col.lightened(.3));head.add_child(title)
 	var close := ArenaUI.nav_button("close", layer.queue_free);close.custom_minimum_size = Vector2(40, 40);head.add_child(close)
 	var row := func(left: String, right: String, lit: bool = false, dim_row: bool = false):
 		var line := HBoxContainer.new();line.add_theme_constant_override("separation", 8);box.add_child(line)
 		var a := Label.new();a.text = left;a.custom_minimum_size.x = 64 if key == SynergyCatalog.CITY else 0;a.add_theme_font_override("font", ArenaUI.heading_font());a.add_theme_font_size_override("font_size", 12);a.add_theme_color_override("font_color", col.lightened(.35) if lit else Color(col, .85));line.add_child(a)
 		var b := Label.new();b.text = right;b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", 12);b.add_theme_color_override("font_color", col.lightened(.45) if lit else (ArenaUI.MUTED if dim_row else Color("dfe5f5")));line.add_child(b)
-	_note(box, "패배하거나 후퇴하면 모인 월급만큼 받습니다.")
+	_note(box, "청산하면 모인 일당만큼 받습니다.")
 	var stack: int = SynergyCatalog.salary(run) if run != null else 0
 	var reached: int = SynergyCatalog.SALARY_PAY.find(SynergyCatalog.SALARY_PAY.filter(func(r):return stack >= int(r[0])).front()) if stack > 0 else -1
 	for i in range(SynergyCatalog.SALARY_PAY.size()):
 		var r: Array = SynergyCatalog.SALARY_PAY[i];var parts: Array = ["%s G" % ArenaUI.grouped(int(r[1]))]
 		if int(r[2]) > 0:parts.append("토큰 %d" % int(r[2]))
 		for pair in r[3]:parts.append("%s %d" % ["일반~영웅" if pair[0] == &"mixed" else ItemTuning.GRADE_NAMES[pair[0]], int(pair[1])])
-		row.call("월급 %d+" % int(r[0]), " · ".join(parts), i == reached)
+		row.call("일당 %d+" % int(r[0]), " · ".join(parts), i == reached)
 	var place := func():
 		var view: Vector2 = layer.get_viewport_rect().size;var w: float = minf(400, view.x - 32)
 		panel.size = Vector2(w, 0);panel.reset_size();panel.size.x = w;panel.position = (view - panel.size) * .5
@@ -299,3 +299,40 @@ class Entry extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
 			accept_event();SynergyView.open_detail(self, row.key, row.count)
+
+## 도시의 영웅 일당: 청산 or 유지, asked when the next floor opens (대전: each even round). `done`
+## gets the reward text ("" after 유지).
+static func open_payday(parent: Node, run: RunState, rng: RandomNumberGenerator, pvp: bool, done: Callable = Callable()) -> Control:
+	var col: Color = SynergyCatalog.color_of(SynergyCatalog.CITY);var stack: int = SynergyCatalog.salary(run)
+	var sheet := Control.new();sheet.name = "Payday";sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sheet.mouse_filter = Control.MOUSE_FILTER_STOP;parent.add_child(sheet)
+	var dim := ColorRect.new();dim.color = Color(0, 0, .02, .6);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sheet.add_child(dim)
+	var panel := PanelContainer.new();var style: StyleBoxFlat = ArenaUI.window_style();style.border_color = col.darkened(.2);panel.add_theme_stylebox_override("panel", style);sheet.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:margin.add_theme_constant_override("margin_" + side, 16)
+	panel.add_child(margin)
+	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 8);margin.add_child(box)
+	var title := Label.new();title.text = "일당 정산";title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 20);title.add_theme_color_override("font_color", col.lightened(.3));box.add_child(title)
+	var row: Array = SynergyCatalog.SALARY_PAY[-1]
+	for r in SynergyCatalog.SALARY_PAY:
+		if stack >= int(r[0]):row = r;break
+	var parts: Array = ["%s G" % ArenaUI.grouped(int(row[1]))]
+	if int(row[2]) > 0:parts.append("토큰 %d" % int(row[2]))
+	for pair in row[3]:parts.append("%s %d" % ["일반~영웅" if pair[0] == &"mixed" else ItemTuning.GRADE_NAMES[pair[0]], int(pair[1])])
+	var info := Label.new();info.text = "일당 %d · 피로 %d\n청산: %s\n유지: 보상 없이 일당을 모으고 피로 +1 (받는 피해 +%d%%)" % [stack, SynergyCatalog.fatigue(run), " · ".join(parts), 3 if pvp else 1]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;info.add_theme_font_size_override("font_size", 13);box.add_child(info)
+	var buttons := HBoxContainer.new();buttons.add_theme_constant_override("separation", 10);box.add_child(buttons)
+	var pick := func(cash: bool):
+		var text: String = SynergyCatalog.cash_out(run, rng) if cash else ""
+		if not cash:SynergyCatalog.keep_salary(run)
+		sheet.queue_free()
+		if done.is_valid():done.call(text)
+	for pair in [["청산", true], ["유지", false]]:
+		var b := Button.new();b.name = "Cash" if pair[1] else "Keep";b.text = pair[0];b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.custom_minimum_size = Vector2(0, 48);b.focus_mode = Control.FOCUS_NONE
+		if pair[1]:ArenaUI.primary(b)
+		else:ArenaUI.secondary(b)
+		b.pressed.connect(pick.bind(pair[1]));buttons.add_child(b)
+	var place := func():
+		var view: Vector2 = sheet.get_viewport_rect().size;var w: float = minf(380, view.x - 32)
+		panel.size = Vector2(w, 0);panel.reset_size();panel.size.x = w;panel.position = (view - panel.size) * .5
+	panel.minimum_size_changed.connect(func():place.call_deferred());place.call_deferred()
+	return sheet
