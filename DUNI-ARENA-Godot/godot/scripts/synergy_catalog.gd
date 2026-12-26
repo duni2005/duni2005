@@ -75,10 +75,10 @@ const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
 ## 특수부대 일제사격 / 사수 보조사격: each shot deals this share of the shooter's basic damage.
 const VOLLEY_SHARE: float = .25
-const SUPPORT_SHARE: float = .22
+const SUPPORT_SHARE: float = .40
 ## 사수 보조사격 at each step: [attack speed % per extra shot group, shots per group]; at most
 ## SUPPORT_MAX shots.
-const SUPPORT_RULE = [[15, 1], [10, 1], [8, 2]]
+const SUPPORT_RULE = [[15, 1], [10, 1], [7, 1]]
 const SUPPORT_MAX: int = 10
 
 const TIERED_ALLY = [.15, .35, 1.3]
@@ -144,8 +144,8 @@ const DEFS = {
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
-	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "support": SUPPORT_RULE,
-		"text": "사냥꾼 유닛의 공격력이 증가합니다.\n보조사격: 아군이 기본공격 세 번마다 공격속도에 비례한 투사체를 더 쏩니다.", "later": ""},
+	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .45, 1.00], "support": SUPPORT_RULE, "suppress": [4.0, 7.0, 12.0],
+		"text": "사냥꾼 유닛의 공격력이 증가합니다.\n보조사격: 사냥꾼 유닛이 기본공격 4번마다 강력한 황금 탄환을 쏩니다(1발 + 공격속도에 비례해 더).\n제압: 전투 시작 시 가장 강한 적을 기절시킵니다(후퇴했던 전투 제외).", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [15, 20, 56, 69], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
 	LUCK: {"name": "행운", "glyph": "운", "color": Color("3ee08f"), "units": [8, 42, 44], "steps": [2, 3, 5, 7], "effect": &"luck", "ally": [.08, .14, .30, .80], "own": [.12, .18, .45, 1.2], "kill_gold": [30, 100, 250, 550],
@@ -238,6 +238,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("king_hp"):text += " · 검의 왕 HP ×%s · 공격 ×%s · %d초 뒤 출격" % [str(d.king_hp[i]), str(d.king_attack[i]), int(d.king_hold[i])]
 			if d.has("beasts") and int(d.beasts[i]) > 1:text += " · 신수 %d마리" % int(d.beasts[i])
 			if d.has("support"):text += " · 보조사격 1발 + 공격속도 %d%%당 +%d발" % [int(d.support[i][0]), int(d.support[i][1])]
+			if d.has("suppress"):text += " · 제압 %d초" % int(d.suppress[i])
 			if d.has("tokens_win"):text += " · 마법 토큰 승리 %d / 패배 %d" % [int(d.tokens_win[i]), int(d.tokens_loss[i])]
 			if d.has("win"):text += " · 승리 시 월급 +%d · 미니보스 · 보스전 +%d" % [int(d.win[i]), int(d.boss[i])]
 			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
@@ -307,6 +308,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		battle.synergy_tiers[team] = active
 		var first: bool = first_attempt(battle, g)
 		if active.has(JET) and g != null and first:_offering(battle, units, g, team)
+		if active.has(MARKSMAN) and first:battle.synergy_counts["suppress_%d" % team] = SUPPRESS_DELAY
 		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0
 		if active.has(GLADIATOR) and g != null and first:_crown_king(battle, units, int(active[GLADIATOR]), team)
 		if active.has(BOOM):
@@ -464,10 +466,11 @@ static func attack_speed(unit) -> float:
 
 ## A synergy shot (일제사격, 보조사격): `share` of the shooter's basic damage with its attack and
 ## projectile bonuses, against the target's defense; a streak shows it.
-static func _shot(battle, shooter, target, share: float) -> void:
+static func _shot(battle, shooter, target, share: float, golden: int = -1) -> void:
 	if not is_instance_valid(target) or not target.alive:return
 	var damage: float = UnitStatTable.raw(shooter, &"basic") * CombatRules.attack_factor(shooter) * share * damage_factor(shooter, {"tags": [&"projectile"], "kind": &"physical"})
-	battle.emit_combat_event(&"synergy_shot", shooter.position, {"to": CharacterPersistence.point(target.position)})
+	if golden >= 0:battle.emit_combat_event(&"hunter_shot", shooter.position, {"to": CharacterPersistence.point(target.position), "n": golden})
+	else:battle.emit_combat_event(&"synergy_shot", shooter.position, {"to": CharacterPersistence.point(target.position)})
 	battle.damage_resolver.resolve(shooter, target, damage, {"dmg": &"basic", "plain": true, "synergy_shot": true, "critical": false, "impulse": 0})
 ## 일제사격: an ally's ultimate makes every 특수부대 unit on its side shoot random enemies.
 static func on_ultimate(battle, caster) -> void:
@@ -479,17 +482,19 @@ static func on_ultimate(battle, caster) -> void:
 			var foes: Array = battle.units.filter(func(v):return v.alive and v.team != caster.team and not v.unavailable())
 			if foes.is_empty():return
 			_shot(battle, shooter, foes[battle.rng.randi_range(0, foes.size() - 1)], VOLLEY_SHARE)
-## 사수 보조사격: every third basic attack that lands (one per attack) adds shots at the target.
+## 사냥꾼 보조사격: every SUPPORT_EVERY-th basic attack of a 사냥꾼 unit that lands (one per attack)
+## adds golden shots at the target.
+const SUPPORT_EVERY: int = 4
 static func after_hit(source, target, spec: Dictionary, options: Dictionary) -> void:
 	var step: int = step_of(source, MARKSMAN)
-	if step <= 0 or options.get("synergy_shot", false) or options.get("synergy_chain", false) or spec.get("skill", &"") != &"basic" or StringName(options.get("status", &"")) != &"":return
+	if step <= 0 or not MARKSMAN in of(source.data.type_id) or options.get("synergy_shot", false) or options.get("synergy_chain", false) or spec.get("skill", &"") != &"basic" or StringName(options.get("status", &"")) != &"":return
 	var token = options.get("attack_token", null)
 	if token != null and token == source.synergy_token:return
 	source.synergy_token = token;source.synergy_hits += 1
-	if source.synergy_hits % 3 != 0:return
+	if source.synergy_hits % SUPPORT_EVERY != 0:return
 	var rule: Array = SUPPORT_RULE[step - 1];var speed: float = maxf(0, (source.combat_stats.attack_speed if source.combat_stats != null else 1.0) - 1) * 100
 	var shots: int = mini(SUPPORT_MAX, 1 + int(rule[1]) * floori(speed / float(rule[0])))
-	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE)
+	for n in range(shots):_shot(source.battle, source, target, SUPPORT_SHARE, n)
 ## The room's first attempt (a retried room — after a retreat or a defeat — brings no 검의 왕 and
 ## no 재물 again).
 static func first_attempt(battle, guild: GuildManager) -> bool:
@@ -613,6 +618,7 @@ static func _holes(battle, delta: float) -> void:
 static func tick(battle, delta: float) -> void:
 	_ruin(battle, delta)
 	_gathers(battle, delta)
+	_suppressions(battle, delta)
 	_holes(battle, delta)
 	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
@@ -728,6 +734,27 @@ static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) 
 	var victims: Array = battle.get_meta("jet_victim", []);victims.append([victim.battle_id, int(guild.state.synergy_state.offerings)]);battle.set_meta("jet_victim", victims)
 ## A spot of the ally side in team 0's board space; team 1 (멀티 대전) stands mirrored.
 static func side_point(point: Vector2, team: int) -> Vector2:return point if team == 0 else Vector2(ArenaMap.BOARD - point.x, point.y)
+## 사냥꾼 제압: at the start of a battle (not a retried room) the strongest enemy is stunned, once
+## the BATTLE stamp has cleared (SUPPRESS_DELAY s).
+const SUPPRESS_DELAY: float = 1.2
+static func _suppressions(battle, delta: float) -> void:
+	for key in battle.synergy_counts.keys():
+		if not String(key).begins_with("suppress_"):continue
+		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
+		if float(battle.synergy_counts[key]) > 0:continue
+		battle.synergy_counts.erase(key);var team: int = int(String(key).trim_prefix("suppress_"))
+		_suppress(battle, team, int(battle.synergy_tiers.get(team, {}).get(MARKSMAN, 1)))
+static func _suppress(battle, team: int, step: int) -> void:
+	var best = null;var best_score: float = -1
+	for e in battle.units:
+		if e.team == team or not e.alive or e.unavailable():continue
+		var score: float = e.max_hp * maxf(1, UnitStatTable.damage_stat(e, UnitStatTable.main_kind(e.data.type_id)))
+		if score > best_score:best_score = score;best = e
+	if best == null:return
+	var hunters: Array = battle.units.filter(func(v):return v.alive and v.team == team and MARKSMAN in of(v.data.type_id))
+	var from: Vector2 = hunters[0].position if not hunters.is_empty() else best.position
+	StatusController.stun(best, float(DEFS[MARKSMAN].suppress[step - 1]))
+	battle.emit_combat_event(&"hunter_suppress", best.position, {"from": CharacterPersistence.point(from), "actor_id": best.battle_id, "time": float(DEFS[MARKSMAN].suppress[step - 1])})
 ## 소멸: the offered units leave the guild (their items go back to the inventory).
 static func settle_jet(guild: GuildManager, battle) -> void:
 	if not is_instance_valid(battle) or guild == null:return

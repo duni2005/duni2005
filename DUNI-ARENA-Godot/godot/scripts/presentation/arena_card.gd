@@ -524,7 +524,7 @@ func _draw() -> void:
 		var tail: String=" · ".join(lines.slice(1)) if lines.size()>1 else ""
 		var has_chip: bool=not price.is_empty()
 		draw_badge(Vector2(28,size.y*.5),18,gold)
-		ArenaIcon.draw(self,Vector2(28,size.y*.5),kind,20,Color.WHITE if not disabled else Color(1,1,1,.4))
+		ArenaIcon.draw(self,Vector2(28,size.y*.5),kind,27 if kind=="revive" else 20,Color.WHITE if not disabled else Color(1,1,1,.4))
 		var room: float=size.x-58;var line: String=ArenaUI.plain(title);var fs2: int=14
 		while fs2>10 and ArenaUI.heading_font().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2).x>room:fs2-=1
 		var top: float=4.0 if has_chip or tail!="" else size.y*.5-22
@@ -541,7 +541,7 @@ func _draw() -> void:
 	if card_type=="event_option":
 		# Badge, title and description each keep their own band so nothing overlaps.
 		draw_badge(Vector2(size.x*.5,31),21,gold)
-		ArenaIcon.draw(self,Vector2(size.x*.5,31),kind,26,Color.WHITE if not disabled else Color(1,1,1,.4))
+		ArenaIcon.draw(self,Vector2(size.x*.5,31),kind,34 if kind=="revive" else 26,Color.WHITE if not disabled else Color(1,1,1,.4))
 		# Long titles shrink to fit a narrow card instead of being cut off.
 		var heading: String=ArenaUI.plain(title);var fs: int=15
 		while fs>11 and ArenaUI.heading_font().get_string_size(heading,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>size.x-10:fs-=1

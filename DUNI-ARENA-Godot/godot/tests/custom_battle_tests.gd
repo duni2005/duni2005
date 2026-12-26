@@ -2719,13 +2719,19 @@ func synergy_more(tree: SceneTree) -> void:
 	var result:=BattleResult.new();result.capture_member(r.units[0])
 	verify(is_equal_approx(r.units[0].max_hp,hp[0]) and float(result.final_hp_by_member_id[r.units[0].source_member_id])<=hp[0],"…and it comes off when the battle is saved")
 	r.free()
-	# 사수 2 (석궁 + 바운티 헌터): every third basic attack adds a shot.
-	var m:=duel(tree,[[34,0,Vector2(150,300)],[44,0,Vector2(150,500)],[0,1,Vector2(400,400)]]);side.call(m);SynergyCatalog.apply(m)
-	var archer: BattleUnit=m.units[0];var foe: BattleUnit=m.units[2];foe.max_hp=9999;foe.current_hp=9999
-	for n in range(3):SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":100+n})
-	verify(int(m.combat_event_counts.get(&"synergy_shot",0))==1 and foe.current_hp<9999,"보조사격: the third basic attack fires one more shot")
-	SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":102})
-	verify(archer.synergy_hits==3,"…one count per attack, not per target hit")
+	# 사냥꾼 2 (석궁 + 바운티 헌터): every 4th basic attack of a 사냥꾼 unit adds a golden shot; 제압 stuns the strongest foe.
+	var m:=duel(tree,[[34,0,Vector2(150,300)],[44,0,Vector2(150,500)],[0,0,Vector2(150,650)],[0,1,Vector2(400,400)],[4,1,Vector2(420,560)]]);side.call(m);SynergyCatalog.apply(m)
+	var archer: BattleUnit=m.units[0];var foe: BattleUnit=m.units[3];foe.max_hp=9999;foe.current_hp=9999
+	var strong: BattleUnit=m.units[3] if m.units[3].max_hp*maxf(1,UnitStatTable.damage_stat(m.units[3],UnitStatTable.main_kind(0)))>m.units[4].max_hp*maxf(1,UnitStatTable.damage_stat(m.units[4],UnitStatTable.main_kind(4))) else m.units[4]
+	verify(strong.stun_remaining<=0,"제압 waits for the BATTLE stamp…")
+	SynergyCatalog.tick(m,SynergyCatalog.SUPPRESS_DELAY+.05)
+	verify(strong.stun_remaining>=3.9 and int(m.combat_event_counts.get(&"hunter_suppress",0))==1,"…then the strongest foe is stunned 4 s")
+	for n in range(4):SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":100+n})
+	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1 and foe.current_hp<9999,"보조사격: the 4th basic attack fires a golden shot")
+	SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":103})
+	verify(archer.synergy_hits==4,"…one count per attack, not per target hit")
+	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
+	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
 	# 몬스터 2: its units +5% per waiting guild unit and by the HP they have lost; 파괴 2: area damage +10%.
 	var t:=TowerController.new();t.new_run(19,73)

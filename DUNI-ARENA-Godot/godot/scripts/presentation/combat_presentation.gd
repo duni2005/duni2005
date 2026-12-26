@@ -1021,6 +1021,22 @@ func advance(delta: float) -> void:
 					# Muzzle flash at the shooter, a small burst where it lands.
 					add_effect("slime_ring",e.point,Color("fff1c8"),16,.2);particles.burst(e.point,Color("ffe6a0"),4,180,(shot_to-e.point).angle(),"spark",false)
 					add_effect("slime_ring",shot_to,Color("ffd27a"),20,.25);particles.burst(shot_to,Color("fff1c8"),6,160,(shot_to-e.point).angle(),"spark",false)
+				"hunter_shot":
+					# 보조사격: a heavy golden round — a big muzzle flash, a bright slug racing to the target, a hard hit.
+					var hs_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var hs_a: float=(hs_to-e.point).angle()
+					var hs_off: Vector2=Vector2.from_angle(hs_a+PI*.5)*(float(int(e.metadata.get("n",0))%3)-1)*7
+					add_effect("hunter_bullet",e.point+hs_off,Color("ffc34a"),0,.22);effects[-1]["to"]=hs_to+hs_off
+					add_effect("muzzle_flash",e.point,Color("ffcf6e"),34,.16,hs_a)
+					add_effect("slime_ring",hs_to,Color("ffd27a"),34,.3);add_effect("slime_ring",hs_to,Color("fff6dc"),18,.2)
+					particles.burst(e.point,Color("ffe6a0"),8,320,hs_a,"spark",false);particles.burst(hs_to,Color("ffc34a"),10,300,hs_a,"spark",false)
+				"hunter_suppress":
+					# 제압: a golden sight locks onto the strongest foe, a shot cracks in, and it is pinned.
+					var su_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("hunter_lock",e.point,Color("ffc34a"),70,1.1)
+					add_effect("hunter_bullet",su_from,Color("ffc34a"),0,.3);effects[-1]["to"]=e.point
+					add_effect("hero_shock",e.point,Color("ffc34a"),120,.5);add_effect("slime_ring",e.point,Color("fff1c8"),60,.4)
+					particles.burst(e.point,Color("ffd27a"),20,380,0,"spark",true)
+					camera.impact(7,e.point)
 				"synergy_chain":
 					# 연쇄발화: a fire streak from the fallen to the next enemy.
 					var chain_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
@@ -1339,6 +1355,9 @@ func advance(delta: float) -> void:
 	var rows: Array=[]
 	for unit in battle.units:
 		if unit.alive:rows.append({"position":unit.position,"velocity":unit.velocity,"scale":unit.combat_scale()})
+	# 신앙 부름: the gathering 사도 counts as a unit for the camera.
+	for team in battle.synergy_tiers:
+		if SynergyCatalog.gathering(battle,int(team)):rows.append({"position":SynergyCatalog.apostle_point(),"scale":1.6})
 	map_side=ArenaMap.SIDES[battle.map];camera.side=map_side;camera.view=ArenaMap.VIEWS[battle.map]
 	camera.set_framing(rows)
 	var ending: bool=battle.finished and end_age<1.55 and camera.finale_remaining>0
@@ -1632,6 +1651,20 @@ func _draw_battle() -> void:
 			for i in range(12):
 				var a: float=i*2.399+float(e.age)*.3;var q: Vector2=e.point+Vector2.from_angle(a)*e.radius*(.25+.5*fmod(i*.618,1.0))+Vector2(0,-t*20)
 				VfxArt.glow(self,q,e.radius*.4,Color("9f6bd6") if i%2 else Color("8fd86a"),.35*fade)
+		elif e.kind=="hunter_bullet":
+			# A thick golden slug with a hot trail.
+			var to: Vector2=e.get("to",e.point);var head: Vector2=e.point.lerp(to,minf(1,t*1.6));var tail: Vector2=e.point.lerp(to,maxf(0,t*1.6-.45))
+			draw_line(tail,head,Color("ffb02a",.5*(1-t*.5)),14,VfxArt.aa);draw_line(tail,head,Color("ffe6a0",.9),6,VfxArt.aa);draw_line(tail,head,Color("ffffff",.9),2,VfxArt.aa)
+			VfxArt.glow(self,head,22,Color("ffc34a"),.9*(1-t*.4));draw_circle(head,5,Color("fff6dc"))
+		elif e.kind=="hunter_lock":
+			# 제압: crosshair closing in, then a golden shackle ring.
+			var k: float=1-minf(1,t*3);var r: float=e.radius*(.6+k*.9);var a: float=t*2.0
+			VfxArt.arc(self,e.point,r,0,TAU,48,Color("ffc34a",.9*(1-t)),3,VfxArt.aa)
+			for i in range(4):
+				var d:=Vector2.from_angle(a+i*PI*.5);draw_line(e.point+d*r*.55,e.point+d*r*1.15,Color("ffe6a0",1-t),3,VfxArt.aa)
+			if t>.3:
+				VfxArt.arc(self,e.point+Vector2(0,10),36,0,TAU,40,Color("ffc34a",.8*(1-t)),5,VfxArt.aa)
+				VfxArt.glow(self,e.point,40,Color("ffc34a"),.3*(1-t))
 		elif e.kind=="bounty_tracer":
 			# A straight hot tracer from the hunter to its target.
 			var to: Vector2=e.get("to",e.point);var w: float=10*(1-t)+1.5

@@ -132,7 +132,7 @@ func _ready() -> void:
 	revival_units=HBoxContainer.new();revival_scroll.add_child(revival_units)
 	var revival_footer:=HBoxContainer.new();revival_column.add_child(revival_footer)
 	revival_count=Label.new();revival_count.size_flags_horizontal=Control.SIZE_EXPAND_FILL;revival_footer.add_child(revival_count)
-	revive_confirm=button(revival_footer,"부활",_confirm_revive);revive_confirm.custom_minimum_size=Vector2(112,44);ArenaUI.primary(revive_confirm);ArenaUI.with_icon(revive_confirm,"revive",22)
+	revive_confirm=button(revival_footer,"부활",_confirm_revive);revive_confirm.custom_minimum_size=Vector2(112,44);ArenaUI.primary(revive_confirm);ArenaUI.with_icon(revive_confirm,"revive",28)
 	revive_dialog.canceled.connect(func():selecting_revive=false;revive_selection.clear())
 	guild_dialog=AcceptDialog.new();guild_dialog.title="길드 / 인벤토리";guild_dialog.get_ok_button().text="닫기";add_child(guild_dialog)
 	guild_panel=GuildManagementPanel.new();guild_panel.controller=controller;guild_panel.header_room=controller.current_room();guild_dialog.add_child(guild_panel);guild_panel.modified.connect(refresh_wallet);guild_panel.promoted.connect(func(e):guild_dialog.hide();presentation_requested.emit(e));guild_panel.home_requested.connect(func():main_menu_requested.emit())
