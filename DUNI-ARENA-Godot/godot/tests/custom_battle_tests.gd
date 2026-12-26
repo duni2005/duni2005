@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==85 and CharacterCatalog.playable().size()==71,"85 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==86 and CharacterCatalog.playable().size()==72,"86 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==85,"all 85 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==86,"all 86 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1291,7 +1291,7 @@ func balance_layer(_tree: SceneTree) -> void:
 	verify(UnitBalance.max_hp(all[27])==floorf(150*UnitBalance.TIER[4]*2.464+.5) and is_equal_approx(stats.call(27).physical_damage,UnitStatTable.base_physical(27)*UnitBalance.TIER[4]*1.736),"기관사: tier and its own correction stack")
 	verify(is_equal_approx(stats.call(0).max_hp,all[0].max_hp*UnitBalance.TIER[0]*.9) and is_equal_approx(stats.call(13).physical_damage,UnitStatTable.base_physical(13)*.88),"strong cheap units are toned down")
 	verify(is_equal_approx(stats.call(33).max_hp,all[33].max_hp*UnitBalance.TIER[3]*1.2*1.1) and is_equal_approx(stats.call(33).magic_damage,UnitStatTable.base_magic(33)*UnitBalance.TIER[3]*.8*1.1),"그리핀: more HP, less damage (0.76.0)")
-	verify(is_equal_approx(stats.call(35).physical_damage,UnitStatTable.base_physical(35)*UnitBalance.TIER[2]*.8*.92),"슬라임: base damage ×0.8 (0.77.0)")
+	verify(is_equal_approx(stats.call(35).physical_damage,UnitStatTable.base_physical(35)*UnitBalance.TIER[1]*.8*.92),"슬라임: base damage ×0.8 (0.77.0)")
 	verify(is_equal_approx(UnitStatTable.spec(17,&"ult").ratio,3.0) and is_equal_approx(UnitStatTable.spec(35,&"ult").ratio,.9),"히어로 · 슬라임 ultimates hit softer (0.76.0)")
 	var setup:=CustomBattleSetup.new();setup.add(27,0,Vector2(200,400))
 	verify(is_equal_approx(setup.placements()[0].combat_stats.max_hp,UnitBalance.max_hp(all[27])),"custom battles use the balanced stats")
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==71,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==72,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2733,6 +2733,26 @@ func synergy_more(tree: SceneTree) -> void:
 	for n in range(8):SynergyCatalog.after_hit(m.units[2],foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":200+n})
 	verify(int(m.combat_event_counts.get(&"hunter_shot",0))==1,"…only 사냥꾼 units fire it")
 	m.free()
+	# 고블린: 강탈 takes an item of the strongest foe (back when it falls); gold per 5th attack and per foe dashed through.
+	var gob:=duel(tree,[[CharacterCatalog.GOBLIN,0,Vector2(150,400)],[0,1,Vector2(450,400)],[4,1,Vector2(600,700)]])
+	var gb: BattleUnit=gob.units[0];var rich: BattleUnit=GoblinAbility.strongest(gb);var gem: ItemData=ItemCatalog.all().values().filter(func(i):return i is ItemData and i.hp_bonus>0)[0]
+	rich.combat_stats.add_item_live(gem);var ghp0: float=rich.max_hp;var gatk0: float=rich.combat_stats.attack
+	gb.character_specific_state["gobRaidWait"]=.01
+	for n in range(240):
+		gb.ability.tick(gb,1.0/60)
+		if not gb.character_specific_state.has("gobRaid") and n>2:break
+	verify(int(gob.combat_event_counts.get(&"goblin_steal",0))==1 and not gem in rich.combat_stats.items and gem in gb.combat_stats.items and gb.position.distance_to(Vector2(150,400))<5,"강탈: leaps to the strongest foe, takes its item, comes back")
+	verify(is_equal_approx(rich.combat_stats.attack,gatk0/gem.attack_multiplier) and absf(rich.max_hp-(ghp0-gem.hp_bonus)/gem.max_hp_multiplier)<.01,"…the foe loses the item's stats")
+	gb.ability.on_death(gb)
+	verify(gem in rich.combat_stats.items and absf(rich.max_hp-ghp0)<.01 and is_equal_approx(rich.combat_stats.attack,gatk0),"…and gets it back when the goblin falls")
+	for n in range(5):gb.ability.release_basic(gb)
+	verify(int(gb.state_value("bountyGold"))==10,"단검: the 5th basic attack earns 10 gold")
+	var far_hp: float=gob.units[2].current_hp;gb.position=Vector2(150,400);gb.ability.release_ultimate(gb,{},0)
+	for n in range(60):gb.ability.tick(gb,1.0/60)
+	var gnear: BattleUnit=gob.units[1]
+	verify(int(gb.state_value("bountyGold"))==40 and gnear.current_hp<gnear.max_hp and gnear.state_value("noHealUntil")>gob.clock.elapsed+3.5 and gnear.state_value("bleedStacks")>=3 and gob.units[2].current_hp==far_hp,"슬쩍하기: passes through the near foe: damage, 치유불가 4초, 출혈 3, 30 gold (not the far one)")
+	verify(UnitRarity.tier(CharacterCatalog.GOBLIN)==4 and SynergyCatalog.of(CharacterCatalog.GOBLIN).has(SynergyCatalog.MONSTER) and SynergyCatalog.of(CharacterCatalog.GOBLIN).has(SynergyCatalog.SWIFT) and SynergyCatalog.of(CharacterCatalog.GOBLIN).has(SynergyCatalog.RED) and UnitRarity.tier(35)==2,"고블린: 영웅 · 몬스터 · 신속 · 붉은 힘; 슬라임: 고급")
+	gob.free()
 	# 재의 주술사: 잿빛 화살 sets 화상 2; 붉은 여명 charges 2 s ÷ attack speed, then a beam hits along its line with 화상 5.
 	var ash:=duel(tree,[[CharacterCatalog.ASH_SHAMAN,0,Vector2(150,400)],[0,1,Vector2(500,400)],[0,1,Vector2(700,410)],[0,1,Vector2(500,700)]])
 	var sh: BattleUnit=ash.units[0];for u in ash.units.slice(1):u.max_hp=9999;u.current_hp=9999
@@ -3062,9 +3082,9 @@ func luck_focus_endure(tree: SceneTree) -> void:
 	verify(EquipmentCombatEffects.attack_speed(q.units[2])>EquipmentCombatEffects.attack_speed(q.units[3])*1.1,"신속: in the unit's attack speed")
 	q.free()
 	# 붉은 힘 1단계: bleed hits +15% own / +10% ally.
-	var r: BattleManager=make.call([[12,0,Vector2(150,250)],[19,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
+	var r: BattleManager=make.call([[54,0,Vector2(150,250)],[19,0,Vector2(150,400)],[5,0,Vector2(150,550)],[1,1,Vector2(650,400)]])
 	verify(is_equal_approx(SynergyCatalog.flat_points(r.units[0],{"tags":[&"bleed"]}).x,22) and is_equal_approx(SynergyCatalog.flat_points(r.units[2],{"tags":[&"bleed"]}).x,15) and is_equal_approx(SynergyCatalog.flat_points(r.units[2],{"tags":[&"dark"]}).x,0),"붉은 힘 (2): bleed +15% own / +10% ally")
-	verify(SynergyCatalog.of(12).has(SynergyCatalog.RED) and not SynergyCatalog.of(12).has(SynergyCatalog.FOCUS) and SynergyCatalog.of(19).has(SynergyCatalog.RED) and SynergyCatalog.of(43).has(SynergyCatalog.SWIFT) and not SynergyCatalog.of(43).has(SynergyCatalog.ENDURE) and SynergyCatalog.of(29).has(SynergyCatalog.ENDURE),"synergy members moved")
+	verify(SynergyCatalog.of(12).has(SynergyCatalog.MIGHT) and not SynergyCatalog.of(12).has(SynergyCatalog.RED) and not SynergyCatalog.of(12).has(SynergyCatalog.FOCUS) and SynergyCatalog.of(19).has(SynergyCatalog.RED) and SynergyCatalog.of(43).has(SynergyCatalog.SWIFT) and not SynergyCatalog.of(43).has(SynergyCatalog.ENDURE) and SynergyCatalog.of(29).has(SynergyCatalog.ENDURE),"synergy members moved")
 	verify(UnitStatTable.spec(19,&"basic").tags.has(&"bleed") and not UnitStatTable.spec(19,&"basic").tags.has(&"dark") and CharacterCatalog.element(19)==&"bleed","광신도: 출혈")
 	r.free()
 

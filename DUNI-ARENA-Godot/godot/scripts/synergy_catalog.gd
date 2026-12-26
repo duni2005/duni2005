@@ -124,7 +124,7 @@ const DEFS = {
 		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57, 84], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
 		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
-	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
+	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9, 12], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
 		"text": "아군이 지속 피해량을 얻습니다.", "later": ""},
@@ -132,7 +132,7 @@ const DEFS = {
 		"text": "특수부대 유닛의 공격력이 증가합니다.\n일제사격: 아군이 궁극기를 쓰면 특수부대 유닛이 무작위 적에게 사격합니다.", "later": ""},
 	FROST: {"name": "서리", "glyph": "빙", "color": Color("9fdcff"), "units": [11, 31, 41, 51], "steps": [2, 4, 7], "effect": &"tag", "tag": &"ice", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "얼음 속성 유닛. 아군이 얼음 속성 피해량을 얻습니다. 서리 유닛은 더 많이 얻습니다.", "later": ""},
-	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69], "steps": MAIN_STEPS, "effect": &"main", "attack": [.20, .40, 1.00], "lost": [.002, .004, .01], "leap": [1.0, 1.6, 2.6], "leap_stun": [.5, 1.5, 3.0],
+	MONSTER: {"name": "몬스터", "glyph": "몬", "color": Color("c98a4a"), "kind": &"main", "units": [12, 35, 39, 41, 69, 85], "steps": MAIN_STEPS, "effect": &"main", "attack": [.20, .40, 1.00], "lost": [.002, .004, .01], "leap": [1.0, 1.6, 2.6], "leap_stun": [.5, 1.5, 3.0],
 		"text": "몬스터 유닛의 공격력이 증가합니다.\n무시무시한 괴물: 몬스터 유닛이 적을 처치할 때마다 몸집이 아주 조금 커지고 최대 HP 10이 영구히 오릅니다. 잃은 HP 2%마다 공격력이 오릅니다.\n괴수 도약: 전투 시작 시(후퇴했던 전투 제외)와 터닝포인트가 끝날 때마다 몬스터 유닛이 가까운 적에게 도약해 범위 피해를 주고 기절시킵니다.", "later": ""},
 	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [4, 17, 38], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
@@ -154,9 +154,9 @@ const DEFS = {
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
-	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
+	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
-	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [12, 19, 54], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [19, 54, 85], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "kind": &"main", "units": [3, 52, 61, 63, 64], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"text": "파멸자 유닛의 공격력이 증가합니다.\n파멸: 파멸자 유닛은 4초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 45당 1회 더 발동합니다.", "later": ""},
@@ -309,6 +309,10 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		battle.synergy_tiers[team] = active
 		var first: bool = first_attempt(battle, g)
 		if active.has(JET) and g != null and first:_offering(battle, units, g, team)
+		# 강탈 (고블린): not in a retried room.
+		if first:
+			for u in units:
+				if u.data.type_id == CharacterCatalog.GOBLIN:u.character_specific_state["gobRaidWait"] = SUPPRESS_DELAY
 		if active.has(MARKSMAN) and first:battle.synergy_counts["suppress_%d" % team] = SUPPRESS_DELAY
 		if active.has(MONSTER) and first:battle.synergy_counts["monster_start_%d" % team] = SUPPRESS_DELAY
 		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0

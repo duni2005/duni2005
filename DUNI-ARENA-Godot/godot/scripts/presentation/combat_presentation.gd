@@ -1036,6 +1036,20 @@ func advance(delta: float) -> void:
 				"monster_grow":
 					# 무시무시한 괴물: a red pulse as the kill feeds it.
 					add_effect("slime_ring",e.point,Color("ff6a4a"),46,.4);particles.burst(e.point,Color("ff8a5a"),10,200,-PI*.5,"ember",true)
+				"goblin_leap":
+					particles.burst(e.point,Color("c8b48a"),8,140,-PI*.5,"smoke",true);add_effect("slime_ring",e.point,Color("c8e86a"),36,.3)
+				"goblin_steal":
+					# 강탈: a grab flash and, when an item came off, a gold sparkle.
+					add_effect("hit",e.point,Color("ffe08a"),34,.2)
+					if e.metadata.get("took",false):particles.burst(e.point,Color("ffd24a"),14,220,-PI*.5,"spark",true);add_effect("slime_ring",e.point,Color("ffd24a"),46,.4)
+				"goblin_return":
+					particles.burst(e.point,Color("ffd24a"),8,120,-PI*.5,"heal",true)
+				"goblin_gold":
+					particles.burst(e.point+Vector2(0,-30),Color("ffd24a"),6+int(e.metadata.get("gold",10))/5,160,-PI*.5,"spark",true)
+				"goblin_dash":
+					var gd_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point)
+					add_effect("goblin_trail",e.point,Color("c8e86a"),26,.45);effects[-1]["to"]=gd_to
+					particles.burst(e.point,Color("c8b48a"),8,180,(gd_to-e.point).angle()+PI,"smoke",true)
 				"ash_charge":
 					particles.burst(e.point,Color("ff6a3a"),10,160,-PI*.5,"ember",true)
 				"ash_beam":
@@ -1697,6 +1711,10 @@ func _draw_battle() -> void:
 				var mid: Vector2=e.point+Vector2.from_angle(a)*len*.5+Vector2.from_angle(a+PI*.5)*8*sin(i*1.7)
 				draw_polyline(PackedVector2Array([e.point,mid,e.point+Vector2.from_angle(a)*len]),Color("2a1a10",.8*f),4*f+1,VfxArt.aa)
 			VfxArt.arc(self,e.point,e.radius*grow,0,TAU,48,Color("e0a060",.6*f),4*f+1,VfxArt.aa)
+		elif e.kind=="goblin_trail":
+			# 슬쩍하기: a green-gold slash line along the dash, fading.
+			var to: Vector2=e.get("to",e.point);var f: float=1-t;var head: Vector2=e.point.lerp(to,minf(1,t*3))
+			draw_line(e.point,head,Color("c8e86a",.35*f),e.radius*f+2,VfxArt.aa);draw_line(e.point,head,Color("fff4c0",.9*f),3*f+1,VfxArt.aa)
 		elif e.kind=="ash_beam":
 			# A red-white core inside a red glow, thinning out as it fades.
 			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1+.6*minf(1,t*8))*f

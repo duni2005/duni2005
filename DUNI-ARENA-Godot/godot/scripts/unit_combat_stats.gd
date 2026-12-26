@@ -152,6 +152,24 @@ static func flat_damage_of(share: float) -> float:return roundf(share*UnitStatTa
 func add_item_live(item: ItemData) -> void:
 	apply_item(item)
 	physical_damage+=flat_damage_of(item.physical_bonus);magic_damage+=flat_damage_of(item.magic_bonus)
+## 강탈 (고블린): takes a worn item off for the rest of a battle, the reverse of add_item_live.
+func remove_item_live(item: ItemData) -> void:
+	if not item in items:return
+	items.erase(item)
+	physical_damage-=flat_damage_of(item.physical_bonus);magic_damage-=flat_damage_of(item.magic_bonus)
+	max_hp=(max_hp-item.hp_bonus)/maxf(.01,item.max_hp_multiplier);attack/=maxf(.01,item.attack_multiplier)
+	speed=(speed-item.speed_bonus)/maxf(.01,item.speed_multiplier);range_bonus-=item.range_bonus
+	healing_power/=maxf(.01,item.healing_multiplier*(1+item.heal_power_bonus));healing_received/=maxf(.01,item.healing_multiplier*(1+item.heal_taken_bonus))
+	victory_gold-=item.victory_gold;physical_power-=item.physical_bonus;magic_power-=item.magic_bonus;add_flat(UnitStatTable.ELEMENT_STAT,-item.element_bonus)
+	ultimate_power-=item.ultimate_bonus;armor-=item.armor_bonus;attack_speed-=item.attack_speed_bonus;crit-=item.crit_bonus
+	physical_defense-=item.physical_defense_bonus;magic_defense-=item.magic_defense_bonus
+	range_multiplier/=maxf(.01,item.range_multiplier);scale/=maxf(.01,item.scale_multiplier)
+	evasion-=item.evasion_bonus;luck-=item.luck_bonus;summon_damage-=item.summon_damage_bonus;summon_hp-=item.summon_hp_bonus
+	if item.effect!=&"" and effects.has(item.effect):
+		effects[item.effect]=int(effects[item.effect])-1
+		if int(effects[item.effect])<=0:effects.erase(item.effect)
+	for tag in item.tag_bonuses:add_flat(tag,-float(item.tag_bonuses[tag]))
+	add_flat(UnitStatTable.ULTIMATE_STAT,-item.ult_damage_bonus);crit_damage-=item.crit_damage_bonus;defense_pen-=item.defense_pen_bonus
 ## Item damage lines add flat physical / magic damage; call once after all items.
 ## "모든 스탯 +N%" (왕의 왕관, 쌍둥이의 거울, 행운의 주사위) then raises every stat.
 func finish_items() -> void:
