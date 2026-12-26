@@ -982,7 +982,11 @@ func advance(delta: float) -> void:
 					else:add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
 				"hole_execute":
-					add_effect("hero_shock",e.point,Color("6f36cb"),60,.4);particles.burst(e.point,Color("ceb2ff"),14,200,0,"mote",true)
+					# Swallowed: the body crushes to a point with a violet flash and a dark ring.
+					add_effect("hero_shock",e.point,Color("6f36cb"),110,.5);add_effect("slime_ring",e.point,Color("f1cfff"),70,.35);add_effect("curse_burst",e.point,Color("2a0a4a"),90,.5)
+					particles.burst(e.point,Color("ceb2ff"),26,260,0,"mote",true);particles.burst(e.point,Color("ffb8ea"),12,180,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,120,.45,Color("b89bfa"))
+					camera.impact(5,e.point)
 				"ruin_hand":
 					# 파멸의 손: violet dark spikes burst out of the ground under the enemy (like a 파멸자's own
 					# claw, larger so it reads in a crowded fight).
@@ -1396,7 +1400,7 @@ func _draw_battle() -> void:
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
 	for hole in ([] if battle.finished else battle.black_holes):
-		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(hole.point),"radius":SynergyCatalog.hole_radius(int(hole.record.kills)),"life":1.0},real_age,ZONE_COLORS["blackhole"])
+		_singularity(hole.point,SynergyCatalog.hole_radius(int(hole.record.kills)))
 	# 거센 바람: while 폭풍의 기사 stands, wind streams across the whole field.
 	if not battle.finished and battle.units.any(func(v):return v.alive and v.data.type_id==CharacterCatalog.STORM_KNIGHT):_gale()
 	# 끝없는 심연: the vortex that follows 태초의 고래.
@@ -3127,3 +3131,30 @@ func _draw_watch_towers() -> void:
 		var w: float=(5+1.5*sin(real_age*30))*s
 		draw_line(from,to,Color("ffd36b",.35),w*2.4,true);draw_line(from,to,Color("fff4d1",.9),w,true);draw_line(from,to,Color(1,1,1),w*.35,true)
 		VfxArt.glow(self,to,16*s,Color("ffe08a"),.6)
+
+## 특이점's black hole: a wide dark pull on the field, debris and light streaking in along the
+## spiral, twin jets of light above and below, and (without shaders) the drawn hole itself. The
+## shader layer adds the bent light, the burning disk and the black core.
+func _singularity(p: Vector2,r: float) -> void:
+	var tm: float=real_age
+	VfxArt.glow(self,p,r*2.1,Color("12051f"),.55)
+	VfxArt.glow(self,p,r*1.4,Color("6f36cb"),.35+.08*sin(tm*3))
+	VfxArt.arc(self,p,r,0,TAU,72,Color("b89bfa",.55),2,VfxArt.aa)
+	for k in range(3):
+		var rr: float=r*(1.05+fposmod(-tm*.45+k/3.0,1.0)*.9)
+		VfxArt.arc(self,p,rr,0,TAU,72,Color("a878f5",.32*(rr-r)/(r*.9)*(1-(rr-r)/(r*.9))*4),2.5,VfxArt.aa)
+	# Debris and light pulled in on the spiral, faster as they near the core.
+	for i in range(40):
+		var t: float=fposmod(tm*.5+i*.0731,1.0);var a: float=i*2.399+tm*.6+t*t*5.5
+		var d: float=r*1.9*(1-t)+r*.22*t;var at: Vector2=p+Vector2.from_angle(a)*d;var tang: float=a+PI*.5+.6
+		var al: float=sin(t*PI)*.9
+		if i%3==0:VisualShapes.streak(self,at,tang,10+26*t,2+2*t,Color("e6d4ff"),al*.7)
+		else:VfxArt.star(self,at,2+4*t,Color("ceb2ff") if i%2==0 else Color("ffb8ea"),al,a)
+	# Relativistic jets, up and down, pulsing.
+	var jet: float=.6+.4*sin(tm*5)
+	for sgn in [-1,1]:
+		var dirj:=Vector2(0,sgn);var root: Vector2=p+dirj*r*.25
+		VisualShapes.streak(self,root+dirj*r*.9,dirj.angle(),r*2.0*jet,r*.16,Color("b89bfa"),.4*jet)
+		VisualShapes.streak(self,root+dirj*r*.6,dirj.angle(),r*1.2*jet,r*.06,Color("f4ecff"),.75*jet)
+	if not use_shader_fx:
+		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(p),"radius":r,"life":1.0},tm,ZONE_COLORS["blackhole"])

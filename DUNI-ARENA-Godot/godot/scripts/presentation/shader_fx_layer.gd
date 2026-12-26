@@ -10,6 +10,7 @@ const BOLT=preload("res://assets/vfx/fx_bolt.gdshader")
 const NOVA=preload("res://assets/vfx/fx_nova.gdshader")
 const WHIRL=preload("res://assets/vfx/fx_whirl.gdshader")
 const VORTEX=preload("res://assets/vfx/fx_vortex.gdshader")
+const SINGULARITY=preload("res://assets/vfx/fx_singularity.gdshader")
 const NOISE=preload("res://assets/vfx/fx_noise.png")
 const LIMIT=40
 var pools: Dictionary={}
@@ -86,6 +87,12 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 				var a: Vector2=e.point;var b: Vector2=e.to;var span: float=maxf(1,a.distance_to(b))
 				logical[s]=Transform2D((b-a).angle(),Vector2(span*.5,clampf(span*.12,18,40)),0,(a+b)*.5)
 				m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",float(e.seed));m.set_shader_parameter("fade",pow(1-t,.8))
+	if battle!=null and not battle.finished:
+		# 특이점: each black hole bends the field round its core.
+		for hole in battle.black_holes:
+			var s:=_surface("singularity",SINGULARITY);var m: ShaderMaterial=s.material;var hr: float=SynergyCatalog.hole_radius(int(hole.record.kills))
+			logical[s]=Transform2D(0,Vector2.ONE*hr*1.3,0,hole.point)
+			m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",.37);m.set_shader_parameter("power",hr/SynergyCatalog.HOLE_RADIUS)
 	if battle!=null:
 		for u in battle.units:
 			if not u.alive or u.state_value("burnStacks")<=0:continue
