@@ -345,6 +345,11 @@ func check_outcome() -> void:
 		# A 거울 분신 alone does not keep its side in the fight.
 		if unit.alive and not unit.character_specific_state.has("mirrorOf"):
 			factions[unit.original_team if full_characters_enabled else unit.team] = true
+	# 신앙 부름: a side whose 사도 is gathering (or about to join) is still in the fight.
+	for team in synergy_tiers:
+		if SynergyCatalog.gathering(self, int(team)):factions[int(team)] = true
+	for row in spawn_queue:
+		if row.state.has("apostle") and is_instance_valid(row.source):factions[row.source.original_team if full_characters_enabled else row.source.team] = true
 	if factions.size() > 1:
 		return
 	var winning_team: int = -1 if factions.is_empty() else int(factions.keys()[0])

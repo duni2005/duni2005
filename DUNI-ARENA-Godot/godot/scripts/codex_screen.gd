@@ -237,6 +237,7 @@ func _select(node_name: String) -> void:
 			var text: String = "“%s”" % UnitLore.story(type)
 			if tab == "boss":text = _boss_line(type, card.kind)
 			elif type == CharacterCatalog.WILD_BEAST:text += "\n야생 시너지가 켜진 전투마다 참전합니다."
+			elif type == CharacterCatalog.APOSTLE:text += "\n신앙 유닛이 3명 쓰러지면 맵 중앙에 나타납니다."
 			elif type == CharacterCatalog.MANA_ROAR:text += "\n마나 가디언이 궁극기로 소환합니다."
 			detail_text.text = text
 			detail_meta.text = "HP %d" % int(UnitBalance.max_hp(data)) + ("  ·  약점 %s" % CharacterCatalog.ELEMENT_NAMES[CharacterCatalog.weakness(type)[0]] if not CharacterCatalog.weakness(type).is_empty() else "")

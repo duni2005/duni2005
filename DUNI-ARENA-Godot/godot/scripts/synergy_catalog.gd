@@ -120,8 +120,8 @@ const DEFS = {
 		"text": "도시 유닛의 공격력이 증가합니다.\n월급: 도시를 켜고 전투에서 이기면 '월급'이 쌓입니다(미니보스 · 보스전은 더 많이). 지거나 후퇴하면 쌓인 월급을 모두 잃고, 그만큼의 보상을 받습니다.", "later": ""},
 	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [1, 33, 70], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "offering": [.08, .15, .30],
-		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 배치 영역 중앙 마법진 위의 아군 한 명이 바쳐지고(사망) '재물' 스택을 얻습니다. 재물 스택마다 아군 공격력이 오릅니다(런 동안 유지).", "later": ""},
+	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.4, 2.0],
+		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
 		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
@@ -243,7 +243,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("per_hp"):text += " · 잃은 플레이어 HP 1당 피해 +%s%% · 금단의 장비 %d개" % [ItemCatalog._num(float(d.per_hp[i]) * 100), int(d.gear[i])]
 			if d.has("comet_per"):text += " · 혜성 범위 %d · 피해 ×%s · 신성 %d당 혜성 +1" % [int(d.comet_radius[i]), str(d.comet_share[i]), int(d.comet_per[i])]
 			if d.has("volley"):text += " · 일제사격 %d발" % int(d.volley[i])
-			if d.has("offering"):text += " · 재물 1당 공격력 +%d%%" % roundi(d.offering[i] * 100)
+			if d.has("apostle") and i > 0:text += " · 사도 스탯 ×%s" % str(d.apostle[i])
 			if d.has("towers"):text += " · 감시탑 %d개" % int(d.towers[i])
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
 			if d.has("souls"):text += " · 이끌린 영혼 %d회 · 신자 %d초" % [int(d.souls[i]), int(d.soul_time[i])]
@@ -307,6 +307,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		battle.synergy_tiers[team] = active
 		var first: bool = first_attempt(battle, g)
 		if active.has(JET) and g != null and first:_offering(battle, units, g, team)
+		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0
 		if active.has(GLADIATOR) and g != null and first:_crown_king(battle, units, int(active[GLADIATOR]), team)
 		if active.has(BOOM):
 			var pool: float = 0
@@ -389,8 +390,6 @@ static func _team_attack(active: Dictionary, units: Array, guild: GuildManager) 
 				bonus += g[2] if grade == &"ancient" else g[1] if grade in [&"epic", &"legendary"] else g[0]
 				if int(pair[1]) > 0:bonus += g[3]
 		factor *= 1 + bonus
-	# 칠흑 재물: every offering this run.
-	if active.has(JET) and guild != null:factor *= 1 + int(guild.state.synergy_state.get("offerings", 0)) * float(DEFS[JET].offering[int(active[JET]) - 1])
 	if active.has(FORBIDDEN) and guild != null:
 		factor *= 1 + maxf(0, guild.state.player_max_hp - guild.state.player_hp) * float(DEFS[FORBIDDEN].per_hp[int(active[FORBIDDEN]) - 1])
 	return factor
@@ -613,6 +612,7 @@ static func _holes(battle, delta: float) -> void:
 			if not v.alive:hole.record.kills = int(hole.record.kills) + 1
 static func tick(battle, delta: float) -> void:
 	_ruin(battle, delta)
+	_gathers(battle, delta)
 	_holes(battle, delta)
 	for i in range(battle.synergy_bombs.size() - 1, -1, -1):
 		var bomb: Dictionary = battle.synergy_bombs[i];bomb.t = float(bomb.t) - delta
@@ -660,6 +660,7 @@ static func flare_step(u) -> int:return step_of(u, FLARE) if is_instance_valid(u
 static func death_share(u) -> float:return FLARE_DEATH_SHARE if flare_step(u) > 0 else 1.0
 static func on_death(u) -> void:
 	_call_soul(u)
+	_jet_death(u)
 	var step: int = flare_step(u)
 	if step <= 0 or u.combat_stats == null or u.character_specific_state.has("mirrorOf"):return
 	var d: Dictionary = DEFS[FLARE];var st: UnitCombatStats = u.combat_stats
@@ -717,13 +718,73 @@ static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) 
 	if on.is_empty():return
 	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
 	var victim = on[0]
-	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + 1
+	# 재물 by grade: 일반 1 … 전설 5. 소멸: the unit leaves the guild after the battle.
+	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + UnitRarity.tier(victim.data.type_id)
+	if not victim.source_member_id.is_empty():
+		var gone: Array = battle.get_meta("jet_gone", []);gone.append(victim.source_member_id);battle.set_meta("jet_gone", gone)
 	# It falls on the battle's first step: the room records the battle's deaths only once the
 	# battle has started.
 	victim.set_meta("jet_offered", true)
 	var victims: Array = battle.get_meta("jet_victim", []);victims.append([victim.battle_id, int(guild.state.synergy_state.offerings)]);battle.set_meta("jet_victim", victims)
 ## A spot of the ally side in team 0's board space; team 1 (멀티 대전) stands mirrored.
 static func side_point(point: Vector2, team: int) -> Vector2:return point if team == 0 else Vector2(ArenaMap.BOARD - point.x, point.y)
+## 소멸: the offered units leave the guild (their items go back to the inventory).
+static func settle_jet(guild: GuildManager, battle) -> void:
+	if not is_instance_valid(battle) or guild == null:return
+	for id in battle.get_meta("jet_gone", []):
+		if guild.get_member(id) == null:continue
+		for item in InventoryService.new(guild.state).equipped(id):item.equipped_to_member_id = ""
+		guild.state.guild_members.erase(id)
+		guild.state.last_formation.entries = guild.state.last_formation.entries.filter(func(entry):return entry.member_id != id)
+	battle.remove_meta("jet_gone")
+## 부름: the third fallen 신앙 unit of a side starts the gathering at the field's middle; after
+## APOSTLE_GATHER s a cross of light bursts and the 사도 stands there. Its stats: its own, plus
+## APOSTLE_SHARE of every 신앙 unit of its side, times the step's DEFS apostle, then every stat
+## +APOSTLE_PER_OFFERING per 재물; one random item of each of the three fallen. While it gathers
+## (and until the 사도 joins) the side stays in the fight.
+const APOSTLE_DEATHS: int = 3
+const APOSTLE_GATHER: float = 3.5
+const APOSTLE_SHARE: float = .10
+const APOSTLE_PER_OFFERING: float = .006
+static func apostle_point() -> Vector2:return Vector2.ONE * MovementController.max_position() * .5
+static func gathering(battle, team: int) -> bool:return battle.synergy_counts.has("apostle_gather_%d" % team)
+static func _jet_death(u) -> void:
+	var b = u.battle
+	if not is_instance_valid(b) or not b.synergy_tiers.get(u.team, {}).has(JET):return
+	if not u.data.type_id in DEFS[JET].units or u.character_specific_state.has("mirrorOf"):return
+	var key: String = "jet_dead_%d" % u.team;var dead: Array = b.get_meta(key, [])
+	if dead.size() >= APOSTLE_DEATHS or dead.has(u.battle_id):return
+	dead.append(u.battle_id);b.set_meta(key, dead)
+	if dead.size() == APOSTLE_DEATHS:
+		b.synergy_counts["apostle_gather_%d" % u.team] = APOSTLE_GATHER
+		b.emit_combat_event(&"apostle_gather", apostle_point(), {"team": u.team, "time": APOSTLE_GATHER})
+static func _gathers(battle, delta: float) -> void:
+	for key in battle.synergy_counts.keys():
+		if not String(key).begins_with("apostle_gather_"):continue
+		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
+		if float(battle.synergy_counts[key]) > 0:continue
+		battle.synergy_counts.erase(key);_summon_apostle(battle, int(String(key).trim_prefix("apostle_gather_")))
+static func apostle_stats(battle, team: int) -> UnitCombatStats:
+	var data: UnitData = CharacterCatalog.all()[CharacterCatalog.APOSTLE];var stats: UnitCombatStats = UnitCombatStats.from_table(data)
+	for f in battle.units:
+		if f.team != team or not f.data.type_id in DEFS[JET].units or f.combat_stats == null or f.character_specific_state.has("mirrorOf"):continue
+		var c: UnitCombatStats = f.combat_stats
+		stats.max_hp += c.max_hp * APOSTLE_SHARE;stats.physical_damage += c.physical_damage * APOSTLE_SHARE;stats.magic_damage += c.magic_damage * APOSTLE_SHARE
+		stats.defense += c.defense * APOSTLE_SHARE;stats.physical_defense += c.physical_defense * APOSTLE_SHARE;stats.magic_defense += c.magic_defense * APOSTLE_SHARE
+	var k: float = float(DEFS[JET].apostle[int(battle.synergy_tiers.get(team, {}).get(JET, 1)) - 1])
+	stats.max_hp *= k;stats.physical_damage *= k;stats.magic_damage *= k;stats.defense *= k;stats.physical_defense *= k;stats.magic_defense *= k
+	stats.scale_all(1 + APOSTLE_PER_OFFERING * int(battle.synergy_counts.get("offerings_%d" % team, 0)))
+	for id in battle.get_meta("jet_dead_%d" % team, []):
+		var f = battle.find_unit(int(id))
+		var worn: Array = f.combat_stats.items.filter(func(i):return i is ItemData) if f != null and f.combat_stats != null else []
+		if not worn.is_empty():stats.add_item_live(worn[battle.rng.randi_range(0, worn.size() - 1)])
+	stats.max_hp = roundf(stats.max_hp);stats.level = -1
+	return stats
+static func _summon_apostle(battle, team: int) -> void:
+	var dead: Array = battle.get_meta("jet_dead_%d" % team, []);var source = battle.find_unit(int(dead[-1])) if not dead.is_empty() else null
+	if source == null:return
+	battle.emit_combat_event(&"apostle_burst", apostle_point(), {"team": team})
+	battle.spawn_queue.append({"source": source, "at": apostle_point(), "stats": apostle_stats(battle, team), "state": {"apostle": 1.0}, "push": Vector2.ZERO, "data": CharacterCatalog.all()[CharacterCatalog.APOSTLE]})
 ## The offering itself (BattleManager's first step).
 static func finish_offering(battle) -> void:
 	var victims: Array = battle.get_meta("jet_victim");battle.remove_meta("jet_victim")

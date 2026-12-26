@@ -86,6 +86,7 @@ const STATS = {
 	"sorcerer":[&"magic", 35, 0, 10, 10, 30],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
+	"apostle":[&"physical", 30, 10, 10, 40, 30],
 	"steel_commander":[&"physical", 70, 15, 10, 40, 10],
 	"wild_beast":[&"physical", 55, 0, 10, 40, 15],
 	"krampus":[&"physical", 45, 5, 10, 34, 26],
@@ -287,6 +288,10 @@ const DAMAGE = {
 	"mana_familiar":{
 		&"basic":[&"basic", &"magic", 0, 0.7, [&"projectile", &"summon"], "마나 투사체"],
 		&"shock":[&"basic", &"magic", 20, 2.2, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},
+	"apostle":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"area", &"vortex"], "붉은 낫"],
+		&"slash":[&"basic", &"physical", 10, 1.4, [&"projectile", &"vortex"], "회전 참격 (3번째 공격마다)"],
+		&"ult":[&"ultimate", &"magic", 20, 2.0, [&"area"], "세라핌 (실명 · 치유불가 5초)"]},
 	"steel_knight":{
 		&"basic":[&"basic", &"physical", 0, 1.1, [&"melee"], "강철대검"],
 		&"ult":[&"ultimate", &"physical", 20, 2.6, [&"projectile"], "검던지기 (놓침 · 뽑을 때 치유불가 5초)"]},

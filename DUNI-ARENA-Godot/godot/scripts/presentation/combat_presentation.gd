@@ -773,6 +773,24 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.shock(e.point,180,.8,Color("8d7ad0"))
 					add_effect("gift_text",e.point+Vector2(0,-80),Color("cbb8ff"),0,2.0);effects[-1]["text"]="재물 +1 (스택 %d)"%int(e.metadata.get("stacks",1))
 					impact_pause(90);camera.impact(8,e.point)
+				"apostle_burst":
+					# 부름: the gathered dark-red energy bursts as a cross of light; the 사도 stands in it.
+					add_effect("apostle_cross",e.point,Color("ff3a4a"),260,1.1)
+					add_effect("hero_shock",e.point,Color("ff2a3a"),420,.9);add_effect("slime_ring",e.point,Color("ffd0c8"),300,.7);add_effect("ult_impact",e.point,Color("ff3a4a"),220,1.0)
+					particles.burst(e.point,Color("ff4a4a"),60,820,0,"ember",true);particles.burst(e.point,Color("fff0e8"),40,900,0,"spark",true);particles.burst(e.point,Color("1a0508"),24,320,-PI*.5,"smoke",true)
+					if use_shader_fx:shader_fx.nova(e.point,360,1.0,{"dark":Color(.12,.0,.02),"shell_a":Color(.8,.1,.15),"shell_b":Color(1,.6,.5),"edge":Color(1,.95,.9)});shader_fx.shock(e.point,420,.8,Color("ff6a5a"))
+					impact_pause(140);camera.impact(14,e.point)
+				"apostle_swing":
+					var sw: float=float(e.metadata.get("scale",1))
+					add_effect("apostle_swing",e.point,Color("ff3a4a"),120*sw,.32,float(e.metadata.get("angle",0)))
+					particles.burst(e.point,Color("ff5a5a"),10,260,0,"ember",true)
+				"apostle_seraphim":
+					# 세라핌: a red wave over the whole field.
+					add_effect("apostle_wave",e.point,Color("ff2a3a"),900,1.1)
+					add_effect("hero_shock",e.point,Color("ff3a4a"),300,.6);add_effect("hero_shock",e.point,Color("ffd0c8"),160,.4)
+					particles.burst(e.point,Color("ff4a4a"),40,900,0,"ember",true);particles.burst(e.point,Color("ffe0d8"),24,700,0,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,700,.9,Color("ff5a5a"))
+					impact_pause(80);camera.impact(10,e.point)
 				"light_comet_fall":
 					# 찬란한 혜성: a radiant cross-star falls onto a ring of light.
 					add_effect("light_comet_fall",e.point,Color("fff0a8"),float(e.metadata.get("radius",150)),float(e.metadata.get("time",.9)));effects[-1]["fall"]=float(e.metadata.get("fall",.9))
@@ -1399,6 +1417,9 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
+	# 신앙 부름: dark-red energy gathering at the field's middle.
+	for team in battle.synergy_tiers:
+		if SynergyCatalog.gathering(battle,int(team)):_apostle_gather(1-float(battle.synergy_counts["apostle_gather_%d"%int(team)])/SynergyCatalog.APOSTLE_GATHER)
 	for hole in ([] if battle.finished else battle.black_holes):
 		_singularity(hole.point,SynergyCatalog.hole_radius(int(hole.record.kills)))
 	# 거센 바람: while 폭풍의 기사 stands, wind streams across the whole field.
@@ -1777,6 +1798,23 @@ func _draw_battle() -> void:
 			for k in range(12):
 				var a1: float=k*1.7+t*14;var d1: float=e.radius*fposmod(.95-t*1.3+k*.08,1.0)
 				VfxArt.flare(self,e.point+Vector2.from_angle(a1)*d1,a1+PI*.5,14,Color("ffffff"),.8*fade2)
+		elif e.kind=="apostle_cross":
+			# A blinding cross of crimson light shrinking back into the 사도.
+			var k: float=1-t
+			VfxArt.glow(self,e.point,e.radius*1.6*k+20,Color("ff3a4a"),.8*k)
+			VfxArt.cross(self,e.point,e.radius*2.4*(.4+.6*k),e.radius*.16*k+3,Color("ff3a4a"),k,0,4)
+			VfxArt.cross(self,e.point,e.radius*1.4*(.4+.6*k),e.radius*.07*k+2,Color("fff0e8"),k,0,4)
+			VfxArt.glow(self,e.point,e.radius*.6*k,Color("ffffff"),k)
+		elif e.kind=="apostle_swing":
+			# 붉은 낫: a full crimson circle cut round the 사도.
+			var sweep: float=TAU*(1-pow(1-t,2));var a0: float=float(e.get("direction",0))-PI*.5
+			VfxArt.ribbon(self,e.point,e.radius*(.85+.15*t),a0,a0+sweep,16*(1-t)+3,Color("c8242e"),.9*(1-t*.6))
+			VfxArt.ribbon(self,e.point,e.radius*(.8+.15*t),a0+sweep*.2,a0+sweep,5*(1-t)+1.5,Color("ffd0c8"),.9*(1-t))
+		elif e.kind=="apostle_wave":
+			var rr: float=e.radius*(1-pow(1-t,2))
+			VfxArt.arc(self,e.point,rr,0,TAU,96,Color("ff3a4a",.8*(1-t)),18*(1-t)+2)
+			VfxArt.arc(self,e.point,rr*.94,0,TAU,96,Color("ffd0c8",.7*(1-t)),5*(1-t)+1,VfxArt.aa)
+			VfxArt.glow(self,e.point,rr,Color("ff2a3a"),.18*(1-t))
 		elif e.kind=="light_comet_fall":
 			# The cross-star comet streaks down in the last `fall` s; the ring of light closes all along.
 			var left: float=e.life-e.age;var fall: float=float(e.get("fall",.9));var land: float=clampf(1-left/fall,0,1)
@@ -3158,3 +3196,18 @@ func _singularity(p: Vector2,r: float) -> void:
 		VisualShapes.streak(self,root+dirj*r*.6,dirj.angle(),r*1.2*jet,r*.06,Color("f4ecff"),.75*jet)
 	if not use_shader_fx:
 		VfxArt.field(self,{"kind":"blackhole","point":CharacterPersistence.point(p),"radius":r,"life":1.0},tm,ZONE_COLORS["blackhole"])
+
+## 신앙 부름: black and red energy streams into the field's middle, the core swelling and the
+## glow tightening, with a cross flickering in it near the end.
+func _apostle_gather(k: float) -> void:
+	var p: Vector2=SynergyCatalog.apostle_point();var tm: float=real_age;k=clampf(k,0,1)
+	VfxArt.glow(self,p,260+120*k,Color("12030a"),.5+.3*k)
+	VfxArt.glow(self,p,60+140*k,Color("c8242e"),.35+.45*k+.08*sin(tm*12))
+	VfxArt.arc(self,p,300*(1-k)+60,0,TAU,72,Color("ff3a4a",.35+.4*k),3,VfxArt.aa)
+	for i in range(36):
+		var f: float=fposmod(tm*.9+i*.0613,1.0);var a: float=i*2.399+tm*.8+f*2.5;var d: float=420*(1-f)+30
+		var at: Vector2=p+Vector2.from_angle(a)*d
+		VisualShapes.streak(self,at,a+PI,18+40*f,2+3*f,Color("ff3a4a") if i%3 else Color("2a0610"),sin(f*PI)*.8)
+	draw_circle(p,14+46*k,Color("08000a",.9))
+	VfxArt.arc(self,p,16+48*k,0,TAU,48,Color("ff8a7a",.8),2.5,VfxArt.aa)
+	if k>.6:VfxArt.cross(self,p,(80+160*k)*(k-.6)/.4,4+6*k,Color("ff3a4a"),(k-.6)/.4*(.6+.4*sin(tm*30)),0,4)

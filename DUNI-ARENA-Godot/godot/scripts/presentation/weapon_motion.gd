@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82,83]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -198,6 +198,25 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 			canvas.draw_colored_polygon(head,Color(Color("11161c"),alpha))
 			canvas.draw_colored_polygon(PackedVector2Array([xf*Vector2(30,-2),xf*Vector2(37,-14),xf*Vector2(44,-11),xf*Vector2(42,4),xf*Vector2(36,2)]),Color(Color("b9c2cc"),alpha))
 			canvas.draw_line(xf*Vector2(44,-11),xf*Vector2(42,4),Color(Color("f2f6fa"),alpha),1.5)
+		83:
+			# 붉은 낫: a long black shaft and a curved crimson blade with a bright edge.
+			var xf:=Transform2D(_sweep(t),hand)
+			canvas.draw_line(xf*Vector2(-14,0),xf*Vector2(54,0),Color(Color("11161c"),alpha),6);canvas.draw_line(xf*Vector2(-14,0),xf*Vector2(54,0),Color(Color("3a1a22"),alpha),3.6)
+			var outer:=PackedVector2Array();var inner:=PackedVector2Array()
+			for k in range(9):
+				var f: float=float(k)/8
+				outer.append(xf*(Vector2(54,0)+Vector2.from_angle(-PI*.5-f*1.9)*Vector2(30,26)*(1-.15*f)+Vector2(-f*6,0)))
+				inner.append(xf*(Vector2(54,0)+Vector2.from_angle(-PI*.5-f*1.9)*Vector2(20,16)*(1-.3*f)))
+			inner.reverse()
+			canvas.draw_colored_polygon(outer+inner,Color(Color("11161c"),alpha))
+			var o2:=PackedVector2Array();var i2:=PackedVector2Array()
+			for k in range(9):
+				var f: float=float(k)/8
+				o2.append(xf*(Vector2(54,0)+Vector2.from_angle(-PI*.5-f*1.9)*Vector2(28,24)*(1-.15*f)+Vector2(-f*6,0)))
+				i2.append(xf*(Vector2(54,0)+Vector2.from_angle(-PI*.5-f*1.9)*Vector2(22,18)*(1-.3*f)))
+			i2.reverse()
+			canvas.draw_colored_polygon(o2+i2,Color(Color("c8242e"),alpha))
+			canvas.draw_polyline(PackedVector2Array(Array(o2).slice(0,8)),Color(Color("ffb0a8"),alpha),1.4)
 		81,82:
 			# 강철대검 / 균열대검: a broad steel greatsword (the 단장's longer, with glowing cracks).
 			var big: bool=type==82

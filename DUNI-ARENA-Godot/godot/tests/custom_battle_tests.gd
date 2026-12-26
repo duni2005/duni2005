@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==83 and CharacterCatalog.playable().size()==70,"83 characters in the catalog (one test unit, seven boss units, five summons)")
+	verify(CharacterCatalog.all().size()==84 and CharacterCatalog.playable().size()==70,"84 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==83,"all 83 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==84,"all 84 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2834,13 +2834,29 @@ func city_jet_magic(tree: SceneTree) -> void:
 	SynergyCatalog.settle_city(t.guild,b,BattleEndReason.Value.RETREAT,room,rng)
 	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"월급 90+: 8000 G, 20 tokens, 2 고대 items")
 	b.free()
-	# 칠흑 (속삭이는 자 + 50): the ally on the circle is offered; the stack lifts the side's attack.
-	var j:=duel(tree,[[37,0,Vector2(120,250)],[50,0,SynergyCatalog.OFFERING_POINT],[0,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
+	# 신앙 (3 units): the unit on the circle vanishes for 재물 by grade; three 신앙 deaths call the 사도.
+	var j:=duel(tree,[[37,0,Vector2(120,250)],[50,0,SynergyCatalog.OFFERING_POINT],[16,0,Vector2(120,600)],[0,1,Vector2(650,400)]])
 	for u in j.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.create_member(u.data.type_id).member_id
-	run.synergy_state["offerings"]=0
+	run.synergy_state["offerings"]=0;var gone_id: String=j.units[1].source_member_id
 	SynergyCatalog.apply(j,t.guild);step(j,.05)
-	verify(not j.units[1].alive and j.units[0].alive and int(run.synergy_state.offerings)==1 and int(j.combat_event_counts.get(&"jet_offering",0))==1,"the ally on the circle is offered; 재물 1")
-	verify(is_equal_approx(SynergyCatalog.attack_factor(j.units[0]),1.08*1.3),"재물 1 at step 1: attack +5% (× 신도 공격력 +10%)")
+	verify(not j.units[1].alive and j.units[0].alive and int(run.synergy_state.offerings)==UnitRarity.tier(50) and int(j.combat_event_counts.get(&"jet_offering",0))==1,"the unit on the circle is offered; 재물 = its grade (%d)"%UnitRarity.tier(50))
+	verify(is_equal_approx(SynergyCatalog.attack_factor(j.units[0]),1.3),"신앙 3: its units' attack +30%, no 재물 attack")
+	j.units[3].stun_remaining=999;j.units[3].invincible_remaining=999
+	for k in [0,2]:j.units[k].invincible_remaining=0;j.units[k].receive_damage(j.units[k].current_hp+j.units[k].shield_hp+1,null)
+	step(j,.1)
+	verify(SynergyCatalog.gathering(j,0) and not j.finished,"three 신앙 down: the energy gathers and the battle goes on with no unit left")
+	step(j,SynergyCatalog.APOSTLE_GATHER+.2)
+	var apostle: Array=j.units.filter(func(v):return v.alive and v.data.type_id==CharacterCatalog.APOSTLE)
+	verify(apostle.size()==1 and apostle[0].team==0 and not j.finished and int(j.combat_event_counts.get(&"apostle_burst",0))==1,"…then the 사도 bursts out at the middle for its side")
+	var want: float=0.0
+	for k in [0,1,2]:want+=j.units[k].combat_stats.max_hp*.1
+	verify(apostle.size()==1 and is_equal_approx(apostle[0].max_hp,roundf((CharacterCatalog.all()[CharacterCatalog.APOSTLE].max_hp*UnitBalance.hp(CharacterCatalog.all()[CharacterCatalog.APOSTLE])+want)*(1+.006*UnitRarity.tier(50)))),"사도 HP: its own + 10% of each 신앙 unit, ×(1 + 0.6% per 재물)")
+	# 세라핌: 실명 and 치유불가 on every enemy.
+	if apostle.size()==1:
+		apostle[0].ability.release_ultimate(apostle[0],{},0)
+		verify(j.units[3].state_value("blindTime")>=4.9 and j.units[3].state_value("noHealUntil")>j.clock.elapsed+4.9,"세라핌: 실명 · 치유불가 5초")
+	SynergyCatalog.settle_jet(t.guild,j)
+	verify(t.guild.get_member(gone_id)==null and t.guild.get_member(j.units[0].source_member_id)!=null,"소멸: the offered unit has left the guild")
 	j.free()
 	# 마법 토큰: more for a loss; a won boss room opens the shop; buying spends tokens; the next battle closes it.
 	run.synergy_state["magic_tokens"]=0
