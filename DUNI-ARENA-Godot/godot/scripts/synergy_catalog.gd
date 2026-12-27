@@ -109,7 +109,7 @@ const DEFS = {
 		"text": "환상 유닛의 공격력이 증가합니다.\n찬란한 혜성: 터닝포인트가 끝나면 적 근처 무작위 위치에 거대한 빛의 혜성이 떨어져 큰 피해를 줍니다. 혜성에 맞은 적 1명당 신성 1을 얻습니다(혜성 하나당 최대 4). 혜성은 1개에 신성 20마다 1개씩 더 떨어집니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [13, 26, 30, 43, 60], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
-	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "kind": &"main", "units": [25, 38, 45, 53, 67], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_hp": [.004, .01, .05], "gear": [1, 3, 4],
+	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("b05cff"), "kind": &"main", "units": [25, 38, 45, 53, 67, 88], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_hp": [.004, .01, .05], "gear": [1, 3, 4],
 		"text": "금단의 기술 유닛의 공격력이 증가합니다. 플레이어 HP가 적을수록 아군의 피해가 증가합니다.\n금단의 장비: 런마다 정해진 순서로 특수 등급 장비를 얻습니다. 시너지가 꺼지면 장비가 사라지고, 다시 켜지면 장착했던 유닛에게 돌아갑니다(칸이 꽉 차면 인벤토리로).", "later": ""},
 	MIST: {"name": "녹빛 안개", "glyph": "독", "color": Color("8fd14f"), "units": [24, 38, 52, 74], "steps": [2, 4, 7], "effect": &"tag", "tag": &"poison", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "맹독 유닛. 아군이 맹독 속성 피해량을 얻습니다. 녹빛 안개 유닛은 더 많이 얻습니다.", "later": ""},
@@ -184,7 +184,7 @@ const DEFS = {
 		"text": "아군이 어둠 속성 피해 증가를 얻습니다. 암흑 유닛은 더 많이 얻습니다.", "later": ""},
 	DESTROY: {"name": "파괴", "glyph": "괴", "color": Color("d89a5a"), "units": [18, 33, 39, 79], "steps": [2, 4, 7], "effect": &"area", "area": [.15, .45, 1.2],
 		"text": "아군의 범위 피해가 증가합니다.", "later": ""},
-	RESONANCE: {"name": "원소공명", "glyph": "원", "color": Color("7fe0d0"), "units": [21, 65], "steps": [2, 4, 7], "effect": &"element", "ally": [.20, .45, 1.1], "own": [.30, .65, 1.5],
+	RESONANCE: {"name": "원소공명", "glyph": "원", "color": Color("7fe0d0"), "units": [21, 65, 88], "steps": [2, 4, 7], "effect": &"element", "ally": [.20, .45, 1.1], "own": [.30, .65, 1.5],
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.

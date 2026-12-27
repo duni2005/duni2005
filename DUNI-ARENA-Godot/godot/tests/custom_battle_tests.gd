@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==88 and CharacterCatalog.playable().size()==74,"88 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==89 and CharacterCatalog.playable().size()==75,"89 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==88,"all 88 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==89,"all 89 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==74,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==75,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2767,6 +2767,28 @@ func synergy_more(tree: SceneTree) -> void:
 	scout.ability.tick(scout,9.1);verify(not FallenScoutAbility.cursed(scout),"…and ends after 9 s")
 	verify(UnitRarity.tier(CharacterCatalog.HAMSTER)==1 and UnitRarity.tier(CharacterCatalog.FALLEN_SCOUT)==3 and SynergyCatalog.of(CharacterCatalog.FALLEN_SCOUT).has(SynergyCatalog.RUIN) and SynergyCatalog.of(CharacterCatalog.FALLEN_SCOUT).has(SynergyCatalog.ARCHER) and SynergyCatalog.of(CharacterCatalog.HAMSTER).has(SynergyCatalog.WILD) and SynergyCatalog.of(CharacterCatalog.HAMSTER).has(SynergyCatalog.LUCK),"햄스터 일반 · 야생 · 행운; 척후병 희귀 · 파멸자 · 사수")
 	sc.free()
+	# 서리귀: 혹한의 숨결 puffs spread in a cone, slow down and fade; touching foes take damage every 0.6 s.
+	var fgb:=duel(tree,[[CharacterCatalog.FROST_GHOST,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
+	var fg: BattleUnit=fgb.units[0];var fgf: BattleUnit=fgb.units[1];fgf.max_hp=9999;fgf.current_hp=9999
+	fg.combat.aim_angle=0;fg.ability.release_basic(fg)
+	var puffs: Array=FrostGhostAbility.mist(fg);var ys: Array=puffs.map(func(p):return float(p.vy))
+	verify(puffs.size()==FrostGhostAbility.PUFFS and ys.min()<-50 and ys.max()>50,"혹한의 숨결: %d puffs fanned out in a cone"%FrostGhostAbility.PUFFS)
+	var v0: float=Vector2(float(puffs[0].vx),float(puffs[0].vy)).length();fg.ability.tick(fg,.5)
+	verify(Vector2(float(puffs[0].vx),float(puffs[0].vy)).length()<v0*.4,"…they slow down")
+	fgf.position=Vector2(float(puffs[3].x),float(puffs[3].y));fg.ability.tick(fg,.01);var fh1: float=fgf.current_hp
+	fg.ability.tick(fg,.3);var fh2: float=fgf.current_hp;fg.ability.tick(fg,.35)
+	verify(fh1<9999 and is_equal_approx(fh2,fh1) and fgf.current_hp<fh2,"…a foe in the mist takes damage every 0.6 s")
+	var fgs: Dictionary=UnitStatTable.spec(CharacterCatalog.FROST_GHOST,&"basic");verify(fgs.kind==&"magic" and [&"ice",&"dark",&"dot",&"area"].all(func(x):return x in fgs.tags),"…magic · ice · dark · dot · area")
+	fg.ability.tick(fg,FrostGhostAbility.PUFF_LIFE*1.2);verify(FrostGhostAbility.mist(fg).is_empty(),"…and fade away")
+	# 얼어붙은 원념: the nearest foe is frozen, after damage for each frost stack it held.
+	fgf.current_hp=9999;fgf.set_state("frostStacks",6);fgf.set_state("frostDecay",4)
+	fg.ability.release_ultimate(fg,{},0)
+	var fg_lost: float=9999-fgf.current_hp
+	verify(fgf.state_value("frozenTime")>0 and fg_lost>0,"얼어붙은 원념: frozen, after damage for its 6 빙결 스택")
+	fgf.set_state("frozenTime",0);fgf.stun_remaining=0;fgf.current_hp=9999;fgf.set_state("frostStacks",0);fg.ability.release_ultimate(fg,{},0)
+	verify(fgf.state_value("frozenTime")>0 and is_equal_approx(fgf.current_hp,9999),"…with no 빙결 스택: frozen, no damage")
+	verify(UnitRarity.tier(CharacterCatalog.FROST_GHOST)==1 and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.RESONANCE),"서리귀 일반 · 금단의 기술 · 원소공명")
+	fgb.free()
 	# 고블린: 강탈 takes an item of the strongest foe (back when it falls); gold per 5th attack and per foe dashed through.
 	var gob:=duel(tree,[[CharacterCatalog.GOBLIN,0,Vector2(150,400)],[0,1,Vector2(450,400)],[4,1,Vector2(600,700)]])
 	var gb: BattleUnit=gob.units[0];var rich: BattleUnit=GoblinAbility.strongest(gb);var gem: ItemData=ItemCatalog.all().values().filter(func(i):return i is ItemData and i.hp_bonus>0)[0]

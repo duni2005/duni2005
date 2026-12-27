@@ -88,6 +88,7 @@ const STATS = {
 	"goblin":[&"physical", 45, 0, 10, 30, 10],
 	"hamster":[&"physical", 30, 0, 0, 25, 10],
 	"fallen_scout":[&"physical", 35, 0, 5, 28, 10],
+	"frost_ghost":[&"magic", 25, 0, 5, 10, 28],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -292,6 +293,9 @@ const DAMAGE = {
 	"fallen_scout":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"dark", &"projectile"], "칼날 (칼날 1)"],
 		&"blade_curse":[&"basic", &"magic", 10, 0, [], "칼날의 저주 (칼날 5당)"]},
+	"frost_ghost":{
+		&"basic":[&"basic", &"magic", 2, 0.4, [&"ice", &"dark", &"dot", &"area"], "혹한의 숨결 (안개에 닿은 적, 0.6초마다)"],
+		&"grudge":[&"ultimate", &"magic", 6, 0.3, [&"ice", &"dark"], "얼어붙은 원념 (빙결 스택당)"]},
 	"hamster":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"projectile", &"light"], "해바라기 씨 (씨앗을 먹으면 뱉음)"]},
 	"goblin":{

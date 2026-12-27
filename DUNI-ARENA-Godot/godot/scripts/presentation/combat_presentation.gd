@@ -1075,6 +1075,20 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
 				"blade_curse_hit":
 					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
+				"frost_breath":
+					# 혹한의 숨결: a cold gasp at the mouth — frost motes and a pale ring.
+					var fb_a: float=float(e.metadata.get("angle",0))
+					add_effect("slime_ring",e.point,Color("cfeeff"),26,.3)
+					particles.burst(e.point,Color("e6f8ff"),10,240,fb_a,"mote",true);particles.burst(e.point,Color("9fe4ff"),6,300,fb_a,"spark",false)
+				"frost_grudge":
+					# 얼어붙은 원념: a dark-blue wisp flies to the nearest foe; ice bursts and locks it in.
+					var fg_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point);var fg_n: int=int(e.metadata.get("stacks",0))
+					add_effect("grudge_wisp",fg_from,Color("6a8cff"),0,.4);effects[-1]["to"]=e.point
+					add_effect("ult_flash",e.point,Color("9fe4ff"),90+fg_n*6,.4)
+					add_effect("hero_shock",e.point,Color("9fe4ff"),130+fg_n*8,.55);add_effect("slime_ring",e.point,Color("e6f8ff"),70,.5);add_effect("slime_ring",e.point,Color("3a4aa0"),110,.6)
+					particles.burst(e.point,Color("cfeeff"),18+fg_n*2,340,-PI*.5,"shard",true);particles.burst(e.point,Color("9fe4ff"),14,260,0,"spark",true)
+					particles.burst(e.point,Color("2a2a5a"),8,120,-PI*.5,"smoke",false)
+					camera.impact(4+mini(6,fg_n/2),e.point)
 				"hamster_seeds":
 					for hp in e.metadata.get("points",[]):
 						var hq: Vector2=CharacterPersistence.vector(hp);add_effect("hamster_drop",hq,Color("ffe08a"),22,.45)
@@ -1566,6 +1580,22 @@ func _draw_battle() -> void:
 			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
 			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
 			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
+	# 혹한의 숨결: the freezing mist puffs, drifting, slowing and fading out.
+	for u in ([] if battle.finished else battle.units):
+		if u.data.type_id!=CharacterCatalog.FROST_GHOST:continue
+		var fm: Array=FrostGhostAbility.mist(u)
+		for i in range(fm.size()):
+			var mp: Dictionary=fm[i];var mq: float=clampf(float(mp.age)/maxf(.01,float(mp.life)),0,1)
+			var mc: Vector2=Vector2(float(mp.x),float(mp.y));var mr: float=FrostGhostAbility.puff_radius(u,mp)
+			var fade: float=minf(1,float(mp.age)*8)*(1-mq*mq)
+			VfxArt.glow(self,mc,mr*1.5,Color("9fe4ff"),.32*fade)
+			for k in range(3):
+				var sw: float=real_age*1.6+i*2.1+k*TAU/3
+				draw_circle(mc+Vector2.from_angle(sw)*mr*.35,mr*(.55+.1*k),Color("dff4ff",.2*fade))
+			draw_circle(mc,mr*.4,Color("ffffff",.12*fade))
+			for k in range(2):
+				var gl: float=fposmod(real_age*.9+i*.37+k*.5,1.0)
+				draw_circle(mc+Vector2.from_angle(i*1.7+k*3.1+real_age)*mr*.6,1.6+1.2*sin(gl*PI),Color("ffffff",.8*fade*sin(gl*PI)))
 	# 해바라기 씨!: the seeds lying on the field, bobbing a little.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or u.data.type_id!=CharacterCatalog.HAMSTER:continue
@@ -1869,6 +1899,14 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="grudge_wisp":
+			# A wavering dark-blue wisp with a pale core, racing from the 서리귀 to its target.
+			var to: Vector2=e.get("to",e.point);var reach: float=minf(1,t*2.2);var f: float=1-t
+			var dir: Vector2=(to-e.point);var n: Vector2=dir.normalized().orthogonal();var pts:=PackedVector2Array()
+			for i in range(13):
+				var q: float=reach*i/12.0;pts.append(e.point+dir*q+n*sin(q*12+t*20)*10*(1-q))
+			draw_polyline(pts,Color("2a3a9a",.6*f),12,VfxArt.aa);draw_polyline(pts,Color("6a8cff",.9*f),5,VfxArt.aa);draw_polyline(pts,Color("e6f8ff",f),2,VfxArt.aa)
+			VfxArt.glow(self,pts[pts.size()-1],24,Color("9fe4ff"),.9*f)
 		elif e.kind=="support_glint":
 			# A golden spark left on the round's path, shrinking as it fades.
 			var f: float=1-t;VfxArt.glow(self,e.point,e.radius*(1.4-t*.6),Color("ffc34a"),.7*f);draw_circle(e.point,3.2*f,Color("fff6dc",f))
