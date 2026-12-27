@@ -138,11 +138,11 @@ const DEFS = {
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79, 91], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 아주 잠깐 뒤 준비 동작 없이 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
-	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
+	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66, 92], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
 		"text": "지배자 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
 	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
-	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
+	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27, 57], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .45, 1.00], "support": SUPPORT_RULE, "suppress": [4.0, 7.0, 12.0],
 		"text": "사냥꾼 유닛의 공격력이 증가합니다.\n보조사격: 사냥꾼 유닛이 기본공격 4번마다 강력한 황금 탄환을 쏩니다(1발 + 공격속도에 비례해 더).\n제압: 전투 시작 시 가장 강한 적을 기절시킵니다(후퇴했던 전투 제외).", "later": ""},
@@ -162,7 +162,7 @@ const DEFS = {
 		"text": "파멸자 유닛의 공격력이 증가합니다.\n파멸: 파멸자 유닛은 4초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 45당 1회 더 발동합니다.", "later": ""},
 	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "kind": &"main", "units": [15, 22, 30, 43, 68, 74], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"text": "특이점 유닛의 공격력이 증가합니다.\n특이점: 전투 시작 시 블랙홀이 조금씩 적을 향해 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 15%). HP 8% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
-	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [57, 61, 72, 79], "steps": [2, 4, 7], "effect": &"summon", "ally": [.25, .55, 1.4], "own": [.35, .75, 2.0],
+	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [61, 72, 79], "steps": [2, 4, 7], "effect": &"summon", "ally": [.25, .55, 1.4], "own": [.35, .75, 2.0],
 		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
 	VITALITY: {"name": "활력", "glyph": "활", "color": Color("a8e88a"), "units": [5, 35, 67, 91], "steps": [2, 4, 6], "effect": &"heal", "ally": [.25, .55, 1.2], "own": [.35, .75, 1.6],
 		"text": "아군이 받는 치유량이 증가합니다. 활력 유닛은 더 많이 증가합니다.", "later": ""},
@@ -184,7 +184,7 @@ const DEFS = {
 		"text": "아군이 어둠 속성 피해 증가를 얻습니다. 암흑 유닛은 더 많이 얻습니다.", "later": ""},
 	DESTROY: {"name": "파괴", "glyph": "괴", "color": Color("d89a5a"), "units": [18, 33, 39, 79], "steps": [2, 4, 7], "effect": &"area", "area": [.15, .45, 1.2],
 		"text": "아군의 범위 피해가 증가합니다.", "later": ""},
-	RESONANCE: {"name": "원소공명", "glyph": "원", "color": Color("7fe0d0"), "units": [21, 65, 88], "steps": [2, 4, 7], "effect": &"element", "ally": [.20, .45, 1.1], "own": [.30, .65, 1.5],
+	RESONANCE: {"name": "원소공명", "glyph": "원", "color": Color("7fe0d0"), "units": [21, 65, 88, 92], "steps": [2, 4, 7], "effect": &"element", "ally": [.20, .45, 1.1], "own": [.30, .65, 1.5],
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
@@ -1166,36 +1166,34 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 		canvas.draw_colored_polygon(inner, Color(col, .18))
 		canvas.draw_polyline(ring, Color(col, .45), width, true)
 	else:
-		# 0.116.147: 메인 is its own colour (saturation barely raised) with a soft glow; 보조 is grey metal
-		# its colour glows into from below. Both frames shade toward the bottom: the outer line
-		# brightens in a matching tone, the dark band between shifts its hue a little, and the
-		# face darkens slightly.
+		# 0.116.152: 메인 is two matching colours (MAIN_DUO: top, bottom) with a glow; 보조 is silver
+		# its muted colour glows into from below. The outer line brightens toward the bottom, the
+		# dark band under it darkens toward the bottom, and a tint rises in the face.
 		var main: bool = is_main(key)
-		var base: Color = Color.from_hsv(col.h, minf(1, col.s * 1.08), minf(1, col.v * 1.05)) if main else Color("9aa3b2")
-		if main:VfxArt.glow(canvas, center, radius * 1.75, col, .38)
-		# 보조: a muted tint of its colour (saturation well down) over silver.
+		var duo: Array = MAIN_DUO.get(key, [col, _hue(col, -.06)])
+		var c1: Color = duo[0];var c2: Color = duo[1]
 		var soft: Color = Color.from_hsv(col.h, col.s * .38, minf(1, col.v * .92))
-		if not main:VfxArt.glow(canvas, center + Vector2(0, radius * .35), radius * 1.4, soft, .22)
-		var band_top: Color = _hue(col, .035).darkened(.6) if main else Color("262b34")
-		var band_bottom: Color = _hue(col, -.035).darkened(.42) if main else Color("262b34").lerp(_hue(soft, -.03).darkened(.45), .7)
+		if main:
+			VfxArt.glow(canvas, center, radius * 1.75, c1, .32);VfxArt.glow(canvas, center + Vector2(0, radius * .4), radius * 1.4, c2, .3)
+		else:VfxArt.glow(canvas, center + Vector2(0, radius * .35), radius * 1.4, soft, .22)
+		var band_top: Color = c1.darkened(.45) if main else Color("3a404c").lerp(soft.darkened(.4), .25)
+		var band_bottom: Color = c2.darkened(.74) if main else Color("15181f").lerp(soft.darkened(.6), .3)
 		canvas.draw_polygon(points, _shade(points, center, radius, band_top, band_bottom))
-		var face_top: Color = base.lightened(.2) if main else Color("c3c9d3").lerp(soft, .12)
-		var face_bottom: Color = base.darkened(.16) if main else Color("7d8696").lerp(soft, .62)
+		var face_top: Color = c1.lightened(.14) if main else Color("c3c9d3").lerp(soft, .12)
+		var face_bottom: Color = c2.darkened(.06) if main else Color("7d8696").lerp(soft, .62)
 		canvas.draw_polygon(inner, _shade(inner, center, radius, face_top, face_bottom))
-		var line_top: Color = base.lightened(.25) if main else Color("dde2ea")
-		var line_bottom: Color = _hue(col, .02).lightened(.6) if main else _hue(soft, .02).lightened(.4)
-		# 0.116.148: a tint rising from the bottom of the face, in a neighbouring hue (보조: barely
-		# saturated, fainter).
-		var rise: Color = Color.from_hsv(fposmod(col.h - .06, 1), minf(1, col.s * 1.05), minf(1, col.v * 1.1), .5) if main else Color.from_hsv(fposmod(col.h - .05, 1), col.s * .4, minf(1, col.v), .45)
+		var rise: Color = Color(c2.lightened(.12), .45) if main else Color.from_hsv(fposmod(col.h - .05, 1), col.s * .4, minf(1, col.v), .45)
 		canvas.draw_polygon(inner, _rise(inner, center, radius, rise))
 		# A soft sheen over the top of the face.
 		canvas.draw_polygon(inner, _shade(inner, center, radius, Color(1, 1, 1, .16), Color(1, 1, 1, 0)))
+		var line_top: Color = c1.lightened(.35) if main else Color("dde2ea")
+		var line_bottom: Color = c2.lightened(.55) if main else _hue(soft, .02).lightened(.4)
 		canvas.draw_polyline_colors(ring, _shade(ring, center, radius, line_top, line_bottom), width * (1.1 if main else 1.0), true)
 	var ink: Color = Color("0b1020") if lit else Color(col, .7)
 	# The synergy's one-colour emblem (assets/ui/synergy); the glyph letter when it has none.
 	var icon: Texture2D = icon_of(key)
 	if icon != null:
-		var side: float = radius * 1.22
+		var side: float = radius * 1.28
 		canvas.draw_texture_rect(icon, Rect2(center - Vector2.ONE * side * .5, Vector2.ONE * side), false, ink);return
 	var glyph: String = DEFS[key].glyph if DEFS.has(key) else "?"
 	var fs: int = font_size if font_size > 0 else int(radius * .95)
@@ -1213,6 +1211,16 @@ static func _shade(points: PackedVector2Array, center: Vector2, radius: float, t
 	var out := PackedColorArray()
 	for p in points:out.append(top.lerp(bottom, clampf((p.y - center.y) / (radius * 1.6) + .5, 0, 1)))
 	return out
+## 0.116.152: each 메인 시너지 badge's two colours (top, bottom).
+const MAIN_DUO: Dictionary = {
+	GLADIATOR: [Color("ff9a3c"), Color("ffd84a")], WILD: [Color("6fdc5a"), Color("3aa8e0")],
+	LIGHT: [Color("ffe066"), Color("ff9ec0")], FORBIDDEN: [Color("b05cff"), Color("ff4fb4")],
+	CITY: [Color("4aa0ff"), Color("4ee6e0")], JET: [Color("b9a0ff"), Color("ffd27a")],
+	MAGIC: [Color("7f7cff"), Color("5fd0ff")], SQUAD: [Color("9cc24a"), Color("3fbf9a")],
+	MONSTER: [Color("e8903a"), Color("c8403a")], WATCHER: [Color("eef2fa"), Color("8fc0ff")],
+	ECHO: [Color("5fe0c8"), Color("5f9cff")], RULER: [Color("9c6bff"), Color("e86bff")],
+	MARKSMAN: [Color("eab452"), Color("ff7a3a")], RUIN: [Color("b04adf"), Color("ff4a6a")],
+	SINGULARITY: [Color("7a52ff"), Color("2fc8ff")]}
 static var _icons: Dictionary = {}
 static func icon_of(key: StringName) -> Texture2D:
 	if not _icons.has(key):

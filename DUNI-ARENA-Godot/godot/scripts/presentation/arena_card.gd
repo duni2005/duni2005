@@ -648,20 +648,24 @@ func _draw() -> void:
 		var narrow: bool=size.x<120
 		write(Vector2(2,20),title,fit_size(title,13,size.x-28),Color("eef1fa"),size.x-4,true)
 		var icon: float=clampf(minf(size.x-14,size.y-(104 if narrow else 96)),30,64);var mid: Vector2=Vector2(size.x*.5,27+icon*.5)
+		# Wide cards with 시너지: the icon on the left, the 시너지 column beside it.
+		var side: bool=not narrow and not synergies.is_empty()
+		if side:icon=clampf(minf(size.x*.38,size.y-84),30,64);mid=Vector2(8+icon*.5,27+icon*.5)
 		if UnitRarity.tier(type_id)>=4 and not sold:VfxArt.glow(self,mid,icon*.7,UnitRarity.color(type_id),.22)
 		UnitIcon.draw(self,Rect2(mid-Vector2.ONE*icon*.5,Vector2.ONE*icon),type_id,.4 if sold else 1)
 		var col: Color=Color(UnitRarity.color(type_id).lightened(.25),.5 if sold else 1.0)
 		if narrow:
 			UnitRarity.draw_pips(self,Vector2((size.x-UnitRarity.pips_width(type_id,2.8))*.5+2.24,38+icon),type_id,2.8,sold)
+			var stats_y: float=70+icon
 			if synergies.is_empty():write(Vector2(0,55+icon),UnitRarity.label(type_id),9,col,size.x,true)
-			else:_synergy_line(51+icon,8)
+			else:stats_y=_synergy_column(44+icon,9,9)+10
 			var lines: PackedStringArray=stats_summary.split(" · ")
-			for i in range(lines.size()):write(Vector2(0,70+icon+i*11),lines[i],8,Color(muted,.7),size.x,true)
+			for i in range(lines.size()):write(Vector2(0,stats_y+i*11),lines[i],8,Color(muted,.7),size.x,true)
 		else:
 			_rarity_line(38+icon,sold)
 			write(Vector2(0,62+icon),stats_summary,9,Color(muted,.75),size.x,true)
 			if synergies.is_empty():draw_string(get_theme_default_font(),Vector2(6,77+icon),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-12,10,muted)
-			else:_synergy_line(73+icon,10)
+			else:_synergy_column(mid.y-synergies.size()*11.5+1.5,10,10,14+icon)
 		var info:=Vector2(size.x-9,9);draw_arc(info,4.5,0,TAU,20,Color(muted,.6),1,true);write(info+Vector2(-1.2,3),"i",7,Color(muted,.7))
 		return
 	if card_type=="strategy" and size.y<=64:
@@ -716,6 +720,16 @@ func _synergy_line(y: float,font_size: int) -> void:
 		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold,font_size-2 if names else 9)
 		if names:draw_string(font,Vector2(x+r*2+3,y+font_size*.36),SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
 		x+=widths[i]+gap
+## 0.116.152 (recruit cards): the 시너지 stacked from `top`, each emblem (radius `r`) against the
+## left edge and its name beside it. Returns the y below the last row.
+func _synergy_column(top: float,r: float,font_size: int,x: float=5) -> float:
+	var font: Font=ArenaUI.heading_font();var row: float=r*2+3
+	for i in range(synergies.size()):
+		var key: StringName=synergies[i];var y: float=top+r+i*row;var n: String=SynergyCatalog.name_of(key)
+		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold)
+		var fs: int=fit_size(n,font_size,size.x-x-r*2-6)
+		draw_string(font,Vector2(x+r*2+3,y+fs*.36),n,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
+	return top+synergies.size()*row
 ## The unit's synergies as small emblems stacked downward from (x, y).
 func _synergy_marks(x: float,y: float,faded: bool) -> void:
 	var keys: Array=SynergyCatalog.of(type_id)

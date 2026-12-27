@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==92 and CharacterCatalog.playable().size()==78,"92 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==93 and CharacterCatalog.playable().size()==79,"93 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -595,7 +595,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==92,"all 92 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==93,"all 93 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1499,7 +1499,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==78,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==79,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2820,6 +2820,25 @@ func synergy_more(tree: SceneTree) -> void:
 	var foe_ids: Dictionary={}
 	for shot in ult_shots.filter(func(q):return q.kind=="waveFoe"):foe_ids[shot.metadata.target]=true
 	verify(ult_shots.size()==8 and ult_shots.filter(func(p):return p.kind=="waveAlly").size()==4 and foe_ids.size()==3,"성운의 순환: 4 at allies, 4 at enemies (all 3 enemies, one twice)")
+	# 폭풍의 정령 (0.116.152): 낙뢰 falls 1 s later where the nearest foe stood; 폭풍우 strikes 2 random foes a second.
+	var stb:=duel(tree,[[CharacterCatalog.STORM_SPIRIT,0,Vector2(150,400)],[0,1,Vector2(500,400)],[0,1,Vector2(500,600)],[0,1,Vector2(700,200)]])
+	var st: BattleUnit=stb.units[0];var sf: Array=stb.units.slice(1)
+	for f in sf:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
+	st.ability.release_basic(st)
+	var st_mark: Dictionary=StormSpiritAbility.bolts(st)[0]
+	verify(StormSpiritAbility.bolts(st).size()==1 and Vector2(st_mark.x,st_mark.y).distance_to(sf[0].position)<1,"낙뢰: marks where the nearest foe stands")
+	st.ability.projectile_tick(st,.5);verify(sf[0].current_hp==9999,"…nothing before 1 s")
+	st.ability.projectile_tick(st,.6);verify(sf[0].current_hp<9999 and sf[2].current_hp==9999 and StormSpiritAbility.bolts(st).is_empty(),"…then a bolt hits the foes there")
+	var sspec: Dictionary=UnitStatTable.spec(CharacterCatalog.STORM_SPIRIT,&"basic");var rspec: Dictionary=UnitStatTable.spec(CharacterCatalog.STORM_SPIRIT,&"rain")
+	verify(sspec.kind==&"magic" and [&"lightning",&"area"].all(func(x):return x in sspec.tags) and rspec.kind==&"magic" and [&"lightning",&"targeting"].all(func(x):return x in rspec.tags),"…magic · lightning · area; 폭풍우 magic · lightning · targeting")
+	for f in sf:f.current_hp=9999
+	st.ability.release_ultimate(st,{},0);verify(StormSpiritAbility.storming(st),"폭풍우: the storm starts")
+	st.ability.projectile_tick(st,.6)
+	verify(sf.filter(func(f):return f.current_hp<9999).size()==2,"…a small bolt on 2 random foes")
+	for i in 20:st.ability.projectile_tick(st,.5)
+	verify(not StormSpiritAbility.storming(st),"…and it ends after 10 s")
+	verify(UnitRarity.tier(CharacterCatalog.STORM_SPIRIT)==2 and SynergyCatalog.of(CharacterCatalog.STORM_SPIRIT).has(SynergyCatalog.RULER) and SynergyCatalog.of(CharacterCatalog.STORM_SPIRIT).has(SynergyCatalog.RESONANCE),"폭풍의 정령: 고급 · 지배자 · 원소공명")
+	stb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -3529,7 +3548,7 @@ func units_0988(tree: SceneTree) -> void:
 ## 0.99.89: 소환수 (no player HP on death, stats from the summoner's 소환수 피해 · 소환수 HP) and 마나 가디언.
 func summons_0989(tree: SceneTree) -> void:
 	var g: int=CharacterCatalog.MANA_GUARDIAN;var r: int=CharacterCatalog.MANA_ROAR
-	verify(UnitRarity.label(g)=="전설" and SynergyCatalog.of(g)==[SynergyCatalog.MAGIC,SynergyCatalog.ARCANE,SynergyCatalog.COMMANDER] and TacticalMind.trait_names(CharacterCatalog.all()[g])==["근접형","엄호형"],"마나 가디언: 전설 · 학회 · 비전 · 지휘자 · 근접 · 엄호")
+	verify(UnitRarity.label(g)=="전설" and SynergyCatalog.of(g)==[SynergyCatalog.MAGIC,SynergyCatalog.ARCANE,SynergyCatalog.RESOLVE] and TacticalMind.trait_names(CharacterCatalog.all()[g])==["근접형","엄호형"],"마나 가디언: 전설 · 학회 · 강인한 결의 · 비전 · 근접 · 엄호")
 	verify(r in CharacterCatalog.SUMMON_TYPES and not r in CharacterCatalog.playable() and CharacterCatalog.all()[r].ultimate_windup<0 and UnitStatTable.spec(r,&"basic").tags==[&"summon"],"마나로어: 소환수, no ultimate, 소환수 damage")
 	verify(UnitStatTable.spec(g,&"basic").tags.has(&"targeting") and UnitStatTable.spec(g,&"basic").kind==&"physical","솟아나는 마나: 타겟팅 · 물리")
 	var b: BattleManager=duel(tree,[[g,0,Vector2(200,400)],[1,1,Vector2(300,400)],[1,1,Vector2(260,480)],[1,1,Vector2(330,320)],[1,1,Vector2(800,800)]])
@@ -3780,13 +3799,13 @@ func tag_ancients(tree: SceneTree) -> void:
 ## 0.99.97: 지휘자 — 소환수 damage and HP for every ally's summons, more for 지휘자 units.
 func commander_synergy(tree: SceneTree) -> void:
 	verify(SynergyCatalog.of(CharacterCatalog.DOOM_LORD).has(SynergyCatalog.COMMANDER),"파멸의 군주: 지휘자")
-	var b: BattleManager=duel(tree,[[61,0,Vector2(200,300)],[61,0,Vector2(200,500)],[57,0,Vector2(120,400)],[18,1,Vector2(650,400)]])
+	var b: BattleManager=duel(tree,[[61,0,Vector2(200,300)],[61,0,Vector2(200,500)],[CharacterCatalog.HOUND_LORD,0,Vector2(120,400)],[18,1,Vector2(650,400)]])
 	b.synergy_tiers[0]={SynergyCatalog.COMMANDER:1}
 	var lord: BattleUnit=b.units[0];var mana: BattleUnit=b.units[2]
 	verify(SynergyCatalog.step_of(lord,SynergyCatalog.COMMANDER)==1 and is_equal_approx(SynergyCatalog.summon_factor(lord),1.35) and is_equal_approx(SynergyCatalog.summon_factor(mana),1.35),"지휘자 step 1: 지휘자 units +12%")
-	var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.MANA_ROAR]
+	var roar: UnitData=CharacterCatalog.all()[CharacterCatalog.HOUND]
 	var s: UnitCombatStats=CharacterCombat.summon_stats(mana,roar,.35)
-	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.35) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.35)),"마나 가디언 (지휘자)'s 마나로어: damage and HP +12%")
+	verify(is_equal_approx(s.physical_damage,mana.combat_stats.physical_damage*mana.combat_stats.summon_damage*1.35) and is_equal_approx(s.max_hp,roundf(mana.max_hp*.35*mana.combat_stats.summon_hp*1.35)),"하운드 로드 (지휘자)'s 사냥개: damage and HP +12%")
 	mana.combat_stats.flat[&"summon"]=12.0;mana.combat_stats.flat[&"melee"]=7.0;s=CharacterCombat.summon_stats(mana,roar,.35)
 	verify(is_equal_approx(float(s.flat.get(&"summon",0)),12) and not s.flat.has(&"melee"),"summons carry only the summoner's 소환수 points")
 	verify(SynergyCatalog.step_text(SynergyCatalog.COMMANDER,3)=="소환수 피해 · HP +140% / 지휘자 +200%","step 3 text")

@@ -224,3 +224,7 @@ CLAUDE.md의 "스크롤 금지" 규칙(진짜 목록만 스크롤)이 이 문서
 - 보상·손실은 한 줄에 하나씩, 아이콘 + 색으로: (골드) 골드 +500 황금색, (토큰) 토큰 +1 파란색, 잃은 것은 빨간색. `ResultLines`로 만든다.
 - 이벤트 선택지 설명(회색)은 핵심만 짧게 한 줄로 쓴다.
 - 전투 결과 상자(손실 · 골드 · 토큰 줄)는 글자 13~14, 아이콘 13~14로 작게 쓴다. 한 줄에는 화면 폭에 들어가는 항목만 놓고, 넘치면 다음 줄로 보낸다(화면 밖으로 잘리지 않게).
+
+## Recruit cards (길드원 모집)
+
+- The unit's 시너지 are a column: each emblem against the left edge with its name beside it. Wide cards put that column to the right of the unit icon.

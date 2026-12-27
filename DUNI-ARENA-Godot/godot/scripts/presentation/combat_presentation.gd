@@ -1303,6 +1303,18 @@ func advance(delta: float) -> void:
 					add_effect("griffin_gust",mouth,Color("ffd08a"),60,.22,fa);effects[-1]["cone"]=.5
 					particles.burst(mouth,Color("ffb347"),10,320,fa,"spark",true);particles.burst(mouth,Color("8a7a6a"),8,140,fa,"smoke",true)
 					camera.impact(3,e.point)
+				"storm_mark":
+					# 낙뢰: a pale ring fills where the bolt will fall.
+					add_effect("storm_mark",e.point,Color("bfe6ff"),float(e.metadata.get("radius",70)),float(e.metadata.get("time",1.0)))
+				"storm_bolt":
+					var sr: float=float(e.metadata.get("radius",70))
+					add_effect("storm_bolt",e.point,Color("bfe6ff"),sr,.45);add_effect("hero_shock",e.point,Color("8fc8ff"),sr,.35)
+					particles.burst(e.point,Color("e6f4ff"),16,sr*3,0,"spark",true);camera.impact(5,e.point)
+				"storm_rain_bolt":
+					add_effect("storm_bolt",e.point,Color("cfe8ff"),24,.3);effects[-1]["small"]=true
+					particles.burst(e.point,Color("e6f4ff"),6,140,0,"spark",true)
+				"storm_call":
+					add_effect("hero_shock",e.point,Color("8fc8ff"),120,.5);camera.impact(4,e.point)
 				"artillery_blast":
 					# 대구경 포탄: a critical shell leaves a bright ring and a harder shake on top of the blast.
 					if bool(e.metadata.get("crit",false)):
@@ -1639,6 +1651,17 @@ func _draw_battle() -> void:
 		var br: float=BellatrixAbility.RADIUS*u.combat_scale()
 		if BellatrixAbility.echoing(u):_bella_galaxy(u.position,br,real_age*.9,BELLA_ALLY,1.0,false)
 		if BellatrixAbility.surging(u):_bella_galaxy(u.position,br,-real_age*3.2,BELLA_FOE,1.0,true)
+	# 폭풍우: the map darkens and rain falls while any 폭풍의 정령's storm lasts.
+	var storm: float=0
+	for u in ([] if battle.finished else battle.units):
+		if u.data.type_id==CharacterCatalog.STORM_SPIRIT and StormSpiritAbility.storming(u):
+			var left: float=u.state_value("stormTime");storm=maxf(storm,minf(1,minf(left,(StormSpiritAbility.STORM_TIME-left)*2)))
+	if storm>0:
+		var side: float=ArenaMap.side
+		draw_rect(Rect2(0,0,side,side),Color(.02,.03,.08,.3*storm))
+		for i in range(90):
+			var rx: float=fposmod(i*137.5+real_age*70,side);var ry: float=fposmod(i*91.7+real_age*(620+(i%5)*40),side)
+			draw_line(Vector2(rx,ry),Vector2(rx-5,ry+16),Color(.75,.85,1,.32*storm),1.2)
 	# 파수꾼의 보호: a golden ring of light round each guarded ally.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or not HeavenGateAbility.warded(u):continue
@@ -1979,6 +2002,21 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="storm_mark":
+			# 낙뢰 warning: a ring and a disc filling up until the bolt falls.
+			draw_circle(e.point,e.radius,Color(e.color,.08+.1*t))
+			draw_circle(e.point,e.radius*t,Color(e.color,.16))
+			VfxArt.arc(self,e.point,e.radius,0,TAU,40,Color(e.color,.45+.45*t),2.0,true)
+		elif e.kind=="storm_bolt":
+			# A jagged bolt from the sky to the point, then a flash where it lands.
+			var small: bool=e.get("small",false);var f: float=pow(1-t,1.5)
+			var top: Vector2=e.point+Vector2(sin(e.spin_at)*40,-(260 if small else 420))
+			var pts:=PackedVector2Array([top]);var n: int=7 if small else 10
+			for i in range(1,n):
+				var k: float=float(i)/n;pts.append(top.lerp(e.point,k)+Vector2(sin(e.spin_at*7+i*2.3)*(10 if small else 18),0))
+			pts.append(e.point)
+			draw_polyline(pts,Color("8fc8ff",.35*f),(7 if small else 12),VfxArt.aa);draw_polyline(pts,Color("f4faff",f),(2 if small else 3.5),VfxArt.aa)
+			VfxArt.glow(self,e.point,e.radius*(1.2 if small else 1.6),Color("bfe6ff"),.9*f)
 		elif e.kind=="bella_galaxy":
 			# 벨라트릭스: a galaxy unfolds, spins and fades (a whirlpool for 요동치는 격류).
 			var vx: bool=e.get("vortex",false);var grow: float=1-pow(1-minf(1,t*2.5),3)
