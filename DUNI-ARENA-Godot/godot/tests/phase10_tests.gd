@@ -285,22 +285,39 @@ func rest_events() -> void:
 	verify(t.content_action(&"event",{"choice":&"bathe"}).ok and is_equal_approx(m.current_hp,56.5) and m.energy==0 and is_equal_approx(m.ultimate_gauge,40),"hotSpring living10% with incoming healing, gauge +10%, no energy")
 	verify(t.guild.all_members()[1].current_hp==0 and t.guild.all_members()[1].energy==5,"bathe dead unaffected")
 	verify(t.return_map(),"resolved event allows map")
-	var rewards: Dictionary={}
-	for seed_value in range(100):
-		t=tower();enter_event(t,&"hotSpring");t.content_rng.seed=seed_value;var before: int=t.guild.state.gold
+	var rewards: Dictionary={};var wins: int=0
+	for seed_value in range(300):
+		t=tower();enter_event(t,&"hotSpring");t.content_rng.seed=seed_value;var before: int=t.guild.state.gold;var tokens: int=t.guild.state.tokens
 		var result: Dictionary=t.content_action(&"event",{"choice":&"lottery"})
 		verify(result.ok and t.current_room().event.resolved and t.current_room().consumed,"lottery one completion")
-		var reward: StringName=result.outcome.reward;rewards[reward]=true
-		if String(reward).begins_with("gold"):verify(t.guild.state.gold==before-150+int(String(reward).trim_prefix("gold")),"lottery gold exact (150 G)")
-		elif reward==&"tokens":verify(t.guild.state.gold==before-150 and t.guild.state.tokens==8,"lottery3tokens")
-		elif reward==&"unit":verify(t.guild.all_members().size()==5,"lottery recruits individual")
-		elif reward==&"strategy":verify(t.guild.state.strategy_cards.size()==6,"lottery card (5 starting cards + 1)")
-		else:verify(t.content.inventory.available().size()==(2 if reward==&"items" else 1),"lottery item copies")
+		var o: Dictionary=result.outcome;var reward: StringName=o.reward;rewards[reward]=true;wins+=int(o.won)
+		verify(o.cells.size()==6 and o.cells.count(o.number)==(1 if o.won else 0) and o.first in TowerContentService.LOTTERY_FIRST,"lottery ticket: six cells, the prize number in one only on a win")
+		verify(reward==(o.first if o.won else reward) and (o.won or reward in TowerContentService.LOTTERY_OTHER),"lottery: a win pays the ticket's 1st prize")
+		var gold: int=int(String(reward).trim_prefix("gold")) if String(reward).begins_with("gold") else 0
+		var gained: int=int(String(reward).trim_prefix("tokens")) if String(reward).begins_with("tokens") else 0
+		verify(t.guild.state.gold==before-200+gold and t.guild.state.tokens==tokens+gained,"lottery gold and tokens exact (200 G)")
+		var grades: Array=t.content.inventory.available().map(func(i):return ItemCatalog.grade_of(i.kind))
+		verify(grades=={&"legendary3":[&"legendary",&"legendary",&"legendary"],&"ancient":[&"ancient"],&"common":[&"common"]}.get(reward,[]),"lottery items: 전설 3, 고대 1 or 일반 1")
 		before=t.guild.state.gold;var random_state: int=t.content_rng.state
 		verify(not t.content_action(&"event",{"choice":&"lottery"}).ok and t.guild.state.gold==before and t.content_rng.state==random_state,"repeat lottery unchanged")
-	verify(rewards.size()==9,"all nine actual lottery outcomes covered")
-	t=tower();enter_event(t,&"hotSpring");t.guild.state.gold=149;var random_state: int=t.content_rng.state
-	verify(not t.content_action(&"event",{"choice":&"lottery"}).ok and t.guild.state.gold==149 and t.content_rng.state==random_state and not t.current_room().cleared,"insufficient lottery no RNG/receipt")
+	verify(TowerContentService.LOTTERY_OTHER.all(func(r):return rewards.has(r)),"all five other lottery rewards come up")
+	verify(wins>=3 and wins<=25,"lottery 1st prize about 4%% (%d of 300)"%wins)
+	# The ticket: rubbing most of the foil peels the rest; a tap then closes it, once.
+	var show:=LotteryShow.open(host,{"reward":&"miss","first":&"ancient","number":7,"cells":[1,2,3,4,5,6],"won":false})
+	show.size=Vector2(390,844);show.age=LotteryShow.INTRO;var closed: Array=[0];show.finished.connect(func():closed[0]+=1)
+	var tr: Rect2=show.ticket_rect();var k: float=tr.size.x/LotteryShow.ART.x;var c: Rect2=LotteryShow.CELLS[0]
+	show.scratch(tr.position+c.position*k,tr.position+c.end*k)
+	verify(show.progress()>0 and show.progress()<LotteryShow.REVEAL_AT and show.flakes.size()>0,"lottery: a stroke rubs some foil off, flakes flying")
+	show.scratch_all();show._process(.016)
+	verify(show.peeled_at>=0,"lottery: past 75% the rest peels by itself")
+	var tap:=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT;tap.pressed=true
+	for i in range(100):show._process(.02)
+	show._gui_input(tap)
+	for i in range(30):show._process(.02)
+	verify(closed[0]==1,"lottery: a tap after the result closes it once")
+	show.get_parent().free()
+	t=tower();enter_event(t,&"hotSpring");t.guild.state.gold=199;var random_state: int=t.content_rng.state
+	verify(not t.content_action(&"event",{"choice":&"lottery"}).ok and t.guild.state.gold==199 and t.content_rng.state==random_state and not t.current_room().cleared,"insufficient lottery no RNG/receipt")
 	for choice in [&"heal",&"guild",&"gold",&"loot"]:
 		t=tower();t.guild.state.player_hp=40;m=t.guild.all_members()[0];m.current_hp=30;m.energy=0
 		enter_event(t,&"supply");var event: EventState=t.current_room().event;var kind: StringName=event.treasure_kind;var selected: StringName=event.treasure_reward

@@ -81,6 +81,12 @@ var tutorial_mod: Dictionary = {}
 var melee_strikes: Array[AttackInstance] = []
 var combat_waves: Array[CombatWave] = []
 var physical_serial: int = 0
+## Simulation steps so far (simulate_common). Units decide (threat, target, brain, movement) on
+## every other step, half of them on each, and coast on the velocity they chose in between: the
+## heaviest work runs 30 times a second while positions still move every step.
+var ai_step: int = 0
+## A move longer than this per second is a jump (teleport, blink): it lands at once, no coasting.
+const AI_JUMP_SPEED: float = 2400.0
 var knockback_serial: int = 0
 var collision_pairs: Dictionary = {}
 var combat_events: Array[Dictionary] = []
@@ -506,6 +512,7 @@ func spawn_combat_wave(kind: StringName, point: Vector2, sources: Array, radius:
 	if combat_waves.size() > 24: combat_waves.pop_front()
 	return wave
 func simulate_common(delta: float) -> void:
+	ai_step+=1
 	if endgame_at>=0:EndgamePhase.advance(self,delta)
 	if has_meta("steel_merge"):SteelOrder.advance(self,delta)
 	if has_meta("jet_victim"):SynergyCatalog.finish_offering(self)
@@ -543,10 +550,27 @@ func simulate_common(delta: float) -> void:
 			if unit.ability.locked(unit):continue
 		if EnemyPlanExecutor.advance(unit,delta):
 			KnockbackController.advance(unit,delta);unit.queue_redraw();continue
-		unit.threat_response.advance(unit)
-		unit.target = unit.target_selector.select_target(unit,units)
-		if full_characters_enabled:unit.brain.advance(unit,unit.target,delta)
-		unit.movement.advance(unit,delta)
+		# A unit coming back to its decisions (after a stun, a lock, its first step) decides at once.
+		var fresh: bool=unit.ai_reached!=ai_step-1
+		if fresh:unit.ai_time=0;unit.ai_velocity=Vector2.ZERO
+		unit.ai_reached=ai_step;unit.ai_time+=delta
+		# Reacting (a parry, dodge, dash or read attack under way) needs every step: those decide on time.
+		var urgent: bool=not unit.threat_response.response.is_empty() or not unit.dodge_state.is_empty() or not unit.strategy_dash.is_empty() or unit.evade_remaining>0 or unit.parry_remaining>0
+		if fresh or urgent or (ai_step+unit.battle_id)%2==0:
+			var think: float=unit.ai_time;unit.ai_time=0
+			unit.threat_response.advance(unit)
+			unit.target = unit.target_selector.select_target(unit,units)
+			if full_characters_enabled:unit.brain.advance(unit,unit.target,think)
+			var from: Vector2=unit.position
+			unit.movement.advance(unit,think)
+			# The move covers the time since the last decision; this step takes its share now and
+			# the steps until the next decision coast on the same velocity.
+			var moved: Vector2=unit.position-from
+			if think>delta*1.001 and moved.length()<AI_JUMP_SPEED*think:
+				unit.ai_velocity=moved/think;unit.position=from+unit.ai_velocity*delta
+			else:unit.ai_velocity=moved/think if moved.length()<AI_JUMP_SPEED*think else Vector2.ZERO
+		elif unit.ai_velocity!=Vector2.ZERO:
+			unit.position=MovementController.clamp_position(unit.position+unit.ai_velocity*delta);unit.velocity=unit.ai_velocity
 		if full_characters_enabled and unit.target!=null and unit.combat_state==CombatController.State.IDLE and unit.ultimate.cast.is_empty():unit.brain.turn_face(unit,unit.target.position,delta)
 		KnockbackController.advance(unit,delta)
 		if not unit.alive: continue
@@ -554,7 +578,8 @@ func simulate_common(delta: float) -> void:
 			unit.ultimate.advance_action(unit,delta)
 		unit.combat.advance(unit,delta,self,not full_characters_enabled)
 		if full_characters_enabled and unit.data.type_id==5:unit.ability.tick(unit,delta)
-		if unit.combat.can_start(unit,unit.target): unit.combat.start(unit,unit.target,rng)
+		# Starting an attack is a decision too: made on the unit's deciding steps.
+		if unit.ai_reached==ai_step and unit.ai_time==0 and unit.combat.can_start(unit,unit.target): unit.combat.start(unit,unit.target,rng)
 		unit.queue_redraw()
 	if not field_objects.is_empty():FieldObjects.constrain(self)
 	if full_characters_enabled:BindingController.advance(self,delta);ElementEffects.advance(self,delta);ItemEffects.advance(self,delta)

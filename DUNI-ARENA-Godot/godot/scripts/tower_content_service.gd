@@ -8,7 +8,11 @@ const SHOP_REROLL_STEP = 150
 const RECRUIT_SLOTS = 5
 ## Hot spring: the bath gives living members HOT_SPRING_HEAL of max HP and HOT_SPRING_GAUGE of the
 ## ultimate gauge; the lottery costs HOT_SPRING_COST gold.
-const HOT_SPRING_COST = 150
+const HOT_SPRING_COST = 200
+## 즉석 복권: the 1st prize (shown on the ticket) is won 4% of the time; otherwise one of LOTTERY_OTHER.
+const LOTTERY_FIRST_CHANCE = .04
+const LOTTERY_FIRST: Array[StringName] = [&"gold4000",&"tokens17",&"legendary3",&"ancient"]
+const LOTTERY_OTHER: Array[StringName] = [&"gold300",&"miss",&"gold150",&"tokens2",&"common"]
 const HOT_SPRING_HEAL = .1
 ## 보물상자 "생존 유닛 회복": living members heal this share of max HP.
 const SUPPLY_HEAL = .17
@@ -524,22 +528,8 @@ func event(choice: StringName) -> Dictionary:
 			if not inventory.valid():return failure(&"invalid_inventory")
 			var receipt: String=room().room_id+":lottery"
 			if not ResourceTransaction.can_spend(guild.state,HOT_SPRING_COST,0,receipt):return failure(&"funds")
-			var rewards: Array=[&"item",&"items",&"gold250",&"tokens",&"gold500",&"strategy",&"unit",&"gold100",&"gold300"]
-			var reward: StringName=rewards[rng.randi_range(0,rewards.size()-1)]
-			ResourceTransaction.spend(guild.state,HOT_SPRING_COST,0,receipt);outcome["reward"]=reward
-			match reward:
-				&"item",&"items":
-					var ids: Array=[]
-					for i in range(2 if reward==&"items" else 1):ids.append(inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id)
-					outcome["items"]=ids
-				&"strategy":
-					outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))).card_id
-				# A full guild gets the tokens instead of a unit.
-				&"unit":
-					if guild_full():guild.state.tokens+=3;outcome["tokens"]=3
-					else:outcome["member_id"]=guild.create_member(rng.randi_range(0,25)).member_id
-				&"tokens":guild.state.tokens+=3;outcome["tokens"]=3
-				_:var gold: int=int(String(reward).trim_prefix("gold"));guild.state.gold+=gold;outcome["gold"]=gold
+			ResourceTransaction.spend(guild.state,HOT_SPRING_COST,0,receipt)
+			outcome.merge(lottery(),true)
 	elif e.event_type in [&"tokenShop",TowerController.BLACKSMITH,&"mangoSapling",&"gambler"]:
 		# Open events end only by leaving; their offers have their own actions.
 		if choice!=&"leave":return failure(&"invalid_choice")
@@ -557,6 +547,24 @@ func event(choice: StringName) -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	return completion(choice,outcome,e.event_type==&"hotSpring")
+## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
+## different numbers, one of them that number only when the ticket wins.
+func lottery() -> Dictionary:
+	var first: StringName=LOTTERY_FIRST[rng.randi_range(0,LOTTERY_FIRST.size()-1)];var number: int=rng.randi_range(1,99)
+	var won: bool=rng.randf()<LOTTERY_FIRST_CHANCE;var pool: Array=range(1,100);pool.erase(number);var cells: Array=[]
+	for i in range(6):cells.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+	if won:cells[rng.randi_range(0,5)]=number
+	var reward: StringName=first if won else LOTTERY_OTHER[rng.randi_range(0,LOTTERY_OTHER.size()-1)]
+	var out: Dictionary={"reward":reward,"first":first,"number":number,"cells":cells,"won":won}
+	var grades: Dictionary={&"legendary3":&"legendary",&"ancient":&"ancient",&"common":&"common"}
+	if grades.has(reward):
+		var count: int=3 if reward==&"legendary3" else 1;var kinds: Array=ItemRewards.roll(rng,{grades[reward]:1.0},count,ItemRewards.owned_legendaries(guild.state))
+		# Run out of 전설 the guild does not own yet: the rest come as 영웅.
+		if kinds.size()<count:kinds.append_array(ItemRewards.roll(rng,{&"epic":1.0},count-kinds.size(),kinds))
+		out["items"]=kinds.map(func(k):return inventory.give(k).item_id)
+	elif String(reward).begins_with("tokens"):var tokens: int=int(String(reward).trim_prefix("tokens"));guild.state.tokens+=tokens;out["tokens"]=tokens
+	elif String(reward).begins_with("gold"):var gold: int=int(String(reward).trim_prefix("gold"));guild.state.gold+=gold;out["gold"]=gold
+	return out
 ## Material gear fills the lead in grade order (ItemTuning.GEAR_PRIORITY): 고대 > 전설 > 영웅 > 희귀 > 일반.
 const GEAR_PRIORITY = ItemTuning.GEAR_PRIORITY
 ## A unit can promote with two more living units of the same character and star rank.

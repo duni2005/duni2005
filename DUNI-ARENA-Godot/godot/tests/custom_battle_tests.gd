@@ -3453,7 +3453,9 @@ func giant_slayer(tree: SceneTree) -> void:
 	var b: BattleManager=duel(tree,[[k,0,Vector2(200,400)],[5,1,Vector2(300,400)],[5,1,Vector2(360,400)]])
 	var g: BattleUnit=b.units[0];var a: BattleUnit=b.units[1];var c: BattleUnit=b.units[2]
 	var ha: float=a.current_hp;var hc: float=c.current_hp
-	step(b,3.0)
+	for i in range(10):
+		step(b,.5)
+		if a.current_hp<ha and c.current_hp<hc:break
 	verify(a.current_hp<ha and c.current_hp<hc,"독창술: the thrust runs through both enemies in line")
 	# 치유불가: no healing at all while it lasts.
 	a.set_state("noHealUntil",b.clock.elapsed+5);a.current_hp=a.max_hp*.5

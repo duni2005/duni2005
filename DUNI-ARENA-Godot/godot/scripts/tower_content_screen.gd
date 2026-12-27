@@ -166,6 +166,12 @@ func _action(action: StringName,options: Dictionary={}) -> void:
 	if result.ok:
 		# Spending already shows in the wallet animation and the action's toast; no "GOLD -n" line.
 		status.text=""
+		# The lottery ticket is scratched over the room before anything else shows.
+		if action==&"event" and options.get("choice")==&"lottery":
+			leaving=true;wallet.updates_suspended=true
+			await LotteryShow.open(get_tree(),result.outcome,_lottery_text(result.outcome)).finished
+			if not is_instance_valid(self):return
+			leaving=false;wallet.updates_suspended=false
 		# A reroll deals the new candidates face-down and flips them over.
 		if action==&"reroll":deal_cards=true
 		_present_action(action,result.get("outcome",{}))
@@ -545,14 +551,19 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"gambler":render_gambler(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
-		else:_result("gold","복권 당첨","온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD,[_event_reward_text(node.event.outcome)])
+		else:
+			var o: Dictionary=node.event.outcome;var miss: bool=StringName(o.get("reward",&""))==&"miss"
+			_result("gold","1등 당첨!" if o.get("won",false) else "꽝" if miss else "복권 보상","온천 복권 1등에 당첨되었습니다." if o.get("won",false) else "다음 기회에 다시 도전하세요." if miss else "온천 복권에서 보상을 얻었습니다.",ArenaUI.GOLD if not miss else Color("8a8fa8"),[] if miss else [_lottery_text(o)])
 		return
 	var grid: GridContainer=_event_choices(node.event.choices.size())
-	var options: Dictionary={&"bathe":["온천에 들어가기","HP +10% · 궁극기 +10%","hotSpring"],&"lottery":["온천 복권 구매","무작위 보상","gold"],&"heal":["플레이어 회복","HP +10","player_hp"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
+	var options: Dictionary={&"bathe":["온천에 들어가기","HP +10% · 궁극기 +10%","hotSpring"],&"lottery":["온천 즉석 복권","긁어서 확인 · 1등 4%","gold"],&"heal":["플레이어 회복","HP +10","player_hp"],&"guild":["생존 유닛 회복","HP +17%","rest"],&"gold":["자원 획득","골드 +300 · 토큰 +1","gold"],&"loot":["무작위 아이템" if node.event.treasure_kind==&"item" else "무작위 전략카드","아이템 1개" if node.event.treasure_kind==&"item" else "전략카드 1장","supply" if node.event.treasure_kind==&"item" else "prediction"]}
 	for choice in node.event.choices:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
 		c.disabled=choice==&"lottery" and controller.guild.state.gold<TowerContentService.HOT_SPRING_COST
+## The lottery's reward: item names when it gave items.
+func _lottery_text(outcome: Dictionary) -> String:
+	return _event_reward_text(outcome) if outcome.has("items") else LotteryShow.reward_name(outcome.get("reward",""))
 func _event_reward_text(outcome: Dictionary) -> String:
 	if outcome.has("member_id"):
 		var member: GuildMemberState=controller.guild.get_member(outcome.member_id)
@@ -693,6 +704,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"dismiss":
 		var returned: int=outcome.get("returned",[]).size()
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
+	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)
 func _item_name(id: int) -> String:

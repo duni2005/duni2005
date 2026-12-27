@@ -282,6 +282,11 @@ func combat_scale() -> float:
 	return permanent*SynergyCatalog.monster_size(self)*base_body_scale*(.65 if s.has("curseTime") and state_value("curseTime")>0 else 1)*(1+(state_value("leapHeight") if s.has("leapHeight") else 0.0))
 
 var movement_phase: float = 0
+## Thinking at 30 per second (BattleManager.simulate_common): the step it last reached its
+## decisions on, the time gathered since it last decided, and the velocity it coasts on between.
+var ai_reached: int = -10
+var ai_time: float = 0
+var ai_velocity: Vector2 = Vector2.ZERO
 var equipment_fang_kills: int = 0
 var fang_count: int = 0
 var opening_awl_count: int = 0
