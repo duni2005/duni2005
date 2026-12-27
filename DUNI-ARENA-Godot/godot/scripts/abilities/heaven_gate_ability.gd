@@ -13,17 +13,19 @@ const WARD_MAGIC: float = .3
 const WARD_ALLIES: int = 3
 const WARD_TIME: float = 5.0
 const WARD_RADIUS: float = 64.0
-const SHIELD_TIME: float = 5.0
+## 0.116.140: the 보호막 it gives fades: HIT_SHIELD_TIME s from a hit, WARD_SHIELD_TIME s from 파수꾼.
+const HIT_SHIELD_TIME: float = 2.0
+const WARD_SHIELD_TIME: float = 4.0
 
 static func _star(u) -> int:return clampi(u.combat_stats.stars if u.combat_stats != null else 0, 0, 2)
 static func hit_shield(u) -> float:return HIT_SHIELD[_star(u)] + UnitStatTable.damage_stat(u, &"magic") * HIT_MAGIC
 static func ward_shield(u) -> float:return WARD_SHIELD[_star(u)] + UnitStatTable.damage_stat(u, &"magic") * WARD_MAGIC
 static func warded(v) -> bool:return is_instance_valid(v.battle) and v.state_value("wardUntil") > v.battle.clock.elapsed
-static func _shield(v, amount: float) -> void:
-	v.shield_hp += amount;v.shield_remaining = maxf(v.shield_remaining, SHIELD_TIME)
+static func _shield(v, amount: float, time: float) -> void:
+	v.shield_hp += amount;v.shield_remaining = maxf(v.shield_remaining, time)
 func melee_hit(u, _attack, t, out) -> void:
 	if out == null or out.avoided or out.parried or out.ignored:return
-	_shield(u, hit_shield(u))
+	_shield(u, hit_shield(u), HIT_SHIELD_TIME)
 	u.battle.emit_combat_event(&"gate_guard", u.position, {"actor_id": u.battle_id, "angle": (t.position - u.position).angle()})
 func can_ultimate(u, _t) -> bool:return true
 func defensive_ultimate() -> bool:return true
@@ -33,7 +35,7 @@ func release_ultimate(u, _a: Dictionary, _dt: float) -> bool:
 	allies.sort_custom(func(a, b):return a.position.distance_squared_to(u.position) < b.position.distance_squared_to(u.position))
 	var amount: float = ward_shield(u)
 	for v in allies.slice(0, WARD_ALLIES):
-		_shield(v, amount)
+		_shield(v, amount, WARD_SHIELD_TIME)
 		v.set_state("wardUntil", u.battle.clock.elapsed + WARD_TIME);v.set_state("wardBy", u.battle_id + 1)
 		u.battle.emit_combat_event(&"gate_ward", v.position, {"actor_id": v.battle_id, "from": CharacterPersistence.point(u.position)})
 	u.battle.emit_combat_event(&"gate_call", u.position, {"actor_id": u.battle_id})

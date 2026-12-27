@@ -2182,7 +2182,7 @@ func enemy_items_0997() -> void:
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
 	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and is_equal_approx(float(ClearRewards.AMOUNTS.restore[&"common"]),.10),"conquest player HP +5%; clear-reward unit HP 10% from 일반 (0.99.48)")
-	verify(TowerMapGenerator.average_level(14)==29 and TowerMapGenerator.average_level(19)==39 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
+	verify(TowerMapGenerator.average_level(0)==2 and TowerMapGenerator.average_level(4)==9 and TowerMapGenerator.average_level(14)==33 and TowerMapGenerator.average_level(19)==44 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=5;var most: int=0
 	for n in range(200):most=maxi(most,g.enemy_count(RoomType.BATTLE,14))
 	verify(most==10 and g.enemy_count(RoomType.BATTLE,0)<=4,"normal rooms: at most 10 enemies on floor 15")
@@ -2827,7 +2827,7 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(is_equal_approx(HeavenGateAbility.hit_shield(hgk),10+UnitStatTable.damage_stat(hgk,&"magic")*.1) and is_equal_approx(HeavenGateAbility.ward_shield(hgk),30+UnitStatTable.damage_stat(hgk,&"magic")*.3),"천국 문지기: 보호막 10 / 30 + 마법 피해량 10% / 30%")
 	hgk.combat_stats.stars=2;verify(is_equal_approx(HeavenGateAbility.hit_shield(hgk),80+UnitStatTable.damage_stat(hgk,&"magic")*.1) and is_equal_approx(HeavenGateAbility.ward_shield(hgk),250+UnitStatTable.damage_stat(hgk,&"magic")*.3),"…★2: 80 / 250");hgk.combat_stats.stars=0
 	var ghit:=DamageOutcome.new();var g_s0: float=hgk.shield_hp;hgk.ability.melee_hit(hgk,null,hgb.units[5],ghit);hgk.ability.melee_hit(hgk,null,hgb.units[5],ghit)
-	verify(is_equal_approx(hgk.shield_hp-g_s0,2*HeavenGateAbility.hit_shield(hgk)),"…shield per enemy hit")
+	verify(is_equal_approx(hgk.shield_hp-g_s0,2*HeavenGateAbility.hit_shield(hgk)) and hgk.shield_remaining<=HeavenGateAbility.HIT_SHIELD_TIME+.01,"…shield per enemy hit, for 2 s")
 	hgk.ability.release_ultimate(hgk,{},0)
 	var g_guarded:=hgb.units.filter(func(v):return HeavenGateAbility.warded(v))
 	verify(g_guarded.size()==3 and not hgb.units[4] in g_guarded and not hgk in g_guarded and g_guarded.all(func(v):return v.shield_hp>=HeavenGateAbility.ward_shield(hgk)-.01),"파수꾼: the 3 nearest allies get 보호막 and 파수꾼의 보호")

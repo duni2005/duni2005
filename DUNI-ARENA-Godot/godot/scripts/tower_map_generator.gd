@@ -27,8 +27,10 @@ static func room_count(depth: int) -> int: return 6 + floori(maxi(0,depth)/3.0)
 ## Enemy level per floor (web 1.6; 0.99.8 balance: LEVEL_PER_FLOOR, with fewer normal-room enemies; 0.99.35: 2.0 → 1.75).
 const LEVEL_PER_FLOOR: float = 1.75
 ## 0.99.40: from chapter 2 (floor 6) each floor adds LEVEL_PER_FLOOR_LATE more on top.
-const LEVEL_PER_FLOOR_LATE: float = .4
-static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+(maxi(0,depth-4)*LEVEL_PER_FLOOR_LATE if UnitBalance.enabled else 0.0)+.5))
+## 0.116.140: .4 -> .6, and every floor starts LEVEL_BASE levels higher.
+const LEVEL_PER_FLOOR_LATE: float = .6
+const LEVEL_BASE: int = 2
+static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+(maxi(0,depth-4)*LEVEL_PER_FLOOR_LATE+LEVEL_BASE if UnitBalance.enabled else 0.0)+.5))
 static func quotas(count: int) -> Dictionary:
 	var combat: int=mini(count,floori(count*.4+.5))
 	var rest: int=mini(count-combat,maxi(1,floori(count*.15+.5)))
