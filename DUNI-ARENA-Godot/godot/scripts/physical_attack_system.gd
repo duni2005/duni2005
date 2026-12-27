@@ -12,6 +12,10 @@ static func point_distance(point: Vector2, a: Vector2, b: Vector2) -> float:
 	return point.distance_to(Geometry2D.get_closest_point_to_segment(point,a,b))
 static func segments_touch(a: Vector2,b: Vector2,c: Vector2,d: Vector2,radius: float) -> bool:
 	return Geometry2D.segment_intersects_segment(a,b,c,d) != null or minf(minf(point_distance(a,c,d),point_distance(b,c,d)),minf(point_distance(c,a,b),point_distance(d,a,b))) <= radius
+## 0.116.142: a shot hits a unit when it touches the unit's round icon (UNIT_BODY × scale), not
+## only its centre: half the shot's radius (its glowing core) plus the icon radius.
+const UNIT_BODY: float = 25.0
+static func shot_touch(radius: float, scale: float) -> float:return radius * .5 + UNIT_BODY * scale
 static func contact_time(a: Vector2, va: Vector2, b: Vector2, vb: Vector2, radius: float, delta: float) -> float:
 	var relative: Vector2 = a-b
 	var speed: Vector2 = va-vb
@@ -149,7 +153,7 @@ static func slice(battle,delta: float) -> void:
 			if not target.alive or target.team == a.team or a.hit_ids.has(target.battle_id): continue
 			# Too far to touch this slice: skip the costlier checks (cheapest first, same outcome).
 			var scale: float = target.combat_scale()
-			var touch: float = maxf(2,a.radius+27*(scale-1)) if projectile else 27*scale+a.path_width
+			var touch: float = shot_touch(a.radius,scale) if projectile else 27*scale+a.path_width
 			if a_at.distance_to(target.position)-a_reach > touch+1: continue
 			if target.unavailable(): continue
 			if grapple != null and grapple != target.actor_id(): continue

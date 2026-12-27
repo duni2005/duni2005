@@ -132,7 +132,7 @@ func projectile_threat(unit) -> Dictionary:
 		var horizon: float = StanceRules.pick(unit,StanceRules.HORIZON,StanceRules.CAUTIOUS_HORIZON,StanceRules.RUSH_HORIZON)
 		if projectile_notices[arrow.projectile_id]>chance or time>horizon: continue
 		var miss: float = (relative+speed*time).length()
-		if miss>arrow.hit_radius: continue
+		if miss>PhysicalAttackSystem.shot_touch(arrow.hit_radius,unit.combat_scale()): continue
 		var danger: float = (48-miss)/(time+.12)
 		if worst.is_empty() or danger>worst.danger: worst={"arrow":arrow,"time":time,"danger":danger}
 	for id in projectile_notices.keys():

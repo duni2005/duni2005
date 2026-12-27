@@ -13,7 +13,7 @@ extends CharacterAbility
 ## surgeCutUntil, echoPulse / surgePulse (time to the next pulse).
 const WAVE_EVERY: float = 2.2
 const WAVE_SPEED: float = 430.0
-const ULT_SHOTS: int = 3
+const ULT_SHOTS: int = 4
 const STACKS: int = 5
 const BUFF_TIME: float = 5.0
 const PULSE: float = .5
@@ -44,15 +44,27 @@ func tick(u, dt: float) -> void:
 	if clock >= WAVE_EVERY:
 		clock -= WAVE_EVERY;volley(u, 1, &"basic")
 	u.set_state("waveClock", clock)
-func _pick(u, pool: Array):return pool[u.battle.rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else null
+## `count` different random units of `pool` (the same ones again only when there are fewer).
+func _picks(u, pool: Array, count: int) -> Array:
+	var out: Array = []
+	if pool.is_empty():return out
+	var bag: Array = []
+	while out.size() < count:
+		if bag.is_empty():
+			bag = pool.duplicate()
+			for i in range(bag.size() - 1, 0, -1):
+				var j: int = u.battle.rng.randi_range(0, i);var x = bag[i];bag[i] = bag[j];bag[j] = x
+		out.append(bag.pop_back())
+	return out
 ## `count` shots at random allies and `count` at random enemies.
 func volley(u, count: int, key: StringName) -> void:
-	var allies: Array = u.friends().filter(func(v):return v.alive and v != u)
-	var foes: Array = u.enemies(false).filter(func(e):return e.alive and not e.unavailable())
+	var allies: Array = _picks(u, u.friends().filter(func(v):return v.alive and v != u), count)
+	var foes: Array = _picks(u, u.enemies(false).filter(func(e):return e.alive and not e.unavailable()), count)
 	for i in range(count):
 		for side in [0, 1]:
-			var t = _pick(u, allies if side == 0 else foes)
-			if t == null:continue
+			var list: Array = allies if side == 0 else foes
+			if i >= list.size():continue
+			var t = list[i]
 			var kind: String = "waveAlly" if side == 0 else "waveFoe"
 			shoot(u, (t.position - u.position).angle(), UnitStatTable.raw(u, key) if side == 1 else 0.0, {"dmg": key, "kind": kind, "speed": WAVE_SPEED, "radius": 14, "offset": 20, "life": 4.0, "impulse": 40, "lock": t.actor_id(), "target": t.actor_id(), "ultimate": key != &"basic"})
 	u.battle.emit_combat_event(&"wave_cast", u.position, {"actor_id": u.battle_id, "ultimate": key != &"basic"})

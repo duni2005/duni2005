@@ -791,6 +791,7 @@ func attack_speed_pace(tree: SceneTree) -> void:
 				if u.team==0:released+=u.combat.attacks_released
 			b.queue_free()
 		rates.append(released)
+	verify(is_equal_approx(PhysicalAttackSystem.shot_touch(12,1),31) and is_equal_approx(PhysicalAttackSystem.shot_touch(12,2),56),"판정: a shot hits when it touches the round icon (radius 25 × scale)")
 	var kb_shot: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"projectile"]},120);var kb_melee: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"melee"]},300)
 	var kb_ult: float=KnockbackController.scale_for({"skill":&"ultimate","tags":[&"projectile"]},300);var kb_heavy: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"projectile"]},500)
 	verify(is_equal_approx(kb_melee,.7) and is_equal_approx(kb_shot,.385) and is_equal_approx(kb_ult,.7) and is_equal_approx(kb_heavy,.7),"넉백: every attack ×0.7, basic shots ×0.385 (ultimates and heavy shots ×0.7)")
@@ -2802,7 +2803,9 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(shots.size()==2 and shots.any(func(p):return p.kind=="waveAlly") and shots.any(func(p):return p.kind=="waveFoe"),"파동: one homing shot at an ally, one at an enemy")
 	var before2: int=bb.projectiles.size();bx.ability.release_ultimate(bx,{},0)
 	var ult_shots: Array=bb.projectiles.slice(before2)
-	verify(ult_shots.size()==6 and ult_shots.filter(func(p):return p.kind=="waveAlly").size()==3,"성운의 순환: 3 at allies, 3 at enemies")
+	var foe_ids: Dictionary={}
+	for shot in ult_shots.filter(func(q):return q.kind=="waveFoe"):foe_ids[shot.metadata.target]=true
+	verify(ult_shots.size()==8 and ult_shots.filter(func(p):return p.kind=="waveAlly").size()==4 and foe_ids.size()==3,"성운의 순환: 4 at allies, 4 at enemies (all 3 enemies, one twice)")
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -4961,14 +4964,15 @@ func custom_turning(tree: SceneTree) -> void:
 func giant_slime(tree: SceneTree) -> void:
 	var GS=load("res://scripts/abilities/giant_slime_ability.gd")
 	var cs:=CustomBattleScreen.new();tree.root.add_child(cs)
-	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(400,400));cs.setup.add(0,2,Vector2(460,400))
+	# The foe stands inside the burst but out of the spray's first step (shots hit on touching the icon).
+	cs.setup.add(CharacterCatalog.GIANT_SLIME,1,Vector2(400,400));cs.setup.add(0,2,Vector2(505,400))
 	cs.start_battle();var b: BattleManager=cs.battle;b.set_physics_process(false)
 	b.simulate(1.0/60)
 	var giant: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
 	var big: float=giant.combat_scale();var dmg0: float=giant.combat_stats.physical_damage;var hp0: float=giant.max_hp
 	var foe_hp: float=foe.current_hp
 	for u in [giant,foe]:u.defense_cooldown=99;u.stance=CombatStance.NORMAL;u.parry_cooldown=99
-	b.damage_resolver.resolve(foe,giant,giant.current_hp*10,{})
+	b.damage_resolver.resolve(foe,giant,giant.current_hp*10,{"fixed":true})
 	var shots: int=b.projectiles.filter(func(p):return p.kind=="slimeBlob").size()
 	b.simulate(1.0/60)
 	var slimes: Array=b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME)
