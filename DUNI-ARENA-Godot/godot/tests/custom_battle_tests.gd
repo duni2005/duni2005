@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==89 and CharacterCatalog.playable().size()==75,"89 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==90 and CharacterCatalog.playable().size()==76,"90 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==89,"all 89 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==90,"all 90 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==75,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==76,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2789,6 +2789,25 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(fgf.state_value("frozenTime")>0 and is_equal_approx(fgf.current_hp,9999),"…with no 빙결 스택: frozen, no damage")
 	verify(UnitRarity.tier(CharacterCatalog.FROST_GHOST)==1 and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.RESONANCE),"서리귀 일반 · 금단의 기술 · 원소공명")
 	fgb.free()
+	# 지켜보는자: 응시 on the nearest enemy (받는 치유 -40%, damage every 2 s, faster with attack speed); 경외감 roots it and drains its gauge.
+	var wb:=duel(tree,[[CharacterCatalog.WATCHER_EYE,0,Vector2(150,400)],[0,1,Vector2(400,400)],[0,1,Vector2(650,400)]])
+	var we: BattleUnit=wb.units[0];var near: BattleUnit=wb.units[1];var far2: BattleUnit=wb.units[2];wb.started=true
+	near.current_hp=near.max_hp*.3
+	we.ability.tick(we,.01)
+	verify(WatcherAbility.target_of(we)==near and WatcherAbility.gazed(near) and not WatcherAbility.gazed(far2) and not we.ability.can_attack(we,near),"억압하는 시선: 응시 on the nearest enemy only; no attack of its own")
+	var hg: float=CharacterAbility.restore_hp(near,20);var gid: float=near.state_value("gazedBy");near.set_state("gazedBy",0);var hn: float=CharacterAbility.restore_hp(near,20);near.set_state("gazedBy",gid)
+	verify(hn>0 and is_equal_approx(hg,hn*.6),"응시: 받는 치유 -40% (%.1f vs %.1f)"%[hg,hn])
+	var spd: float=EquipmentCombatEffects.attack_speed(we);var h1: float=near.current_hp
+	we.ability.tick(we,WatcherAbility.TICK/spd*.9);verify(near.current_hp==h1,"…no damage before 2 s")
+	we.ability.tick(we,WatcherAbility.TICK/spd*.15);verify(near.current_hp<h1,"…damage every 2 s (÷ attack speed)")
+	var fast: float=we.state_value("gazeClock");we.combat_stats.attack_speed*=2;we.set_state("gazeClock",0);we.ability.tick(we,.5)
+	verify(we.state_value("gazeClock")>.5*spd*1.9,"…attack speed makes it tick faster")
+	near.ultimate_gauge=80;we.ability.release_ultimate(we,{},0)
+	verify(near.state_value("rootedUntil")>=wb.clock.elapsed+2.99 and is_equal_approx(near.ultimate_gauge,50),"경외감: 속박 3초, 궁극기 게이지 -30")
+	near.receive_damage(99999,we);we.ability.tick(we,.01)
+	verify(WatcherAbility.target_of(we)==far2,"…when it falls, 응시 moves to the next nearest")
+	verify(UnitRarity.tier(CharacterCatalog.WATCHER_EYE)==3 and SynergyCatalog.of(CharacterCatalog.WATCHER_EYE).has(SynergyCatalog.WATCHER) and SynergyCatalog.of(CharacterCatalog.WATCHER_EYE).has(SynergyCatalog.ARCANE),"지켜보는자 희귀 · 감시자 · 비전")
+	wb.free()
 	# 고블린: 강탈 takes an item of the strongest foe (back when it falls); gold per 5th attack and per foe dashed through.
 	var gob:=duel(tree,[[CharacterCatalog.GOBLIN,0,Vector2(150,400)],[0,1,Vector2(450,400)],[4,1,Vector2(600,700)]])
 	var gb: BattleUnit=gob.units[0];var rich: BattleUnit=GoblinAbility.strongest(gb);var gem: ItemData=ItemCatalog.all().values().filter(func(i):return i is ItemData and i.hp_bonus>0)[0]

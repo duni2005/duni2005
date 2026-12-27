@@ -136,7 +136,9 @@ static func healing(u) -> float:return POISON_HEAL if u.state_value("poisonStack
 static func healing_received(u) -> float:
 	# 사냥꾼의 안개 (검은 사냥꾼's 시련): every foe of a 검은 사냥꾼 heals less.
 	var fog: float = TrialCatalog.HUNTER_FOG_HEAL if TrialEffects.on(u.battle, &"hunter_fog") and u.battle.units.any(func(v):return v.data.type_id == CharacterCatalog.BLACK_HUNTER and v.team != u.team) else 1.0
-	return fog * (PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0)
+	# 응시 (지켜보는자): 받는 치유 -40%.
+	var gaze: float = 1 - WatcherAbility.GAZE_HEAL_CUT if WatcherAbility.gazed(u) else 1.0
+	return fog * gaze * (PARASITE_HEAL if u.state_value("parasitized") > 0 else 1.0)
 ## 치유불가 (거인 척결자 적혈독): no healing of any kind until noHealUntil.
 static func heal_blocked(u) -> bool:return u != null and is_instance_valid(u.battle) and (u.state_value("noHealUntil") > u.battle.clock.elapsed or GapItems.no_heal(u))
 

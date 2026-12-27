@@ -1080,6 +1080,21 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
 				"blade_curse_hit":
 					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
+				"gaze_mark":
+					# 억압하는 시선: a golden glare reaches the chosen enemy and an eye opens over it.
+					var gm_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("grudge_wisp",gm_from,Color("ffe6a0"),0,.4);effects[-1]["to"]=e.point;effects[-1]["tint"]=true
+					add_effect("slime_ring",e.point,Color("ffe6a0"),60,.5);particles.burst(e.point,Color("ffe6a0"),12,200,-PI*.5,"spark",true)
+				"gaze_tick":
+					add_effect("slime_ring",e.point,Color("ffd27a"),34,.3);particles.burst(e.point,Color("fff2c0"),6,140,-PI*.5,"spark",false)
+				"gaze_awe":
+					# 경외감: the eye flares wide, golden chains lock the target, its ultimate power drains away.
+					var ga_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("grudge_wisp",ga_from,Color("ffe6a0"),0,.45);effects[-1]["to"]=e.point;effects[-1]["tint"]=true
+					add_effect("ult_flash",e.point,Color("ffe6a0"),140,.45);add_effect("hero_shock",e.point,Color("ffc34a"),170,.6)
+					add_effect("hunter_lock",e.point,Color("ffc34a"),80,1.0)
+					particles.burst(e.point,Color("d7b6ff"),16,160,-PI*.5,"mote",true);particles.burst(e.point,Color("ffe6a0"),18,320,0,"spark",true)
+					camera.impact(5,e.point)
 				"frost_breath":
 					# 혹한의 숨결: a cold gasp at the mouth — frost motes and a pale ring.
 					var fb_a: float=float(e.metadata.get("angle",0))
@@ -1585,6 +1600,20 @@ func _draw_battle() -> void:
 			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
 			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
 			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
+	# 응시: a faint golden glare from the 지켜보는자 to its target, and an eye watching over that target.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or u.data.type_id!=CharacterCatalog.WATCHER_EYE:continue
+		var gt=WatcherAbility.target_of(u)
+		if gt==null:continue
+		var gk: float=clampf(u.state_value("gazeClock")/WatcherAbility.TICK,0,1)
+		draw_line(u.position,gt.position,Color("ffe6a0",.12+.1*gk),2+2*gk,VfxArt.aa)
+		var ge: Vector2=gt.position+Vector2(0,-58*gt.combat_scale());var gw: float=15+sin(real_age*3)*1.5
+		VfxArt.glow(self,ge,26+10*gk,Color("ffc34a"),.35+.35*gk)
+		var lid:=PackedVector2Array()
+		for i in range(17):
+			var q: float=i/16.0*TAU;lid.append(ge+Vector2(cos(q)*gw,sin(q)*gw*.45))
+		draw_colored_polygon(lid,Color("fff2c0",.9));draw_circle(ge,gw*.36,Color("ffc34a"));draw_circle(ge,gw*.17,Color("1a1020"))
+		draw_polyline(lid,Color("9a6a1a",.9),1.5,VfxArt.aa)
 	# 혹한의 숨결: the freezing mist puffs, drifting, slowing and fading out.
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id!=CharacterCatalog.FROST_GHOST:continue
@@ -1910,8 +1939,9 @@ func _draw_battle() -> void:
 			var dir: Vector2=(to-e.point);var n: Vector2=dir.normalized().orthogonal();var pts:=PackedVector2Array()
 			for i in range(13):
 				var q: float=reach*i/12.0;pts.append(e.point+dir*q+n*sin(q*12+t*20)*10*(1-q))
-			draw_polyline(pts,Color("2a3a9a",.6*f),12,VfxArt.aa);draw_polyline(pts,Color("6a8cff",.9*f),5,VfxArt.aa);draw_polyline(pts,Color("e6f8ff",f),2,VfxArt.aa)
-			VfxArt.glow(self,pts[pts.size()-1],24,Color("9fe4ff"),.9*f)
+			var gold: bool=e.get("tint",false)
+			draw_polyline(pts,Color("9a6a1a" if gold else "2a3a9a",.6*f),12,VfxArt.aa);draw_polyline(pts,Color("ffc34a" if gold else "6a8cff",.9*f),5,VfxArt.aa);draw_polyline(pts,Color("fff6dc" if gold else "e6f8ff",f),2,VfxArt.aa)
+			VfxArt.glow(self,pts[pts.size()-1],24,Color("ffe6a0" if gold else "9fe4ff"),.9*f)
 		elif e.kind=="support_glint":
 			# A golden spark left on the round's path, shrinking as it fades.
 			var f: float=1-t;VfxArt.glow(self,e.point,e.radius*(1.4-t*.6),Color("ffc34a"),.7*f);draw_circle(e.point,3.2*f,Color("fff6dc",f))
