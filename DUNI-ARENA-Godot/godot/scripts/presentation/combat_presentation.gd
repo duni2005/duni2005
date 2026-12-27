@@ -392,6 +392,8 @@ func _death(u,source) -> void:
 func _count_kill(victim,source) -> void:
 	kill_streaks.erase(victim.actor_id())
 	if source==null or not source.alive:return
+	# 0.116.151: 소환수 are not part of kill streaks, as killer or as victim.
+	if source.data.type_id in CharacterCatalog.SUMMON_TYPES or victim.data.type_id in CharacterCatalog.SUMMON_TYPES:return
 	# 슬라임 (and 분열 시련): only the last of a split family counts toward a kill streak.
 	if TrialEffects.family_alive(victim):return
 	var previous: Dictionary=kill_streaks.get(source.actor_id(),{})

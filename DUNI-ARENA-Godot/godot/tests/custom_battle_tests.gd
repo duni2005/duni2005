@@ -439,6 +439,14 @@ func multikill(tree: SceneTree) -> void:
 	b.clock.elapsed+=5;p._count_kill(b.units[3],killer);verify(p.multi_banner.get("count")==3,"chain keeps going inside the window")
 	b.clock.elapsed+=7;p._count_kill(b.units[4],killer);verify(p.multi_banner.get("count")==3,"a kill after 6s starts a new chain")
 	p._count_kill(killer,b.units[4]);verify(not p.kill_streaks.has(killer.actor_id()),"a dead killer's streak ends")
+	# 0.116.151: 소환수 are not part of kill streaks, as killer or as victim.
+	var sb:=duel(tree,[[CharacterCatalog.WILD_BEAST,0,Vector2(100,100)],[1,1,Vector2(700,100)],[1,1,Vector2(700,300)],[0,0,Vector2(100,500)],[CharacterCatalog.HOUND,1,Vector2(700,500)],[CharacterCatalog.HOUND,1,Vector2(700,700)]])
+	var sp:=CombatPresentation.new();sp.battle=sb
+	sp._count_kill(sb.units[1],sb.units[0]);sp._count_kill(sb.units[2],sb.units[0])
+	sp._count_kill(sb.units[4],sb.units[3]);sp._count_kill(sb.units[5],sb.units[3])
+	verify(sp.multi_banner.is_empty() and sp.kill_streaks.is_empty(),"소환수: no kill streak for a summon's kills or for killing summons")
+	verify(UnitRarity.label(CharacterCatalog.SHOTGUN_MASTER)=="보스" and UnitRarity.label(CharacterCatalog.HOUND)=="소환수" and UnitRarity.color(CharacterCatalog.SHOTGUN_MASTER)==Color("ff4d4d") and UnitRarity.label(0)==UnitRarity.NAMES[UnitRarity.tier(0)],"등급: 보스 (red) and 소환수 (white) shown as their own grades")
+	sp.free();sb.queue_free()
 	verify(CombatPresentation.MULTI_KILL_NAMES[6]=="헥사 킬","names run up to hexa kill")
 	p.free();b.queue_free()
 func stairs() -> void:
@@ -4759,7 +4767,7 @@ func unit_icon_rims() -> void:
 		hues.sort();sats.sort()
 		var want: Color=UnitRarity.color(t);var h: float=hues[hues.size()/2];var s: float=sats[sats.size()/2]
 		var dh: float=absf(h-want.h);dh=minf(dh,1-dh)
-		var ok: bool=s<.3 if UnitRarity.tier(t)==1 else (s>=.3 and dh<.06)
+		var ok: bool=s<.3 if UnitRarity.tier(t)==1 and UnitRarity.grade(t)<=5 or UnitRarity.grade(t)==UnitRarity.GRADE_SUMMON else (s>=.3 and dh<.06)
 		if not ok:wrong.append(t)
 	verify(wrong.is_empty(),"아이콘 규칙: every unit icon rim is its grade colour (wrong: %s)"%[wrong])
 

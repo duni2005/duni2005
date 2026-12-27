@@ -71,8 +71,8 @@ const SHOP_TYPES: Array=["product","recruit"]
 ## Top tone of each grade's face gradient (unit tier 1-5, item grade): dark, and a step off the
 ## grade's own hue (일반 blue-grey, 고급 green-tinged blue, 전설 yellow-brown).
 ## Light motes drifting down from the top of the face from 희귀 up (GRADE_SPARKLE: 0-1, 전설 the most).
-const GRADE_SPARKLE: Dictionary={3:.35,4:.6,5:1.0,&"rare":.35,&"epic":.6,&"legendary":1.0,&"ancient":1.0,&"special":.6}
-const GRADE_TONES: Dictionary={1:Color("34445e"),2:Color("1c4462"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
+const GRADE_SPARKLE: Dictionary={UnitRarity.GRADE_BOSS:.8,UnitRarity.GRADE_SUMMON:.2,3:.35,4:.6,5:1.0,&"rare":.35,&"epic":.6,&"legendary":1.0,&"ancient":1.0,&"special":.6}
+const GRADE_TONES: Dictionary={UnitRarity.GRADE_BOSS:Color("5c1c22"),UnitRarity.GRADE_SUMMON:Color("4a5060"),1:Color("34445e"),2:Color("1c4462"),3:Color("24346e"),4:Color("4a2a66"),5:Color("5c4318"),
 	&"common":Color("34445e"),&"rare":Color("24346e"),&"epic":Color("4a2a66"),&"legendary":Color("5c4318"),&"ancient":Color("5a1e2c"),&"special":Color("521e5e"),&"legacy":Color("383b4a")}
 const RARITY_TYPES: Array=["member","deploy_member","mini_member","revival_member","promotion_member","library","recruit"]
 ## Cards that answer a tap or a selection by easing a little larger (the lift): the unit cards
@@ -443,9 +443,9 @@ func _draw() -> void:
 		return
 	# Grade cards: the face is drawn behind the card by the wave shader (the grade's companion tone
 	# rising in soft waves); the style box then only adds its border.
-	var tone: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.tier(type_id),Color(0,0,0,0)) if grade_col.a>0 and not dead else Color(0,0,0,0)
+	var tone: Color=GRADE_TONES.get(item_grade if item_grade!=&"" else UnitRarity.grade(type_id),Color(0,0,0,0)) if grade_col.a>0 and not dead else Color(0,0,0,0)
 	if tone.a>0:
-		var grade_key=item_grade if item_grade!=&"" else UnitRarity.tier(type_id)
+		var grade_key=item_grade if item_grade!=&"" else UnitRarity.grade(type_id)
 		_wave_face(cached_style.bg_color,tone.lightened(.12) if active or hovered else tone,cached_style.shadow_color,lip,held,opened,float(GRADE_SPARKLE.get(grade_key,0.0)),grade_col.lightened(.35))
 		var border_only: StyleBoxFlat=cached_style.duplicate();border_only.bg_color.a=0;border_only.shadow_color.a=0
 		draw_style_box(border_only,Rect2(Vector2.ONE,size-Vector2.ONE*2))

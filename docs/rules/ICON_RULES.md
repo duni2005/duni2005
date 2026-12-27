@@ -52,3 +52,4 @@
 - Every lit frame shades toward the bottom: the outer line brightens in a matching tone, the dark band inside it shifts its hue a little, and the face darkens slightly.
 - A tint rises from the bottom of every lit face in a neighbouring hue of the synergy colour (보조: barely saturated and fainter).
 - Unlit badges stay a dark outline. All drawn by `SynergyCatalog.draw_badge`.
+- 보스 icons use a red rim (ff4d4d), 소환수 icons a white rim (f4f6fa) (`UnitRarity.SPECIAL_COLORS`).

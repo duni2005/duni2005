@@ -215,7 +215,7 @@ func _gear_rows() -> Array:
 ## a ColorRect sized to the whole panel inside its outline (again after every container sort,
 ## which would otherwise squeeze it into the content margins).
 func _add_wave(face: Color) -> void:
-	var tier: int = UnitRarity.tier(type_id)
+	var tier: int = UnitRarity.grade(type_id)
 	wave = ColorRect.new();wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new();m.shader = ArenaCard.WAVE_SHADER;wave.material = m
 	m.set_shader_parameter("face", face);m.set_shader_parameter("tone", Color(ArenaCard.GRADE_TONES.get(tier, Color(0, 0, 0, 0)), .75))
