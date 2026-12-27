@@ -40,8 +40,9 @@ static func cross(c: CanvasItem,p: Vector2,length: float,width: float,color: Col
 	for k in range(points):
 		var long: bool=points==4 or k%2==0
 		var d:=Vector2.from_angle(angle+k*TAU/points);var n:=d.orthogonal();var l: float=length*(1.0 if long else diagonal);var w: float=width*(1.0 if long else .7)
-		c.draw_colored_polygon(PackedVector2Array([p+n*w,p+d*l,p-n*w,p-d*w*.5]),Color(color,alpha))
-		c.draw_colored_polygon(PackedVector2Array([p+n*w*.45,p+d*l*.82,p-n*w*.45,p-d*w*.3]),Color(1,1,1,alpha))
+		# Convex kites drawn as primitives: no triangulation (which fails on very thin ones).
+		c.draw_primitive(PackedVector2Array([p+n*w,p+d*l,p-n*w,p-d*w*.5]),PackedColorArray([Color(color,alpha)]),PackedVector2Array())
+		c.draw_primitive(PackedVector2Array([p+n*w*.45,p+d*l*.82,p-n*w*.45,p-d*w*.3]),PackedColorArray([Color(1,1,1,alpha)]),PackedVector2Array())
 	c.draw_circle(p,width*1.1,Color(1,1,1,alpha))
 static func star(c: CanvasItem,p: Vector2,r: float,color: Color,alpha: float=1,angle: float=0) -> void:
 	quad(c,GLINT,p,Vector2.ONE*r,angle,Color(color,alpha))
@@ -92,11 +93,11 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 				var a: float=angle*7.3+i*TAU/count;var base: Vector2=p+Vector2(cos(a),sin(a)*.45)*r*(.25 if count>1 else 0.0)
 				var h: float=r*(.85+.25*sin(a*3.1))*grow;var lean: float=sin(a*2.3)*r*.35*grow;var w: float=r*.16
 				var tip: Vector2=base+Vector2(lean,-h)
-				c.draw_colored_polygon(PackedVector2Array([base+Vector2(-w,0),base+Vector2(w,0),tip]),Color("3f7a2a"))
-				c.draw_colored_polygon(PackedVector2Array([base+Vector2(w*.2,0),base+Vector2(w,0),tip]),Color("2a5420"))
+				c.draw_primitive(PackedVector2Array([base+Vector2(-w,0),base+Vector2(w,0),tip]),PackedColorArray([Color("3f7a2a")]),PackedVector2Array())
+				c.draw_primitive(PackedVector2Array([base+Vector2(w*.2,0),base+Vector2(w,0),tip]),PackedColorArray([Color("2a5420")]),PackedVector2Array())
 				for k in range(1,4):
 					var q: Vector2=base.lerp(tip,k/4.0);var side: float=1 if k%2==0 else -1
-					c.draw_colored_polygon(PackedVector2Array([q,q+Vector2(side*w*1.4,-w*.4),q+Vector2(0,-w*.9)]),Color("9a2a2a"))
+					c.draw_primitive(PackedVector2Array([q,q+Vector2(side*w*1.4,-w*.4),q+Vector2(0,-w*.9)]),PackedColorArray([Color("9a2a2a")]),PackedVector2Array())
 				c.draw_circle(base.lerp(tip,.55)+Vector2(w*.7,0),w*.45,Color("e8443a"))
 			return true
 		"hit","critical","projectile_hit":
@@ -175,7 +176,7 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			for i in range(6):
 				var a: float=i*TAU/6+PI/6;var d:=Vector2.from_angle(a);var at: Vector2=p+d*(radius+(t*r*.8 if shatter else 0))
 				var n:=d.orthogonal()
-				c.draw_colored_polygon(PackedVector2Array([at+d*9,at-d*5+n*8,at-d*8-n*5]),Color(color,fade*.6))
+				c.draw_primitive(PackedVector2Array([at+d*9,at-d*5+n*8,at-d*8-n*5]),PackedColorArray([Color(color,fade*.6)]),PackedVector2Array())
 				if not shatter:c.draw_line(at, p+Vector2.from_angle(a+TAU/6)*radius,Color("e8ffff",fade*.65),1.5,VfxArt.aa)
 			star(c,p,r*.4,Color("e4ffff"),fade*.7)
 			return true
@@ -201,7 +202,7 @@ static func effect(c: CanvasItem,e: Dictionary) -> bool:
 			c.draw_arc(p,r*(.35+.65*t),0,TAU,48,Color("ffbf72",fade*.85),4,VfxArt.aa);c.draw_arc(p,r*(.25+.6*t),0,TAU,48,Color("ff6a3a",fade*.5),2,VfxArt.aa)
 			for i in range(10 if fade>.02 else 0):
 				var a: float=i*TAU/10+t;var at: Vector2=p+Vector2.from_angle(a)*r*(.35+.65*t)
-				c.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-12*fade),at+Vector2(5,0),at+Vector2(-5,0)]),Color("ffd27a",fade*.8))
+				c.draw_primitive(PackedVector2Array([at+Vector2(0,-12*fade),at+Vector2(5,0),at+Vector2(-5,0)]),PackedColorArray([Color("ffd27a",fade*.8)]),PackedVector2Array())
 			return true
 		"heal","vigor_totem","charge_totem":
 			var color_heal:=Color("83efc4") if e.kind!="charge_totem" else Color("a4baff")

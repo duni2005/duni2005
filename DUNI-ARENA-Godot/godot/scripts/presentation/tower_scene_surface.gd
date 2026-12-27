@@ -116,7 +116,7 @@ func _draw_promotion(s: Dictionary,t: float,screen: Vector2) -> void:
 		var shown: float=a*Motion.phase(t,fuse,.2)
 		for i in range(16):
 			var angle: float=i*TAU/16+t*.12;var ray: float=minf(screen.x,screen.y)*.6
-			draw_colored_polygon(PackedVector2Array([center,center+Vector2.from_angle(angle)*ray,center+Vector2.from_angle(angle+.06)*ray]),Color(gold,.05*shown))
+			draw_primitive(PackedVector2Array([center,center+Vector2.from_angle(angle)*ray,center+Vector2.from_angle(angle+.06)*ray]),PackedColorArray([Color(gold,.05*shown)]),PackedVector2Array())
 		var r: float=66*pop;VfxArt.glow(self,center,120,gold,.35*shown)
 		draw_circle(center,r+6,Color(gold,.12*shown));draw_circle(center,r,Color("0d1424",shown))
 		draw_arc(center,r,0,TAU,64,Color(gold,shown),3,true);draw_arc(center,r-8,0,TAU,64,Color(gold,.35*shown),1,true)
@@ -165,7 +165,7 @@ func _draw_conquest(s: Dictionary,t: float,screen: Vector2) -> void:
 		TypeArt.motes(self,Rect2(center.x-180,center.y-160,360,300),t,Color(gold,.7*a),34,true,.2)
 		for i in range(18):
 			var angle: float=i*TAU/18+t*.1;var ray: float=minf(screen.x,screen.y)*.62
-			draw_colored_polygon(PackedVector2Array([crest,crest+Vector2.from_angle(angle)*ray,crest+Vector2.from_angle(angle+.05)*ray]),Color(gold,.045*a))
+			draw_primitive(PackedVector2Array([crest,crest+Vector2.from_angle(angle)*ray,crest+Vector2.from_angle(angle+.05)*ray]),PackedColorArray([Color(gold,.045*a)]),PackedVector2Array())
 	if t>=.15:
 		# Crest: a gold laurel ring around a dark disc holding the crown.
 		var r: float=58;VfxArt.glow(self,crest,110,gold,.3*a)

@@ -26,7 +26,7 @@ static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: f
 			# Tongues of flame licking upward around the centre.
 			for i in range(7):
 				var x: float=(i-3)*r*.28;var h: float=r*(.55+.35*sin(time*6+i*1.7))
-				canvas.draw_colored_polygon(PackedVector2Array([p+Vector2(x-9,r*.45),p+Vector2(x+9,r*.45),p+Vector2(x+sin(time*4+i)*6,r*.45-h)]),Color(c,.75))
+				canvas.draw_primitive(PackedVector2Array([p+Vector2(x-9,r*.45),p+Vector2(x+9,r*.45),p+Vector2(x+sin(time*4+i)*6,r*.45-h)]),PackedColorArray([Color(c,.75)]),PackedVector2Array())
 		"feathers":
 			# A fan of feathers sweeping back and forth.
 			for i in range(5):
@@ -48,7 +48,7 @@ static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: f
 			# A ring of ice shards breathing in and out.
 			for i in range(8):
 				var a2: float=i*TAU/8+time*.3;var q: Vector2=p+Vector2.from_angle(a2)*r*(.6+.08*sin(time*3+i))
-				canvas.draw_colored_polygon(PackedVector2Array([q+Vector2.from_angle(a2)*r*.18,q+Vector2.from_angle(a2+1.6)*r*.06,q+Vector2.from_angle(a2-1.6)*r*.06]),Color(c,.85))
+				canvas.draw_primitive(PackedVector2Array([q+Vector2.from_angle(a2)*r*.18,q+Vector2.from_angle(a2+1.6)*r*.06,q+Vector2.from_angle(a2-1.6)*r*.06]),PackedColorArray([Color(c,.85)]),PackedVector2Array())
 		"flameblade":
 			# A burning blade arc sweeping around.
 			var sw: float=time*2.4
@@ -104,13 +104,13 @@ static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: f
 		"shards":
 			for i in range(8):
 				var q: Vector2=p+Vector2.from_angle(time*.3+i*TAU/8)*r
-				canvas.draw_colored_polygon(PackedVector2Array([q+Vector2(0,-9),q+Vector2(7,6),q+Vector2(-5,4)]),c)
+				canvas.draw_primitive(PackedVector2Array([q+Vector2(0,-9),q+Vector2(7,6),q+Vector2(-5,4)]),PackedColorArray([c]),PackedVector2Array())
 		"tongue","threads":
 			for i in range(4):canvas.draw_line(p+Vector2((i-1.5)*14,-r),p+Vector2((i-1.5)*26,r*.6),c,2)
 		"jaws":
 			for i in range(7):
 				var q: Vector2=p+Vector2(-r+i*r/3,-r*.4)
-				canvas.draw_colored_polygon(PackedVector2Array([q,q+Vector2(10,20),q+Vector2(18,0)]),c)
+				canvas.draw_primitive(PackedVector2Array([q,q+Vector2(10,20),q+Vector2(18,0)]),PackedColorArray([c]),PackedVector2Array())
 		"fuse":
 			for i in range(10):VisualShapes.streak(canvas,p+Vector2.from_angle(i*TAU/10)*r,i*TAU/10,22,4,c,1-fade)
 		"duel":

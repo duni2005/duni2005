@@ -93,7 +93,7 @@ static func _area(c: CanvasItem, kind: StringName, m: Dictionary, u: BattleUnit,
 					var rim: Vector2 = center + Vector2.from_angle(k * TAU / 8 + time * .3) * r * .92
 					var along: Vector2 = (gather - rim).normalized();var tip: Vector2 = rim + along * (r * .3 + 10 * fposmod(time * 1.4, 1))
 					c.draw_line(rim, tip, Color(color.lightened(.2), .75), 2,VfxArt.aa)
-					c.draw_colored_polygon(PackedVector2Array([tip + along * 8, tip + along.orthogonal() * 5, tip - along.orthogonal() * 5]), Color(color.lightened(.2), .85))
+					c.draw_primitive(PackedVector2Array([tip + along * 8, tip + along.orthogonal() * 5, tip - along.orthogonal() * 5]),PackedColorArray([ Color(color.lightened(.2), .85)]),PackedVector2Array())
 				c.draw_circle(gather, 9, Color(color, .5 + .3 * pulse));c.draw_arc(gather, 15, 0, TAU, 24, Color(color.lightened(.4), .8), 2,VfxArt.aa)
 		EnemyTurningPlan.LAVA:
 			var center: Vector2 = CharacterPersistence.vector(m.center, u.position);var r: float = float(m.radius)
@@ -131,7 +131,7 @@ static func _area(c: CanvasItem, kind: StringName, m: Dictionary, u: BattleUnit,
 			while x < length - 16:
 				c.draw_line(from + forward * x, from + forward * minf(x + 11, length - 16), Color(color, .8), 3,VfxArt.aa)
 				x += 22
-			c.draw_colored_polygon(PackedVector2Array([to, to - forward * 20 + forward.orthogonal() * 10, to - forward * 20 - forward.orthogonal() * 10]), Color(color, .9))
+			c.draw_primitive(PackedVector2Array([to, to - forward * 20 + forward.orthogonal() * 10, to - forward * 20 - forward.orthogonal() * 10]),PackedColorArray([ Color(color, .9)]),PackedVector2Array())
 			c.draw_arc(to, 22 * u.combat_scale(), 0, TAU, 32, Color(color, .5 + .3 * pulse), 2,VfxArt.aa)
 
 ## A lava pool on the ground; `fade` goes to 0 in its last second.

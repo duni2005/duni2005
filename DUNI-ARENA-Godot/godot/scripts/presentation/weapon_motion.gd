@@ -87,7 +87,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 		27:
 			canvas.draw_rect(Rect2(18,6,9,11),Color(Color("172326"),alpha));canvas.draw_rect(Rect2(19,7,7,9),Color(Color("ffd166"),alpha*.9))
 		28:
-			canvas.draw_colored_polygon(PackedVector2Array([Vector2(26,-9),Vector2(36,8),Vector2(16,8)]),Color(Color("bdf0ff"),alpha*.9))
+			canvas.draw_primitive(PackedVector2Array([Vector2(26,-9),Vector2(36,8),Vector2(16,8)]),PackedColorArray([Color(Color("bdf0ff"),alpha*.9)]),PackedVector2Array())
 			canvas.draw_polyline(PackedVector2Array([Vector2(26,-9),Vector2(36,8),Vector2(16,8),Vector2(26,-9)]),Color(Color("ffffff"),alpha),1.5)
 		32:
 			# Flame nozzle on a hose, with a pilot flame at the tip.
@@ -123,7 +123,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			# A pair of feathered wings half spread.
 			for side in [-1,1]:
 				var tip:=Vector2(10,side*20)
-				canvas.draw_colored_polygon(PackedVector2Array([Vector2(4,side*4),tip,Vector2(22,side*12)]),Color(Color("e8f5ee"),alpha*.95))
+				canvas.draw_primitive(PackedVector2Array([Vector2(4,side*4),tip,Vector2(22,side*12)]),PackedColorArray([Color(Color("e8f5ee"),alpha*.95)]),PackedVector2Array())
 				canvas.draw_polyline(PackedVector2Array([Vector2(4,side*4),tip,Vector2(22,side*12)]),Color(Color("6fbfa4"),alpha),1.5)
 		34:
 			# Crossbow: stock, bow limbs and a loaded bolt.

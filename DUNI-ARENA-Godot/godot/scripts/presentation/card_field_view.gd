@@ -49,7 +49,7 @@ static func _draw_trap(c: CanvasItem, at: Vector2, r: float, time: float) -> voi
 	c.draw_circle(at, r, Color(0.12, .08, .05, .55));c.draw_arc(at, r, 0, TAU, 32, Color(col, .9), 3, VfxArt.aa)
 	for k in range(8):
 		var a: float = k * TAU / 8;var d: Vector2 = Vector2.from_angle(a)
-		c.draw_colored_polygon(PackedVector2Array([at + d * r, at + d * (r * .45) + d.orthogonal() * 5, at + d * (r * .45) - d.orthogonal() * 5]), Color(col.lightened(.2), .75 + .2 * pulse))
+		c.draw_primitive(PackedVector2Array([at + d * r, at + d * (r * .45) + d.orthogonal() * 5, at + d * (r * .45) - d.orthogonal() * 5]),PackedColorArray([ Color(col.lightened(.2), .75 + .2 * pulse)]),PackedVector2Array())
 	c.draw_circle(at, 5, Color(col, .9))
 ## 유성 낙하: a red warning circle filling up, the meteor dropping in at the end.
 static func _draw_meteor(c: CanvasItem, at: Vector2, r: float, t: float, time: float) -> void:

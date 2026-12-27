@@ -98,7 +98,7 @@ static func _paint_ending(canvas: Control,arena: Rect2,center: Vector2,motif: St
 		var a: float=i*TAU/rays+t*(.25 if victory else .08)
 		var side: Vector2=Vector2.from_angle(a+PI/2)*reach*.09
 		var tip: Vector2=center+Vector2.from_angle(a)*reach
-		canvas.draw_colored_polygon(PackedVector2Array([center,tip+side,tip-side]),Color(tint,alpha*(.09 if victory else .05)))
+		canvas.draw_primitive(PackedVector2Array([center,tip+side,tip-side]),PackedColorArray([Color(tint,alpha*(.09 if victory else .05))]),PackedVector2Array())
 	canvas.draw_circle(center,arena.size.x*.22*pop,Color(tint,alpha*.07))
 	# Shockwave ring at the reveal.
 	if t>=0 and t<.7 and motif!="defeat":

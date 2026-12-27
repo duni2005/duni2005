@@ -490,8 +490,12 @@ func _process(dt: float) -> void:
 		if not card is ArenaCard:continue
 		var u=battle.find_actor(card.get_meta("actor"))
 		if u==null:continue
+		# Redrawn only when something on it changed.
+		var ready: bool=battle.transcendence.ready(u);var sig: Array=[u.current_hp,u.max_hp,u.transcendence_gauge,u.alive,ready]
+		if card.get_meta("sig",[])==sig:continue
+		card.set_meta("sig",sig)
 		card.hp=u.current_hp;card.hp_max=u.max_hp;card.gauge=u.transcendence_gauge;card.dead=not u.alive
-		card.status_text="초월 준비" if battle.transcendence.ready(u) else "";card.modulate=Color("cd9aff") if battle.transcendence.ready(u) else Color.WHITE;card.queue_redraw()
+		card.status_text="초월 준비" if ready else "";card.modulate=Color("cd9aff") if ready else Color.WHITE;card.queue_redraw()
 	if not trans_press.is_empty():
 		trans_press.held=float(trans_press.held)+dt
 		if float(trans_press.held)>=.16 and not trans_press.get("activated",false):

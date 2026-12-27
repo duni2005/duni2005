@@ -206,8 +206,8 @@ func _tree(base: Vector2, h: float, kind: int, color: Color, seed_value: int, ha
 		# Conifer: stacked tiers, lit on the left.
 		for k in range(4):
 			var top: Vector2 = base + Vector2(0, -h * (1.05 - k * .17));var w: float = h * (.16 + k * .06);var bot: float = top.y + h * .36
-			draw_colored_polygon(PackedVector2Array([top, Vector2(top.x, bot), Vector2(top.x - w, bot)]), color.lightened(.1))
-			draw_colored_polygon(PackedVector2Array([top, Vector2(top.x + w, bot), Vector2(top.x, bot)]), color.darkened(.22))
+			draw_primitive(PackedVector2Array([top, Vector2(top.x, bot), Vector2(top.x - w, bot)]),PackedColorArray([ color.lightened(.1)]),PackedVector2Array())
+			draw_primitive(PackedVector2Array([top, Vector2(top.x + w, bot), Vector2(top.x, bot)]),PackedColorArray([ color.darkened(.22)]),PackedVector2Array())
 		return
 	var c: Vector2 = base + Vector2(0, -h * .72);var r: float = h * .33
 	var spots: Array = [Vector2(-.55, .15), Vector2(.55, .2), Vector2(0, -.4), Vector2(-.3, -.15), Vector2(.35, -.2), Vector2(0, .25)]

@@ -135,7 +135,7 @@ class Marker extends Control:
 		var x: float = target.end.x + 16 if target.end.x + 40 < size.x else target.position.x - 16
 		var top: Vector2 = Vector2(x, c.y - rise - 6);var bottom: Vector2 = Vector2(x, c.y + 10)
 		draw_line(bottom, top + Vector2(0, 8), Color(ArenaUI.GOLD, .9), 5, true)
-		draw_colored_polygon(PackedVector2Array([top, top + Vector2(-11, 14), top + Vector2(11, 14)]), Color(ArenaUI.GOLD, .95))
+		draw_primitive(PackedVector2Array([top, top + Vector2(-11, 14), top + Vector2(11, 14)]),PackedColorArray([ Color(ArenaUI.GOLD, .95)]),PackedVector2Array())
 		# The trail and the fingertip (a round pad on a short finger).
 		if move > 0:draw_line(c + Vector2(0, target.size.y * .15), tip, Color(1, 1, 1, .35 * fade), 10, true)
 		draw_circle(tip + Vector2(2, 3), 16, Color(0, 0, 0, .3 * fade))
@@ -184,7 +184,7 @@ class Finale extends Control:
 		var r: float = minf(size.x, size.y) * .62
 		for i in range(14):
 			var a: float = age * .35 + i * TAU / 14
-			draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - .07) * r, c + Vector2.from_angle(a + .07) * r]), Color(1, .9, .55, .12 * fade))
+			draw_primitive(PackedVector2Array([c, c + Vector2.from_angle(a - .07) * r, c + Vector2.from_angle(a + .07) * r]),PackedColorArray([ Color(1, .9, .55, .12 * fade)]),PackedVector2Array())
 		var glow: float = .5 + .5 * sin(age * 4)
 		for j in range(4):draw_circle(c, 70 + j * 26 + 10 * glow, Color(1, .85, .4, (.10 - j * .02) * fade))
 		var band := Rect2(c - Vector2(minf(size.x - 32, 360) * .5, 40), Vector2(minf(size.x - 32, 360), 80))

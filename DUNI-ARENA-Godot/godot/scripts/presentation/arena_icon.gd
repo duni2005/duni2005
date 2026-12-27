@@ -69,7 +69,7 @@ static func draw(canvas: CanvasItem,at: Vector2,kind: String,size: float,color: 
 			for i in [-1,1]:canvas.draw_line(at+Vector2(i*12,-8)*s,at+Vector2(i*18,-12)*s,color,2*s)
 		"reengrave":
 			canvas.draw_arc(at,12*s,-PI*.8,PI*.8,24,color,3*s)
-			canvas.draw_colored_polygon(PackedVector2Array([at+Vector2(-13,-12)*s,at+Vector2(-3,-13)*s,at+Vector2(-8,-4)*s]),color)
+			canvas.draw_primitive(PackedVector2Array([at+Vector2(-13,-12)*s,at+Vector2(-3,-13)*s,at+Vector2(-8,-4)*s]),PackedColorArray([color]),PackedVector2Array())
 		"goldToken":
 			canvas.draw_circle(at,12*s,Color(color,.15));canvas.draw_arc(at,12*s,0,TAU,28,color,2*s)
 			canvas.draw_rect(Rect2(at-Vector2(3,7)*s,Vector2(6,14)*s),color)

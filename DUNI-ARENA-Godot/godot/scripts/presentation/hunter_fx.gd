@@ -215,5 +215,5 @@ func _reticle(c: CanvasItem, battle, u, p: Vector2, s: float, time: float) -> vo
 	var top: Vector2 = p + Vector2(0, -62 * s + sin(time * 3) * 2)
 	var w: float = 7 * s;var h: float = 10 * s
 	c.draw_colored_polygon(PackedVector2Array([top + Vector2(0, -h), top + Vector2(w, 0), top + Vector2(0, h), top + Vector2(-w, 0)]), col)
-	c.draw_colored_polygon(PackedVector2Array([top + Vector2(0, -h * .6), top + Vector2(w * .4, 0), top + Vector2(0, h * .2)]), Color(1, .9, .9, .8))
+	c.draw_primitive(PackedVector2Array([top + Vector2(0, -h * .6), top + Vector2(w * .4, 0), top + Vector2(0, h * .2)]),PackedColorArray([ Color(1, .9, .9, .8)]),PackedVector2Array())
 	if over:VfxArt.glow(c, p, 50 * s, RED, .2 + .12 * pulse)

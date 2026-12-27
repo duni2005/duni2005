@@ -335,7 +335,7 @@ func draw_unit(c: CanvasItem, u: BattleUnit, p: Vector2, s: float) -> void:
 	if stats.has(&"rageHorn") and u.stance == CombatStance.RUSH:
 		VfxArt.glow(c, head, 18 * s, Color("ff4a4a"), .35)
 		for side in [-1, 1]:
-			c.draw_colored_polygon(PackedVector2Array([head + Vector2(side * 8, 4) * s, head + Vector2(side * 22, -18) * s, head + Vector2(side * 3, 0) * s]), Color("ff4a4a", .9))
+			c.draw_primitive(PackedVector2Array([head + Vector2(side * 8, 4) * s, head + Vector2(side * 22, -18) * s, head + Vector2(side * 3, 0) * s]),PackedColorArray([ Color("ff4a4a", .9)]),PackedVector2Array())
 	if stats.has(&"oblivionVeil") and u.state_value("shadowTime") > 0:
 		VfxArt.glow(c, p, 48 * s, Color("1a1428"), .6)
 		for k in range(5):
@@ -422,7 +422,7 @@ func draw_over(c: CanvasItem) -> void:
 				VfxArt.arc(c,at, r, 0, TAU, 48, Color(m.color, fade), 3,VfxArt.aa);VfxArt.arc(c,at, r * .78, 0, TAU, 40, Color(m.color.lightened(.3), .8 * fade), 1.5,VfxArt.aa)
 				for i in range(6):
 					var a: float = i * TAU / 6 + k * 2.5;var q: Vector2 = at + Vector2.from_angle(a) * r * .89
-					c.draw_colored_polygon(PackedVector2Array([q + Vector2.from_angle(a) * 6, q + Vector2.from_angle(a + 2.1) * 6, q + Vector2.from_angle(a - 2.1) * 6]), Color(m.color.lightened(.5), fade))
+					c.draw_primitive(PackedVector2Array([q + Vector2.from_angle(a) * 6, q + Vector2.from_angle(a + 2.1) * 6, q + Vector2.from_angle(a - 2.1) * 6]),PackedColorArray([ Color(m.color.lightened(.5), fade)]),PackedVector2Array())
 				var tri: PackedVector2Array = PackedVector2Array()
 				for i in range(4):tri.append(at + Vector2.from_angle(-k * 1.5 + i * TAU / 3 - PI * .5) * r * .7)
 				c.draw_polyline(tri, Color(m.color, .7 * fade), 2,VfxArt.aa)
@@ -479,13 +479,13 @@ func draw_over(c: CanvasItem) -> void:
 				if u != null:ArenaIcon.draw(c, u.position + Vector2(-26, -26), "counterShield", 22 * g * .7, Color(1, 1, 1, fade))
 			"chain":_chain(c, at, Vector2(m.to), fade, g * .8)
 			"horns":
-				for side in [-1, 1]:c.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 10, -40), at + Vector2(side * 30, -70 - 10 * k), at + Vector2(side * 4, -44)]), Color("ff4a4a", fade))
+				for side in [-1, 1]:c.draw_primitive(PackedVector2Array([at + Vector2(side * 10, -40), at + Vector2(side * 30, -70 - 10 * k), at + Vector2(side * 4, -44)]),PackedColorArray([ Color("ff4a4a", fade)]),PackedVector2Array())
 			"pierce":
 				# A spike driven through the target along the attack.
 				var dir: Vector2 = Vector2.from_angle(float(m.get("angle", 0)));var nrm: Vector2 = dir.orthogonal();var col: Color = m.get("color", Color("eef3fa"))
 				var back: Vector2 = at - dir * 46 * g * .7;var tip: Vector2 = at + dir * (46 + 20 * k) * g * .7
 				c.draw_line(back, tip, Color(col, fade), 4,VfxArt.aa);VfxArt.glow(c, at, 18 * g, col, .4 * fade)
-				c.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 14 + nrm * 7, tip - dir * 14 - nrm * 7]), Color(col, fade))
+				c.draw_primitive(PackedVector2Array([tip, tip - dir * 14 + nrm * 7, tip - dir * 14 - nrm * 7]),PackedColorArray([ Color(col, fade)]),PackedVector2Array())
 			"swirl":
 				for i in range(3):
 					var a: float = k * 6 + i * TAU / 3;VfxArt.arc(c,at, (24 + i * 6) * g * .7, a, a + 1.6, 12, Color("c8f8ff", .8 * fade), 3,VfxArt.aa)
@@ -507,7 +507,7 @@ func draw_over(c: CanvasItem) -> void:
 			"ring_fill":
 				c.draw_circle(at, float(m.radius) * Motion.out_quint(k), Color(m.color, .14 * fade));VfxArt.arc(c,at, float(m.radius) * Motion.out_quint(k), 0, TAU, 48, Color(m.color, .8 * fade), 3,VfxArt.aa)
 			"fang":
-				for side in [-1, 1]:c.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 6, -70), at + Vector2(side * 16, -70), at + Vector2(side * 9, -48 + 6 * k)]), Color("fff4ea", fade))
+				for side in [-1, 1]:c.draw_primitive(PackedVector2Array([at + Vector2(side * 6, -70), at + Vector2(side * 16, -70), at + Vector2(side * 9, -48 + 6 * k)]),PackedColorArray([ Color("fff4ea", fade)]),PackedVector2Array())
 				VfxArt.glow(c, at + Vector2(0, -60), 20, Color("ff5a4a"), .45 * fade)
 			"shard":c.draw_line(at.lerp(Vector2(m.to), k * .7), at.lerp(Vector2(m.to), minf(1, k * .7 + .25)), Color(m.color, fade), 4, true)
 			"cloud":
@@ -525,7 +525,7 @@ func draw_over(c: CanvasItem) -> void:
 			"wings":
 				for side in [-1, 1]:
 					var tip: Vector2 = at + Vector2(side * 70, -40 - 20 * k) * g * .6
-					c.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 8, -10), tip, at + Vector2(side * 40, 10) * g * .6]), Color("ffb347", .7 * fade))
+					c.draw_primitive(PackedVector2Array([at + Vector2(side * 8, -10), tip, at + Vector2(side * 40, 10) * g * .6]),PackedColorArray([ Color("ffb347", .7 * fade)]),PackedVector2Array())
 			"flames":
 				for i in range(10):
 					var a: float = i * TAU / 10;var q: Vector2 = at + Vector2.from_angle(a) * float(m.radius) * Motion.out_quint(k)

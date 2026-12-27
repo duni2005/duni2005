@@ -22,6 +22,15 @@ class Surface extends Node2D:
 	func _draw() -> void:draw_texture_rect(VfxArt.GLOW,Rect2(-1,-1,2,2),false)
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE;set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+## Phones compile a shader the first time it draws, which froze the fight for a moment at the first
+## shockwave, flame or black hole. Every battle shader is drawn once up front instead: a 1 px, nearly
+## clear quad in `host`'s corner for a few frames, then removed.
+static func warm(host: CanvasItem) -> void:
+	if not is_instance_valid(host) or not host.is_inside_tree():return
+	for shader in [SHOCK,WARP,FLAME,BOLT,NOVA,WHIRL,VORTEX,SINGULARITY,MagicFieldLayer.FLOW,AbyssLayer.SHADER]:
+		var s:=Surface.new();var m:=ShaderMaterial.new();m.shader=shader;s.material=m
+		s.position=Vector2(1,1);s.scale=Vector2(.5,.5);s.modulate=Color(1,1,1,.004);host.add_child(s)
+		host.get_tree().create_timer(.25).timeout.connect(s.queue_free)
 func shock(point: Vector2,radius: float,life: float,tint: Color,angle: float=0,cone: float=0) -> void:
 	_push({"kind":"shock","point":point,"radius":radius,"life":life,"tint":tint,"angle":angle,"cone":cone})
 	if GameSettings.particles>0:_push({"kind":"warp","point":point,"radius":radius,"life":life})

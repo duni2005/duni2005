@@ -142,6 +142,7 @@ func _ready() -> void:
 	shader_fx=ShaderFxLayer.new();add_child(shader_fx)
 	glow_layer=CombatGlowLayer.new();glow_layer.host=self;add_child(glow_layer)
 	bar_overlay=BarOverlay.new();bar_overlay.host=self;add_child(bar_overlay)
+	if GameSettings.shader_effects:ShaderFxLayer.warm.call_deferred(self)
 	if item_fx==null:item_fx=ItemFx.new(self)
 func attach(value: BattleManager) -> void:
 	cleanup();battle=value
@@ -1686,7 +1687,7 @@ func _draw_battle() -> void:
 		for i in range(3):
 			var ca: float=real_age*3.2+i*TAU/3;var cp: Vector2=u.position+Vector2.from_angle(ca)*cs_r
 			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
-			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
+			draw_primitive(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),PackedColorArray([Color("9a9ab0",.9)]),PackedVector2Array())
 			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
 	# 별무리 공명: 울려퍼지는 메아리 is a slow, shining cyan galaxy with twinkling stars;
 	# 요동치는 격류 a deep-blue whirlpool, its arms spinning fast and star dust falling into its eye.
@@ -1928,7 +1929,7 @@ func _draw_battle() -> void:
 				var base: Vector2=e.point+Vector2.from_angle(a)*e.radius*(.45+.5*fmod(i*.618,1.0))
 				var h: float=(18+14*fmod(i*.37,1.0))*grow;var w:=Vector2(6,0)
 				if h<.5:continue
-				draw_colored_polygon(PackedVector2Array([base-w,base+w,base+Vector2(0,-h)]),Color("cfeeff",.9))
+				draw_primitive(PackedVector2Array([base-w,base+w,base+Vector2(0,-h)]),PackedColorArray([Color("cfeeff",.9)]),PackedVector2Array())
 				draw_line(base,base+Vector2(0,-h),Color("ffffff",.8),1.2,VfxArt.aa)
 		elif e.kind=="flame_arc":
 			# A burning crescent swept in front of the swordsman.
@@ -2206,7 +2207,7 @@ func _draw_battle() -> void:
 			# A short star-shaped flash at the muzzle.
 			var md:=Vector2.from_angle(float(e.angle))
 			VfxArt.glow(self,e.point,e.radius*(1-t),Color("ffcf6e"),.8*(1-t))
-			draw_colored_polygon(PackedVector2Array([e.point-md.orthogonal()*7,e.point+md*e.radius*(1.2-t),e.point+md.orthogonal()*7]),Color("fff3c4",1-t))
+			draw_primitive(PackedVector2Array([e.point-md.orthogonal()*7,e.point+md*e.radius*(1.2-t),e.point+md.orthogonal()*7]),PackedColorArray([Color("fff3c4",1-t)]),PackedVector2Array())
 		elif e.kind=="frost_patch":
 			# A frozen patch of ground: pale ice with crystal cracks, fading at the end.
 			var fade: float=clampf(minf(t*4,(1-t)*3),0,1)
@@ -2267,7 +2268,7 @@ func _draw_battle() -> void:
 			draw_colored_polygon(PackedVector2Array([p+Vector2(-58,-8)*z,p+Vector2(-18,-8)*z,p+Vector2(-12,10)*z,p+Vector2(-62,10)*z]),shadow)
 			draw_line(p+Vector2(-70,15)*z,p+Vector2(-6,15)*z,shadow,5,VfxArt.aa);VfxArt.arc(self,p+Vector2(-4,9)*z,6*z,-PI*.5,PI*.5,10,shadow,5,VfxArt.aa)
 			draw_circle(p+Vector2(-36,-14)*z,9*z,shadow);draw_circle(p+Vector2(-36,-27)*z,5*z,shadow)
-			draw_colored_polygon(PackedVector2Array([p+Vector2(-41,-30)*z,p+Vector2(-31,-30)*z,p+Vector2(-44,-42)*z]),shadow)
+			draw_primitive(PackedVector2Array([p+Vector2(-41,-30)*z,p+Vector2(-31,-30)*z,p+Vector2(-44,-42)*z]),PackedColorArray([shadow]),PackedVector2Array())
 			draw_circle(p+Vector2(-54,-13)*z,8*z,shadow)
 			draw_line(p+Vector2(-18,0)*z,p+Vector2(84,-6)*z,Color(shadow,shadow.a*.8),2,VfxArt.aa)
 			for k in range(4):
@@ -2327,7 +2328,7 @@ func _draw_battle() -> void:
 					for i in range(3):
 						var x: float=(i-1)*16;var y: float=fmod(float(e.age)*60+i*14,48.0)*(-1 if up else 1)
 						var base: Vector2=e.point+Vector2(x,(-10 if up else -40)+y);var tip: Vector2=base+Vector2(0,-10 if up else 10)
-						draw_colored_polygon(PackedVector2Array([tip,base+Vector2(-6,0),base+Vector2(6,0)]),Color(col,.85*fade))
+						draw_primitive(PackedVector2Array([tip,base+Vector2(-6,0),base+Vector2(6,0)]),PackedColorArray([Color(col,.85*fade)]),PackedVector2Array())
 				"stun":
 					for i in range(4):
 						var a: float=float(e.age)*6+i*TAU/4;_star(e.point+Vector2(cos(a)*20,-34+sin(a)*6),5,float(e.age)*8,Color("ffe68a",fade))
@@ -2482,7 +2483,7 @@ func _draw_battle() -> void:
 			for i in range(20):
 				var a: float=i*TAU/20+float(e.get("tilt",0))+t*.4;var d:=Vector2.from_angle(a);var l: float=(140+110*float(i%3))*(1-pow(1-minf(1,t*3),2))
 				var n:=d.orthogonal()*(11 if i%2==0 else 6)*(1-t)
-				draw_colored_polygon(PackedVector2Array([e.point+d*30+n,e.point+d*(30+l),e.point+d*30-n]),Color(Color(e.color).lightened(.5),.9*(1-t)))
+				draw_primitive(PackedVector2Array([e.point+d*30+n,e.point+d*(30+l),e.point+d*30-n]),PackedColorArray([Color(Color(e.color).lightened(.5),.9*(1-t))]),PackedVector2Array())
 			VfxArt.cross(self,e.point,210*minf(1,t*8)*(1-t),15*(1-t),Color(e.color).lightened(.3),1-t,float(e.get("tilt",0)),8)
 			VfxArt.cross(self,e.point,150*minf(1,t*8)*(1-t),5*(1-t),Color.WHITE,1-t,float(e.get("tilt",0)))
 			VfxArt.arc(self,e.point,40+t*520,0,TAU,72,Color(Color(e.color).lightened(.4),.55*(1-t)),5*(1-t)+1.5,true)
@@ -2658,19 +2659,19 @@ func draw_marks(c: CanvasItem,u: BattleUnit,bar: Rect2,parent: Transform2D) -> v
 		c.draw_polyline(pts,Color("2f7a32"),maxf(2,2.4*px),true)
 		for i in range(4):c.draw_circle(pts[1+i*3],s*.24,[Color("e8443a"),Color("ffd36b"),Color("e8443a"),Color("7fd0ff")][i])
 		var tr: Vector2=Vector2(bar.position.x+bar.size.x*.5,y-s*.1)
-		c.draw_colored_polygon(PackedVector2Array([tr+Vector2(0,-s),tr+Vector2(s*.7,s*.55),tr+Vector2(-s*.7,s*.55)]),Color("2f9a3e"))
+		c.draw_primitive(PackedVector2Array([tr+Vector2(0,-s),tr+Vector2(s*.7,s*.55),tr+Vector2(-s*.7,s*.55)]),PackedColorArray([Color("2f9a3e")]),PackedVector2Array())
 		c.draw_rect(Rect2(tr+Vector2(-s*.15,s*.55),Vector2(s*.3,s*.3)),Color("6a4020"));c.draw_circle(tr+Vector2(0,-s),s*.2,Color("ffd36b"))
 	var stacks: int=int(u.state_value("bleedStacks"))
 	if stacks>0:
 		var at: Vector2=Vector2(bar.position.x+s*.5,y)
-		c.draw_circle(at+Vector2(0,s*.15),s*.42,Color("d23a4a"));c.draw_colored_polygon(PackedVector2Array([at+Vector2(-s*.37,s*.08),at+Vector2(s*.37,s*.08),at+Vector2(0,-s*.6)]),Color("d23a4a"))
+		c.draw_circle(at+Vector2(0,s*.15),s*.42,Color("d23a4a"));c.draw_primitive(PackedVector2Array([at+Vector2(-s*.37,s*.08),at+Vector2(s*.37,s*.08),at+Vector2(0,-s*.6)]),PackedColorArray([Color("d23a4a")]),PackedVector2Array())
 		var fs: int=roundi(maxf(11,11*px))
 		c.draw_string_outline(ThemeDB.fallback_font,at+Vector2(s*.6,s*.45),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,fs,maxi(2,roundi(2*px)),Color(0,0,0,.85))
 		c.draw_string(ThemeDB.fallback_font,at+Vector2(s*.6,s*.45),str(stacks),HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("ffd0d6"))
 	if u.state_value("noHealUntil")>battle.clock.elapsed:
 		var at: Vector2=Vector2(bar.end.x-s*.5,y);var r: float=s*.55
 		c.draw_circle(at+Vector2(-r*.5,-r*.2),r*.6,Color("e84a5a"));c.draw_circle(at+Vector2(r*.5,-r*.2),r*.6,Color("e84a5a"))
-		c.draw_colored_polygon(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),Color("e84a5a"))
+		c.draw_primitive(PackedVector2Array([at+Vector2(-r*1.05,0),at+Vector2(r*1.05,0),at+Vector2(0,r*1.1)]),PackedColorArray([Color("e84a5a")]),PackedVector2Array())
 		c.draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("1a1020"),maxf(2.5,3*px),true);c.draw_line(at+Vector2(-r*1.2,-r*1.1),at+Vector2(r*1.2,r*1.2),Color("ffffff"),maxf(1.2,1.5*px),true)
 class BarOverlay extends Control:
 	var host
@@ -3197,7 +3198,7 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		draw_circle(at,6*s,Color("1c0f30"));VfxArt.arc(self,at,6*s,0,TAU,16,Color("c9a6ff"),1.5,VfxArt.aa)
 		for i in range(3):
 			var v: Vector2=Vector2.from_angle(-real_age*2.2+i*TAU/3)
-			draw_colored_polygon(PackedVector2Array([at+v*8*s,at+v*15*s+v.orthogonal()*4*s,at+v*15*s-v.orthogonal()*4*s]),Color("b48cff",.95))
+			draw_primitive(PackedVector2Array([at+v*8*s,at+v*15*s+v.orthogonal()*4*s,at+v*15*s-v.orthogonal()*4*s]),PackedColorArray([Color("b48cff",.95)]),PackedVector2Array())
 		VfxArt.arc(self,at,15*s,0,TAU,24,Color("b48cff",.45),1.5,VfxArt.aa)
 	var badges: Array=[]
 	for row in [["burnStacks","phoenixFeather",Color("ff9a52")],["poisonStacks","verdantStone",Color("8fe36b")],["windStacks","hawkFeather",Color("9ff0d8")]]:
@@ -3305,7 +3306,7 @@ func _draw_train(u: BattleUnit) -> void:
 	if h-62>lo and h-62<hi:draw_circle(Vector2(h-62,0),11,Color("15161b"));draw_arc(Vector2(h-62,0),11,0,TAU,20,Color("6c7080"),3)
 	_clip_rect(h-14,h+2,-23,23,Color("23262e"),lo,hi)
 	if h+28<hi and h+2>lo:
-		draw_colored_polygon(PackedVector2Array([Vector2(h+2,-26),Vector2(h+28,0),Vector2(h+2,26)]),Color("c43d2e"))
+		draw_primitive(PackedVector2Array([Vector2(h+2,-26),Vector2(h+28,0),Vector2(h+2,26)]),PackedColorArray([Color("c43d2e")]),PackedVector2Array())
 		for k in [-1,1]:draw_line(Vector2(h+4,k*16),Vector2(h+20,k*5),Color("ff8a6e"),2)
 		draw_circle(Vector2(h+2,0),6,Color("fff1b0"))
 	draw_set_transform_matrix(parent_transform)
@@ -3678,7 +3679,7 @@ func _dark_spikes(e: Dictionary,t: float) -> void:
 		var tip: Vector2=foot+Vector2(lean,-h)
 		var l: Vector2=foot+Vector2(-w*.5,0);var rr: Vector2=foot+Vector2(w*.5,0)
 		for k in range(4):VfxArt.glow(self,foot.lerp(tip,k/3.0),w*(1.3-k*.2),tint,.4*fade)
-		draw_colored_polygon(PackedVector2Array([l,rr,tip]),Color("080204",fade))
+		draw_primitive(PackedVector2Array([l,rr,tip]),PackedColorArray([Color("080204",fade)]),PackedVector2Array())
 		draw_polyline(PackedVector2Array([l,tip,rr]),Color(tint.lightened(.15),fade),2,VfxArt.aa)
 
 ## 포병: the cannon is set down in front of it for each shot — it settles during the windup while a

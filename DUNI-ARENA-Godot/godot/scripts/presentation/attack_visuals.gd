@@ -136,7 +136,7 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		if p.bounces>0 or p.bounce_count>0:c=Color("e5ff9c")
 		var length: float=80 if kind=="giantArrow" else 24
 		var n:=dir.orthogonal();canvas.draw_line(at-dir*length,at+dir*7,c,3 if kind=="giantArrow" else 1.8,VfxArt.aa)
-		canvas.draw_colored_polygon(PackedVector2Array([at+dir*14,at-dir*2+n*6,at-dir*2-n*6]),Color("fff4d1"))
+		canvas.draw_primitive(PackedVector2Array([at+dir*14,at-dir*2+n*6,at-dir*2-n*6]),PackedColorArray([Color("fff4d1")]),PackedVector2Array())
 		for side in [-1,1]:canvas.draw_line(at-dir*length,at-dir*(length-10)+n*side*5,c,2)
 		if kind=="giantArrow":
 			VisualShapes.streak(canvas,at-dir*20,a,288*scale,29*scale,Color("c7e78c"),.45)
@@ -156,7 +156,7 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		var spin: float=time*22
 		for k in range(2):
 			var d: Vector2=Vector2.from_angle(spin+k*PI)
-			canvas.draw_colored_polygon(PackedVector2Array([at-d.orthogonal()*3*scale,at+d*14*scale,at+d.orthogonal()*3*scale]),Color("9a9ab0"))
+			canvas.draw_primitive(PackedVector2Array([at-d.orthogonal()*3*scale,at+d*14*scale,at+d.orthogonal()*3*scale]),PackedColorArray([Color("9a9ab0")]),PackedVector2Array())
 			canvas.draw_line(at,at+d*13*scale,Color("e0405a"),1.4*scale)
 		canvas.draw_circle(at,3*scale,Color("2a1a2a"))
 	elif kind=="sunSeed":
@@ -190,7 +190,7 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		VisualShapes.streak(canvas,at,a,130*scale,15*scale,Color("e0303c"),.6)
 		var turn:=Vector2.from_angle(time*22)
 		var tip: Vector2=at+turn*34*scale;var tail: Vector2=at-turn*22*scale;var n:=turn.orthogonal()*6*scale
-		canvas.draw_colored_polygon(PackedVector2Array([tail+n,tip,tail-n]),Color("b9c4d0"))
+		canvas.draw_primitive(PackedVector2Array([tail+n,tip,tail-n]),PackedColorArray([Color("b9c4d0")]),PackedVector2Array())
 		canvas.draw_line(tail,tip,Color("eef4fa"),1.5,VfxArt.aa)
 		canvas.draw_line(tail-n*1.6,tail+n*1.6,Color("c9a24a"),3,VfxArt.aa)
 	elif kind=="moonRevolver":
@@ -308,7 +308,7 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		# A short steel-tipped bolt with a pale wind streak behind it.
 		VisualShapes.streak(canvas,at-dir*10*scale,dir.angle(),26*scale,3*scale,Color("dff7ec"),.55)
 		canvas.draw_line(at-dir*11*scale,at+dir*9*scale,Color("8a5a36"),2.5,VfxArt.aa)
-		canvas.draw_colored_polygon(PackedVector2Array([at+dir*14*scale,at+dir*8*scale+dir.orthogonal()*3*scale,at+dir*8*scale-dir.orthogonal()*3*scale]),Color("e6ebf0"))
+		canvas.draw_primitive(PackedVector2Array([at+dir*14*scale,at+dir*8*scale+dir.orthogonal()*3*scale,at+dir*8*scale-dir.orthogonal()*3*scale]),PackedColorArray([Color("e6ebf0")]),PackedVector2Array())
 	elif kind=="feather":
 		# A green-and-gold feather spinning gently, with a pale wind wisp.
 		VisualShapes.streak(canvas,at-dir*8*scale,dir.angle(),20*scale,3*scale,Color("e8fff0"),.45)

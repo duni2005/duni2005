@@ -130,8 +130,8 @@ static func _star(c: CanvasItem, at: Vector2, s: float, rot: float, col: Color) 
 	c.draw_colored_polygon(pts, col)
 static func _hourglass(c: CanvasItem, at: Vector2, s: float, col: Color) -> void:
 	var w: float = s * .6;var h: float = s * .85
-	c.draw_colored_polygon(PackedVector2Array([at + Vector2(-w, -h), at + Vector2(w, -h), at + Vector2(0, -h * .06)]), col)
-	c.draw_colored_polygon(PackedVector2Array([at + Vector2(-w, h), at + Vector2(w, h), at + Vector2(0, h * .06)]), col)
+	c.draw_primitive(PackedVector2Array([at + Vector2(-w, -h), at + Vector2(w, -h), at + Vector2(0, -h * .06)]),PackedColorArray([ col]),PackedVector2Array())
+	c.draw_primitive(PackedVector2Array([at + Vector2(-w, h), at + Vector2(w, h), at + Vector2(0, h * .06)]),PackedColorArray([ col]),PackedVector2Array())
 
 ## The back of a card (used this battle).
 static func draw_back(c: CanvasItem, rect: Rect2, note: String = "") -> void:

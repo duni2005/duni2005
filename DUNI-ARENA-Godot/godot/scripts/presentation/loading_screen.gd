@@ -60,7 +60,7 @@ func _paint() -> void:
 		var on: bool = i < lit
 		cover.draw_rect(Rect2(center.x - 2, y - h * .75, 4, h * .45), Color("ffd98a") if on else Color("232a48"))
 		y -= h
-	cover.draw_colored_polygon(PackedVector2Array([Vector2(center.x - 9, y), Vector2(center.x + 9, y), Vector2(center.x, y - 16)]), Color("4a5687"))
+	cover.draw_primitive(PackedVector2Array([Vector2(center.x - 9, y), Vector2(center.x + 9, y), Vector2(center.x, y - 16)]),PackedColorArray([ Color("4a5687")]),PackedVector2Array())
 	var gem := Vector2(center.x, y - 26 + sin(time * 3) * 2);var pulse: float = .5 + .5 * sin(time * 4)
 	cover.draw_circle(gem, 14 + pulse * 4, Color(.8, .7, 1, .12 + pulse * .1))
 	cover.draw_colored_polygon(PackedVector2Array([gem + Vector2(0, -7), gem + Vector2(5, 0), gem + Vector2(0, 7), gem + Vector2(-5, 0)]), Color("e6d6ff"))

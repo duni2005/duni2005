@@ -59,7 +59,7 @@ static func speed_lines(c: CanvasItem,p: Vector2,r0: float,r1: float,count: int,
 		var a: float=(k+VisualParticles.noise(seed+k*2.3)*.8)*TAU/count;var d:=Vector2.from_angle(a);var o:=d.orthogonal()
 		var len: float=(r1-r0)*(.45+.55*VisualParticles.noise(seed+k*4.1));var from: Vector2=p+Vector2(d.x,d.y*.7)*(r0+(r1-r0-len)*VisualParticles.noise(seed+k*6.7))
 		var w: float=1.5+2.5*VisualParticles.noise(seed+k*8.9)
-		c.draw_colored_polygon(PackedVector2Array([from+o*w,from-o*w,from+Vector2(d.x,d.y*.7)*len]),Color(color.lerp(Color.WHITE,.5 if k%3==0 else 0.0),alpha))
+		c.draw_primitive(PackedVector2Array([from+o*w,from-o*w,from+Vector2(d.x,d.y*.7)*len]),PackedColorArray([Color(color.lerp(Color.WHITE,.5 if k%3==0 else 0.0),alpha)]),PackedVector2Array())
 
 ## 파멸의 군주 explosion: a hot flash, black brush strokes swirling out in a red glow with
 ## crimson edges, a ground shockwave, speed lines and embers.

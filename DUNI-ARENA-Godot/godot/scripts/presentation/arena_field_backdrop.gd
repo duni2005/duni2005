@@ -20,7 +20,16 @@ func _process(_dt: float) -> void:
 	queue_redraw();shade.queue_redraw()
 	var shown: bool = is_instance_valid(board) and board.is_visible_in_tree() and board.board_rect().size.x >= 2
 	light.visible = shown
-	if shown:light.set_view(_view(), _side())
+	if shown:light.hole = _covered();light.set_view(_view(), _side())
+
+## In battle the board paints an opaque floor over its square (CombatPresentation.draw_ground),
+## so the scenery's light under it is never seen: that rect, in this control's space.
+func _covered() -> Rect2:
+	if board.editing or board.presentation == null or not is_instance_valid(board.presentation.battle):return Rect2()
+	for item in [board, board.presentation, board.presentation.ground_layer]:
+		if item == null or not item.is_visible_in_tree() or item.modulate.a < .999 or item.self_modulate.a < .999:return Rect2()
+	var rect: Rect2 = board.board_rect();var at: Vector2 = board.global_position - global_position
+	return Rect2(at + rect.position, Vector2.ONE * rect.size.x).intersection(Rect2(at, board.size))
 
 func _side() -> float:return board.floor_side() if board.has_method("floor_side") else 800.0
 

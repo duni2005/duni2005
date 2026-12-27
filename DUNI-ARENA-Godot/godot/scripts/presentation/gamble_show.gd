@@ -96,7 +96,7 @@ func _wheel(jolt: Vector2) -> void:
 	var frac: float=fposmod((-PI*.5-turn)/step,1.0);var flap: float=-.45*pow(1-frac,4) if not done else 0.0
 	var tip:=c+Vector2(0,-r+8);var pivot:=c+Vector2(0,-r-14)
 	draw_set_transform(jolt+pivot,flap,Vector2.ONE)
-	draw_colored_polygon(PackedVector2Array([Vector2(-10,0),Vector2(10,0),tip-pivot]),ArenaUI.GOLD)
+	draw_primitive(PackedVector2Array([Vector2(-10,0),Vector2(10,0),tip-pivot]),PackedColorArray([ArenaUI.GOLD]),PackedVector2Array())
 	draw_circle(Vector2.ZERO,4,Color("fff2cf"))
 	draw_set_transform(jolt)
 	if not done:_text(Vector2(0,size.y-14),"돌아가는 중…" if age<SPIN-1.6 else "멈춰라…!",14,Color(ArenaUI.MUTED,.6+.4*sin(age*8)),size.x,ArenaUI.heading_font())
@@ -166,7 +166,7 @@ func _rays(c: Vector2,reach: float,v: float,color: Color) -> void:
 	var k: float=Motion.out_expo(clampf(v/.5,0,1))
 	for i in range(14):
 		var a: float=i*TAU/14+age*.4
-		draw_colored_polygon(PackedVector2Array([c,c+Vector2.from_angle(a)*reach*k,c+Vector2.from_angle(a+.1)*reach*k]),Color(color,.12))
+		draw_primitive(PackedVector2Array([c,c+Vector2.from_angle(a)*reach*k,c+Vector2.from_angle(a+.1)*reach*k]),PackedColorArray([Color(color,.12)]),PackedVector2Array())
 	draw_arc(c,reach*.6*Motion.out_expo(clampf(v/.6,0,1)),0,TAU,48,Color(color,.7*(1-clampf(v/.6,0,1))),3,true)
 
 ## Standard pip layout for `face` on a die centred at the origin.

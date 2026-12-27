@@ -172,7 +172,7 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, k: float, fade:
 				var q: Vector2 = at + Vector2((i - 2) * 8, -10 - 26 * k * (1 + (i % 2) * .4)) * g * .8
 				VfxArt.glow(c, q, 10 * g * .8, Color("ff7a2a"), .7 * fade);c.draw_circle(q, 3 * g * .8, Color("ffd08a", fade))
 		"venom":
-			for side in [-1, 1]:c.draw_colored_polygon(PackedVector2Array([at + Vector2(side * 5, -66), at + Vector2(side * 14, -66), at + Vector2(side * 8, -46 + 4 * k)]), Color("e8ffe0", fade))
+			for side in [-1, 1]:c.draw_primitive(PackedVector2Array([at + Vector2(side * 5, -66), at + Vector2(side * 14, -66), at + Vector2(side * 8, -46 + 4 * k)]),PackedColorArray([ Color("e8ffe0", fade)]),PackedVector2Array())
 			c.draw_circle(at + Vector2(0, -40 + 18 * k), 3.5, Color("8fe36b", fade));VfxArt.glow(c, at + Vector2(0, -56), 18, Color("8fe36b"), .45 * fade)
 		"frost_star":
 			for i in range(6):
@@ -214,10 +214,10 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, k: float, fade:
 			var drop: float = Motion.out_quint(minf(1, k * 2.2));var base: Vector2 = at + Vector2(0, 18)
 			var top: Vector2 = base + Vector2(0, -70 - 120 * (1 - drop))
 			c.draw_line(base + Vector2(0, -120 * (1 - drop)), top, Color("e8d8b0", fade), 3,VfxArt.aa)
-			c.draw_colored_polygon(PackedVector2Array([top, top + Vector2(34, 8), top + Vector2(0, 22)]), Color("ff5a5a", fade))
+			c.draw_primitive(PackedVector2Array([top, top + Vector2(34, 8), top + Vector2(0, 22)]),PackedColorArray([ Color("ff5a5a", fade)]),PackedVector2Array())
 		"muzzle":
 			var dir: Vector2 = Vector2.from_angle(float(m.get("angle", 0)));var q: Vector2 = at + dir * 30
-			VfxArt.glow(c, q, 26 * g * .7, Color("ffb46a"), .8 * fade);c.draw_colored_polygon(PackedVector2Array([q - dir.orthogonal() * 9, q + dir * 30 * fade, q + dir.orthogonal() * 9]), Color("fff0c8", fade))
+			VfxArt.glow(c, q, 26 * g * .7, Color("ffb46a"), .8 * fade);c.draw_primitive(PackedVector2Array([q - dir.orthogonal() * 9, q + dir * 30 * fade, q + dir.orthogonal() * 9]),PackedColorArray([ Color("fff0c8", fade)]),PackedVector2Array())
 		"egg":
 			var q: Vector2 = at + Vector2(30, -40);var crack: float = minf(1, k * 1.8)
 			c.draw_circle(q, 11, Color("f4ead0", fade));c.draw_polyline(PackedVector2Array([q + Vector2(-10, 0), q + Vector2(-4, -4 * crack), q + Vector2(2, 3 * crack), q + Vector2(10, -2)]), Color("8a6a3a", fade), 2, true)
@@ -225,8 +225,8 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, k: float, fade:
 		"breath":
 			var to: Vector2 = m.to;var dir: Vector2 = (to - at).normalized();var nrm: Vector2 = dir.orthogonal();var reach: float = at.distance_to(to) * minf(1, k * 2.5)
 			var w: float = float(m.radius) * .6
-			c.draw_colored_polygon(PackedVector2Array([at, at + dir * reach + nrm * w, at + dir * reach - nrm * w]), Color("ff8a3d", .55 * fade))
-			c.draw_colored_polygon(PackedVector2Array([at, at + dir * reach * .8 + nrm * w * .45, at + dir * reach * .8 - nrm * w * .45]), Color("ffe08a", .7 * fade))
+			c.draw_primitive(PackedVector2Array([at, at + dir * reach + nrm * w, at + dir * reach - nrm * w]),PackedColorArray([ Color("ff8a3d", .55 * fade)]),PackedVector2Array())
+			c.draw_primitive(PackedVector2Array([at, at + dir * reach * .8 + nrm * w * .45, at + dir * reach * .8 - nrm * w * .45]),PackedColorArray([ Color("ffe08a", .7 * fade)]),PackedVector2Array())
 			if k > .3:VfxArt.glow(c, to, float(m.radius), Color("ff6a2a"), .55 * fade)
 		"clock":
 			var r: float = 60 + 360 * Motion.out_quint(k)
@@ -310,9 +310,9 @@ static func draw_unit(fx, c: CanvasItem, u, p: Vector2, s: float) -> void:
 	if stats.has(&"dragonEgg"):
 		var stage: int = BuildItems.dragon_stage(stats);var z: float = (.75 + stage * .06) * s
 		var q: Vector2 = p + Vector2(30, -38 + sin(t * 2.6) * 4) * s;var flap: float = sin(t * 10) * 6
-		for side in [-1, 1]:c.draw_colored_polygon(PackedVector2Array([q + Vector2(side * 3, -2) * z, q + Vector2(side * 16, -10 - flap) * z, q + Vector2(side * 12, 4) * z]), Color("d8553a", .9))
+		for side in [-1, 1]:c.draw_primitive(PackedVector2Array([q + Vector2(side * 3, -2) * z, q + Vector2(side * 16, -10 - flap) * z, q + Vector2(side * 12, 4) * z]),PackedColorArray([ Color("d8553a", .9)]),PackedVector2Array())
 		c.draw_circle(q, 8 * z, Color("ff7a4a"));c.draw_circle(q + Vector2(7, -5) * z, 5 * z, Color("ff8a5a"))
-		c.draw_circle(q + Vector2(9, -6) * z, 1.4 * z, Color(.1, .05, .05));c.draw_colored_polygon(PackedVector2Array([q + Vector2(-6, 4) * z, q + Vector2(-16, 9) * z, q + Vector2(-5, 7) * z]), Color("d8553a"))
+		c.draw_circle(q + Vector2(9, -6) * z, 1.4 * z, Color(.1, .05, .05));c.draw_primitive(PackedVector2Array([q + Vector2(-6, 4) * z, q + Vector2(-16, 9) * z, q + Vector2(-5, 7) * z]),PackedColorArray([ Color("d8553a")]),PackedVector2Array())
 		if stage >= 5:VfxArt.glow(c, q, 16 * z, Color("ffb46a"), .3)
 	# 시간 도둑의 회중시계: a pocket watch whose hand winds toward the next stop.
 	if stats.has(&"thiefWatch"):

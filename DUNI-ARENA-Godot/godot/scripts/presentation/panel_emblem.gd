@@ -41,5 +41,5 @@ func _draw_result() -> void:
 	VfxArt.glow(self, c, minf(size.x, size.y) * .55, tint, .1 + .03 * sin(age * 1.2))
 	for i in range(14):
 		var a: float = i * TAU / 14 + age * .05
-		draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * reach, c + Vector2.from_angle(a + .07) * reach]), Color(tint, .025))
+		draw_primitive(PackedVector2Array([c, c + Vector2.from_angle(a) * reach, c + Vector2.from_angle(a + .07) * reach]),PackedColorArray([ Color(tint, .025)]),PackedVector2Array())
 	draw_arc(c, 92, 0, TAU, 72, Color(tint, .1), 1.5, true)

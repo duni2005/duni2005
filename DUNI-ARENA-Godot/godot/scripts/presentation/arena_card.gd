@@ -204,7 +204,11 @@ func _on_screen() -> bool:
 	var rect: Rect2=get_global_rect()
 	if is_instance_valid(_clip) and not rect.intersects(_clip.get_global_rect().grow(8)):return false
 	return rect.intersects(get_viewport_rect().grow(8))
+func _notification(what: int) -> void:
+	# Hidden cards (a closed setup panel, another tab) stop their frame work until shown again.
+	if what==NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree():set_process(true);queue_redraw()
 func _process(dt: float) -> void:
+	if not is_visible_in_tree():set_process(false);return
 	reveal_age+=dt
 	_lift(dt)
 	if _skipped:
@@ -357,12 +361,20 @@ func fit_size(value: String,font_size: int,width: float) -> int:
 	var font: Font=get_theme_default_font()
 	while font_size>10 and font.get_string_size(ArenaUI.plain(value),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width:font_size-=1
 	return font_size
+static var _fits: Dictionary={}
 func write(at: Vector2,value: String,font_size: int=14,color: Color=Color("eef1fa"),width: float=-1,center: bool=false) -> void:
 	var font: Font=get_theme_default_font();var text: String=ArenaUI.plain(value)
-	# Too long for its width: cut with "…" (UI rule 0-5) instead of clipping mid-letter.
-	if width>0 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:
-		while text.length()>1 and font.get_string_size(text+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:text=text.left(-1)
-		text=text.strip_edges()+"…"
+	# Too long for its width: cut with "…" (UI rule 0-5) instead of clipping mid-letter. The cut
+	# is worked out once per text, size and width (cards redraw often).
+	if width>0:
+		var key: String="%s|%d|%d" % [text,font_size,int(width)]
+		if _fits.has(key):text=_fits[key]
+		else:
+			if font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:
+				while text.length()>1 and font.get_string_size(text+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width-4:text=text.left(-1)
+				text=text.strip_edges()+"…"
+			if _fits.size()>2000:_fits.clear()
+			_fits[key]=text
 	draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,font_size,color)
 func _draw() -> void:
 	if cached_style==null:return
