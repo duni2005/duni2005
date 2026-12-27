@@ -3825,30 +3825,14 @@ func _beam_cross(p: Vector2,length: float,width: float,color: Color,alpha: float
 			draw_line(p+d*length*a0,p+d*length*a1,Color(color,alpha*(1-a0*.6)),maxf(1,width*(1-a0)),VfxArt.aa)
 	draw_circle(p,width*1.1,Color(1,1,1,alpha))
 
-## 종말's cross: four flared, pointed black blades (longer below) with dark-red fire inside, a
-## crackling red vein down each arm, a burning core, a red glow and flickering sparks off the edges.
-func _doom_cross(p: Vector2,size: float,glow: Color,alpha: float,angle: float) -> void:
+## 종말's cross: a plain black cross; only its outline glows red (soft strokes that follow its shape).
+func _doom_cross(p: Vector2,size: float,glow: Color,alpha: float,_angle: float) -> void:
 	if alpha<=0 or size<=1:return
-	var flick: float=real_age*14+p.x*.37
-	VfxArt.glow(self,p,size*2.4,glow,.45*alpha)
-	for arm in [[0.0,.62],[PI*.5,1.65],[PI,.62],[-PI*.5,.95]]:
-		var d:=Vector2.from_angle(angle+float(arm[0]));var n:=d.orthogonal();var l: float=size*float(arm[1]);var w: float=size*.16
-		var tip: Vector2=p+d*l
-		draw_line(p,tip,Color(glow,.22*alpha),w*5,VfxArt.aa);draw_line(p,tip,Color(glow,.35*alpha),w*2.6,VfxArt.aa)
-		var blade:=PackedVector2Array([p+n*w*.55-d*w*.3,p+d*l*.8+n*w*1.05,tip,p+d*l*.8-n*w*1.05,p-n*w*.55-d*w*.3])
-		draw_colored_polygon(blade,Color(.04,.005,.012,alpha))
-		var inner:=PackedVector2Array([p+n*w*.22,p+d*l*.76+n*w*.42,p+d*l*.93,p+d*l*.76-n*w*.42,p-n*w*.22])
-		draw_colored_polygon(inner,Color(.38,.02,.06,.85*alpha))
-		blade.append(blade[0]);draw_polyline(blade,Color("ff4a55",.9*alpha),1.6,VfxArt.aa)
-		# The crackling vein: a jagged line of red-white light down the middle.
-		var vein:=PackedVector2Array([p])
-		for k in range(1,7):vein.append(p+d*l*k/7.0+n*w*.35*sin(flick+k*2.3+arm[0]*3))
-		vein.append(tip)
-		draw_polyline(vein,Color("ff2a3a",.7*alpha),3.2,VfxArt.aa);draw_polyline(vein,Color("ffd8dc",.9*alpha),1.2,VfxArt.aa)
-		# Sparks crackling off the edges.
-		for k in range(3):
-			var at: float=fposmod(flick*.11+k*.37+arm[0],1.0);var side: float=1 if k%2==0 else -1
-			var from: Vector2=p+d*l*at*.85+n*w*side*(.6+.4*at)
-			draw_line(from,from+(n*side*1.4+d*.4).normalized()*w*(1.2+sin(flick+k)),Color("ff6a70",.8*alpha*(1-at*.5)),1.4,VfxArt.aa)
-	draw_circle(p,size*.2,Color(glow,.55*alpha));draw_circle(p,size*.11,Color("ffe0e3",.9*alpha))
-	VfxArt.star(self,p,size*.55,Color("ff8a90"),.7*alpha,flick*.1)
+	var w: float=size*.13;var up: float=size*.9;var down: float=size*1.6;var arm: float=size*.62;var bar: float=-size*.42
+	var o:=PackedVector2Array([p+Vector2(-w,-up),p+Vector2(w,-up),p+Vector2(w,bar-w),p+Vector2(arm,bar-w),p+Vector2(arm,bar+w),p+Vector2(w,bar+w),
+		p+Vector2(w,down),p+Vector2(-w,down),p+Vector2(-w,bar+w),p+Vector2(-arm,bar+w),p+Vector2(-arm,bar-w),p+Vector2(-w,bar-w)])
+	var ring:=o.duplicate();ring.append(o[0])
+	for k in [[w*2.6,.12],[w*1.6,.22],[w*.9,.45]]:draw_polyline(ring,Color(glow,float(k[1])*alpha),float(k[0]),VfxArt.aa)
+	draw_rect(Rect2(p+Vector2(-w,-up),Vector2(w*2,up+down)),Color(.02,0,.005,alpha))
+	draw_rect(Rect2(p+Vector2(-arm,bar-w),Vector2(arm-w,w*2)),Color(.02,0,.005,alpha));draw_rect(Rect2(p+Vector2(w,bar-w),Vector2(arm-w,w*2)),Color(.02,0,.005,alpha))
+	draw_polyline(ring,Color("ff5a64",alpha),1.8,VfxArt.aa)
