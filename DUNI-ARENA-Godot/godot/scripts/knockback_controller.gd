@@ -3,6 +3,15 @@ extends RefCounted
 const MAX_SPEED: float = 1080
 static func mass(unit) -> float:
 	return INF if unit.battle.full_characters_enabled and (not unit.duel.is_empty() or unit.state_value("guardRemaining")>0) else clampf(sqrt(unit.max_hp / 160), .8, 1.6)*maxf(.7,unit.combat_scale())
+## 0.116.139: every attack's knockback is weaker; basic shots weaker still (not ultimates,
+## explosions or heavy shots with impulse STRONG_SHOT or more).
+const ATTACK_SCALE: float = .7
+const SHOT_SCALE: float = .55
+const STRONG_SHOT: float = 400
+static func scale_for(spec: Dictionary, impulse: float) -> float:
+	var tags: Array = spec.get("tags", [])
+	var shot: bool = &"projectile" in tags and spec.get("skill", &"") != &"ultimate" and not &"explosion" in tags and impulse < STRONG_SHOT
+	return ATTACK_SCALE * (SHOT_SCALE if shot else 1.0)
 static func attack_force(damage: float, impulse: float, source, target) -> float:
 	if impulse == 0: return 0
 	var weight: float = clampf(sqrt(target.max_hp / 160), .85, 1.5)

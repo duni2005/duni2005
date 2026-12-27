@@ -791,7 +791,11 @@ func attack_speed_pace(tree: SceneTree) -> void:
 				if u.team==0:released+=u.combat.attacks_released
 			b.queue_free()
 		rates.append(released)
-	verify(rates[1]>=rates[0]*1.35,"double attack speed attacks clearly more often (%d -> %d)"%[rates[0],rates[1]])
+	var kb_shot: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"projectile"]},120);var kb_melee: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"melee"]},300)
+	var kb_ult: float=KnockbackController.scale_for({"skill":&"ultimate","tags":[&"projectile"]},300);var kb_heavy: float=KnockbackController.scale_for({"skill":&"basic","tags":[&"projectile"]},500)
+	verify(is_equal_approx(kb_melee,.7) and is_equal_approx(kb_shot,.385) and is_equal_approx(kb_ult,.7) and is_equal_approx(kb_heavy,.7),"넉백: every attack ×0.7, basic shots ×0.385 (ultimates and heavy shots ×0.7)")
+	# 0.116.139: with lighter knockback the fighters stay in reach and trade more blows, so the gap is smaller.
+	verify(rates[1]>=rates[0]*1.2,"double attack speed attacks clearly more often (%d -> %d)"%[rates[0],rates[1]])
 
 ## 히어로 (0.67.0): the rescue shields the ally the moment it triggers; the ultimate grabs the enemy,
 ## holds it while the fist is drawn back, then punches.
@@ -5004,7 +5008,7 @@ func giant_slime(tree: SceneTree) -> void:
 	var most: int=0;var killer: BattleUnit=b.units[1];killer.invincible_remaining=999;killer.stun_remaining=999
 	for round in 14:
 		for u in b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME):
-			u.invincible_remaining=0;u.defense_cooldown=99;u.parry_cooldown=99;b.damage_resolver.resolve(killer,u,u.current_hp*10+999,{"attack_token":"gs%d:%s"%[round,u.actor_id()]})
+			u.invincible_remaining=0;u.defense_cooldown=99;u.parry_cooldown=99;b.damage_resolver.resolve(killer,u,u.current_hp*10+999,{"attack_token":"gs%d:%s"%[round,u.actor_id()],"fixed":true})
 		for i in 3:b.simulate(1.0/60)
 		most=maxi(most,b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).size())
 	verify(most==16 and b.units.filter(func(u):return u.alive and u.data.type_id==CharacterCatalog.GIANT_SLIME).is_empty(),"…splits 4 times (16 slimes), then the last ones die")

@@ -194,7 +194,7 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		if not collision:target.knockback_collision_stun=options.get("collision_stun",0)
 	# Shield absorption still creates impact. Invulnerability returned before shield.
 	if not collision and target.alive and amount > 0:
-		KnockbackController.apply(target, Vector2.from_angle(angle)*KnockbackController.attack_force(amount,impulse,source,target),source)
+		KnockbackController.apply(target, Vector2.from_angle(angle)*KnockbackController.attack_force(amount,impulse*KnockbackController.scale_for(spec,impulse),source,target),source)
 	target.announce_death(source)
 	# 파멸의 군주: a dark attack that lands leaves 군주의 침식.
 	if full and is_instance_valid(source) and not status and &"dark" in spec.get("tags",[]) and out.hp_damage+out.shield_absorbed>0:CharacterCombat.dark_hit(source,target)
