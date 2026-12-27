@@ -68,6 +68,9 @@ var icon_unit: int = -1
 var icon_synergy: StringName = &""
 ## What the detail panel's 상세 정보 button opens (unit sheet, synergy sheet); empty: hidden.
 var detail_open: Callable = Callable()
+## Event rooms the 체험하기 button opens in a test run.
+const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler"]
+var trial_screen: TowerContentScreen
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);theme = ArenaUI.get_theme()
@@ -259,6 +262,7 @@ func _select(node_name: String) -> void:
 			for row in EVENTS:
 				if row[0] == key:icon_kind = row[1];detail_title.text = row[2];detail_text.text = row[3]
 			detail_sub.text = "방 종류" if key in ["battle", "miniboss", "boss", "recruit", "shop", "rest"] else "이벤트 방"
+			if key in TRIAL_EVENTS:detail_open = try_event.bind(StringName(key))
 		"tag":
 			for row in TAGS:
 				if String(row[0]) == key:icon_kind = row[1];detail_title.text = card.title + " 피해";detail_text.text = row[2]
@@ -293,6 +297,7 @@ func _select(node_name: String) -> void:
 			_faces(d.units)
 			detail_open = func():SynergyView.open_detail(self, syn)
 	detail_action.visible = detail_open.is_valid()
+	detail_action.text = "체험하기" if tab == "event" else "상세 정보"
 	detail_steps.visible = detail_steps.get_child_count() > 0
 	detail_rich.text = Keywords.bbcode(detail_text.text);detail_rich.visible = not detail_text.text.is_empty();detail_text.visible = false
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
@@ -319,3 +324,26 @@ func _item_source(kind: StringName, data: ItemData) -> String:
 		&"special":return "금단의 기술 시너지로만 획득 · 판매 · 강화 불가"
 		&"legendary":return "보상 · 상점 %d G · 판매 %d G · 런에 하나만" % [data.gold_price, ItemCatalog.sell_price(kind)]
 	return "보상 · 상점 %d G · 판매 %d G" % [data.gold_price, ItemCatalog.sell_price(kind)]
+
+## 체험하기: the event room in a throwaway run (never saved) with test resources — plenty of gold
+## and tokens, faith, a few items, a fallen and a hurt unit. Leaving the room returns here.
+func try_event(kind: StringName) -> void:
+	if is_instance_valid(trial_screen):return
+	var c := TowerController.new();var seed_value: int = randi();c.new_run(seed_value, seed_value ^ 0x5a17)
+	var state: RunState = c.guild.state;state.gold = 10000;state.tokens = 50;state.mango_faith = 3
+	for i in range(4):c.content.inventory.give(ItemRewards.one(c.content.rng, state, 4))
+	var members: Array = c.guild.all_members()
+	if members.size() > 1:members[0].current_hp = 0;members[1].current_hp *= .5
+	var map: TowerMapState = state.tower.map;var picked: String = ""
+	for f in map.floors:
+		for id in f.room_ids:
+			if picked == "" and TowerNavigationPolicy.check(state, id) == TowerNavigationPolicy.Code.OK:picked = id
+	var room: RoomState = map.get_room(picked);room.room_type = RoomType.EVENT;room.event_type = kind
+	c.select_room(picked)
+	trial_screen = TowerContentScreen.new();trial_screen.controller = c;trial_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(trial_screen)
+	for done in [trial_screen.map_requested, trial_screen.abandon_requested, trial_screen.main_menu_requested]:done.connect(func():_end_trial.call_deferred())
+	trial_screen.presentation_requested.connect(func(e):if e.has("title"):ArenaToast.show_text(get_tree(), e.title + (" · " + str(e.detail) if str(e.get("detail", "")) != "" else "")))
+
+func _end_trial() -> void:
+	if is_instance_valid(trial_screen):trial_screen.queue_free()
+	trial_screen = null
