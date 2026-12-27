@@ -382,6 +382,11 @@ func _death(u,source) -> void:
 	var left: Dictionary={}
 	for v in battle.units:
 		if v.alive:left[v.original_team]=true
+	# 신앙 부름: a side whose 사도 is gathering (or about to join) is still in the fight — no close-up.
+	for team in battle.synergy_tiers:
+		if SynergyCatalog.gathering(battle,int(team)):left[int(team)]=true
+	for row in battle.spawn_queue:
+		if row.state.has("apostle") and is_instance_valid(row.source):left[row.source.original_team]=true
 	var multi: bool=battle.custom_mode or not battle.team_colors.is_empty()
 	if left.size()<=1 and (u.original_team!=battle.view_team or multi) and not left.has(u.original_team):add_effect("final_kill",u.position,ArenaUI.GOLD,150,1);camera.impact(9,u.position);impact_pause(80);camera.finish(u.position)
 func _count_kill(victim,source) -> void:
