@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==91 and CharacterCatalog.playable().size()==77,"91 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==92 and CharacterCatalog.playable().size()==78,"92 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==91,"all 91 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==92,"all 92 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==77,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==78,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2789,6 +2789,34 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(fgf.state_value("frozenTime")>0 and is_equal_approx(fgf.current_hp,9999),"…with no 빙결 스택: frozen, no damage")
 	verify(UnitRarity.tier(CharacterCatalog.FROST_GHOST)==1 and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.RESONANCE),"서리귀 일반 · 금단의 기술 · 원소공명")
 	fgb.free()
+	# 벨라트릭스: 파동 shoots one ally and one enemy; 울림 / 격류 at 5 turn into 울려퍼지는 메아리 / 요동치는 격류.
+	var bb:=duel(tree,[[CharacterCatalog.BELLATRIX,0,Vector2(200,400)],[0,0,Vector2(300,400)],[0,1,Vector2(600,400)],[0,1,Vector2(680,400)],[0,1,Vector2(640,520)]])
+	var bx: BattleUnit=bb.units[0];var bally: BattleUnit=bb.units[1];var bfoe: BattleUnit=bb.units[2];bb.started=true
+	verify(not bx.ability.can_attack(bx,bfoe) and bx.data.tags.has("방황"),"벨라트릭스: no normal attack; 방황")
+	var before: int=bb.projectiles.size();bx.ability.tick(bx,BellatrixAbility.WAVE_EVERY/EquipmentCombatEffects.attack_speed(bx)+.01)
+	var shots: Array=bb.projectiles.slice(before)
+	verify(shots.size()==2 and shots.any(func(p):return p.kind=="waveAlly") and shots.any(func(p):return p.kind=="waveFoe"),"파동: one homing shot at an ally, one at an enemy")
+	var before2: int=bb.projectiles.size();bx.ability.release_ultimate(bx,{},0)
+	var ult_shots: Array=bb.projectiles.slice(before2)
+	verify(ult_shots.size()==6 and ult_shots.filter(func(p):return p.kind=="waveAlly").size()==3,"성운의 순환: 3 at allies, 3 at enemies")
+	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
+	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
+	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
+	verify(int(bally.state_value("ringStacks"))==0 and BellatrixAbility.echoing(bally),"울림 5: spent for 울려퍼지는 메아리")
+	bally.current_hp=bally.max_hp*.5;bally.ultimate_gauge=0;var bhp: float=bally.current_hp
+	bx.ability.projectile_tick(bx,.01)
+	verify(bally.current_hp>bhp and bally.ultimate_gauge>0,"울려퍼지는 메아리: heals and charges the ultimate")
+	var opt: Dictionary={"dmg":&"basic"}
+	for i in range(5):bx.ability.dealt_damage(bx,bfoe,1,opt)
+	verify(int(bfoe.state_value("torrentStacks"))==0 and BellatrixAbility.surging(bfoe),"격류 5: spent for 요동치는 격류")
+	var nb: BattleUnit=bb.units[3];var far_b: BattleUnit=bb.units[4];far_b.position=Vector2(900,900)
+	var h_near: float=nb.current_hp;var h_far: float=far_b.current_hp
+	bx.ability.projectile_tick(bx,.01)
+	verify(nb.current_hp<h_near and far_b.current_hp==h_far and BellatrixAbility.heal_cut(nb),"요동치는 격류: damages its side around it and cuts their healing")
+	bfoe.current_hp=bfoe.max_hp*.3;var hg2: float=CharacterAbility.restore_hp(bfoe,10);bfoe.set_state("surgeCutUntil",0);bfoe.set_state("surgeUntil",0);var hn2: float=CharacterAbility.restore_hp(bfoe,10)
+	verify(hn2>0 and is_equal_approx(hg2,hn2*.6),"…받는 치유 -40%")
+	verify(UnitRarity.tier(CharacterCatalog.BELLATRIX)==5 and [SynergyCatalog.ECHO,SynergyCatalog.VITALITY,SynergyCatalog.STORM].all(func(k):return SynergyCatalog.of(CharacterCatalog.BELLATRIX).has(k)),"벨라트릭스 전설 · 메아리 · 활력 · 기류")
+	bb.free()
 	# 천국 문지기: each enemy hit gives 보호막 10/30/80 + 10% magic; 파수꾼 shields 3 allies and breaks enemy projectiles.
 	var hgb:=duel(tree,[[CharacterCatalog.HEAVEN_GATE,0,Vector2(300,400)],[0,0,Vector2(220,400)],[1,0,Vector2(240,280)],[4,0,Vector2(240,520)],[5,0,Vector2(80,120)],[1,1,Vector2(700,400)]])
 	var hgk: BattleUnit=hgb.units[0];hgb.started=true

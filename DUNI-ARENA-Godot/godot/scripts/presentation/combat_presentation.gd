@@ -1080,6 +1080,25 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
 				"blade_curse_hit":
 					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
+				"wave_cast":
+					# 파동: a small blue starburst; 성운의 순환: a galaxy opens around her, spinning out its shots.
+					var ult_cast: bool=e.metadata.get("ultimate",false)
+					add_effect("bella_galaxy",e.point,Color("6fe4ff"),110 if ult_cast else 54,.9 if ult_cast else .5)
+					particles.burst(e.point,Color("bfe8ff"),22 if ult_cast else 8,240 if ult_cast else 150,-PI*.5,"spark",true)
+					particles.burst(e.point,Color("9b8cff"),14 if ult_cast else 4,120,-PI*.5,"mote",true)
+					if ult_cast:camera.impact(3,e.point)
+				"wave_ally":
+					add_effect("bella_galaxy",e.point,Color("6fe4ff"),34,.4);particles.burst(e.point,Color("c8f6ff"),10,150,-PI*.5,"mote",false)
+				"echo_start":
+					add_effect("bella_galaxy",e.point,Color("6fe4ff"),BellatrixAbility.RADIUS,.9);add_effect("hero_shock",e.point,Color("6fe4ff"),BellatrixAbility.RADIUS,.6)
+					particles.burst(e.point,Color("c8f6ff"),26,260,-PI*.5,"spark",true);particles.burst(e.point,Color("8f86ff"),16,140,-PI*.5,"mote",true)
+				"surge_start":
+					add_effect("bella_galaxy",e.point,Color("5a8cff"),BellatrixAbility.RADIUS,.9);effects[-1]["vortex"]=true
+					add_effect("hero_shock",e.point,Color("5a8cff"),BellatrixAbility.RADIUS,.6);particles.burst(e.point,Color("bfe0ff"),26,320,0,"spark",true);camera.impact(3,e.point)
+				"echo_pulse":
+					add_effect("slime_ring",e.point,Color("6fe4ff"),float(e.metadata.get("radius",150)),.5);particles.burst(e.point,Color("c8f6ff"),5,90,-PI*.5,"mote",false)
+				"surge_pulse":
+					add_effect("slime_ring",e.point,Color("5a8cff"),float(e.metadata.get("radius",150))*.7,.3);particles.burst(e.point,Color("bfe0ff"),8,-220,0,"spark",false)
 				"gate_guard":
 					add_effect("slime_ring",e.point,Color("fff0b0"),46,.35);particles.burst(e.point,Color("ffe8a0"),5,120,-PI*.5,"mote",false)
 				"gate_call":
@@ -1611,6 +1630,13 @@ func _draw_battle() -> void:
 			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
 			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
 			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
+	# 별무리 공명: 울려퍼지는 메아리 is a slow, shining cyan galaxy with twinkling stars;
+	# 요동치는 격류 a deep-blue whirlpool, its arms spinning fast and star dust falling into its eye.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive:continue
+		var br: float=BellatrixAbility.RADIUS*u.combat_scale()
+		if BellatrixAbility.echoing(u):_bella_galaxy(u.position,br,real_age*.9,Color("6fe4ff"),Color("1c3a9a"),1.0,false)
+		if BellatrixAbility.surging(u):_bella_galaxy(u.position,br,-real_age*3.2,Color("5a8cff"),Color("16206a"),1.0,true)
 	# 파수꾼의 보호: a golden ring of light round each guarded ally.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or not HeavenGateAbility.warded(u):continue
@@ -1951,6 +1977,10 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="bella_galaxy":
+			# 벨라트릭스: a galaxy unfolds, spins and fades (a whirlpool for 요동치는 격류).
+			var vx: bool=e.get("vortex",false);var grow: float=1-pow(1-minf(1,t*2.5),3)
+			_bella_galaxy(e.point,float(e.radius)*(.3+.7*grow),(-1 if vx else 1)*t*(7 if vx else 4),e.color,Color("16206a") if vx else Color("1c3a9a"),pow(1-t,1.3),vx)
 		elif e.kind=="grudge_wisp":
 			# A wavering dark-blue wisp with a pale core, racing from the 서리귀 to its target.
 			var to: Vector2=e.get("to",e.point);var reach: float=minf(1,t*2.2);var f: float=1-t
@@ -3568,3 +3598,22 @@ func _apostle_gather(k: float) -> void:
 	draw_circle(p,14+46*k,Color("08000a",.9))
 	VfxArt.arc(self,p,16+48*k,0,TAU,48,Color("ff8a7a",.8),2.5,VfxArt.aa)
 	if k>.6:VfxArt.cross(self,p,(80+160*k)*(k-.6)/.4,4+6*k,Color("ff3a4a"),(k-.6)/.4*(.6+.4*sin(tm*30)),0,4)
+
+## 벨라트릭스: a spiral galaxy (or, with `vortex`, a whirlpool pulling star dust in).
+func _bella_galaxy(at: Vector2,r: float,spin: float,tint: Color,deep: Color,alpha: float,vortex: bool) -> void:
+	draw_circle(at,r,Color(deep,.22*alpha));VfxArt.glow(self,at,r*1.1,deep,.6*alpha);VfxArt.glow(self,at,r*.6,tint,.45*alpha)
+	draw_arc(at,r,0,TAU,64,Color(tint,.8*alpha),3,VfxArt.aa);draw_arc(at,r*.97,0,TAU,64,Color("ffffff",.35*alpha),1.2,VfxArt.aa)
+	var arms: int=4 if vortex else 3
+	for arm in range(arms):
+		var pts:=PackedVector2Array()
+		for k in range(22):
+			var q: float=k/21.0;var ang: float=spin+arm*TAU/arms+q*(4.2 if vortex else 3.0)
+			pts.append(at+Vector2.from_angle(ang)*r*(.08+.9*q))
+		draw_polyline(pts,Color(deep.lightened(.35),.6*alpha),14,VfxArt.aa);draw_polyline(pts,Color(tint,.9*alpha),5,VfxArt.aa);draw_polyline(pts,Color("ffffff",.8*alpha),1.8,VfxArt.aa)
+	for i in range(26):
+		var h: float=fmod(i*0.618,1.0)
+		var life: float=fmod(real_age*(.5 if vortex else .25)+h,1.0)
+		var rad: float=r*((1.0-life) if vortex else (.15+.8*h));var ang2: float=spin*(1.6 if vortex else 1.0)+i*2.39+(life*3 if vortex else 0)
+		var tw: float=(.5+.5*sin(real_age*5+i*1.7))*alpha*(sin(life*PI) if vortex else 1.0)
+		VfxArt.star(self,at+Vector2.from_angle(ang2)*rad,(3+3.5*h)*(1.5 if i%5==0 else 1.0),Color("ffffff") if i%3==0 else tint,.9*tw,real_age*2+i)
+	VfxArt.glow(self,at,r*.18,Color("ffffff"),.5*alpha)

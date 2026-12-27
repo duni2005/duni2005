@@ -217,7 +217,7 @@ static func blast_radius(u,radius: float) -> float:return radius*ItemTuning.KEG_
 ## 거울 방패: half of the enemy shots turn back to the shooter.
 static func reflect(p,target) -> bool:
 	if not has(target,&"mirrorShield") or not is_instance_valid(p.source) or p.source.team==target.team or p.metadata.get("mirror_back",false):return false
-	if p.kind in ["bomb","tankShell","frogBody","frogTongue","openingAwl","boostVial","controlThread","gunnerShell"]:return false
+	if p.kind in ["bomb","tankShell","frogBody","frogTongue","openingAwl","boostVial","controlThread","gunnerShell","waveAlly"]:return false
 	if target.battle.rng.randf()>=ItemTuning.MIRROR_REFLECT:return false
 	p.live=false;p.attack_instance.life=0
 	if not p.source.alive:return true

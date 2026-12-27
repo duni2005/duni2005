@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0","b9a6ff"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0 or u.state_value("steelHidden")>0:return false
@@ -227,6 +227,31 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		canvas.draw_circle(at,size,Color("ff6b25",.5*(1-k)))
 		canvas.draw_circle(at+dir*size*.2,size*.62,Color("ffc35a",.7*(1-k)))
 		canvas.draw_circle(at+dir*size*.3,size*.28,Color("fff4cf",.85*(1-k)))
+	elif kind in ["waveAlly","waveFoe"]:
+		# 파동 / 성운의 순환: a little cosmos in flight. A deep-blue nebula core, two moons in orbit,
+		# a ring of light (bigger on the ultimate) and a long tail of star dust (cyan to allies, violet to enemies).
+		var tint: Color=Color("6fe4ff") if kind=="waveAlly" else Color("8f86ff")
+		var deep: Color=Color("1c3a9a") if kind=="waveAlly" else Color("2a1a7a")
+		var big: bool=p.metadata.get("ultimate",false);var size: float=(15 if big else 11)*scale
+		var seed: float=float(p.projectile_id%97)
+		for i in range(trail.size()):
+			var tq: float=float(i+1)/maxi(1,trail.size())
+			VfxArt.glow(canvas,trail[i],size*(1.2+tq*1.4),tint,.22*tq)
+			var dust: Vector2=trail[i]+Vector2.from_angle(seed+i*2.39+time*3)*size*(1.4-tq)
+			VfxArt.star(canvas,dust,(1.5+2.5*tq)*scale,Color("ffffff") if i%2==0 else tint,.85*tq,time*4+i)
+		VfxArt.glow(canvas,at,size*(4.2 if big else 3.2),deep,.55)
+		VfxArt.glow(canvas,at,size*(2.6 if big else 2.0),tint,.75)
+		canvas.draw_circle(at,size,Color(deep,.95))
+		for k in range(3):
+			var sw: float=time*(5+k)+k*2.1
+			VfxArt.arc(canvas,at,size*(.45+.18*k),sw,sw+PI*1.1,14,Color(tint,.9-.2*k),(1.8-.4*k)*scale,true)
+		canvas.draw_circle(at,size*.32,Color("ffffff"))
+		for m in range(2):
+			var orbit: Vector2=Vector2.from_angle(time*(7 if m==0 else -5)+m*PI)*Vector2(size*1.9,size*.8)
+			canvas.draw_circle(at+orbit,(2.4 if m==0 else 1.8)*scale,Color("ffffff",.95));VfxArt.glow(canvas,at+orbit,6*scale,tint,.7)
+		if big:
+			VfxArt.arc(canvas,at,size*2.1,time*3,time*3+TAU,40,Color(tint,.55),1.6*scale,true)
+			VfxArt.star(canvas,at,size*1.6,Color("ffffff"),.75,time*2)
 	elif kind in ["boostVial","suppressVial","drugBomb"]:
 		# Spinning glass vials: green 증폭, violet 억제, and the large bubbling drug bomb.
 		var tint: Color=Color("8fe86a") if kind=="boostVial" else Color("b07cff") if kind=="suppressVial" else Color("c8ff5a")

@@ -91,6 +91,7 @@ const STATS = {
 	"frost_ghost":[&"magic", 25, 0, 5, 10, 28],
 	"watcher":[&"magic", 28, 0, 8, 10, 30],
 	"heaven_gate":[&"physical", 45, 20, 25, 20, 10],
+	"bellatrix":[&"magic", 30, 0, 15, 10, 42],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -295,6 +296,10 @@ const DAMAGE = {
 	"fallen_scout":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"dark", &"projectile"], "칼날 (칼날 1)"],
 		&"blade_curse":[&"basic", &"magic", 10, 0, [], "칼날의 저주 (칼날 5당)"]},
+	"bellatrix":{
+		&"basic":[&"basic", &"magic", 8, 0.7, [&"wind", &"projectile"], "파동 (격류 1스택)"],
+		&"nebula":[&"ultimate", &"magic", 10, 0.8, [&"wind", &"projectile"], "성운의 순환 (격류 1스택)"],
+		&"surge":[&"system", &"magic", 3, 0.15, [&"wind", &"area", &"vortex", &"dot"], "요동치는 격류 (0.5초마다)"]},
 	"heaven_gate":{
 		&"basic":[&"basic", &"physical", 8, 1.2, [&"area", &"melee"], "방패 휘두르기"]},
 	"watcher":{

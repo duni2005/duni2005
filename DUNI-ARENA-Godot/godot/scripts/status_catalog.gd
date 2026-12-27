@@ -48,6 +48,11 @@ const ENTRIES = {
 	&"tower_beam":["감시 광선", &"debuff", "hawkEye", "감시탑 앞열의 광선을 맞는 중. 방어력 -40%."],
 	&"tower_slow":["감시 포격", &"debuff", "weakEye", "감시탑 후열의 포탄을 맞았다. 공격속도 -40%."],
 	&"scout_blade":["칼날", &"debuff", "bleedBlade", "몰락한 척후병의 칼날에 맞을 때마다 1 쌓인다. 칼날의 저주 상태의 척후병은 칼날 5당 마법 피해 10을 더 준다."],
+	&"ring":["울림", &"buff", "status/heal", "벨라트릭스의 파동. 5가 되면 모두 써서 울려퍼지는 메아리가 된다."],
+	&"echo_ring":["울려퍼지는 메아리", &"buff", "status/heal", "0.5초마다 주위 아군을 치유하고 궁극기 게이지를 채운다."],
+	&"torrent":["격류", &"debuff", "status/blind", "벨라트릭스의 파동. 5가 되면 모두 써서 요동치는 격류가 된다."],
+	&"surge":["요동치는 격류", &"debuff", "status/blind", "0.5초마다 주위의 같은 편 모두가 소용돌이 피해를 받고 받는 치유 -40%."],
+	&"surge_cut":["치유 감소", &"debuff", "status/blind", "요동치는 격류 근처. 받는 치유 -40%."],
 	&"gate_ward":["파수꾼의 보호", &"buff", "status/shield", "천국 문지기의 결계. 닿는 적 투사체를 파괴한다."],
 	&"gaze":["응시", &"debuff", "status/blind", "지켜보는자의 응시. 받는 치유 -40%. 2초마다 마법 피해를 받는다(지켜보는자의 공격속도에 비례해 빨라짐)."],
 	&"blade_curse":["칼날의 저주", &"buff", "skull", "몰락한 척후병의 궁극기. 공격속도 +25%. 기본공격이 적의 칼날 5당 마법 피해 10을 더 준다."],
@@ -272,6 +277,11 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if u != null and CombatRules.WATCH_TOWER.beamed(u):add.call(&"tower_beam")
 	if _num(s, "towerSlowTime") > 0:add.call(&"tower_slow", _secs(_num(s, "towerSlowTime")))
 	if _num(s, "scoutBlades") > 0:add.call(&"scout_blade", "%d" % int(_num(s, "scoutBlades")))
+	if _num(s, "ringStacks") > 0:add.call(&"ring", "%d" % int(_num(s, "ringStacks")))
+	if _num(s, "torrentStacks") > 0:add.call(&"torrent", "%d" % int(_num(s, "torrentStacks")))
+	if u is BattleUnit and BellatrixAbility.echoing(u):add.call(&"echo_ring", _secs(_num(s, "echoUntil") - now))
+	if u is BattleUnit and BellatrixAbility.surging(u):add.call(&"surge", _secs(_num(s, "surgeUntil") - now))
+	elif u is BattleUnit and BellatrixAbility.heal_cut(u):add.call(&"surge_cut")
 	if u is BattleUnit and HeavenGateAbility.warded(u):add.call(&"gate_ward", _secs(_num(s, "wardUntil") - now))
 	if s.has("gazedBy") and u is BattleUnit and WatcherAbility.gazed(u):add.call(&"gaze")
 	if _num(s, "bladeCurseTime") > 0:add.call(&"blade_curse", _secs(_num(s, "bladeCurseTime")))
