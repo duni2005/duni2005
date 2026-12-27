@@ -141,7 +141,7 @@ const DEFS = {
 	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
 		"text": "지배자 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
 	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
-		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발해 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%를 주고, 모든 아군의 궁극기 게이지를 10 채웁니다.", "later": ""},
+		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
 	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .45, 1.00], "support": SUPPORT_RULE, "suppress": [4.0, 7.0, 12.0],
@@ -664,6 +664,8 @@ const FLARE_MAGIC: float = .45
 const FLARE_CHARGE: float = 10.0
 const FLARE_DEATH_SHARE: float = .2
 const FLARE_LEAP: float = 380.0
+## 화려한 퇴장: the blast also deals physical damage equal to this share of each enemy's max HP.
+const FLARE_MAX_HP: float = .15
 const FLARE_LEAP_TIME: float = .45
 ## Where a 산화 unit falling at `from` leaps: toward the enemy with the most enemies within `radius`
 ## of it (ties: the nearer), at most FLARE_LEAP away. No enemy: where it fell.
@@ -694,6 +696,7 @@ static func _flare_blast(battle, bomb: Dictionary) -> void:
 	for v in battle.units.duplicate():
 		if v.alive and v.team != int(bomb.team) and not v.unavailable() and v.position.distance_to(bomb.point) <= float(bomb.radius) + 20 * v.combat_scale():
 			battle.damage_resolver.resolve(source, v, float(bomb.damage), {"fixed": true, "status": &"flare_out", "critical": false, "impulse": 0})
+			if v.alive:battle.damage_resolver.resolve(source, v, v.max_hp * FLARE_MAX_HP, {"dmg": &"flare_hp", "plain": true, "status": &"flare_out", "critical": false, "impulse": 0})
 			if v.alive:KnockbackController.apply(v, (v.position - bomb.point).normalized() * 320, source)
 	for v in battle.units:
 		if v.alive and v.team == int(bomb.team):v.ultimate.gain(v, FLARE_CHARGE)

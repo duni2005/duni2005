@@ -4636,7 +4636,9 @@ func flare_synergy(tree: SceneTree) -> void:
 	step(b,1.4)
 	verify(foe.current_hp==hp0,"…the energy gathers first")
 	step(b,.2)
-	verify(is_equal_approx(hp0-foe.current_hp,expect) and far.current_hp==hp_far,"화려한 퇴장!: fixed 40 + physical 50% + magic 45% (x1.1) around it (%d)"%(hp0-foe.current_hp))
+	var extra: float=foe.max_hp*SynergyCatalog.FLARE_MAX_HP*CombatRules.mitigation(foe,&"physical")
+	verify(absf(hp0-foe.current_hp-expect-extra)<=1.01 and far.current_hp==hp_far,"화려한 퇴장!: fixed 40 + physical 50% + magic 45% (x1.1), plus physical 15% of the enemy's max HP (%d)"%(hp0-foe.current_hp))
+	verify(is_equal_approx(SynergyCatalog.FLARE_MAX_HP,.15) and UnitStatTable.spec(-1,&"flare_hp").kind==&"physical","…that extra hit is physical damage")
 	verify(ally.ultimate_gauge>=10,"…and every ally gets 궁극기 게이지 10")
 	b.queue_free()
 
