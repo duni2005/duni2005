@@ -135,7 +135,7 @@ func show_tab(key: String) -> void:
 	match key:
 		"unit":
 			grid.columns = maxi(3, int(width / 80))
-			var types: Array = CharacterCatalog.all().keys();types.sort_custom(func(a, b):return [UnitRarity.tier(a), a] < [UnitRarity.tier(b), b])
+			var types: Array = UnitRarity.sorted(CharacterCatalog.all().keys())
 			for type in types:_unit_card(type, "")
 		"boss":
 			grid.columns = maxi(3, int(width / 80))

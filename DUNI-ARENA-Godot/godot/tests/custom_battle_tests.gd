@@ -2878,6 +2878,12 @@ func synergy_more(tree: SceneTree) -> void:
 	var gap0: float=lmb2.position.distance_to(hpal.position)
 	for i in range(30):lmb2.movement.advance(lmb2,1.0/30)
 	verify(lmb2.position.distance_to(hpal.position)<gap0-60,"…양정령 moves to the ally it will heal")
+	var srt: Array=UnitRarity.sorted(range(CharacterCatalog.NAMES.size()),true);var ranks: Array=srt.map(func(x):return UnitRarity.grade(x))
+	var ordered: bool=true
+	for i in range(1,ranks.size()):
+		var g0: int=ranks[i-1];var g1: int=ranks[i];var k0: int=g0 if g0>5 else 6-g0;var k1: int=g1 if g1>5 else 6-g1
+		if k1<k0:ordered=false
+	verify(ordered and UnitRarity.grade(srt[0])==5 and UnitRarity.grade(srt[-1])==UnitRarity.GRADE_SUMMON,"lists: 전설 → 일반, then 보스, then 소환수 (none mixed in)")
 	verify(UnitRarity.label(CharacterCatalog.SHEEP_SPIRIT)=="소환수" and UnitRarity.label(CharacterCatalog.HIYU)=="전설","양정령 is a 소환수")
 	hb.queue_free()
 	# 대주교 (0.116.160): 계시 draws a 법진 (4 s ÷ attack speed, -70% damage, no knockback) for 1 징조;

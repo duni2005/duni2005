@@ -31,9 +31,13 @@ static func color(type_id: int) -> Color:var g: int = grade(type_id);return SPEC
 static func label(type_id: int) -> String:var g: int = grade(type_id);return SPECIAL_NAMES[g] if SPECIAL_NAMES.has(g) else NAMES[g]
 ## Recruit price in tokens.
 static func price(type_id: int) -> int:return PRICES[tier(type_id)]
-## Unit types in grade order (일반 → 전설), then type id.
-static func sorted(types: Array) -> Array:
-	var out: Array = types.duplicate();out.sort_custom(func(a, b):return [tier(a), a] < [tier(b), b]);return out
+## Sort rank: 일반 → 전설 (desc: 전설 → 일반), then 보스, then 소환수.
+static func rank(type_id: int, desc: bool = false) -> int:
+	var g: int = grade(type_id)
+	return g if g > 5 or not desc else 6 - g
+## Unit types in grade order (rank), then type id.
+static func sorted(types: Array, desc: bool = false) -> Array:
+	var out: Array = types.duplicate();out.sort_custom(func(a, b):return [rank(a, desc), a] < [rank(b, desc), b]);return out
 
 ## Wash, band and border over a card face (`rect` inside the card's own border).
 static func draw_frame(c: CanvasItem, rect: Rect2, type_id: int, radius: float, dim: bool = false, border: bool = true) -> void:

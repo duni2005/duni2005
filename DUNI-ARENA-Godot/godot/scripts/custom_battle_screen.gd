@@ -96,8 +96,7 @@ func _ready() -> void:
 	var library:=ScrollContainer.new();library.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;library.custom_minimum_size.y=LIBRARY_CARD.y*2+6;setup_controls.add_child(library)
 	library_row=HBoxContainer.new();library_row.add_theme_constant_override("separation",6);library.add_child(library_row)
 	var catalog: Dictionary=CharacterCatalog.all()
-	var types: Array=range(catalog.size())
-	types.sort_custom(func(a,b):return [-UnitRarity.tier(a),a]<[-UnitRarity.tier(b),b])
+	var types: Array=UnitRarity.sorted(range(catalog.size()),true)
 	var column_box: VBoxContainer
 	for type in types:
 		var data: UnitData=catalog[type]
