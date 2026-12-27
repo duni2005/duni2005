@@ -50,4 +50,5 @@
 - 메인 시너지 badges (lit): their own colour, bright but not oversaturated, a soft glow around them and a light sheen on top.
 - 보조 시너지 badges (lit): silver base, a muted tint of their colour (low saturation) glowing in from below as a soft gradient.
 - Every lit frame shades toward the bottom: the outer line brightens in a matching tone, the dark band inside it shifts its hue a little, and the face darkens slightly.
+- A tint rises from the bottom of every lit face in a neighbouring hue of the synergy colour (보조: barely saturated and fainter).
 - Unlit badges stay a dark outline. All drawn by `SynergyCatalog.draw_badge`.

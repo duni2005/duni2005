@@ -1184,6 +1184,10 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 		canvas.draw_polygon(inner, _shade(inner, center, radius, face_top, face_bottom))
 		var line_top: Color = base.lightened(.25) if main else Color("dde2ea")
 		var line_bottom: Color = _hue(col, .02).lightened(.6) if main else _hue(soft, .02).lightened(.4)
+		# 0.116.148: a tint rising from the bottom of the face, in a neighbouring hue (보조: barely
+		# saturated, fainter).
+		var rise: Color = Color.from_hsv(fposmod(col.h - .06, 1), minf(1, col.s * 1.05), minf(1, col.v * 1.1), .5) if main else Color.from_hsv(fposmod(col.h - .05, 1), col.s * .4, minf(1, col.v), .45)
+		canvas.draw_polygon(inner, _rise(inner, center, radius, rise))
 		# A soft sheen over the top of the face.
 		canvas.draw_polygon(inner, _shade(inner, center, radius, Color(1, 1, 1, .16), Color(1, 1, 1, 0)))
 		canvas.draw_polyline_colors(ring, _shade(ring, center, radius, line_top, line_bottom), width * (1.1 if main else 1.0), true)
@@ -1200,6 +1204,11 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 	canvas.draw_string(font, center + Vector2(-w * .5, fs * .36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 ## Vertex colours for a top-to-bottom gradient over `points` (`top` above, `bottom` below).
 static func _hue(c: Color, shift: float) -> Color:return Color.from_hsv(fposmod(c.h + shift, 1), c.s, c.v, c.a)
+## Vertex colours for `tint` strongest at the bottom of `points`, gone above the middle.
+static func _rise(points: PackedVector2Array, center: Vector2, radius: float, tint: Color) -> PackedColorArray:
+	var out := PackedColorArray()
+	for p in points:out.append(Color(tint, tint.a * clampf((p.y - center.y) / (radius * .78), 0, 1)))
+	return out
 static func _shade(points: PackedVector2Array, center: Vector2, radius: float, top: Color, bottom: Color) -> PackedColorArray:
 	var out := PackedColorArray()
 	for p in points:out.append(top.lerp(bottom, clampf((p.y - center.y) / (radius * 1.6) + .5, 0, 1)))
@@ -1207,7 +1216,9 @@ static func _shade(points: PackedVector2Array, center: Vector2, radius: float, t
 static var _icons: Dictionary = {}
 static func icon_of(key: StringName) -> Texture2D:
 	if not _icons.has(key):
-		var path: String = "res://assets/ui/synergy/%s.svg" % key
+		# 0.116.148: the new PNG emblems first, the older SVG ones for the rest.
+		var png: String = "res://assets/ui/synergy/%s.png" % key
+		var path: String = png if ResourceLoader.exists(png) else "res://assets/ui/synergy/%s.svg" % key
 		_icons[key] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[key]
 
