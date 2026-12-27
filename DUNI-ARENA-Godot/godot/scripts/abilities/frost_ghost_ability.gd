@@ -27,16 +27,18 @@ func release_basic(u) -> void:
 		list.append({"x": from.x, "y": from.y, "vx": v.x, "vy": v.y, "age": 0.0, "life": PUFF_LIFE * r.randf_range(.85, 1.1)})
 	u.character_specific_state["mist"] = list
 	u.battle.emit_combat_event(&"frost_breath", from, {"actor_id": u.battle_id, "angle": u.combat.aim_angle})
-func tick(u, dt: float) -> void:
+## The mist moves and fades every step, whatever the ghost is doing (stunned, frozen or fallen: then
+## it only fades, harmless). It used to run in tick(), which stops for those, so the mist stayed.
+func projectile_tick(u, dt: float) -> void:
 	var list: Array = mist(u)
 	if list.is_empty():return
-	if not u.alive:u.character_specific_state["mist"] = [];return
 	var key: String = "frostMist%d" % u.battle_id
 	for i in range(list.size() - 1, -1, -1):
 		var p: Dictionary = list[i];p.age = float(p.age) + dt
 		if float(p.age) >= float(p.life):list.remove_at(i);continue
 		var slow: float = exp(-DRAG * dt);p.vx = float(p.vx) * slow;p.vy = float(p.vy) * slow
 		var at: Vector2 = MovementController.clamp_position(Vector2(float(p.x) + float(p.vx) * dt, float(p.y) + float(p.vy) * dt));p.x = at.x;p.y = at.y
+	if not u.alive:return
 	for foe in u.enemies(false):
 		if not foe.alive or foe.unavailable():continue
 		var wait: float = foe.state_value(key) - dt

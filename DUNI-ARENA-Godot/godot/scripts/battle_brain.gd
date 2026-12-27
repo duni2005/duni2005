@@ -187,6 +187,8 @@ func steer(u,direction: Vector2,dt: float,factor: float=1,style: String="archety
 ## Slower while heading straight away from an enemy that is close (bombs and charm excepted).
 func flee_rate(u) -> float:
 	if heading.length_squared()<.01 or movement_override in ["bomb_escape","charmed"]:return 1.0
+	# 방황 wanderers (햄스터, 벨라트릭스) are not fleeing when they drift away from a foe.
+	if u.data.type_id in [CharacterCatalog.HAMSTER,CharacterCatalog.BELLATRIX]:return 1.0
 	var near=u.nearest_enemy()
 	if near==null or near.position.distance_to(u.position)>300:return 1.0
 	var away: float=heading.normalized().dot((u.position-near.position).normalized())

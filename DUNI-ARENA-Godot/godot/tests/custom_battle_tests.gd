@@ -2778,13 +2778,19 @@ func synergy_more(tree: SceneTree) -> void:
 	fg.combat.aim_angle=0;fg.ability.release_basic(fg)
 	var puffs: Array=FrostGhostAbility.mist(fg);var ys: Array=puffs.map(func(p):return float(p.vy))
 	verify(puffs.size()==FrostGhostAbility.PUFFS and ys.min()<-50 and ys.max()>50,"혹한의 숨결: %d puffs fanned out in a cone"%FrostGhostAbility.PUFFS)
-	var v0: float=Vector2(float(puffs[0].vx),float(puffs[0].vy)).length();fg.ability.tick(fg,.5)
+	var v0: float=Vector2(float(puffs[0].vx),float(puffs[0].vy)).length();fg.ability.projectile_tick(fg,.5)
 	verify(Vector2(float(puffs[0].vx),float(puffs[0].vy)).length()<v0*.4,"…they slow down")
-	fgf.position=Vector2(float(puffs[3].x),float(puffs[3].y));fg.ability.tick(fg,.01);var fh1: float=fgf.current_hp
-	fg.ability.tick(fg,.3);var fh2: float=fgf.current_hp;fg.ability.tick(fg,.35)
+	fgf.position=Vector2(float(puffs[3].x),float(puffs[3].y));fg.ability.projectile_tick(fg,.01);var fh1: float=fgf.current_hp
+	fg.ability.projectile_tick(fg,.3);var fh2: float=fgf.current_hp;fg.ability.projectile_tick(fg,.35)
 	verify(fh1<9999 and is_equal_approx(fh2,fh1) and fgf.current_hp<fh2,"…a foe in the mist takes damage every 0.6 s")
 	var fgs: Dictionary=UnitStatTable.spec(CharacterCatalog.FROST_GHOST,&"basic");verify(fgs.kind==&"magic" and [&"ice",&"dark",&"dot",&"area"].all(func(x):return x in fgs.tags),"…magic · ice · dark · dot · area")
-	fg.ability.tick(fg,FrostGhostAbility.PUFF_LIFE*1.2);verify(FrostGhostAbility.mist(fg).is_empty(),"…and fade away")
+	fg.ability.projectile_tick(fg,FrostGhostAbility.PUFF_LIFE*1.2);verify(FrostGhostAbility.mist(fg).is_empty(),"…and fade away")
+	# A fallen (or stunned) ghost's mist still fades, harmlessly: it used to stay on the map.
+	fg.ability.release_basic(fg);fg.alive=false;var fh3: float=fgf.current_hp
+	fgf.position=Vector2(float(FrostGhostAbility.mist(fg)[3].x),float(FrostGhostAbility.mist(fg)[3].y));fg.ability.projectile_tick(fg,.05)
+	verify(fgf.current_hp==fh3,"…a fallen ghost's mist does no harm")
+	for i in range(60):fg.ability.projectile_tick(fg,.05)
+	verify(FrostGhostAbility.mist(fg).is_empty(),"…and fades away too");fg.alive=true
 	# 얼어붙은 원념: the nearest foe is frozen, after damage for each frost stack it held.
 	fgf.current_hp=9999;fgf.set_state("frostStacks",6);fgf.set_state("frostDecay",4)
 	fg.ability.release_ultimate(fg,{},0)
