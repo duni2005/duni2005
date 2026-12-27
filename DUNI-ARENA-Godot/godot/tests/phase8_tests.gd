@@ -288,7 +288,7 @@ func projectile_goldens() -> void:
 	var well=b.zones.add(u,"galaxy",Vector2(650,450),270,7,{"target":b.units[2].actor_id()})
 	var velocity: Vector2=arrow.velocity;b.zones.advance(b,.1)
 	verify(not arrow.velocity.is_equal_approx(velocity),"galaxy nearby allies projectiles steer")
-	arrow.position=Vector2(40,40);velocity=arrow.velocity;b.zones.advance(b,.1);verify(arrow.velocity==velocity,"galaxy outside radius untouched")
+	arrow.position=Vector2(40,40);velocity=arrow.velocity;b.zones.advance(b,.1);verify(not arrow.velocity.is_equal_approx(velocity),"galaxy pulls projectiles from anywhere on the field (0.115.7)")
 	b.free()
 func room_persistence_and_cards() -> void:
 	groups+=1
@@ -372,10 +372,14 @@ func persistence_whitelist() -> void:
 	var profile: AttackData=u.ability.next_profile(u,2)
 	verify(profile.windup==.12,"UFC second/third windup .12")
 	u.combat.cancel(u);u.parry_cooldown=0;u.defense_cooldown=0;u.mind.enabled=false
-	verify(u.parry.start(u,b.units[1]),"parry available against multihit")
+	# A ready unit blocks a hit on a success roll (sure here: far more defense than the hit's power).
+	u.additional_defense=500
+	verify(ParryController.can_parry(u),"parry available against multihit")
 	var before: float=b.units[1].current_hp
 	hit(b,b.units[1],u,5,{"attack_token":"fist0"});hit(b,b.units[1],u,5,{"attack_token":"fist1"})
-	verify(is_equal_approx(before-b.units[1].current_hp,CombatRules.js_round(CombatRules.js_round(clampf(CombatRules.attack(u)*.65+.5,10,30))*CombatRules.mitigation(b.units[1],&"physical"))),"one reprisal per attacking source across distinct hits")
+	var parried: int=int(b.combat_event_counts.get(&"parry_success",0));var perfect: bool=b.combat_events.any(func(e):return e.kind==&"parry_success" and e.metadata.get("perfect",false))
+	var strength: float=ParryController.PERFECT_DAMAGE if perfect else 1.0
+	verify(parried==1 and is_equal_approx(before-b.units[1].current_hp,CombatRules.js_round(CombatRules.js_round(clampf(CombatRules.attack(u)*.65+.5,10,30)*strength)*CombatRules.mitigation(b.units[1],&"physical"))),"one reprisal per attacking source across distinct hits")
 	b.free()
 func all_character_cards_and_plans() -> void:
 	groups+=1
