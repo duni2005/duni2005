@@ -1218,7 +1218,7 @@ static func _shade(points: PackedVector2Array, center: Vector2, radius: float, t
 ## 0.116.152: each 메인 시너지 badge's two colours (top, bottom).
 const MAIN_DUO: Dictionary = {
 	GLADIATOR: [Color("ff9a3c"), Color("ffd84a")], WILD: [Color("6fdc5a"), Color("3aa8e0")],
-	LIGHT: [Color("ffe066"), Color("ff9ec0")], FORBIDDEN: [Color("b05cff"), Color("ff4fb4")],
+	LIGHT: [Color("ffb8d6"), Color("a6dcff")], FORBIDDEN: [Color("ff3b46"), Color("3a1118")],
 	CITY: [Color("4aa0ff"), Color("4ee6e0")], JET: [Color("a77bff"), Color("ff4a5a")],
 	MAGIC: [Color("4aa8ff"), Color("8a5cff")], SQUAD: [Color("9cc24a"), Color("3fbf9a")],
 	MONSTER: [Color("e8903a"), Color("c8403a")], WATCHER: [Color("eef2fa"), Color("8fc0ff")],
