@@ -24,9 +24,10 @@ const LEVEL_DAMAGE_EXTRA: float = 3.0
 const PEN_START_FLOOR: int = 3
 const PEN_PER_FLOOR: float = .025
 const PEN_MAX: float = .5
-## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter (0.115.5: .8 -> .9).
-const CHAPTER_BOSS_HP: float = .9
-const CHAPTER_BOSS_DAMAGE: float = .9
+## 0.99.87: 챕터 보스 (rank boss) are weaker again, in every chapter (0.115.5: .8 -> .9;
+## 0.116.141: HP .9 -> 1.05, damage .9 -> .96).
+const CHAPTER_BOSS_HP: float = 1.05
+const CHAPTER_BOSS_DAMAGE: float = .96
 ## The chapter (1-4) of a tower enemy from its id ("floor:lane/enemy_N"); 0 when it has none.
 static func chapter_of(entry: EnemySpawnEntry) -> int:
 	if not ":" in entry.enemy_id:return 0

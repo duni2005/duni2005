@@ -11,3 +11,6 @@ const MINI_LEVEL = {2: 1, 3: 3, 4: 6}
 const MINI_HP = {2: .15, 3: .35, 4: .65}
 static func mini_level(chapter: int) -> int:return int(MINI_LEVEL.get(mini(chapter, 4), 0))
 static func mini_hp(chapter: int) -> float:return float(MINI_HP.get(mini(chapter, 4), 0.0))
+## 0.116.141: every 미니보스 (all chapters) also gets MINI_EXTRA_HP more HP and MINI_EXTRA_DAMAGE more damage.
+const MINI_EXTRA_HP: float = 1.12
+const MINI_EXTRA_DAMAGE: float = 1.06

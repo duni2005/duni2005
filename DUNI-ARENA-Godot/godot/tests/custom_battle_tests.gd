@@ -2635,7 +2635,7 @@ func royal_warrior(tree: SceneTree) -> void:
 	for r in mini_rooms:
 		var ch: int=r.floor_index/5+1;var m: EnemySpawnEntry=r.encounter.enemies[0]
 		if m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch) and m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch)-1 and m.level!=TowerMapGenerator.average_level(r.floor_index)+ChapterBossBuff.mini_level(ch)+1:mini_ok=false
-		if not is_equal_approx(m.hp_multiplier,2.5*(1+ChapterBossBuff.mini_hp(ch))):mini_ok=false
+		if not is_equal_approx(m.hp_multiplier,2.5*(1+ChapterBossBuff.mini_hp(ch))*ChapterBossBuff.MINI_EXTRA_HP):mini_ok=false
 	verify(mini_ok,"챕터 보스 버프: 미니보스 levels +1 / +3 / +6, HP +15% / +35% / +65%")
 
 ## Clear rewards never offer the same reward twice (0.99.23).
