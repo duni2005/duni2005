@@ -1316,8 +1316,12 @@ func advance(delta: float) -> void:
 					add_effect("doom_circle",e.point,Color("ff2a3a"),float(e.metadata.get("radius",400)),float(e.metadata.get("time",.9))+1.1)
 					camera.impact(4,e.point)
 				"doom_bolt":
-					add_effect("doom_bolt",e.point,Color("ff3a46"),70,.6)
-					particles.burst(e.point,Color("ffd8dc"),14,300,0,"spark",true);camera.impact(7,e.point)
+					# A black cross like a bolt of black lightning, glowing red, slams down on the enemy.
+					add_effect("doom_bolt",e.point,Color("ff3a46"),80,1.1)
+					particles.burst(e.point,Color("ff3a46"),22,380,0,"spark",true);particles.burst(e.point,Color("1a0508"),14,220,-PI*.5,"smoke",true)
+					camera.impact(9,e.point)
+				"doom_strike":
+					add_effect("doom_flash",e.point,Color("ff1a2a"),ArenaMap.side,.7)
 				"hiyu_swing":
 					# 햇빛지팡이: a golden twinkle at the staff.
 					var ha: float=float(e.metadata.get("angle",0));var tip: Vector2=e.point+Vector2.from_angle(ha)*30
@@ -2085,30 +2089,53 @@ func _draw_battle() -> void:
 			_beam_cross(e.point,e.radius*1.1*grow,4*f+1,Color("fff2f3"),f,0,4,.35)
 			_beam_cross(e.point,e.radius*.6*grow,3*f+1,Color("ffb0b6"),.7*f,PI/4,4,.35)
 		elif e.kind=="doom_circle":
-			# 종말's 마법진: rings, a hexagram and runes spinning, red light bleeding from it.
-			var grow: float=1-pow(1-minf(1,t*3),3);var f: float=minf(1,(1-t)*3)
-			var r: float=e.radius*grow;var spin: float=t*1.6
-			draw_circle(e.point,r,Color(.2,0,.03,.28*f))
-			VfxArt.glow(self,e.point,r*1.1,Color("ff1a2a"),.22*f)
-			for k in range(3):VfxArt.arc(self,e.point,r*(1-.12*k),spin*(1 if k%2==0 else -1),spin*(1 if k%2==0 else -1)+TAU,96,Color("ff3a46",(.85-.2*k)*f),(4-k)*1.5,true)
+			# 종말's 마법진: the map darkens to red-black, then a huge circle unfolds ring by ring with a
+			# hexagram, runes and spokes, spinning and pulsing red until the crosses fall.
+			var grow: float=1-pow(1-minf(1,t*2.4),3);var f: float=minf(1,(1-t)*3);var r: float=e.radius*grow;var spin: float=t*1.8
+			var side: float=ArenaMap.side;var beat: float=.5+.5*sin(t*30)
+			draw_rect(Rect2(0,0,side,side),Color(.08,0,.02,.5*f*minf(1,t*5)))
+			draw_circle(e.point,r,Color(.25,0,.04,.35*f))
+			VfxArt.glow(self,e.point,r*1.25,Color("ff1a2a"),(.3+.15*beat)*f)
+			for k in range(4):
+				var kr: float=r*(1-.1*k)*clampf(grow*1.4-k*.12,0,1)
+				if kr>0:VfxArt.arc(self,e.point,kr,spin*(1 if k%2==0 else -1.4),spin*(1 if k%2==0 else -1.4)+TAU,120,Color("ff3a46" if k%2==0 else "ff8a90",(.95-.15*k)*f),(5-k)*1.6,true)
 			for tri in [0.0,PI/3]:
 				var pts:=PackedVector2Array()
-				for k in range(4):pts.append(e.point+Vector2.from_angle(spin*.5+tri+k*TAU/3-PI/2)*r*.86)
-				draw_polyline(pts,Color("ff6a70",.8*f),3,VfxArt.aa)
-			for k in range(24):
-				var o: float=-spin*.8+k*TAU/24;var rp: Vector2=e.point+Vector2.from_angle(o)*r*.93
-				draw_line(rp-Vector2.from_angle(o)*8,rp+Vector2.from_angle(o)*8,Color("ffb0b6",.7*f),2,VfxArt.aa)
-			VfxArt.sigil(self,e.point,r*.4,-spin*2,Color("ff4a55"),.6*f)
+				for k in range(4):pts.append(e.point+Vector2.from_angle(spin*.6+tri+k*TAU/3-PI/2)*r*.8)
+				draw_polyline(pts,Color("ff2a3a",.5*f),9,VfxArt.aa);draw_polyline(pts,Color("ffc0c4",.9*f),2.5,VfxArt.aa)
+			for k in range(12):
+				var o: float=spin*.6+k*TAU/12
+				draw_line(e.point+Vector2.from_angle(o)*r*.3,e.point+Vector2.from_angle(o)*r*.6,Color("ff4a55",.45*f),2,VfxArt.aa)
+			for k in range(36):
+				var o2: float=-spin*.9+k*TAU/36;var rp: Vector2=e.point+Vector2.from_angle(o2)*r*.95
+				var q:=PackedVector2Array([rp+Vector2.from_angle(o2)*9,rp+Vector2.from_angle(o2+PI/2)*4,rp-Vector2.from_angle(o2)*9,rp-Vector2.from_angle(o2+PI/2)*4])
+				draw_colored_polygon(q,Color("ffb0b6",.75*f))
+			VfxArt.sigil(self,e.point,r*.25,-spin*3,Color("ff4a55"),.8*f);VfxArt.sigil(self,e.point,r*.55,spin*2,Color("ff6a70"),.5*f)
+			_doom_cross(e.point,r*.22,Color("ff2a3a"),.7*f*beat,0)
+		elif e.kind=="doom_flash":
+			# The moment the crosses land: a red flash over the whole map.
+			draw_rect(Rect2(0,0,e.radius,e.radius),Color(1,.1,.15,.35*pow(1-t,2)))
 		elif e.kind=="doom_bolt":
-			# A sharp cross of lightning: a jagged bolt from the sky and a cross flash where it lands.
-			var f: float=pow(1-t,1.4);var top: Vector2=e.point+Vector2(sin(e.spin_at)*30,-460)
-			var pts:=PackedVector2Array([top])
-			for i in range(1,10):pts.append(top.lerp(e.point,i/10.0)+Vector2(sin(e.spin_at*5+i*2.1)*16,0))
-			pts.append(e.point)
-			draw_polyline(pts,Color("ff2a3a",.45*f),12,VfxArt.aa);draw_polyline(pts,Color("fff0f2",f),3,VfxArt.aa)
-			_beam_cross(e.point,e.radius*1.5,6*f+2,Color("ff4a55"),f,0,4,.3)
-			_beam_cross(e.point,e.radius,3*f+1,Color("ffffff"),f,0,4,.3)
-			VfxArt.glow(self,e.point,e.radius*1.2,Color("ff3a46"),.8*f)
+			# A black cross drops from the sky like black lightning, glowing red, and stays stuck in the
+			# ground while a shockwave ring and red-black bolts burst out.
+			var drop: float=minf(1,t/.18);var f: float=minf(1,(1-t)*2.5);var hit: float=clampf((t-.18)/.82,0,1)
+			var at: Vector2=e.point+Vector2(0,-420*(1-drop*drop))
+			if drop<1:
+				for k in range(6):draw_line(at+Vector2(0,-40-k*28),at+Vector2(0,-60-k*28),Color("ff2a3a",.4*(1-k/6.0)),6-k*.7,VfxArt.aa)
+			else:
+				VfxArt.arc(self,e.point,e.radius*(.3+2.2*(1-pow(1-hit,2))),0,TAU,48,Color("ff3a46",.9*(1-hit)),8*(1-hit)+1,true)
+				draw_circle(e.point,e.radius*.9,Color(.15,0,.02,.35*f))
+				for k in range(5):
+					var ang: float=e.spin_at+k*TAU/5;var pts:=PackedVector2Array([e.point])
+					for j in range(1,5):pts.append(e.point+Vector2.from_angle(ang+sin(e.spin_at*3+j*1.7+k)*.4)*e.radius*.45*j*(.4+.6*minf(1,hit*3)))
+					draw_polyline(pts,Color("ff3a46",.5*f),6,VfxArt.aa);draw_polyline(pts,Color("140306",f),2.5,VfxArt.aa)
+			# the jagged black bolt above it
+			var top: Vector2=e.point+Vector2(sin(e.spin_at)*30,-480);var bolt:=PackedVector2Array([top])
+			for i in range(1,10):bolt.append(top.lerp(at,i/10.0)+Vector2(sin(e.spin_at*5+i*2.1)*18,0))
+			bolt.append(at)
+			var ba: float=f*(1 if t<.35 else maxf(0,1-(t-.35)*3))
+			draw_polyline(bolt,Color("ff1a2a",.55*ba),14,VfxArt.aa);draw_polyline(bolt,Color("0c0204",ba),4,VfxArt.aa)
+			_doom_cross(at,e.radius*(1.3-.3*drop),Color("ff2a3a"),f,0)
 		elif e.kind=="hiyu_ray":
 			var to: Vector2=e.get("to",e.point);var f: float=1-t
 			draw_line(e.point,to,Color(e.color,.35*f),e.radius*3,VfxArt.aa);draw_line(e.point,to,Color("fffbe8",f),maxf(1,e.radius*.5),VfxArt.aa)
@@ -3797,3 +3824,14 @@ func _beam_cross(p: Vector2,length: float,width: float,color: Color,alpha: float
 			var a0: float=seg/4.0;var a1: float=(seg+1)/4.0
 			draw_line(p+d*length*a0,p+d*length*a1,Color(color,alpha*(1-a0*.6)),maxf(1,width*(1-a0)),VfxArt.aa)
 	draw_circle(p,width*1.1,Color(1,1,1,alpha))
+
+## 종말's cross: a black Latin cross with a red glowing edge.
+func _doom_cross(p: Vector2,size: float,glow: Color,alpha: float,angle: float) -> void:
+	if alpha<=0 or size<=0:return
+	var w: float=size*.24;var up: float=size*.9;var down: float=size*1.5;var arm: float=size*.62;var bar: float=size*.45
+	var vert:=Rect2(p+Vector2(-w*.5,-up),Vector2(w,up+down));var hor:=Rect2(p+Vector2(-arm,-bar-w*.5),Vector2(arm*2,w))
+	VfxArt.glow(self,p,size*2.2,glow,.5*alpha)
+	for grow in [w*.9,w*.45]:
+		draw_rect(vert.grow(grow),Color(glow,.35*alpha));draw_rect(hor.grow(grow),Color(glow,.35*alpha))
+	draw_rect(vert,Color(.03,0,.01,alpha));draw_rect(hor,Color(.03,0,.01,alpha))
+	draw_rect(vert,Color("ff6a70",alpha),false,2);draw_rect(hor,Color("ff6a70",alpha),false,2)

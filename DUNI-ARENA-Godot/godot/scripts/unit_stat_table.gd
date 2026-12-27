@@ -311,7 +311,8 @@ const DAMAGE = {
 	"archbishop":{
 		&"basic":[&"basic", &"magic", 0, 0.0, [&"light"], "계시 (법진, 피해 없음)"],
 		&"omen":[&"basic", &"magic", 1, 0.06, [&"dot", &"area"], "징조 (1.5초마다, 징조 1당)"],
-		&"doom":[&"ultimate", &"magic", 40, 1.6, [&"light", &"targeting"], "종말"]},
+		&"doom":[&"ultimate", &"magic", 60, 2.9, [&"light", &"targeting"], "종말"],
+		&"doom_hp":[&"ultimate", &"magic", 0, 0, [&"light", &"targeting"], "종말 (적 최대 HP 15%)"]},
 	"sheep_spirit":{
 		&"basic":[&"basic", &"magic", 0, 0.0, [&"summon"], "없음 (치유만 한다)"]},
 	"storm_spirit":{
