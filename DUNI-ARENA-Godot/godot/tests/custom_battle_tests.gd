@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==90 and CharacterCatalog.playable().size()==76,"90 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==91 and CharacterCatalog.playable().size()==77,"91 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -587,7 +587,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==90,"all 90 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==91,"all 91 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1486,7 +1486,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==76,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==77,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2789,6 +2789,24 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(fgf.state_value("frozenTime")>0 and is_equal_approx(fgf.current_hp,9999),"…with no 빙결 스택: frozen, no damage")
 	verify(UnitRarity.tier(CharacterCatalog.FROST_GHOST)==1 and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(CharacterCatalog.FROST_GHOST).has(SynergyCatalog.RESONANCE),"서리귀 일반 · 금단의 기술 · 원소공명")
 	fgb.free()
+	# 천국 문지기: each enemy hit gives 보호막 10/30/80 + 10% magic; 파수꾼 shields 3 allies and breaks enemy projectiles.
+	var hgb:=duel(tree,[[CharacterCatalog.HEAVEN_GATE,0,Vector2(300,400)],[0,0,Vector2(220,400)],[1,0,Vector2(240,280)],[4,0,Vector2(240,520)],[5,0,Vector2(80,120)],[1,1,Vector2(700,400)]])
+	var hgk: BattleUnit=hgb.units[0];hgb.started=true
+	verify(is_equal_approx(HeavenGateAbility.hit_shield(hgk),10+UnitStatTable.damage_stat(hgk,&"magic")*.1) and is_equal_approx(HeavenGateAbility.ward_shield(hgk),30+UnitStatTable.damage_stat(hgk,&"magic")*.3),"천국 문지기: 보호막 10 / 30 + 마법 피해량 10% / 30%")
+	hgk.combat_stats.stars=2;verify(is_equal_approx(HeavenGateAbility.hit_shield(hgk),80+UnitStatTable.damage_stat(hgk,&"magic")*.1) and is_equal_approx(HeavenGateAbility.ward_shield(hgk),250+UnitStatTable.damage_stat(hgk,&"magic")*.3),"…★2: 80 / 250");hgk.combat_stats.stars=0
+	var ghit:=DamageOutcome.new();var g_s0: float=hgk.shield_hp;hgk.ability.melee_hit(hgk,null,hgb.units[5],ghit);hgk.ability.melee_hit(hgk,null,hgb.units[5],ghit)
+	verify(is_equal_approx(hgk.shield_hp-g_s0,2*HeavenGateAbility.hit_shield(hgk)),"…shield per enemy hit")
+	hgk.ability.release_ultimate(hgk,{},0)
+	var g_guarded:=hgb.units.filter(func(v):return HeavenGateAbility.warded(v))
+	verify(g_guarded.size()==3 and not hgb.units[4] in g_guarded and not hgk in g_guarded and g_guarded.all(func(v):return v.shield_hp>=HeavenGateAbility.ward_shield(hgk)-.01),"파수꾼: the 3 nearest allies get 보호막 and 파수꾼의 보호")
+	var g_shooter: BattleUnit=hgb.units[5];var g_ally: BattleUnit=hgb.units[1]
+	var g_arrow:=BattleProjectile.new();g_arrow.source=g_shooter;g_arrow.live=true;g_arrow.hit_radius=8;g_arrow.position=g_ally.position+Vector2(20,0);hgb.projectiles.append(g_arrow);hgb.add_child(g_arrow)
+	var g_far_arrow:=BattleProjectile.new();g_far_arrow.source=g_shooter;g_far_arrow.live=true;g_far_arrow.hit_radius=8;g_far_arrow.position=hgb.units[4].position+Vector2(10,0);hgb.projectiles.append(g_far_arrow);hgb.add_child(g_far_arrow)
+	hgk.ability.projectile_tick(hgk,.016)
+	verify(not g_arrow.live and g_far_arrow.live,"파수꾼의 보호: enemy projectiles touching the barrier break, others fly on")
+	hgb.clock.elapsed+=HeavenGateAbility.WARD_TIME+.1;verify(not HeavenGateAbility.warded(g_ally),"…for 5 s")
+	verify(UnitRarity.tier(CharacterCatalog.HEAVEN_GATE)==2 and SynergyCatalog.of(CharacterCatalog.HEAVEN_GATE).has(SynergyCatalog.LIGHT) and SynergyCatalog.of(CharacterCatalog.HEAVEN_GATE).has(SynergyCatalog.ENDURE),"천국 문지기 고급 · 환상 · 인내")
+	hgb.free()
 	# 지켜보는자: 응시 on the nearest enemy (받는 치유 -40%, damage every 2 s, faster with attack speed); 경외감 roots it and drains its gauge.
 	var wb:=duel(tree,[[CharacterCatalog.WATCHER_EYE,0,Vector2(150,400)],[0,1,Vector2(400,400)],[0,1,Vector2(650,400)]])
 	var we: BattleUnit=wb.units[0];var near: BattleUnit=wb.units[1];var far2: BattleUnit=wb.units[2];wb.started=true

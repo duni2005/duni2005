@@ -90,6 +90,7 @@ const STATS = {
 	"fallen_scout":[&"physical", 35, 0, 5, 28, 10],
 	"frost_ghost":[&"magic", 25, 0, 5, 10, 28],
 	"watcher":[&"magic", 28, 0, 8, 10, 30],
+	"heaven_gate":[&"physical", 45, 20, 25, 20, 10],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -294,6 +295,8 @@ const DAMAGE = {
 	"fallen_scout":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"dark", &"projectile"], "칼날 (칼날 1)"],
 		&"blade_curse":[&"basic", &"magic", 10, 0, [], "칼날의 저주 (칼날 5당)"]},
+	"heaven_gate":{
+		&"basic":[&"basic", &"physical", 8, 1.2, [&"area", &"melee"], "방패 휘두르기"]},
 	"watcher":{
 		&"basic":[&"basic", &"magic", 6, 0.8, [&"light", &"dot"], "억압하는 시선 (응시, 2초마다)"]},
 	"frost_ghost":{

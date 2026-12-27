@@ -29,6 +29,8 @@ var evasion: float = 0
 var flat: Dictionary = {}
 
 var healing_power: float = 1
+## Star rank of the guild unit (0 for enemies and units outside the guild).
+var stars: int = 0
 var victory_gold: int = 0
 var vigor_totem_count: int = 0
 var charge_totem_count: int = 0

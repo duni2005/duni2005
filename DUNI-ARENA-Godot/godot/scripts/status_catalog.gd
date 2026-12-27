@@ -48,6 +48,7 @@ const ENTRIES = {
 	&"tower_beam":["감시 광선", &"debuff", "hawkEye", "감시탑 앞열의 광선을 맞는 중. 방어력 -40%."],
 	&"tower_slow":["감시 포격", &"debuff", "weakEye", "감시탑 후열의 포탄을 맞았다. 공격속도 -40%."],
 	&"scout_blade":["칼날", &"debuff", "bleedBlade", "몰락한 척후병의 칼날에 맞을 때마다 1 쌓인다. 칼날의 저주 상태의 척후병은 칼날 5당 마법 피해 10을 더 준다."],
+	&"gate_ward":["파수꾼의 보호", &"buff", "status/shield", "천국 문지기의 결계. 닿는 적 투사체를 파괴한다."],
 	&"gaze":["응시", &"debuff", "status/blind", "지켜보는자의 응시. 받는 치유 -40%. 2초마다 마법 피해를 받는다(지켜보는자의 공격속도에 비례해 빨라짐)."],
 	&"blade_curse":["칼날의 저주", &"buff", "skull", "몰락한 척후병의 궁극기. 공격속도 +25%. 기본공격이 적의 칼날 5당 마법 피해 10을 더 준다."],
 	&"bombard":["폭격", &"buff", "shortFuse", "포병의 궁극기. 치명타 확률 +50%, 공격속도 +30%. 100%를 넘는 치명타 확률 10%당 기본공격마다 포탄을 1발 더 쏜다."],
@@ -271,6 +272,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if u != null and CombatRules.WATCH_TOWER.beamed(u):add.call(&"tower_beam")
 	if _num(s, "towerSlowTime") > 0:add.call(&"tower_slow", _secs(_num(s, "towerSlowTime")))
 	if _num(s, "scoutBlades") > 0:add.call(&"scout_blade", "%d" % int(_num(s, "scoutBlades")))
+	if u is BattleUnit and HeavenGateAbility.warded(u):add.call(&"gate_ward", _secs(_num(s, "wardUntil") - now))
 	if s.has("gazedBy") and u is BattleUnit and WatcherAbility.gazed(u):add.call(&"gaze")
 	if _num(s, "bladeCurseTime") > 0:add.call(&"blade_curse", _secs(_num(s, "bladeCurseTime")))
 	if _num(s, "bombardTime") > 0:add.call(&"bombard", _secs(_num(s, "bombardTime")))

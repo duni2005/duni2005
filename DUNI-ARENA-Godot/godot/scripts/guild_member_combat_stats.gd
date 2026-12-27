@@ -9,7 +9,7 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	var guard: float=1+GrowthRules.star_defense_bonus(member.stars)
 	var stats:=UnitCombatStats.leveled(data,level,star,star,guard,1+GrowthRules.star_speed(member.stars))
 	stats.defense=floorf((UnitCombatStats.from_table(data).defense+GrowthRules.LEVEL_DEFENSE*maxi(0,level))*guard+.5)
-	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars)
+	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars);stats.stars=member.stars
 	stats.physical_defense=floorf(stats.physical_defense*guard+.5);stats.magic_defense=floorf(stats.magic_defense*guard+.5)
 	if member.stars>0:
 		for key in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS+[UnitStatTable.ULTIMATE_STAT]:stats.flat[key]=float(stats.flat.get(key,0))+GrowthRules.star_points(member.stars)

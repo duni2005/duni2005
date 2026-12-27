@@ -1080,6 +1080,17 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
 				"blade_curse_hit":
 					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
+				"gate_guard":
+					add_effect("slime_ring",e.point,Color("fff0b0"),46,.35);particles.burst(e.point,Color("ffe8a0"),5,120,-PI*.5,"mote",false)
+				"gate_call":
+					add_effect("ult_flash",e.point,Color("fff0b0"),130,.5);add_effect("hero_shock",e.point,Color("ffd86a"),160,.6)
+					particles.burst(e.point,Color("fff6d0"),22,260,-PI*.5,"spark",true);camera.impact(4,e.point)
+				"gate_ward":
+					var gw_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("grudge_wisp",gw_from,Color("fff0b0"),0,.35);effects[-1]["to"]=e.point;effects[-1]["tint"]=true
+					add_effect("slime_ring",e.point,Color("fff0b0"),HeavenGateAbility.WARD_RADIUS,.5);particles.burst(e.point,Color("fff6d0"),12,180,-PI*.5,"mote",true)
+				"gate_block":
+					add_effect("slime_ring",e.point,Color("ffffff"),26,.25);particles.burst(e.point,Color("fff0b0"),10,240,0,"spark",true)
 				"gaze_mark":
 					# 억압하는 시선: a golden glare reaches the chosen enemy and an eye opens over it.
 					var gm_from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
@@ -1600,6 +1611,13 @@ func _draw_battle() -> void:
 			var cd: Vector2=Vector2.from_angle(ca+PI*.5)
 			draw_colored_polygon(PackedVector2Array([cp-cd.orthogonal()*3,cp+cd*12,cp+cd.orthogonal()*3]),Color("9a9ab0",.9))
 			draw_line(cp,cp+cd*11,Color("e0405a",.9),1.4,VfxArt.aa)
+	# 파수꾼의 보호: a golden ring of light round each guarded ally.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or not HeavenGateAbility.warded(u):continue
+		var wr: float=HeavenGateAbility.WARD_RADIUS*u.combat_scale();var left: float=u.state_value("wardUntil")-battle.clock.elapsed
+		var wa: float=clampf(left/.6,0,1)*(.75+.15*sin(real_age*6))
+		draw_circle(u.position,wr,Color("fff0b0",.08*wa));draw_arc(u.position,wr,0,TAU,48,Color("ffe08a",.8*wa),3,VfxArt.aa)
+		draw_arc(u.position,wr-5,real_age*1.5,real_age*1.5+PI*.6,16,Color("ffffff",.6*wa),2,VfxArt.aa);draw_arc(u.position,wr-5,real_age*1.5+PI,real_age*1.5+PI*1.6,16,Color("ffffff",.6*wa),2,VfxArt.aa)
 	# 응시: a faint golden glare from the 지켜보는자 to its target, and an eye watching over that target.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or u.data.type_id!=CharacterCatalog.WATCHER_EYE:continue
