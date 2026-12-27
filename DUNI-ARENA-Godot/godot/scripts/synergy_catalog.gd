@@ -1215,8 +1215,8 @@ static func _shade(points: PackedVector2Array, center: Vector2, radius: float, t
 const MAIN_DUO: Dictionary = {
 	GLADIATOR: [Color("ff9a3c"), Color("ffd84a")], WILD: [Color("6fdc5a"), Color("3aa8e0")],
 	LIGHT: [Color("ffe066"), Color("ff9ec0")], FORBIDDEN: [Color("b05cff"), Color("ff4fb4")],
-	CITY: [Color("4aa0ff"), Color("4ee6e0")], JET: [Color("b9a0ff"), Color("ffd27a")],
-	MAGIC: [Color("7f7cff"), Color("5fd0ff")], SQUAD: [Color("9cc24a"), Color("3fbf9a")],
+	CITY: [Color("4aa0ff"), Color("4ee6e0")], JET: [Color("a77bff"), Color("ff4a5a")],
+	MAGIC: [Color("4aa8ff"), Color("8a5cff")], SQUAD: [Color("9cc24a"), Color("3fbf9a")],
 	MONSTER: [Color("e8903a"), Color("c8403a")], WATCHER: [Color("eef2fa"), Color("8fc0ff")],
 	ECHO: [Color("5fe0c8"), Color("5f9cff")], RULER: [Color("9c6bff"), Color("e86bff")],
 	MARKSMAN: [Color("eab452"), Color("ff7a3a")], RUIN: [Color("b04adf"), Color("ff4a6a")],
