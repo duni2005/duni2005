@@ -2867,9 +2867,17 @@ func synergy_more(tree: SceneTree) -> void:
 	hy.ability.projectile_tick(hy,.01);hy.set_state("starStacks",0.0);hy.set_state("healPool",0.0);hpal.max_hp=500;hpal.current_hp=1
 	CharacterAbility.restore_hp(hpal,120,null);hy.ability.projectile_tick(hy,.01)
 	verify(HiyuAbility.stacks(hy)==2,"별의 잔향: 1 stack per 50 HP its side heals (120 -> 2)")
+	verify(StatusCatalog.collect(hy).any(func(r):return r.key==&"starEcho" and r.value=="2"),"…shown in 히유's 상태 (별의 잔향 2)")
+	hy.current_hp=1;CharacterAbility.restore_hp(hy,60,null);hy.ability.projectile_tick(hy,.01)
+	verify(HiyuAbility.stacks(hy)==3,"…히유's own healing counts too")
 	var raw_ult: float=UnitStatTable.raw(hy,&"giant");var hn1: int=hb.projectiles.size();hy.ability.release_ultimate(hy,{},0)
 	var giant: BattleProjectile=hb.projectiles[hn1]
-	verify(giant.kind=="hiyuGiant" and giant.piercing and is_equal_approx(giant.damage,raw_ult+100) and HiyuAbility.stacks(hy)==0 and giant.hit_radius>HiyuAbility.GIANT_RADIUS*hy.combat_scale(),"찬란한 별: spends every stack, +50 each, bigger with them")
+	verify(giant.kind=="hiyuGiant" and giant.piercing and is_equal_approx(giant.damage,raw_ult+150) and HiyuAbility.stacks(hy)==0 and giant.hit_radius>HiyuAbility.GIANT_RADIUS*hy.combat_scale(),"찬란한 별: spends every stack, +50 each, bigger with them")
+	# 양정령 goes to its chosen ally on the map.
+	var lmb2: BattleUnit=HiyuAbility.sheep(hy)[0];lmb2.character_specific_state["healTo"]=hpal.actor_id();lmb2.position=Vector2(600,200);hpal.position=Vector2(200,600)
+	var gap0: float=lmb2.position.distance_to(hpal.position)
+	for i in range(30):lmb2.movement.advance(lmb2,1.0/30)
+	verify(lmb2.position.distance_to(hpal.position)<gap0-60,"…양정령 moves to the ally it will heal")
 	verify(UnitRarity.label(CharacterCatalog.SHEEP_SPIRIT)=="소환수" and UnitRarity.label(CharacterCatalog.HIYU)=="전설","양정령 is a 소환수")
 	hb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)

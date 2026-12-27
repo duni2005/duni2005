@@ -49,6 +49,7 @@ const ENTRIES = {
 	&"tower_slow":["감시 포격", &"debuff", "weakEye", "감시탑 후열의 포탄을 맞았다. 공격속도 -40%."],
 	&"scout_blade":["칼날", &"debuff", "bleedBlade", "몰락한 척후병의 칼날에 맞을 때마다 1 쌓인다. 칼날의 저주 상태의 척후병은 칼날 5당 마법 피해 10을 더 준다."],
 	&"ring":["울림", &"buff", "status/heal", "벨라트릭스의 파동. 5가 되면 모두 써서 울려퍼지는 메아리가 된다."],
+	&"starEcho":["별의 잔향", &"buff", "status/heal", "히유와 아군이 HP 50을 회복할 때마다 1 쌓인다. 찬란한 별이 모두 써서 별의 피해와 크기를 키운다."],
 	&"echo_ring":["울려퍼지는 메아리", &"buff", "status/heal", "0.5초마다 주위 아군을 치유하고 궁극기 게이지를 채운다."],
 	&"torrent":["격류", &"debuff", "status/blind", "벨라트릭스의 파동. 5가 되면 모두 써서 요동치는 격류가 된다."],
 	&"surge":["요동치는 격류", &"debuff", "status/blind", "0.5초마다 주위의 같은 편 모두가 소용돌이 피해를 받고 받는 치유 -40%."],
@@ -278,6 +279,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "towerSlowTime") > 0:add.call(&"tower_slow", _secs(_num(s, "towerSlowTime")))
 	if _num(s, "scoutBlades") > 0:add.call(&"scout_blade", "%d" % int(_num(s, "scoutBlades")))
 	if _num(s, "ringStacks") > 0:add.call(&"ring", "%d" % int(_num(s, "ringStacks")))
+	if _num(s, "starStacks") > 0:add.call(&"starEcho", "%d" % int(_num(s, "starStacks")))
 	if _num(s, "torrentStacks") > 0:add.call(&"torrent", "%d" % int(_num(s, "torrentStacks")))
 	if u is BattleUnit and BellatrixAbility.echoing(u):add.call(&"echo_ring", _secs(_num(s, "echoUntil") - now))
 	if u is BattleUnit and BellatrixAbility.surging(u):add.call(&"surge", _secs(_num(s, "surgeUntil") - now))
