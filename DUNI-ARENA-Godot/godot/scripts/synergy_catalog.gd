@@ -1159,10 +1159,34 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 	for i in range(6):points.append(center + Vector2.from_angle(PI / 6 + i * TAU / 6) * radius)
 	var inner := PackedVector2Array()
 	for p in points:inner.append(center + (p - center) * .78)
-	canvas.draw_colored_polygon(points, Color("0d1322") if not lit else col.darkened(.55))
-	canvas.draw_colored_polygon(inner, Color(col, .18) if not lit else col.darkened(.15))
 	var ring := points.duplicate();ring.append(points[0])
-	canvas.draw_polyline(ring, Color(col, .45) if not lit else col.lightened(.35), maxf(1.2, radius * .1), true)
+	var width: float = maxf(1.2, radius * .1)
+	if not lit:
+		canvas.draw_colored_polygon(points, Color("0d1322"))
+		canvas.draw_colored_polygon(inner, Color(col, .18))
+		canvas.draw_polyline(ring, Color(col, .45), width, true)
+	else:
+		# 0.116.147: 메인 is its own colour (saturation barely raised) with a soft glow; 보조 is grey metal
+		# its colour glows into from below. Both frames shade toward the bottom: the outer line
+		# brightens in a matching tone, the dark band between shifts its hue a little, and the
+		# face darkens slightly.
+		var main: bool = is_main(key)
+		var base: Color = Color.from_hsv(col.h, minf(1, col.s * 1.08), minf(1, col.v * 1.05)) if main else Color("9aa3b2")
+		if main:VfxArt.glow(canvas, center, radius * 1.75, col, .38)
+		# 보조: a muted tint of its colour (saturation well down) over silver.
+		var soft: Color = Color.from_hsv(col.h, col.s * .38, minf(1, col.v * .92))
+		if not main:VfxArt.glow(canvas, center + Vector2(0, radius * .35), radius * 1.4, soft, .22)
+		var band_top: Color = _hue(col, .035).darkened(.6) if main else Color("262b34")
+		var band_bottom: Color = _hue(col, -.035).darkened(.42) if main else Color("262b34").lerp(_hue(soft, -.03).darkened(.45), .7)
+		canvas.draw_polygon(points, _shade(points, center, radius, band_top, band_bottom))
+		var face_top: Color = base.lightened(.2) if main else Color("c3c9d3").lerp(soft, .12)
+		var face_bottom: Color = base.darkened(.16) if main else Color("7d8696").lerp(soft, .62)
+		canvas.draw_polygon(inner, _shade(inner, center, radius, face_top, face_bottom))
+		var line_top: Color = base.lightened(.25) if main else Color("dde2ea")
+		var line_bottom: Color = _hue(col, .02).lightened(.6) if main else _hue(soft, .02).lightened(.4)
+		# A soft sheen over the top of the face.
+		canvas.draw_polygon(inner, _shade(inner, center, radius, Color(1, 1, 1, .16), Color(1, 1, 1, 0)))
+		canvas.draw_polyline_colors(ring, _shade(ring, center, radius, line_top, line_bottom), width * (1.1 if main else 1.0), true)
 	var ink: Color = Color("0b1020") if lit else Color(col, .7)
 	# The synergy's one-colour emblem (assets/ui/synergy); the glyph letter when it has none.
 	var icon: Texture2D = icon_of(key)
@@ -1174,6 +1198,12 @@ static func draw_badge(canvas: CanvasItem, center: Vector2, radius: float, key: 
 	var font: Font = ArenaUI.heading_font()
 	var w: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	canvas.draw_string(font, center + Vector2(-w * .5, fs * .36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+## Vertex colours for a top-to-bottom gradient over `points` (`top` above, `bottom` below).
+static func _hue(c: Color, shift: float) -> Color:return Color.from_hsv(fposmod(c.h + shift, 1), c.s, c.v, c.a)
+static func _shade(points: PackedVector2Array, center: Vector2, radius: float, top: Color, bottom: Color) -> PackedColorArray:
+	var out := PackedColorArray()
+	for p in points:out.append(top.lerp(bottom, clampf((p.y - center.y) / (radius * 1.6) + .5, 0, 1)))
+	return out
 static var _icons: Dictionary = {}
 static func icon_of(key: StringName) -> Texture2D:
 	if not _icons.has(key):
