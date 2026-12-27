@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==94 and CharacterCatalog.playable().size()==80,"94 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==95 and CharacterCatalog.playable().size()==80,"95 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -595,7 +595,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==94,"all 94 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==95,"all 95 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -2839,6 +2839,39 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(not StormSpiritAbility.storming(st),"…and it ends after 10 s")
 	verify(UnitRarity.tier(CharacterCatalog.STORM_SPIRIT)==2 and SynergyCatalog.of(CharacterCatalog.STORM_SPIRIT).has(SynergyCatalog.RULER) and SynergyCatalog.of(CharacterCatalog.STORM_SPIRIT).has(SynergyCatalog.RESONANCE),"폭풍의 정령: 고급 · 지배자 · 원소공명")
 	stb.queue_free()
+	# 히유 (0.116.156): 양정령 at the start (back 12 s after it falls); slow piercing stars that pulse;
+	# 별의 잔향 from its side's healing, spent on 찬란한 별.
+	var hb:=duel(tree,[[CharacterCatalog.HIYU,0,Vector2(150,400)],[0,0,Vector2(160,560)],[0,1,Vector2(330,400)],[0,1,Vector2(340,470)],[0,1,Vector2(345,330)],[0,1,Vector2(340,250)]])
+	var hy: BattleUnit=hb.units[0];var hpal: BattleUnit=hb.units[1];var hf: Array=hb.units.slice(2)
+	if not hb.spawn_queue.is_empty():hb._flush_spawns()
+	var lamb: Array=HiyuAbility.sheep(hy)
+	verify(lamb.size()==1 and lamb[0].data.type_id in CharacterCatalog.SUMMON_TYPES,"양정령: summoned at the start of the battle")
+	for f in hf:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
+	hpal.current_hp=hpal.max_hp*.3;var php: float=hpal.current_hp;var lmb: BattleUnit=lamb[0]
+	lmb.character_specific_state["healTo"]=hpal.actor_id();lmb.position=hpal.position+Vector2(30,0);lmb.set_state("healClock",0.0)
+	lmb.ability.tick(lmb,.02)
+	verify(hpal.current_hp>php and is_equal_approx(hpal.current_hp-php,minf(SheepSpiritAbility.heal_amount(lmb),hpal.max_hp-php)),"…it heals the ally it went to")
+	var weak: float=SheepSpiritAbility.heal_amount(lmb);lmb.combat_stats.magic_damage*=2
+	verify(SheepSpiritAbility.heal_amount(lmb)>weak,"…more with more 소환수 피해 (its magic damage)")
+	lmb.invincible_remaining=0;lmb.receive_damage(lmb.current_hp+lmb.shield_hp+1,null)
+	hy.ability.projectile_tick(hy,6);verify(HiyuAbility.sheep(hy).is_empty(),"…a fallen 양정령 is not back at once")
+	hy.ability.projectile_tick(hy,6.1);hb._flush_spawns()
+	verify(HiyuAbility.sheep(hy).size()==1,"…it comes back 12 s later")
+	hy.combat.aim_angle=0.0;var hn0: int=hb.projectiles.size();hy.ability.release_basic(hy)
+	var hstar: BattleProjectile=hb.projectiles[hn0];var sv: float=hstar.velocity.length()
+	verify(hstar.kind=="hiyuStar" and hstar.piercing,"햇빛지팡이: a piercing star")
+	hstar.position=Vector2(330,400);hy.ability.projectile_tick(hy,.51)
+	verify(hstar.velocity.length()<sv and hf.filter(func(f):return f.current_hp<9999).size()==3,"…it slows down, and its pulse hurts the 3 nearest foes")
+	var bspec: Dictionary=UnitStatTable.spec(CharacterCatalog.HIYU,&"basic");var pspec: Dictionary=UnitStatTable.spec(CharacterCatalog.HIYU,&"star");var gspec: Dictionary=UnitStatTable.spec(CharacterCatalog.HIYU,&"giant")
+	verify(bspec.kind==&"magic" and [&"light",&"projectile"].all(func(x):return x in bspec.tags) and [&"light",&"targeting",&"dot"].all(func(x):return x in pspec.tags) and gspec.base==100 and gspec.skill==&"ultimate","…touch: magic · light · projectile; pulse: magic · light · targeting · dot; 찬란한 별 base 100")
+	hy.ability.projectile_tick(hy,.01);hy.set_state("starStacks",0.0);hy.set_state("healPool",0.0);hpal.max_hp=500;hpal.current_hp=1
+	CharacterAbility.restore_hp(hpal,120,null);hy.ability.projectile_tick(hy,.01)
+	verify(HiyuAbility.stacks(hy)==2,"별의 잔향: 1 stack per 50 HP its side heals (120 -> 2)")
+	var raw_ult: float=UnitStatTable.raw(hy,&"giant");var hn1: int=hb.projectiles.size();hy.ability.release_ultimate(hy,{},0)
+	var giant: BattleProjectile=hb.projectiles[hn1]
+	verify(giant.kind=="hiyuGiant" and giant.piercing and is_equal_approx(giant.damage,raw_ult+100) and HiyuAbility.stacks(hy)==0 and giant.hit_radius>HiyuAbility.GIANT_RADIUS*hy.combat_scale(),"찬란한 별: spends every stack, +50 each, bigger with them")
+	verify(UnitRarity.label(CharacterCatalog.SHEEP_SPIRIT)=="소환수" and UnitRarity.label(CharacterCatalog.HIYU)=="전설","양정령 is a 소환수")
+	hb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")

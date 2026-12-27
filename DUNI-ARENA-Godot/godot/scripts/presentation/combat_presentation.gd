@@ -1303,6 +1303,31 @@ func advance(delta: float) -> void:
 					add_effect("griffin_gust",mouth,Color("ffd08a"),60,.22,fa);effects[-1]["cone"]=.5
 					particles.burst(mouth,Color("ffb347"),10,320,fa,"spark",true);particles.burst(mouth,Color("8a7a6a"),8,140,fa,"smoke",true)
 					camera.impact(3,e.point)
+				"hiyu_swing":
+					# 햇빛지팡이: a golden twinkle at the staff.
+					var ha: float=float(e.metadata.get("angle",0));var tip: Vector2=e.point+Vector2.from_angle(ha)*30
+					add_effect("heal",tip,Color("ffe58a"),22,.35);particles.burst(tip,Color("ffe58a"),6,150,ha,"spark",true)
+				"hiyu_star_pulse":
+					# A golden ray from the star to each enemy it hurts.
+					for q in e.metadata.get("targets",[]):
+						var to: Vector2=CharacterPersistence.vector(q)
+						add_effect("hiyu_ray",e.point,Color("ffd451"),5,.3);effects[-1]["to"]=to
+						particles.burst(to,Color("fff0a8"),3,90,0,"spark",true)
+				"hiyu_stack":
+					particles.burst(e.point,Color("ffe58a"),4,80,-PI*.5,"mote",true)
+				"hiyu_giant":
+					# 찬란한 별: a burst of gold light as the huge star leaves.
+					var ga: float=float(e.metadata.get("angle",0))
+					add_effect("hero_shock",e.point,Color("ffd451"),110+8*mini(16,int(e.metadata.get("stacks",0))),.7)
+					add_effect("heal",e.point,Color("fff0a8"),70,.8)
+					particles.burst(e.point+Vector2.from_angle(ga)*40,Color("ffe58a"),26,360,ga,"spark",true);camera.impact(5,e.point)
+				"sheep_call","sheep_spawn":
+					add_effect("heal",e.point,Color("f2e6ff"),40,.7);particles.burst(e.point,Color("fff8ff"),12,160,-PI*.5,"mote",true)
+				"sheep_heal":
+					# 양정령's heal: a soft lilac swirl round the ally with gold motes rising.
+					var from: Vector2=CharacterPersistence.vector(e.metadata.get("from",{}),e.point)
+					add_effect("hiyu_ray",from,Color("e6d4ff"),4,.35);effects[-1]["to"]=e.point
+					add_effect("heal",e.point,Color("efe2ff"),44,.9);particles.burst(e.point,Color("ffe9a0"),10,120,-PI*.5,"mote",true)
 				"storm_mark":
 					# 낙뢰: a pale ring fills where the bolt will fall.
 					add_effect("storm_mark",e.point,Color("bfe6ff"),float(e.metadata.get("radius",70)),float(e.metadata.get("time",1.0)))
@@ -1651,6 +1676,15 @@ func _draw_battle() -> void:
 		var br: float=BellatrixAbility.RADIUS*u.combat_scale()
 		if BellatrixAbility.echoing(u):_bella_galaxy(u.position,br,real_age*.9,BELLA_ALLY,1.0,false)
 		if BellatrixAbility.surging(u):_bella_galaxy(u.position,br,-real_age*3.2,BELLA_FOE,1.0,true)
+	# 별의 잔향: golden stars circle 히유, more and brighter with more stacks.
+	for u in ([] if battle.finished else battle.units):
+		if u.data.type_id!=CharacterCatalog.HIYU or not u.alive or HiyuAbility.stacks(u)<=0:continue
+		var hn: int=HiyuAbility.stacks(u);var hs: float=u.combat_scale();var shine: float=minf(1,.35+hn*.08)
+		VfxArt.glow(self,u.position,(56+minf(44,hn*3))*hs,Color("ffc94a"),.4*shine)
+		for k in range(mini(hn,14)):
+			var o: float=real_age*(1.4+.1*(k%3))+k*TAU/mini(hn,14);var rr: float=(46+(k%2)*12)*hs
+			var sp: Vector2=u.position+Vector2(cos(o)*rr,sin(o)*rr*.6)
+			VfxArt.glow(self,sp,14*hs,Color("ffb52e"),.6*shine);VfxArt.star(self,sp,(8+minf(5,hn*.4))*hs,Color("fff4c2"),1.0,real_age*4+k)
 	# 폭풍우: the map darkens and rain falls while any 폭풍의 정령's storm lasts.
 	var storm: float=0
 	for u in ([] if battle.finished else battle.units):
@@ -2002,6 +2036,10 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="hiyu_ray":
+			var to: Vector2=e.get("to",e.point);var f: float=1-t
+			draw_line(e.point,to,Color(e.color,.35*f),e.radius*3,VfxArt.aa);draw_line(e.point,to,Color("fffbe8",f),maxf(1,e.radius*.5),VfxArt.aa)
+			VfxArt.glow(self,to,18,e.color,.7*f)
 		elif e.kind=="storm_mark":
 			# 낙뢰 warning: a ring and a disc filling up until the bolt falls.
 			draw_circle(e.point,e.radius,Color(e.color,.08+.1*t))

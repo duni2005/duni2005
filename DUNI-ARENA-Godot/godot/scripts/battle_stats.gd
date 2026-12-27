@@ -7,6 +7,7 @@ const METRICS: Array[StringName] = [&"dealt", &"taken", &"healed", &"heal_receiv
 const LABELS: Dictionary = {&"dealt": "가한 피해", &"taken": "받은 피해", &"healed": "가한 치유", &"heal_received": "받은 치유", &"kills": "처치", &"ultimates": "궁극기"}
 var rows: Dictionary = {} # row id -> totals
 var owner: Dictionary = {} # battle_id -> row id
+var team_healed: Dictionary = {} # team -> HP healed on that side (히유's 별의 잔향)
 
 func register(u, parent = null) -> void:
 	if parent != null and owner.has(parent.battle_id):
@@ -27,6 +28,7 @@ func damage(source, target, amount: float) -> void:
 
 func heal(source, target, amount: float) -> void:
 	if amount <= 0:return
+	if target != null and is_instance_valid(target):team_healed[target.team] = float(team_healed.get(target.team, 0.0)) + amount
 	var got = _row(target)
 	if got != null:got.heal_received += amount
 	var by = _row(source)

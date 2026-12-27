@@ -94,6 +94,7 @@ const STATS = {
 	"bellatrix":[&"magic", 30, 0, 15, 10, 42],
 	"storm_spirit":[&"magic", 30, 0, 12, 10, 34],
 	"hiyu":[&"magic", 35, 0, 15, 10, 40],
+	"sheep_spirit":[&"magic", 30, 0, 12, 10, 30],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -303,7 +304,11 @@ const DAMAGE = {
 		&"nebula":[&"ultimate", &"magic", 10, 0.8, [&"wind", &"projectile"], "성운의 순환 (격류 1스택)"],
 		&"surge":[&"system", &"magic", 3, 0.15, [&"wind", &"area", &"vortex", &"dot"], "요동치는 격류 (0.5초마다)"]},
 	"hiyu":{
-		&"basic":[&"basic", &"magic", 10, 1.0, [&"projectile"], "기본공격"]},
+		&"basic":[&"basic", &"magic", 10, 0.8, [&"light", &"projectile"], "햇빛지팡이 (별에 닿음)"],
+		&"star":[&"basic", &"magic", 2, 0.2, [&"light", &"targeting", &"dot"], "햇빛지팡이 (0.5초마다 주변 적 3명)"],
+		&"giant":[&"ultimate", &"magic", 100, 0.0, [&"light", &"projectile"], "찬란한 별 (별의 잔향 1당 +50)"]},
+	"sheep_spirit":{
+		&"basic":[&"basic", &"magic", 0, 0.0, [&"summon"], "없음 (치유만 한다)"]},
 	"storm_spirit":{
 		&"basic":[&"basic", &"magic", 10, 1.0, [&"lightning", &"area"], "낙뢰"],
 		&"rain":[&"ultimate", &"magic", 4, 0.4, [&"lightning", &"targeting"], "폭풍우 (작은 번개)"]},
