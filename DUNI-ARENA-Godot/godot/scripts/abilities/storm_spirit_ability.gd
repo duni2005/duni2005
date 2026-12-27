@@ -1,6 +1,6 @@
 class_name StormSpiritAbility
 extends CharacterAbility
-## 폭풍의 정령 (고급, 지배자 · 원소공명).
+## 폭풍의 정령 (고급, 꿈의 파편 · 원소공명).
 ## Basic 낙뢰: marks where the nearest enemy stands; BOLT_DELAY s later a bolt strikes that spot,
 ## hitting every enemy within BOLT_RADIUS (magic · lightning · area).
 ## Ultimate 폭풍우: STORM_TIME s of storm over the map (darker, raining); every RAIN_EVERY s a

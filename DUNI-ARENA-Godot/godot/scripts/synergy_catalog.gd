@@ -70,6 +70,8 @@ const WATCHER: StringName = &"watcher"
 const ECHO: StringName = &"echo_main"
 const FLARE: StringName = &"flare"
 const RULER: StringName = &"ruler"
+## 0.116.155: 동료 (effect to come).
+const COMPANION: StringName = &"companion"
 ## 메인 시너지: its own units' attack at each step.
 const MAIN_ATTACK = [.30, .50, 1.50]
 const MAIN_STEPS = [2, 4, 7]
@@ -138,8 +140,10 @@ const DEFS = {
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
 	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79, 91], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 아주 잠깐 뒤 준비 동작 없이 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
-	RULER: {"name": "지배자", "glyph": "지", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66, 92], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
-		"text": "지배자 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
+	RULER: {"name": "꿈의 파편", "glyph": "꿈", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66, 92, 93], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
+		"text": "꿈의 파편 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
+	COMPANION: {"name": "동료", "glyph": "동", "color": Color("ffa8c8"), "units": [93], "steps": [2, 4, 6], "effect": &"none",
+		"text": "효과 준비 중입니다.", "later": ""},
 	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27, 57], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
@@ -172,7 +176,7 @@ const DEFS = {
 		"text": "아군이 투사체 피해량을 얻습니다. 사수 유닛은 더 많이 얻습니다.", "later": ""},
 	ARCANE: {"name": "비전", "glyph": "비", "color": Color("a9a6ff"), "units": [25, 57, 74, 89], "steps": [2, 4, 7], "effect": &"tag", "tag": &"magic", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "아군의 마법 피해가 증가합니다. 비전 유닛은 더 많이 증가합니다.", "later": ""},
-	PRECISION: {"name": "정밀", "glyph": "정", "color": Color("c98ae0"), "units": [26, 52], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
+	PRECISION: {"name": "정밀", "glyph": "정", "color": Color("c98ae0"), "units": [26, 52, 93], "steps": [2, 4, 7], "effect": &"tag", "tag": &"targeting", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 타겟팅 피해가 증가합니다. 정밀 유닛은 더 많이 증가합니다.", "later": ""},
 	TEMPEST: {"name": "폭풍", "glyph": "풍", "color": Color("8f74e8"), "units": [2, 22, 63, 66], "steps": [2, 4, 7], "effect": &"tag", "tag": &"vortex", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 소용돌이 피해가 증가합니다. 폭풍 유닛은 더 많이 증가합니다.", "later": ""},
@@ -188,7 +192,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:

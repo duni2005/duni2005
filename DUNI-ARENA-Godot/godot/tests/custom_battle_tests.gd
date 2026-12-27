@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==93 and CharacterCatalog.playable().size()==79,"93 characters in the catalog (one test unit, seven boss units, six summons)")
+	verify(CharacterCatalog.all().size()==94 and CharacterCatalog.playable().size()==80,"94 characters in the catalog (one test unit, seven boss units, six summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -595,7 +595,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==93,"all 93 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==94,"all 94 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1499,7 +1499,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==79,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==80,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -4750,6 +4750,11 @@ func flare_synergy(tree: SceneTree) -> void:
 ## 지배자 (이끌린 영혼): 인형술사 · 태초의 고래; fallen enemies rise as 신자 for a while, a few a battle.
 func ruler_synergy(tree: SceneTree) -> void:
 	var R: StringName=SynergyCatalog.RULER
+	# 0.116.155: 지배자 is now 꿈의 파편; 동료 joins (effect to come); 히유 (전설 · 꿈의 파편 · 동료 · 정밀).
+	var h: int=CharacterCatalog.HIYU
+	verify(SynergyCatalog.DEFS[SynergyCatalog.RULER].name=="꿈의 파편" and SynergyCatalog.DEFS[SynergyCatalog.COMPANION].name=="동료","지배자 is 꿈의 파편 and 동료 exists")
+	verify(UnitRarity.label(h)=="전설" and SynergyCatalog.of(h)==[SynergyCatalog.RULER,SynergyCatalog.COMPANION,SynergyCatalog.PRECISION],"히유: 전설 · 꿈의 파편 · 동료 · 정밀")
+	verify(CharacterCatalog.NAMES[h]=="hiyu" and h in CharacterCatalog.playable(),"히유 is playable")
 	# 암흑기사: an armed enemy in reach comes before a nearer unarmed one.
 	var dk: BattleManager=duel(tree,[[64,0,Vector2(200,400)],[13,1,Vector2(600,300)],[0,1,Vector2(600,500)]])
 	dk.units[1].position=Vector2(260,400);dk.units[2].position=Vector2(400,400)
