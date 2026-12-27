@@ -169,7 +169,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==95 and CharacterCatalog.playable().size()==80,"95 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==96 and CharacterCatalog.playable().size()==81,"96 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -595,7 +595,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==95,"all 95 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==96,"all 96 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1499,7 +1499,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==80,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==81,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2880,6 +2880,36 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(lmb2.position.distance_to(hpal.position)<gap0-60,"…양정령 moves to the ally it will heal")
 	verify(UnitRarity.label(CharacterCatalog.SHEEP_SPIRIT)=="소환수" and UnitRarity.label(CharacterCatalog.HIYU)=="전설","양정령 is a 소환수")
 	hb.queue_free()
+	# 대주교 (0.116.160): 계시 draws a 법진 (4 s ÷ attack speed, -70% damage, no knockback) for 1 징조;
+	# 징조 shards every 1.5 s; the gauge only follows 징조; 4 징조 -> 종말 strikes every enemy.
+	var ab:=duel(tree,[[CharacterCatalog.ARCHBISHOP,0,Vector2(150,400)],[0,1,Vector2(600,400)],[0,1,Vector2(620,560)]])
+	var arch: BattleUnit=ab.units[0];var af: Array=ab.units.slice(1)
+	for f in af:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
+	arch.combat_stats.ult_damage=1.3;arch.combat_stats.ultimate_power=1.2;var atk0: float=arch.combat_stats.attack
+	arch.ability.tick(arch,.01)
+	verify(is_equal_approx(arch.combat_stats.attack,atk0+.5) and arch.combat_stats.ult_damage==1 and arch.combat_stats.ultimate_power==1,"집착: 궁극기 충전 +20% and 궁극기 피해 +30% become 공격력 +50%")
+	arch.ultimate_gauge=60;arch.ultimate.gain(arch,30);arch.ability.tick(arch,.01)
+	verify(arch.ultimate_gauge==0,"…nothing but 징조 fills its gauge")
+	arch.set_state("drawGap",0.0);arch.ability.tick(arch,.01)
+	verify(ArchbishopAbility.drawing(arch) and arch.ability.incoming_reduction(arch)==ArchbishopAbility.DRAW_TAKEN,"계시: it starts a 법진 and takes 70% less damage")
+	KnockbackController.apply(arch,Vector2(500,0));verify(arch.knockback_velocity.length()<1,"…and no knockback while drawing")
+	for i in range(30):arch.ability.tick(arch,.1)
+	verify(ArchbishopAbility.omens(arch)==0 and ArchbishopAbility.drawing(arch),"…not done before 4 s")
+	for i in range(12):arch.ability.tick(arch,.1)
+	verify(ArchbishopAbility.omens(arch)==1 and not ArchbishopAbility.drawing(arch) and is_equal_approx(arch.ultimate_gauge,25),"…done at 4 s: 징조 1, gauge 25")
+	var an0: int=ab.projectiles.size();arch.set_state("omenClock",.01);arch.ability.projectile_tick(arch,.02)
+	var shards: Array=ab.projectiles.slice(an0)
+	verify(shards.size()==2 and shards.all(func(p):return p.kind=="omenShard"),"징조: a shard at every enemy every 1.5 s")
+	var ospec: Dictionary=UnitStatTable.spec(CharacterCatalog.ARCHBISHOP,&"omen");var dspec: Dictionary=UnitStatTable.spec(CharacterCatalog.ARCHBISHOP,&"doom")
+	verify([&"dot",&"area"].all(func(x):return x in ospec.tags) and ospec.kind==&"magic" and [&"light",&"targeting"].all(func(x):return x in dspec.tags) and dspec.skill==&"ultimate","…dot · area (magic); 종말: magic · light · targeting")
+	arch.set_state("omen",3.0);arch.ability.tick(arch,.01);verify(not arch.ability.can_ultimate(arch,af[0]),"종말 waits for 징조 4")
+	arch.set_state("omen",4.0);arch.ability.tick(arch,.01)
+	verify(arch.ability.can_ultimate(arch,af[0]) and arch.ultimate_gauge==100,"…at 징조 4 the gauge is full")
+	arch.ability.release_ultimate(arch,{},0);verify(ArchbishopAbility.omens(arch)==0,"…종말 spends every 징조")
+	arch.ability.projectile_tick(arch,ArchbishopAbility.DOOM_DELAY+.05)
+	verify(af.all(func(f):return f.current_hp<9999),"…and strikes every enemy")
+	verify(UnitRarity.label(CharacterCatalog.ARCHBISHOP)=="전설" and [SynergyCatalog.JET,SynergyCatalog.PRESSURE,SynergyCatalog.FLASH].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.ARCHBISHOP)),"대주교: 전설 · 신앙 · 압박 · 섬광")
+	ab.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")

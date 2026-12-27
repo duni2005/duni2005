@@ -72,6 +72,8 @@ func advance_common(unit, delta: float) -> void:
 		if unit.data.type_id==CharacterCatalog.HAMSTER and unit.ability.modify_movement(unit,unit.target,delta):return
 		# 양정령: goes to the ally it will heal next (brain.steer, heading kept).
 		if unit.data.type_id==CharacterCatalog.SHEEP_SPIRIT and unit.ability.modify_movement(unit,unit.target,delta):return
+		# 대주교: stands still while it draws its 법진.
+		if unit.data.type_id==CharacterCatalog.ARCHBISHOP and unit.ability.modify_movement(unit,unit.target,delta):unit.brain.heading=Vector2.ZERO;return
 		if unit.threat_response.movement(unit,delta):return
 		if unit.area_evaluator.advance(unit,delta):return
 		if unit.command_retreat_until>unit.battle.clock.elapsed:StrategyMovementController.advance(unit,delta);return

@@ -21,6 +21,8 @@ const COMMANDER_RESIST: float = .6
 static func apply(unit, force: Vector2, source = null, chain: int = 0) -> void:
 	if unit.battle.finished or unit.battle.clock.is_turning_paused() or not unit.alive or not force.is_finite() or force.length() < .01: return
 	if unit.unavailable() or unit.state_value("guardRemaining")>0 or not unit.duel.is_empty():return
+	# 대주교: no knockback while it draws its 법진.
+	if unit.data.type_id == CharacterCatalog.ARCHBISHOP and ArchbishopAbility.drawing(unit):return
 	# 거인의 심장: the push is shrugged off (shown).
 	if ItemEffects.immovable(unit):
 		if force.length()>120:ItemEffects.proc(unit,&"giantHeart");ItemEffects.fx(unit,&"giantHeart",unit.position)

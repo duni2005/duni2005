@@ -95,6 +95,7 @@ const STATS = {
 	"storm_spirit":[&"magic", 30, 0, 12, 10, 34],
 	"hiyu":[&"magic", 35, 0, 15, 10, 40],
 	"sheep_spirit":[&"magic", 30, 0, 12, 10, 30],
+	"archbishop":[&"magic", 35, 0, 15, 10, 40],
 	"mana_familiar":[&"magic", 20, 0, 0, 0, 18],
 	"steel_knight":[&"physical", 60, 12, 8, 30, 10],
 	"apostle":[&"physical", 30, 10, 10, 40, 30],
@@ -307,6 +308,10 @@ const DAMAGE = {
 		&"basic":[&"basic", &"magic", 10, 0.8, [&"light", &"projectile"], "햇빛지팡이 (별에 닿음)"],
 		&"star":[&"basic", &"magic", 2, 0.2, [&"light", &"targeting", &"dot"], "햇빛지팡이 (0.5초마다 주변 적 3명)"],
 		&"giant":[&"ultimate", &"magic", 100, 0.0, [&"light", &"projectile"], "찬란한 별 (별의 잔향 1당 +50)"]},
+	"archbishop":{
+		&"basic":[&"basic", &"magic", 0, 0.0, [&"light"], "계시 (법진, 피해 없음)"],
+		&"omen":[&"basic", &"magic", 1, 0.06, [&"dot", &"area"], "징조 (1.5초마다, 징조 1당)"],
+		&"doom":[&"ultimate", &"magic", 40, 1.6, [&"light", &"targeting"], "종말"]},
 	"sheep_spirit":{
 		&"basic":[&"basic", &"magic", 0, 0.0, [&"summon"], "없음 (치유만 한다)"]},
 	"storm_spirit":{

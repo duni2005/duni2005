@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0","b9a6ff","a9c8ff","ffd76a","f2e6ff"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0","b9a6ff","a9c8ff","ffd76a","f2e6ff","ff4a5a"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0 or u.state_value("steelHidden")>0:return false
@@ -62,6 +62,17 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 	var u: BattleUnit=p.source;var kind: String=p.kind if not p.kind.is_empty() else "magic" if u.data.type_id==2 else "light" if u.data.type_id==5 else "arrow"
 	var scale: float=float(p.metadata.get("scale",u.combat_scale()));var dir: Vector2=p.velocity.normalized();var a: float=dir.angle();var at: Vector2=p.position
 	var c: Color=ink(u.data.type_id)
+	if kind=="omenShard":
+		# 징조: a small black star shard with a red glow and a red trail.
+		for i in range(trail.size()):
+			var k: float=float(i+1)/maxi(1,trail.size())
+			VfxArt.glow(canvas,trail[i],10*scale*k,Color("ff2a3a"),.35*k)
+		VfxArt.glow(canvas,at,22*scale,Color("ff2a3a"),.75);VfxArt.glow(canvas,at,10*scale,Color("ff6a6a"),.6)
+		var sp: float=time*7+p.projectile_id
+		var q:=PackedVector2Array()
+		for k in range(8):q.append(at+Vector2.from_angle(sp+k*TAU/8)*(9 if k%2==0 else 3.5)*scale)
+		canvas.draw_colored_polygon(q,Color("120509"));q.append(q[0]);canvas.draw_polyline(q,Color("ff4a55"),1.4,true)
+		return
 	if kind in ["hiyuStar","hiyuGiant"]:
 		golden_star(canvas,at,trail,time,scale,kind=="hiyuGiant",p.velocity.length(),p.lifetime,int(p.metadata.get("stacks",0)),p.projectile_id);return
 	if kind=="bladeBoomerang":

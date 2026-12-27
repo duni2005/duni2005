@@ -1303,6 +1303,21 @@ func advance(delta: float) -> void:
 					add_effect("griffin_gust",mouth,Color("ffd08a"),60,.22,fa);effects[-1]["cone"]=.5
 					particles.burst(mouth,Color("ffb347"),10,320,fa,"spark",true);particles.burst(mouth,Color("8a7a6a"),8,140,fa,"smoke",true)
 					camera.impact(3,e.point)
+				"omen_draw":
+					add_effect("heal",e.point,Color("ff5a64"),30,.4)
+				"omen_seal":
+					# 계시 done: a sharp cross of star light flares.
+					add_effect("omen_cross",e.point,Color("ff4a55"),150,.75)
+					particles.burst(e.point,Color("ffd0d4"),10,200,0,"spark",true);camera.impact(3,e.point)
+				"omen_volley":
+					add_effect("heal",e.point,Color("ff2a3a"),26+6*int(e.metadata.get("omen",1)),.4)
+				"doom_circle":
+					# 종말: a huge red 마법진 unfolds over the map.
+					add_effect("doom_circle",e.point,Color("ff2a3a"),float(e.metadata.get("radius",400)),float(e.metadata.get("time",.9))+1.1)
+					camera.impact(4,e.point)
+				"doom_bolt":
+					add_effect("doom_bolt",e.point,Color("ff3a46"),70,.6)
+					particles.burst(e.point,Color("ffd8dc"),14,300,0,"spark",true);camera.impact(7,e.point)
 				"hiyu_swing":
 					# 햇빛지팡이: a golden twinkle at the staff.
 					var ha: float=float(e.metadata.get("angle",0));var tip: Vector2=e.point+Vector2.from_angle(ha)*30
@@ -1676,6 +1691,32 @@ func _draw_battle() -> void:
 		var br: float=BellatrixAbility.RADIUS*u.combat_scale()
 		if BellatrixAbility.echoing(u):_bella_galaxy(u.position,br,real_age*.9,BELLA_ALLY,1.0,false)
 		if BellatrixAbility.surging(u):_bella_galaxy(u.position,br,-real_age*3.2,BELLA_FOE,1.0,true)
+	# 대주교: the 법진 it is drawing, and black stars glowing red that circle it per 징조.
+	for u in ([] if battle.finished else battle.units):
+		if u.data.type_id!=CharacterCatalog.ARCHBISHOP or not u.alive:continue
+		var ascl: float=u.combat_scale()
+		if ArchbishopAbility.drawing(u):
+			var pr: float=ArchbishopAbility.draw_progress(u);var cr: float=70*ascl;var sp: float=real_age*.8
+			draw_circle(u.position,cr,Color(.25,0,.05,.18+.12*pr))
+			VfxArt.glow(self,u.position,cr*1.3,Color("ff2a3a"),.15+.3*pr)
+			VfxArt.arc(self,u.position,cr,-PI/2,-PI/2+TAU*pr,64,Color("ff4a55"),3,true)
+			VfxArt.arc(self,u.position,cr*.78,sp,sp+TAU*minf(1,pr*1.3),48,Color("ff8a90",.8),2,true)
+			var star:=PackedVector2Array()
+			for k in range(6):star.append(u.position+Vector2.from_angle(-sp+k*TAU*2/5-PI/2)*cr*.72)
+			var upto: int=int(ceil(5*pr))
+			for k in range(mini(upto,5)):draw_line(star[k],star[k].lerp(star[k+1],clampf(5*pr-k,0,1)),Color("ff6a70",.85),2,VfxArt.aa)
+			for k in range(8):
+				if float(k)/8<pr:VfxArt.star(self,u.position+Vector2.from_angle(sp+k*TAU/8)*cr,5*ascl,Color("ffd0d4"),.8,real_age*3+k)
+		var on: int=ArchbishopAbility.omens(u)
+		if on>0:
+			var full: bool=on>=ArchbishopAbility.OMEN_MAX;var pulse: float=.5+.5*sin(real_age*(8 if full else 4))
+			if full:VfxArt.glow(self,u.position,95*ascl,Color("ff1a2a"),.25+.2*pulse)
+			for k in range(on):
+				var o: float=real_age*(1.2+.3*on)+k*TAU/on;var sp2: Vector2=u.position+Vector2(cos(o)*48,sin(o)*30)*ascl
+				VfxArt.glow(self,sp2,(14+on*3)*ascl,Color("ff2a3a"),.45+.12*on+(.25*pulse if full else 0))
+				var q:=PackedVector2Array()
+				for j in range(10):q.append(sp2+Vector2.from_angle(real_age*2+k+j*TAU/10-PI/2)*(9 if j%2==0 else 4)*ascl*(1+.1*on))
+				draw_colored_polygon(q,Color("0c0306"));q.append(q[0]);draw_polyline(q,Color("ff4a55",.9),1.5,VfxArt.aa)
 	# 별의 잔향: golden stars circle 히유, more and brighter with more stacks.
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id!=CharacterCatalog.HIYU or not u.alive or HiyuAbility.stacks(u)<=0:continue
@@ -2036,6 +2077,38 @@ func _draw_battle() -> void:
 			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+		elif e.kind=="omen_cross":
+			# A four-pointed cross of light: long thin beams, a white core, red glow, fading fast.
+			var f: float=pow(1-t,1.6);var grow: float=.6+.4*minf(1,t*6)
+			VfxArt.glow(self,e.point,e.radius*.4*grow,Color("ff2a3a"),.6*f)
+			_beam_cross(e.point,e.radius*1.6*grow,9*f+2,Color("ff5a64"),f,0,4,.35)
+			_beam_cross(e.point,e.radius*1.1*grow,4*f+1,Color("fff2f3"),f,0,4,.35)
+			_beam_cross(e.point,e.radius*.6*grow,3*f+1,Color("ffb0b6"),.7*f,PI/4,4,.35)
+		elif e.kind=="doom_circle":
+			# 종말's 마법진: rings, a hexagram and runes spinning, red light bleeding from it.
+			var grow: float=1-pow(1-minf(1,t*3),3);var f: float=minf(1,(1-t)*3)
+			var r: float=e.radius*grow;var spin: float=t*1.6
+			draw_circle(e.point,r,Color(.2,0,.03,.28*f))
+			VfxArt.glow(self,e.point,r*1.1,Color("ff1a2a"),.22*f)
+			for k in range(3):VfxArt.arc(self,e.point,r*(1-.12*k),spin*(1 if k%2==0 else -1),spin*(1 if k%2==0 else -1)+TAU,96,Color("ff3a46",(.85-.2*k)*f),(4-k)*1.5,true)
+			for tri in [0.0,PI/3]:
+				var pts:=PackedVector2Array()
+				for k in range(4):pts.append(e.point+Vector2.from_angle(spin*.5+tri+k*TAU/3-PI/2)*r*.86)
+				draw_polyline(pts,Color("ff6a70",.8*f),3,VfxArt.aa)
+			for k in range(24):
+				var o: float=-spin*.8+k*TAU/24;var rp: Vector2=e.point+Vector2.from_angle(o)*r*.93
+				draw_line(rp-Vector2.from_angle(o)*8,rp+Vector2.from_angle(o)*8,Color("ffb0b6",.7*f),2,VfxArt.aa)
+			VfxArt.sigil(self,e.point,r*.4,-spin*2,Color("ff4a55"),.6*f)
+		elif e.kind=="doom_bolt":
+			# A sharp cross of lightning: a jagged bolt from the sky and a cross flash where it lands.
+			var f: float=pow(1-t,1.4);var top: Vector2=e.point+Vector2(sin(e.spin_at)*30,-460)
+			var pts:=PackedVector2Array([top])
+			for i in range(1,10):pts.append(top.lerp(e.point,i/10.0)+Vector2(sin(e.spin_at*5+i*2.1)*16,0))
+			pts.append(e.point)
+			draw_polyline(pts,Color("ff2a3a",.45*f),12,VfxArt.aa);draw_polyline(pts,Color("fff0f2",f),3,VfxArt.aa)
+			_beam_cross(e.point,e.radius*1.5,6*f+2,Color("ff4a55"),f,0,4,.3)
+			_beam_cross(e.point,e.radius,3*f+1,Color("ffffff"),f,0,4,.3)
+			VfxArt.glow(self,e.point,e.radius*1.2,Color("ff3a46"),.8*f)
 		elif e.kind=="hiyu_ray":
 			var to: Vector2=e.get("to",e.point);var f: float=1-t
 			draw_line(e.point,to,Color(e.color,.35*f),e.radius*3,VfxArt.aa);draw_line(e.point,to,Color("fffbe8",f),maxf(1,e.radius*.5),VfxArt.aa)
@@ -3714,3 +3787,13 @@ func _bella_galaxy(at: Vector2,r: float,spin: float,pal: Array,alpha: float,vort
 		VfxArt.star(self,at+Vector2.from_angle(ang2)*rad,(1.8+2.6*h)*(1.6 if i%7==0 else 1.0),dust if i%3==0 else (hi if i%3==1 else mid.lightened(.4)),.9*tw,real_age*2+i)
 	draw_arc(at,r,0,TAU,64,Color(mid.lightened(.3),.22*alpha),1.5,VfxArt.aa)
 	VfxArt.glow(self,at,r*.32,hi,.55*alpha);VfxArt.glow(self,at,r*.16,dust,.85*alpha)
+
+## A cross of light made of tapered lines (no polygons, so thin beams never fail to draw).
+func _beam_cross(p: Vector2,length: float,width: float,color: Color,alpha: float=1,angle: float=0,_points: int=4,_diagonal: float=.6) -> void:
+	if length<=0 or alpha<=0:return
+	for k in range(4):
+		var d:=Vector2.from_angle(angle+k*TAU/4)
+		for seg in range(4):
+			var a0: float=seg/4.0;var a1: float=(seg+1)/4.0
+			draw_line(p+d*length*a0,p+d*length*a1,Color(color,alpha*(1-a0*.6)),maxf(1,width*(1-a0)),VfxArt.aa)
+	draw_circle(p,width*1.1,Color(1,1,1,alpha))
