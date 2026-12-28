@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);await codex_grow_cut(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4920,6 +4920,17 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 도감: scrolling while a tab's cards grow in cuts the entrance short; every card lands at full size.
+func codex_grow_cut(tree: SceneTree) -> void:
+	var was: bool=UiMotion.enabled;UiMotion.enabled=true
+	var c:=CodexScreen.new();tree.root.add_child(c);await tree.process_frame
+	c.show_tab("synergy");for i in range(4):await tree.process_frame
+	var cards: Array=c.grid.get_children()
+	var cut: int=0
+	for card in cards:
+		if card.has_meta("motion_grow"):cut+=1;UiMotion._stop(card)
+	verify(cut>0 and cards.all(func(k):return k.scale==Vector2.ONE),"도감: a grow-in cut short lands at full size (%d cut)"%cut)
+	c.queue_free();UiMotion.enabled=was;await tree.process_frame
 ## 신앙 재물 in a real tower battle: the 사도 wins after every member fell and the room still settles;
 ## the offered unit leaves the guild at no player HP; 대전 settles each guild's offered unit.
 func jet_settles(tree: SceneTree) -> void:

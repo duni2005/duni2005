@@ -20,6 +20,9 @@ static func _stop(c: Control) -> void:
 			if c.has_meta("motion_flip"):
 				c.scale = Vector2.ONE;c.modulate.a = float(c.get_meta("motion_alpha", 1.0))
 				c.remove_meta("motion_flip");c.remove_meta("motion_alpha")
+			# A grow-in cut short (scrolling the list as it opens) lands at full size, never stuck
+			# small or overshot.
+			if c.has_meta("motion_grow"):c.scale = Vector2.ONE;c.remove_meta("motion_grow")
 			# So does an entrance cut short (a tap on a card still sliding in): back in its place
 			# and fully shown, never left shifted or faded.
 			if c.has_meta("motion_home"):_settle(c)
@@ -30,11 +33,11 @@ static func _stop(c: Control) -> void:
 static func pop(c: Control, delay: float = 0, from_scale: float = .92, time: float = Motion.ENTER) -> void:
 	if not enabled or not is_instance_valid(c) or not c.is_inside_tree():return
 	var alpha: float = float(c.get_meta("motion_alpha", c.modulate.a));c.set_meta("motion_alpha", alpha)
-	c.pivot_offset = c.size * .5;c.modulate.a = 0;c.scale = Vector2.ONE * from_scale
 	var t: Tween = _tween(c).set_parallel(true)
+	c.pivot_offset = c.size * .5;c.modulate.a = 0;c.scale = Vector2.ONE * from_scale;c.set_meta("motion_grow", true)
 	Motion.enter_curve(t.tween_property(c, "modulate:a", alpha, time * .7).set_delay(delay))
 	Motion.emphasize(t, c, ^"scale", Vector2.ONE * from_scale, Vector2.ONE, time, delay)
-	t.chain().tween_callback(func():c.remove_meta("motion_alpha"))
+	t.chain().tween_callback(func():c.remove_meta("motion_alpha");c.remove_meta("motion_grow"))
 
 ## Fade only (no scale), for rows whose position must stay pixel-stable.
 static func fade(c: Control, delay: float = 0, time: float = Motion.ENTER * .75) -> void:
@@ -116,7 +119,7 @@ static func entrance(items: Array, style: String) -> void:
 		var t: Tween = _tween(c).set_parallel(true);c.set_meta("motion_alpha", alpha);c.modulate.a = 0
 		Motion.enter_curve(t.tween_property(c, "modulate:a", alpha, Motion.ENTER * .6).from(0.0).set_delay(delay))
 		if style == "grow":
-			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3
+			c.pivot_offset = c.size * .5;c.scale = Vector2.ONE * .3;c.set_meta("motion_grow", true)
 			Motion.emphasize(t, c, ^"scale", Vector2.ONE * .3, Vector2.ONE, Motion.ENTER, delay)
 		elif c is ArenaCard and c.lifts():
 			# Cards that ease larger when picked only fade in: they keep their spots, so the
@@ -138,7 +141,7 @@ static func entrance(items: Array, style: String) -> void:
 			_shift(c, off)
 			t.tween_method(func(k: float):if is_instance_valid(c):_shift(c, off * (1 - Motion.emphasis(k))), 0.0, 1.0, Motion.ENTER).set_delay(delay)
 		t.chain().tween_callback(func():
-			c.remove_meta("motion_alpha");c.remove_meta("motion_fade")
+			c.remove_meta("motion_alpha");c.remove_meta("motion_fade");c.remove_meta("motion_grow")
 			if c.has_meta("motion_home"):_settle(c))
 
 static func _shift(c: Control, by: Vector2) -> void:
