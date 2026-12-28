@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -1643,7 +1643,7 @@ func items_0940(tree: SceneTree) -> void:
 	var loaded: SaveLoadResult=SaveSnapshotLoader.restore(doc)
 	verify(loaded.ok() and loaded.run.gold==gold_before+260 and loaded.run.inventory.all(func(i):return String(i.kind)!="woodSword+staff"),"v6 save: removed combination refunded 260 G")
 	verify(loaded.ok() and loaded.run.item_notice.contains("마검") and loaded.run.item_notice.contains("260 G"),"one-time notice names the item and the gold")
-	verify(SaveMigrator.CURRENT_VERSION==18,"save version 18")
+	verify(SaveMigrator.CURRENT_VERSION==19,"save version 19")
 
 ## 0.95: fifty more items (ten per grade) and their twenty statuses.
 func _spec(skill: StringName,kind: StringName,tags: Array) -> Dictionary:return {"key":&"basic","skill":skill,"kind":kind,"base":0.0,"ratio":1.0,"tags":tags,"label":""}
@@ -4916,6 +4916,39 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 길드 계획: the window adds and removes planned units (up to 10), shows their synergies, the
+## filter keeps units of the lit synergies, and planned recruit candidates glow.
+func guild_plan(tree: SceneTree) -> void:
+	var c:=TowerController.new();c.new_run(19,73)
+	var w: GuildPlanWindow=GuildPlanWindow.open(tree,c.guild);await tree.process_frame
+	var cells: Array=w.unit_grid.get_children()
+	verify(cells.size()==CharacterCatalog.playable().size() and cells.map(func(x):return x.type)==UnitRarity.sorted(CharacterCatalog.playable()),"길드 계획: every unit, by grade")
+	var own: int=c.guild.all_members()[0].unit_type_id
+	verify(cells.filter(func(x):return x.type==own)[0].rim==GuildPlanWindow.OWNED,"an owned unit is rimmed white")
+	for x in cells.slice(0,12):x.tapped.emit()
+	verify(c.guild.state.guild_plan.size()==GuildPlanWindow.SLOTS and w.count_label.text=="10/10","the plan holds 10")
+	var first: int=c.guild.state.guild_plan[0]
+	verify(w.unit_grid.get_children().filter(func(x):return x.type==first)[0].rim==GuildPlanWindow.PLANNED and w.synergy_flow.get_child_count()==SynergyCatalog.summary(c.guild.state.guild_plan).size(),"planned units rimmed gold; their synergies counted")
+	w.slots_grid.get_child(0).tapped.emit();verify(not first in c.guild.state.guild_plan and c.guild.state.guild_plan.size()==9,"a tap on a slot takes it out")
+	var key: StringName=SynergyCatalog.ORDER[0];w.filters.append(key);w.refresh()
+	verify(w.unit_grid.get_children().all(func(x):return key in SynergyCatalog.of(x.type)) and w.filter_button.text=="필터 1","필터 keeps the synergy's units; its count by the button")
+	w._open_filter();await tree.process_frame;var chips: Array=w.filter_layer.find_children("*","",true,false).filter(func(n):return n is GuildPlanWindow.FilterChip)
+	verify(chips.size()==SynergyCatalog.ORDER.size() and chips[0].lit and not chips[1].lit,"the filter lists every synergy, the chosen one lit")
+	chips[1].tapped.emit();verify(w.filters.size()==2 and w.filter_button.text=="필터 2","a second synergy")
+	chips[0].tapped.emit();chips[1].tapped.emit();verify(w.filters.is_empty() and w.filter_button.text=="필터","a tap again turns it off")
+	w.closed.emit();await tree.process_frame
+	var saved: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(c,"plan",1).document))
+	var back: SaveLoadResult=SaveSnapshotLoader.restore(saved.duplicate(true));verify(back.ok() and back.run.guild_plan==c.guild.state.guild_plan,"the plan is saved with the run")
+	saved.run.guild_plan=[0,0];verify(not SaveSnapshotLoader.restore(saved).ok(),"a plan with a unit twice rejects")
+	# The recruit room: planned candidates glow.
+	var room: RoomState=c.guild.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.RECRUIT)[0];c.content.apply_recruit_lock(room)
+	c.guild.state.guild_plan.clear();c.guild.state.guild_plan.append(room.recruit.offers[1].unit_type_id)
+	c.guild.state.tower.selected_room_id=room.room_id;c.guild.state.tower.phase=&"recruit"
+	var s:=TowerContentScreen.new();s.controller=c;tree.root.add_child(s);await tree.process_frame;await tree.process_frame
+	var grid: Node=s.find_child("Candidates",true,false)
+	var glows: Array=grid.get_children().map(func(cell):return cell.get_child(0).get_node_or_null("PlanGlow")!=null)
+	verify(glows.count(true)==1 and glows[1] and s.find_child("GuildPlan",true,false)!=null,"a planned candidate glows; 길드 계획 is in the recruit room")
+	s.queue_free()
 func recruit_rolls_on_entry() -> void:
 	var c:=TowerController.new();c.new_run(19,73)
 	var rooms: Array=c.guild.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.RECRUIT)

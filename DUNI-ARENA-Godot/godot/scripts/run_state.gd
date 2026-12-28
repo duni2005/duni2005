@@ -35,6 +35,8 @@ var card_loadout: Array[int] = []
 var last_card_loadout: Array[int] = []
 ## 길드원 모집 잠금: the candidates kept for the next recruit room ({type, price, purchased}) and the room that locked them.
 var recruit_lock: Array = []
+## 길드 계획: unit types the player plans to gather (GuildPlanWindow), at most GuildPlanWindow.SLOTS.
+var guild_plan: Array[int] = []
 var recruit_lock_room: String = ""
 ## Sortie upgrades bought this run (see GrowthRules.sortie_limit).
 var sortie_level: int = 0

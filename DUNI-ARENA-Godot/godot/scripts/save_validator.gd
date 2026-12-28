@@ -111,6 +111,7 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 		if loadout.size()>StrategyCardTuning.LOADOUT_SIZE:return reject("card_loadout")
 		for id in loadout:
 			if not cards.has(id) or loadout.count(id)!=1:return reject("card_loadout")
+	if run.guild_plan.size()>GuildPlanWindow.SLOTS or not run.guild_plan.all(func(t):return int(t) in CharacterCatalog.playable() and run.guild_plan.count(t)==1):return reject("guild_plan")
 	if run.recruit_lock.size()>TowerContentService.RECRUIT_SLOTS or not run.recruit_lock.all(func(row):return row is Dictionary and CharacterCatalog.all().get(int(row.get("type",-1)))!=null and int(row.get("price",-1))>=0):return reject("recruit_lock")
 	var seen: Dictionary={}
 	for entry in run.last_formation.entries:

@@ -64,6 +64,9 @@ func _ready() -> void:
 		save_label=Label.new();save_label.add_theme_font_size_override("font_size",11);save_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;save_label.mouse_filter=Control.MOUSE_FILTER_IGNORE;save_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);save_label.offset_left=-250;save_label.offset_top=-22;add_child(save_label)
 		controller.save_manager.status_changed.connect(_save_status)
 	map_scroll=DungeonMap.new();map_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(map_scroll)
+	# 길드 계획 in the map's bottom right corner (대전: right over the player's own icon).
+	var plan: Button=GuildPlanWindow.button(func():GuildPlanWindow.open(get_tree(),controller.guild));map_scroll.add_child(plan)
+	plan.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);plan.offset_left=-72;plan.offset_top=-70;plan.offset_right=-8;plan.offset_bottom=-8
 	map_scroll.stairs_pressed.connect(_stairs_pressed);map_scroll.reward_pressed.connect(show_reward)
 	TutorialTargets.provide("next_floor_room",func():return Rect2() if not map_scroll.stairs.is_visible_in_tree() or map_scroll.building() or map_scroll.unlocking() else TutorialTargets.control_rect(map_scroll.stairs),self)
 	var sky: Control=map_scroll.make_backdrop();add_child(sky);move_child(sky,margin.get_index())

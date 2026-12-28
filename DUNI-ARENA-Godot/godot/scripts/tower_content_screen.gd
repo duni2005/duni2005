@@ -272,6 +272,8 @@ func render_recruit(node: RoomState) -> void:
 		var b:=ArenaCard.new();b.text=data.display_name+" · 정보";b.card_type="recruit";b.type_id=offer.unit_type_id;b.title=data.display_name;b.description=" / ".join(data.tags);b.stats_summary="HP %d · ATK %s"%[int(UnitBalance.max_hp(data)),ArenaUI.number(data.attack)];b.sold=offer.purchased;b.name=offer.offer_id;b.synergies=SynergyCatalog.of(offer.unit_type_id)
 		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-42);cell.add_child(b)
 		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type));TutorialTargets.add("recruit_card:%d"%unit_type,b)
+		# 길드 계획: a planned candidate glows gold.
+		if not offer.purchased and unit_type in controller.guild.state.guild_plan:b.add_child(GuildPlanWindow.Glow.new())
 		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width*.78,32);buy.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;cell.add_child(buy)
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:
@@ -285,6 +287,10 @@ func render_recruit(node: RoomState) -> void:
 	var reroll: Button=button(reroll_row,"리롤 · %d G"%TowerContentService.REROLL_COST,_action.bind(&"reroll"),"Reroll");reroll.disabled=locked or controller.guild.state.gold<TowerContentService.REROLL_COST;ArenaUI.price_button(reroll,"리롤","gold",TowerContentService.REROLL_COST)
 	# 잠금: keeps these candidates for the next recruit room.
 	var lock: Button=button(reroll_row,"잠김" if locked else "잠금",_action.bind(&"lock_recruit"),"Lock");ArenaUI.quiet(lock,locked);ArenaUI.with_icon(lock,"locked",16);lock.custom_minimum_size.x=84
+	# 길드 계획 at the bottom right; closing it shows the new glow on the candidates.
+	var spacer:=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;content_box.add_child(spacer)
+	var plan_row:=HBoxContainer.new();plan_row.alignment=BoxContainer.ALIGNMENT_END;content_box.add_child(plan_row)
+	plan_row.add_child(GuildPlanWindow.button(func():GuildPlanWindow.open(get_tree(),controller.guild).closed.connect(func():if is_inside_tree():render())))
 	if deal_cards:deal_cards=false;UiMotion.deal(grid.get_children())
 ## 길드원 추방: pick a unit (its own scrolling grid; tap it again for its unit sheet), see what it
 ## wears, then pay to send it away;
