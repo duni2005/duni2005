@@ -11,7 +11,7 @@ extends RefCounted
 ## loser picks a reward; a draw counts as a loss for both. The next round starts once every player
 ## still in has pressed 다음 라운드 (a loser after its reward). The result pays the next round's ROUND_GOLD and
 ## start tokens at once, ROUND_GOLD_STEP gold and ROUND_TOKEN_STEP tokens more each round
-## (LOSER_BONUS times as much after a loss); a new round raises the roster and recruit odds one level.
+## (LOSER_BONUS times as much after a loss); a new round fills the 모집 강화 gauge (ROUND_ODDS_GAUGE).
 ## Units keep their HP and deaths from battle to battle, as in the tower. A player at 0 HP, or
 ## with no unit to deploy when PREP starts, is out (its place is the number of players still in);
 ## the last one in wins (1위).
@@ -35,6 +35,8 @@ const PREP_TIME: float = 120
 const LOSS_HP: float = 15
 const ROUND_GOLD: int = 1600
 const LOSER_BONUS: float = 1.7
+## 모집 강화 gauge gold given each round: this x (round x 2).
+const ROUND_ODDS_GAUGE: int = 100
 ## Each later round pays this much more than the one before.
 const ROUND_GOLD_STEP: int = 600
 const ROUND_TOKEN_STEP: int = 2
@@ -168,10 +170,8 @@ func _open_round() -> void:
 			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick)
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
-		if round_no > 1:
-			if GrowthRules.roster_cost(state) >= 0:state.roster_level += 1
-			if GrowthRules.odds_cost(state) >= 0:state.odds_level += 1
-			if GrowthRules.odds_cost(state) < 0:state.odds_progress = 0
+		# 모집 강화: every round fills the gauge with 100 x (round x 2) G for free.
+		GrowthRules.fill_odds(state, ROUND_ODDS_GAUGE * round_no * 2)
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
 		# No tower floor conquest (its heal and bonus) when every room is used.
 		floor.conquered = true

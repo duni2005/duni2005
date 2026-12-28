@@ -14,3 +14,11 @@ static func make(odds: Dictionary) -> GradeOddsRow:
 		var label := Label.new();label.text = "%s %s%%" % [ItemTuning.GRADE_NAMES[grade], str(roundi(share)) if absf(share - roundf(share)) < .05 else String.num(share, 1)]
 		label.add_theme_font_size_override("font_size", 11);label.add_theme_color_override("font_color", ItemTuning.GRADE_COLORS[grade]);row.add_child(label)
 	return row
+## Unit grade odds for recruiting (GrowthRules.recruit_odds: tier -> %), every grade in its colour.
+static func units(odds: Dictionary) -> GradeOddsRow:
+	var row := GradeOddsRow.new();row.name = "UnitOdds";row.alignment = BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for tier in odds:
+		var label := Label.new();label.text = "%s %d%%" % [UnitRarity.NAMES[tier], int(odds[tier])]
+		label.add_theme_font_size_override("font_size", 11);label.add_theme_color_override("font_color", UnitRarity.COLORS[tier]);row.add_child(label)
+	return row

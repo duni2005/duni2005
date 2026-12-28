@@ -262,7 +262,8 @@ func render_recruit(node: RoomState) -> void:
 	var gap: int=10 if view.x>=600 else 5
 	grid.add_theme_constant_override("h_separation",gap);grid.add_theme_constant_override("v_separation",10)
 	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
-	# Reroll sits centred under the recruit cards.
+	# The recruit grade odds (모집 강화 level), then reroll centred under the recruit cards.
+	content_box.add_child(GradeOddsRow.units(GrowthRules.recruit_odds(controller.guild.state)))
 	var reroll_row:=HBoxContainer.new();reroll_row.alignment=BoxContainer.ALIGNMENT_CENTER;reroll_row.add_theme_constant_override("separation",12);content_box.add_child(reroll_row)
 	var width: float=minf(170,(minf(940,view.x)-46-gap*4)/TowerContentService.RECRUIT_SLOTS);var height: float=clampf(view.y-560,190,250)
 	for offer in node.recruit.offers:

@@ -84,3 +84,10 @@ static func roster_limit(run: RunState) -> int:return ROSTER_BASE + ROSTER_STEP 
 static func roster_cost(run: RunState) -> int:return ROSTER_COSTS[run.roster_level] if run.roster_level < ROSTER_COSTS.size() else -1
 static func recruit_odds(run: RunState) -> Dictionary:return RECRUIT_ODDS[clampi(run.odds_level, 0, RECRUIT_ODDS.size() - 1)]
 static func odds_cost(run: RunState) -> int:return ODDS_COSTS[run.odds_level] if run.odds_level < ODDS_COSTS.size() else -1
+## 모집 강화: puts `gold` in the gauge; each full gauge is the next level (the rest carries over,
+## nothing is kept at the top). Returns the levels gained.
+static func fill_odds(run: RunState, gold: int) -> int:
+	var gained: int = 0;run.odds_progress += gold
+	while odds_cost(run) >= 0 and run.odds_progress >= odds_cost(run):run.odds_progress -= odds_cost(run);run.odds_level += 1;gained += 1
+	if odds_cost(run) < 0:run.odds_progress = 0
+	return gained

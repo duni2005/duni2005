@@ -335,10 +335,7 @@ func upgrade_odds() -> Dictionary:
 	if cost<0:return failure(&"max_odds")
 	var state: RunState=guild.state;var receipt: String="odds:%d:%d"%[state.odds_level,state.odds_progress]
 	if not ResourceTransaction.can_spend(state,GrowthRules.ODDS_STEP,0,receipt):return failure(&"funds")
-	ResourceTransaction.spend(state,GrowthRules.ODDS_STEP,0,receipt);state.odds_progress+=GrowthRules.ODDS_STEP
-	var leveled: bool=state.odds_progress>=cost
-	if leveled:state.odds_progress-=cost;state.odds_level+=1
-	if GrowthRules.odds_cost(state)<0:state.odds_progress=0
+	ResourceTransaction.spend(state,GrowthRules.ODDS_STEP,0,receipt);var leveled: bool=GrowthRules.fill_odds(state,GrowthRules.ODDS_STEP)>0
 	return success({"odds_level":state.odds_level,"odds_progress":state.odds_progress,"leveled":leveled,"gold_spent":GrowthRules.ODDS_STEP})
 func finish() -> Dictionary:
 	if not live() or room()==null:return failure(&"run_ended")
