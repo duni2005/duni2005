@@ -33,17 +33,30 @@ func open(card_id: int, card_kind: StringName, action_text: String = "", enabled
 	id = card_id;kind = card_kind;item_data = null;item_kind = &"";wins = wins_left;state = "waiting" if wins_left > 0 else "ready"
 	_show(action_text, enabled, price)
 ## An item card. price > 0: the button is a price button (구매 · price).
-## unit_type >= 0: the unit the item goes to (or is on), shown as its icon on the button.
+## unit_type >= 0: the unit the item goes to (or is on), shown as its icon on the button, with
+## the item's 아이템 가이드 verdict for it at the button's right end.
 func open_item(item_id: int, kind_name: StringName, data: ItemData, color: Color = Color(0, 0, 0, 0), action_text: String = "", enabled: bool = true, price: int = 0, unit_type: int = -1) -> void:
 	id = item_id;kind = &"";item_kind = kind_name;item_data = data;item_color = color
 	_show(action_text, enabled, price)
-	if unit_type >= 0:action.icon = UnitIcon.texture(unit_type)
+	if unit_type >= 0:
+		action.icon = UnitIcon.texture(unit_type)
+		var verdict: int = ItemFit.judge(data, unit_type)
+		if verdict != ItemFit.NONE:action.add_child(_fit_tag(verdict))
 	_layout()
+func _fit_tag(verdict: int) -> PanelContainer:
+	var col: Color = ItemFit.COLORS[verdict];var tag := PanelContainer.new();tag.name = "FitTag";tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box: StyleBoxFlat = ArenaUI.box(Color("0b1020", .92), col);box.set_corner_radius_all(14);box.set_border_width_all(2);box.content_margin_left = 10;box.content_margin_right = 10;box.content_margin_top = 2;box.content_margin_bottom = 2
+	tag.add_theme_stylebox_override("panel", box)
+	var label := Label.new();label.text = ItemFit.NAMES[verdict];label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 14);label.add_theme_color_override("font_color", col);tag.add_child(label)
+	tag.set_anchors_preset(Control.PRESET_CENTER_RIGHT);tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN;tag.grow_vertical = Control.GROW_DIRECTION_BOTH
+	tag.offset_left = -14;tag.offset_right = -14;tag.offset_top = 0;tag.offset_bottom = 0
+	return tag
 
 func _show(action_text: String, enabled: bool, price: int) -> void:
 	t = 0;closing = false;close_in = -1;mouse_filter = Control.MOUSE_FILTER_STOP
-	var old: Node = action.get_node_or_null("PriceRow")
-	if old != null:action.remove_child(old);old.queue_free()
+	for old_name in ["PriceRow", "FitTag"]:
+		var old: Node = action.get_node_or_null(old_name)
+		if old != null:action.remove_child(old);old.queue_free()
 	action.text = action_text;action.icon = null
 	if price > 0:ArenaUI.price_button(action, "", "gold", price)
 	else:ArenaUI.primary(action)

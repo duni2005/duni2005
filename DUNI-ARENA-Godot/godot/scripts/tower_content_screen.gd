@@ -203,6 +203,8 @@ func render() -> void:
 	room_title.text=ArenaUI.EVENT_NAMES.get(current.event_type,RoomType.LABELS[current.room_type])
 	emblem.icon=String(current.room_type) if current.room_type!=RoomType.EVENT else String(current.event_type)
 	emblem.mode="room";emblem.mood="";emblem.tint=Color("c9b27a");emblem.caption="%d층 · %d번 방"%[current.floor_index+1,current.lane+1];emblem.visible=not content_tab in ["inventory","upgrade"]
+	# A short phone's 강화 tab needs the room title's line (the header above names the room).
+	room_title.get_parent().visible=not (content_tab=="upgrade" and get_viewport_rect().size.y<800)
 	party_strip.visible=current.room_type==RoomType.REST or current.event_type in [&"hotSpring",&"supply",&"tokenShop",&"mangoSapling"]
 	if party_strip.visible:_refresh_party()
 	status.visible=not status.text.is_empty()

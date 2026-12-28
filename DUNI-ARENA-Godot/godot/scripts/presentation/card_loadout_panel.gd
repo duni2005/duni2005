@@ -290,6 +290,11 @@ class Flights extends Control:
 		list.append({"kind":kind, "from":from, "to":to, "age":0.0, "on":lands_on, "arc":arc, "burst":burst, "tilt":(-.18 if to.position.y < from.position.y else .18) * (1.0 if arc > 0 else 0.0)})
 		set_process(true)
 	func _process(dt: float) -> void:
+		# A dragged card whose thumb is hidden or gone (the panel closed mid-glide) is dropped: this
+		# layer does not hide with the panel, so it would stay on the next screen.
+		for key in held.keys():
+			var by: Object = instance_from_id(key)
+			if not is_instance_valid(by) or not by.is_visible_in_tree():held.erase(key)
 		for f in list:
 			f.age = float(f.age) + dt
 			if float(f.age) >= FLY and is_instance_valid(f.on):
@@ -297,9 +302,9 @@ class Flights extends Control:
 				if f.burst:f.on.pop = 1.0;UiBurst.on(f.on, f.on.size * .5, "place", StrategyCardCatalog.color_of(f.kind).lightened(.2))
 		list = list.filter(func(f):return float(f.age) < FLY)
 		queue_redraw()
-		if list.is_empty():set_process(false)
+		if list.is_empty() and held.is_empty():set_process(false)
 	func hold(by: Object, kind: StringName, center: Vector2, size: Vector2, rot: float, grow: float, glow: Color) -> void:
-		held[by.get_instance_id()] = {"kind":kind, "center":center, "size":size, "rot":rot, "grow":grow, "glow":glow};queue_redraw()
+		held[by.get_instance_id()] = {"kind":kind, "center":center, "size":size, "rot":rot, "grow":grow, "glow":glow};queue_redraw();set_process(true)
 	func release(by: Object) -> void:
 		if held.erase(by.get_instance_id()):queue_redraw()
 	func _draw() -> void:

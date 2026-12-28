@@ -17,21 +17,25 @@ var next_slot_level: int=0
 ## Compact (inside a room's tab): name, HP and EXP only, without the per-level growth chips.
 var compact: bool=false
 func _ready() -> void:
-	custom_minimum_size.y=84 if compact else 120;mouse_filter=Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size.y=64 if compact else 120;mouse_filter=Control.MOUSE_FILTER_IGNORE
 func _draw() -> void:
 	var font: Font=get_theme_default_font();var bold: Font=ArenaUI.heading_font()
-	draw_string(bold,Vector2(0,23),member_name,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("eef1fa"))
+	# Compact rows sit closer: name, HP and EXP in 64 px.
+	var y0: float=-4 if compact else 0.0;var step: float=19 if compact else 0.0
+	draw_string(bold,Vector2(0,23+y0),member_name,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("eef1fa"))
 	var name_width: float=bold.get_string_size(member_name,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
-	draw_string(font,Vector2(name_width+10,23),"Lv.%d"%level,HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
-	ArenaIcon.draw(self,Vector2(10,47),"heart",17,Color.WHITE)
-	var bar_width: float=minf(180,size.x*.44);var at:=Vector2(30,44)
+	draw_string(font,Vector2(name_width+10,23+y0),"Lv.%d"%level,HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
+	var hp_y: float=47-(9 if compact else 0)
+	ArenaIcon.draw(self,Vector2(10,hp_y),"heart",17,Color.WHITE)
+	var bar_width: float=minf(180,size.x*.44);var at:=Vector2(30,hp_y-3)
 	ArenaUI.bar(self,Rect2(at,Vector2(bar_width,6)),clampf(hp/maxf(1,max_hp),0,1),ArenaUI.HP)
-	draw_string(font,Vector2(bar_width+45,51),ArenaUI.hp(hp,max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
+	draw_string(font,Vector2(bar_width+45,hp_y+4),ArenaUI.hp(hp,max_hp),HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	# Experience toward the next level, and the total since Lv.0.
-	draw_string(bold,Vector2(0,73),"EXP",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("c49dff"))
-	at=Vector2(30,66)
+	var exp_y: float=hp_y+step if compact else 73.0
+	draw_string(bold,Vector2(0,exp_y),"EXP",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("c49dff"))
+	at=Vector2(30,exp_y-7)
 	ArenaUI.bar(self,Rect2(at,Vector2(bar_width,6)),clampf(float(exp_progress)/maxf(1,exp_needed),0,1),Color("c49dff"))
-	draw_string(font,Vector2(bar_width+45,73),"%d / %d · 누적 %d"%[exp_progress,exp_needed,total_exp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
+	draw_string(font,Vector2(bar_width+45,exp_y),"%d / %d · 누적 %d"%[exp_progress,exp_needed,total_exp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	if compact:return
 	# The role's own stats first, then defense and move speed to fill the four chips.
 	var labels: Array=[];var values: Array=[]

@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);item_fit(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4916,6 +4916,25 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## A card still gliding back when the loadout closes is not left on the overlay (it stayed on the
+## deployment screen).
+func loadout_drag_cleared(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(19,73)
+	var panel:=CardLoadoutPanel.new();tree.root.add_child(panel);panel.open(t.guild);await tree.process_frame
+	var thumb=panel.slots.get_child(0);panel.flights.hold(thumb,&"shield",Vector2(100,100),Vector2(60,90),.1,1.0,Color(0,0,0,0))
+	verify(panel.flights.held.size()==1,"a dragged card is drawn on the overlay")
+	panel.hide();await tree.process_frame;await tree.process_frame
+	verify(panel.flights.held.is_empty(),"the loadout closed: the dragged card leaves the overlay")
+	panel.queue_free()
+	# The shop's 강화 tab fits a 360x740 phone without scrolling.
+	var root: Window=tree.root;var old: Vector2i=root.size;root.size=Vector2i(360,740)
+	var s=load("res://scenes/tower.tscn").instantiate();root.add_child(s);s.controller.new_run(19,73);s.show_map();await tree.process_frame
+	var room=s.controller.guild.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.SHOP)[0]
+	s.controller.select_room(room.room_id);s._show_selected_room();s.content_screen.content_tab="upgrade";s.content_screen.render()
+	for i in range(6):await tree.process_frame
+	var sc: ScrollContainer=s.content_screen.scroll
+	verify(sc.get_v_scroll_bar().max_value<=sc.size.y+1,"shop 강화 tab: no scroll at 360x740 (%d/%d)"%[sc.get_v_scroll_bar().max_value,sc.size.y])
+	s.queue_free();root.size=old
 ## 아이템 가이드: an item's stat lines judged for a unit, shown on the cards while it is dragged.
 func item_fit(tree: SceneTree) -> void:
 	var it: Callable=func(k):return ItemCatalog.get_item(k)
@@ -4938,6 +4957,10 @@ func item_fit(tree: SceneTree) -> void:
 	p._show_fit(&"leatherArmor")
 	var badges: Array=p.roster.get_children().map(func(card):return card.get_node_or_null("ItemFit"))
 	verify(badges.size()>0 and badges.all(func(b):return b!=null) and range(badges.size()).all(func(i):return badges[i].verdict==ItemFit.judge(ItemCatalog.get_item(&"leatherArmor"),c.guild.get_member(String(p.roster.get_child(i).name)).unit_type_id)),"아이템 가이드: every unit card shows its verdict")
+	p.selected_member_id=String(p.roster.get_child(0).name);p._inspect(item.item_id);await tree.process_frame
+	var tag: Node=p.card_detail.action.get_node_or_null("FitTag");var want: int=ItemFit.judge(ItemCatalog.get_item(&"leatherArmor"),c.guild.get_member(p.selected_member_id).unit_type_id)
+	verify(p.card_detail.action.text=="장착" and p.card_detail.action.icon!=null and tag!=null and tag.get_child(0).text==ItemFit.NAMES[want],"detail button: unit icon, 장착, verdict")
+	p.card_detail.hide()
 	p._clear_fit();verify(p.roster.get_children().all(func(card):return card.get_node_or_null("ItemFit")==null),"the verdicts go when the item is let go")
 	p.queue_free()
 ## 길드 계획: the window adds and removes planned units (up to 10), shows their synergies, the

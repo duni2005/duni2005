@@ -63,6 +63,9 @@ func _ready() -> void:
  var margin:=MarginContainer.new();add_child(margin);ArenaUI.safe_margin(margin)
  column=VBoxContainer.new();margin.add_child(column);column.add_theme_constant_override("separation",6)
  var window: Window=get_window()
+ # Inside a room's tab the room already keeps the safe margin.
+ if not window is AcceptDialog:
+  for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,0)
  if window is AcceptDialog:
   window.borderless=true;window.get_ok_button().hide();window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
   var heading:=HBoxContainer.new();heading.custom_minimum_size.y=44;column.add_child(heading)
@@ -80,8 +83,8 @@ func _ready() -> void:
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog
- var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=6 if embedded else 12;style.content_margin_right=6 if embedded else 12;style.content_margin_top=6 if embedded else 14;style.content_margin_bottom=6 if embedded else 12;page_frame.add_theme_stylebox_override("panel",style)
- var content:=VBoxContainer.new();content.add_theme_constant_override("separation",6);page_frame.add_child(content)
+ var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=6 if embedded else 12;style.content_margin_right=6 if embedded else 12;style.content_margin_top=3 if embedded else 14;style.content_margin_bottom=3 if embedded else 12;page_frame.add_theme_stylebox_override("panel",style)
+ var content:=VBoxContainer.new();content.add_theme_constant_override("separation",4 if embedded else 6);page_frame.add_child(content)
  if prebattle_room!=null:
   var row:=HBoxContainer.new();content.add_child(row)
   var labels:=VBoxContainer.new();labels.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(labels)
@@ -105,8 +108,8 @@ func _ready() -> void:
  inventory_name=Label.new();inventory_name.add_theme_font_override("font",ArenaUI.heading_font());inventory_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_heading.add_child(inventory_name)
  inventory_count=Label.new();inventory_count.visible=false;inventory_count.add_theme_font_size_override("font_size",11);inventory_count.add_theme_color_override("font_color",ArenaUI.MUTED);inventory_heading.add_child(inventory_count)
  details=Label.new();details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.add_theme_font_size_override("font_size",12);content.add_child(details)
- upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));content.add_child(upgrade_frame)
- var upgrade_column:=VBoxContainer.new();upgrade_column.add_theme_constant_override("separation",10);upgrade_frame.add_child(upgrade_column)
+ upgrade_frame=PanelContainer.new();upgrade_frame.add_theme_stylebox_override("panel",_upgrade_frame_style(embedded));content.add_child(upgrade_frame)
+ var upgrade_column:=VBoxContainer.new();upgrade_column.add_theme_constant_override("separation",6 if embedded else 10);upgrade_frame.add_child(upgrade_column)
  upgrade_summary=UpgradeSummary.new();upgrade_summary.compact=embedded;upgrade_column.add_child(upgrade_summary)
  # Experience: one pack at a time, or exactly the packs the next level needs.
  var exp_row:=HBoxContainer.new();exp_row.add_theme_constant_override("separation",10);upgrade_column.add_child(exp_row)
@@ -118,10 +121,10 @@ func _ready() -> void:
  inventory_scroll.resized.connect(func():if active_tab=="inventory" and is_inside_tree():render.call_deferred())
  # Guild growth, right under the member card: promotion, then guild expansion (sortie size,
  # roster size, recruit odds), one row each (icon, name, what it does, action button on the right).
- growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",ArenaUI.frame(ArenaUI.card_style()));content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
- upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
+ growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",_upgrade_frame_style(embedded));content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
+ upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",4 if embedded else 8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
  for frame in [upgrade_frame,growth_frame]:frame.reparent(upgrade_pair);frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",10);growth_frame.add_child(growth_column)
+ var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",6 if embedded else 10);growth_frame.add_child(growth_column)
  # 승급 sits with the level buttons (its reason shows when tapped while unavailable).
  promote_button=Button.new();promote_button.text="승급";promote_button.custom_minimum_size=Vector2(56,44);ArenaUI.secondary(promote_button);promote_button.add_theme_font_size_override("font_size",13);ArenaUI.bind(promote_button,_open_promotion);promote_button.custom_minimum_size.y=38;exp_row.add_child(promote_button)
  ArenaUI.why(promote_button,"같은 유닛·같은 성급 3명이 모이면 승급할 수 있습니다")
@@ -264,6 +267,12 @@ func _drop_item(card: ArenaCard) -> bool:
  if result.ok:_landed_fx(String(card.name))
  selected_member_id = String(card.name);modified.emit();call_deferred("render")
  return result.ok
+## The 강화 page's card frames; tighter inside a room's tab so the page fits without scrolling.
+func _upgrade_frame_style(embedded: bool) -> StyleBox:
+ var style: StyleBox=ArenaUI.frame(ArenaUI.card_style())
+ if embedded:
+  for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:style.set_content_margin(side,minf(style.get_content_margin(side),8))
+ return style
 func clear(node: Node) -> void:
  for child in node.get_children():node.remove_child(child);child.queue_free()
 func render() -> void:
@@ -271,7 +280,7 @@ func render() -> void:
  if guild.get_member(selected_member_id)==null:selected_member_id=guild.all_members()[0].member_id if not guild.all_members().is_empty() else ""
  for key in tabs:tabs[key].button_pressed=key==active_tab
  var main_list: bool=active_tab=="guild"
- roster_scroll.custom_minimum_size.y=220 if main_list else 92
+ roster_scroll.custom_minimum_size.y=220 if main_list else 92 if get_window() is AcceptDialog else 88
  roster_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if main_list else ScrollContainer.SCROLL_MODE_AUTO
  roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_SHRINK_BEGIN
  roster_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL
@@ -445,7 +454,7 @@ func _inspect(id: int) -> void:
  if not item.equipped_to_member_id.is_empty():
   pending_item_id=0
   var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id)
-  card_detail.open_item(id,item.kind,data,color,"%s 장착 중"%_member_name(owner) if owner!=null else "장착 중",false,0,owner.unit_type_id if owner!=null else -1);return
+  card_detail.open_item(id,item.kind,data,color,"장착 중",false,0,owner.unit_type_id if owner!=null else -1);return
  pending_item_id=id;pending_member_id=selected_member_id
  var member: GuildMemberState=controller.guild.get_member(selected_member_id)
  if member==null:card_detail.open_item(id,item.kind,data,color);return
@@ -453,10 +462,8 @@ func _inspect(id: int) -> void:
  # 고대: one per unit.
  var ancient_full: bool=data.grade==&"ancient" and controller.content.inventory.equipped(selected_member_id).filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=ItemTuning.ANCIENT_PER_UNIT
  var full: bool=not data.consumable and used>=limit
- var label: String="%s · 장비 칸 가득 참"%_member_name(member) if full else "%s · 고대는 1개만"%_member_name(member) if ancient_full else "%s에게 %s"%[_member_name(member),"사용" if data.consumable else "장착 %d/%d"%[used+1,limit]]
+ var label: String="장비 칸 가득 참" if full else "고대는 1개만" if ancient_full else "사용" if data.consumable else "장착"
  card_detail.open_item(id,item.kind,data,color,label,controller.content.can_manage() and not full and not ancient_full,0,member.unit_type_id)
-func _member_name(member: GuildMemberState) -> String:
- return "%s %s"%[controller.guild.definition(member.unit_type_id).display_name,ArenaUI.member_label(member.member_id)]
 ## A strategy card opens as the large card (no button: cards are chosen before a battle).
 func _inspect_card(data: StrategyCardData,on_hold: bool=false,wins_left: int=0) -> void:
  pending_item_id=0
