@@ -19,6 +19,8 @@ const COLORS = {POOR: Color("ff6b6b"), OKAY: Color("eef1fa"), GOOD: Color("6fb6f
 ## Units whose skills use move speed (팽이, 스키 마스터, 폭풍의 기사) and luck (가위바위보 마스터, 바운티 헌터).
 const SPEED_UNITS = [43, 51, 70]
 const LUCK_UNITS = [8, 44]
+## Units that turn healing they take into power (저주받은 자): healing-taken lines are very fit.
+const HEAL_TAKEN_UNITS = [67]
 ## Item field -> the UnitRole stat it raises (a role that lists it takes it as PERFECT).
 const ROLE_STAT = {"max_hp_multiplier": &"hp", "hp_bonus": &"hp", "attack_multiplier": &"attack", "armor_bonus": &"defense",
 	"physical_defense_bonus": &"defense", "magic_defense_bonus": &"defense", "defense_pen_bonus": &"pierce", "attack_speed_bonus": &"atk_speed"}
@@ -53,7 +55,8 @@ static func lines(item: ItemData, type_id: int) -> Array:
 			"all_stats":line = Line.PERFECT
 			"summon_damage_bonus", "summon_hp_bonus":line = Line.PERFECT if p.tags.has(&"summon") else Line.BAD
 			"heal_power_bonus":line = Line.PERFECT if support else Line.BAD
-			"healing_multiplier":line = Line.PERFECT if support else Line.FIT
+			"healing_multiplier":line = Line.PERFECT if support or type_id in HEAL_TAKEN_UNITS else Line.FIT
+			"heal_taken_bonus":line = Line.PERFECT if type_id in HEAL_TAKEN_UNITS else Line.FIT
 			"speed_multiplier", "speed_bonus":line = Line.PERFECT if type_id in SPEED_UNITS else Line.FIT
 			"luck_bonus":line = Line.PERFECT if type_id in LUCK_UNITS else Line.FIT
 			_:
