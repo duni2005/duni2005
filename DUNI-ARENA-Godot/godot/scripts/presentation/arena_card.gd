@@ -93,9 +93,15 @@ func draw_equipment(y: float,slot_size: float=15) -> void:
 	var spacing: float=slot_size+3;var start: float=(size.x-(equipment_slots*spacing-3))*.5
 	for i in range(equipment_slots):
 		var at:=Vector2(start+i*spacing,y)
-		draw_style_box(ArenaUI.box(Color("121a2c"),Color("3a4a72")),Rect2(at,Vector2.ONE*slot_size))
+		# A flat square: dark when empty, the equipped item's grade colour (toned down) when filled.
+		var fill: Color=Color("1b2438")
+		if i<equipment_kinds.size():
+			var item: ItemData=ItemCatalog.get_item(equipment_kinds[i])
+			if item!=null and ItemTuning.GRADE_COLORS.has(item.grade):
+				var g: Color=ItemTuning.GRADE_COLORS[item.grade];fill=Color.from_hsv(g.h,g.s*.85,g.v*.5)
+		var slot:=StyleBoxFlat.new();slot.bg_color=fill;slot.set_corner_radius_all(2);slot.anti_aliasing=true
+		draw_style_box(slot,Rect2(at,Vector2.ONE*slot_size))
 		if i<equipment_kinds.size():ArenaIcon.draw(self,at+Vector2.ONE*slot_size*.5,equipment_kinds[i],slot_size-2,Color.WHITE)
-		else:draw_line(at+Vector2(5,slot_size*.5),at+Vector2(slot_size-5,slot_size*.5),Color("6d7aa0"),1)
 func draw_price_chip(rect: Rect2,sold_label: String) -> void:
 	# Gold prices sit on a dark-gold chip, token prices on a dark-blue one: currency icon + amount.
 	var m: RegExMatch=RegEx.create_from_string("(\\d+)\\s*G$").search(price)
@@ -118,12 +124,12 @@ func draw_member_summary(compact: bool=false) -> void:
 	var tint: Color=ArenaUI.DANGER if dead else ArenaUI.HP
 	if compact and strip_style:
 		UnitIcon.draw(self,Rect2(size.x*.5-15,4,30,30),type_id,.4 if dead else 1);_dead_mark(Rect2(size.x*.5-15,4,30,30))
-		write(Vector2(0,48),subtitle,10,Color(ArenaUI.MUTED,.8),size.x,true)
-		if not equipment_kinds.is_empty():
-			for i in range(equipment_kinds.size()):ArenaIcon.draw(self,Vector2(size.x*.5+(i-(equipment_kinds.size()-1)*.5)*13,57),equipment_kinds[i],11,Color.WHITE)
+		write(Vector2(0,46),subtitle,9,Color(ArenaUI.MUTED,.8),size.x,true)
+		# Every item slot as a box (the items in it shown), between the level and the HP.
+		draw_equipment(52,clampf(floorf((size.x-12)/maxf(1,equipment_slots))-3,7,16))
 		# HP and its bar clear of the rounded bottom corners (the face ends ArenaUI.LIP above the card's end).
-		write(Vector2(0,69),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
-		bar(Rect2(12,74,size.x-24,4),clampf(hp/maxf(1,hp_max),0,1),tint)
+		write(Vector2(0,size.y-19),"사망" if dead else "%d / %d"%[ceili(hp),ceili(hp_max)],11,Color(tint,.9),size.x,true)
+		bar(Rect2(12,size.y-14,size.x-24,4),clampf(hp/maxf(1,hp_max),0,1),tint)
 		return
 	if compact:
 		var tiny: bool=size.y<84;var p: float=24 if tiny else 28

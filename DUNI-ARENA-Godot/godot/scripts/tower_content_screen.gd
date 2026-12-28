@@ -39,8 +39,8 @@ var rendered_prediction_finished: bool = false
 var fail_row: HBoxContainer
 var content_tab: String="goods"
 ## Shop and recruit rooms share the guild's inventory and upgrade tabs.
-const SHOP_TABS=[["goods","아이템/전략카드"],["inventory","인벤토리"],["upgrade","강화"]]
-const RECRUIT_TABS=[["recruit","모집"],["dismiss","길드원 추방"],["inventory","인벤토리"],["upgrade","강화"]]
+const SHOP_TABS=[["goods","아이템/전략카드"],["inventory","장비"],["upgrade","강화"]]
+const RECRUIT_TABS=[["recruit","모집"],["dismiss","길드원 추방"],["inventory","장비"],["upgrade","강화"]]
 const BLACKSMITH_TABS=[["enhance","아이템 강화"],["shop","상점"],["sell","판매"]]
 ## Blacksmith: the item chosen on the 강화 tab.
 var forge_pick: int=0

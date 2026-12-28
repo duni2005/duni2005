@@ -94,7 +94,7 @@ func _ready() -> void:
   var enemies:=Label.new();enemies.text="적 %d명 · %s"%[prebattle_room.living_enemies().size(),prebattle_room.encounter.formation if prebattle_room.encounter!=null else "전열"];enemies.add_theme_font_size_override("font_size",12);enemies.add_theme_color_override("font_color",ArenaUI.GOLD);labels.add_child(enemies)
   page_action=Button.new();page_action.text="배치하기";ArenaUI.with_icon(page_action,"play",12,true);page_action.custom_minimum_size=Vector2(102,44);ArenaUI.primary(page_action);ArenaUI.bind(page_action,window.hide);row.add_child(page_action)
  var tab_row:=HBoxContainer.new();content.add_child(tab_row);tab_row.visible=window is AcceptDialog
- var definitions: Array=[["inventory","인벤토리"],["upgrade","강화"]] if prebattle_room!=null else [["guild","유닛목록"],["inventory","인벤토리"],["upgrade","강화"]]
+ var definitions: Array=[["inventory","장비"],["upgrade","강화"]] if prebattle_room!=null else [["guild","유닛목록"],["inventory","장비"],["upgrade","강화"]]
  for pair in definitions:
   var tab:=Button.new();tab.text=pair[1];tab.toggle_mode=true;tab.custom_minimum_size.y=48;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ArenaUI.bind(tab,show_tab.bind(pair[0]));tab_row.add_child(tab);tabs[pair[0]]=tab
   ArenaUI.tab(tab)
@@ -124,9 +124,9 @@ func _ready() -> void:
  # Guild growth, right under the member card: promotion, then guild expansion (sortie size,
  # roster size, recruit odds), one row each (icon, name, what it does, action button on the right).
  growth_frame=PanelContainer.new();growth_frame.add_theme_stylebox_override("panel",_upgrade_frame_style(embedded));content.add_child(growth_frame);content.move_child(growth_frame,upgrade_frame.get_index()+1)
- upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",4 if embedded else 8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
+ upgrade_pair=BoxContainer.new();upgrade_pair.vertical=true;upgrade_pair.add_theme_constant_override("separation",3 if embedded else 8);content.add_child(upgrade_pair);content.move_child(upgrade_pair,upgrade_frame.get_index())
  for frame in [upgrade_frame,growth_frame]:frame.reparent(upgrade_pair);frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",6 if embedded else 10);growth_frame.add_child(growth_column)
+ var growth_column:=VBoxContainer.new();growth_column.add_theme_constant_override("separation",5 if embedded else 10);growth_frame.add_child(growth_column)
  # 승급 sits with the level buttons (its reason shows when tapped while unavailable).
  promote_button=Button.new();promote_button.text="승급";promote_button.custom_minimum_size=Vector2(56,44);ArenaUI.secondary(promote_button);promote_button.add_theme_font_size_override("font_size",13);ArenaUI.bind(promote_button,_open_promotion);promote_button.custom_minimum_size.y=38;exp_row.add_child(promote_button)
  ArenaUI.why(promote_button,"같은 유닛·같은 성급 3명이 모이면 승급할 수 있습니다")
@@ -285,7 +285,7 @@ func render() -> void:
  if guild.get_member(selected_member_id)==null:selected_member_id=guild.all_members()[0].member_id if not guild.all_members().is_empty() else ""
  for key in tabs:tabs[key].button_pressed=key==active_tab
  var main_list: bool=active_tab=="guild"
- roster_scroll.custom_minimum_size.y=220 if main_list else 92
+ roster_scroll.custom_minimum_size.y=220 if main_list else 103
  roster_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if main_list else ScrollContainer.SCROLL_MODE_AUTO
  roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_SHRINK_BEGIN
  roster_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL
@@ -313,7 +313,7 @@ func render() -> void:
   button.show_member(guild,member,stats.max_hp);button.strip_style=not main_list
   button.status_text=ArenaUI.stance(member.stance)+" · 장비 %d/%d"%[button.equipment_kinds.size(),GuildMemberCombatStats.equipment_limit(member)]
   button.card_type="member" if active_tab=="guild" else "mini_member"
-  button.custom_minimum_size=Vector2(0 if main_list else 70,152 if main_list else 88);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL;button.set_pressed_no_signal(member.member_id==selected_member_id);button.queue_redraw()
+  button.custom_minimum_size=Vector2(0 if main_list else 70,152 if main_list else 98);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL;button.set_pressed_no_signal(member.member_id==selected_member_id);button.queue_redraw()
  var selected: GuildMemberState=guild.get_member(selected_member_id)
  if selected==null:return
  var stats: UnitCombatStats=guild.member_stats(selected);var items: Array[ItemInstance]=controller.content.inventory.equipped(selected_member_id)
