@@ -15,6 +15,14 @@ var background: GradientTexture2D
 const KNIGHT_RUN = preload("res://assets/ui/loading/knight_run.png")
 const KNIGHT_LAND = preload("res://assets/ui/loading/knight_land.png")
 const MANGO = preload("res://assets/ui/loading/mango.png")
+const GROUND = preload("res://assets/ui/loading/ground.png")
+## The ground: a third of the strip shows (GROUND_VIEW px wide), scrolling left at GROUND_SPEED
+## px/s so the two seem to run; its ends fade out over GROUND_FADE of the view.
+const GROUND_VIEW: float = 136
+const GROUND_SPEED: float = 70
+const GROUND_FADE: float = .3
+## The strip's ground line, as a share of its height from the top.
+const GROUND_LINE: float = .836
 ## The warrior's stride and the mango's hop (s), and how much of each is in the air.
 const STRIDE: float = .44
 const STRIDE_AIR: float = .6
@@ -61,7 +69,7 @@ func _paint() -> void:
 	# The floor: a white bar the two stand on (both stay in place).
 	var floor_y: float = center.y + 34
 	# The scene stays narrower than the loading bar under it (180).
-	ArenaUI.bar(cover, Rect2(center.x - 68, floor_y, 136, 6), 1.0, Color(1, 1, 1, .92), Color(1, 1, 1, .92), 1)
+	_ground(Vector2(center.x - GROUND_VIEW * .5, floor_y))
 	# Both stand a little above the floor, never touching it.
 	_knight(Vector2(center.x - 30, floor_y - 5))
 	_mango(Vector2(center.x + 52, floor_y - 5))
@@ -91,3 +99,13 @@ func _mango(foot: Vector2) -> void:
 	cover.draw_set_transform(foot - Vector2(0, height), 0, Vector2(1 - k * .8, 1 + k))
 	cover.draw_texture_rect(MANGO, Rect2(-w * .5, -h, w, h), false)
 	cover.draw_set_transform(Vector2.ZERO)
+## The scrolling ground, drawn in thin slices so each fades by its distance from the view's ends.
+func _ground(left_line: Vector2) -> void:
+	var length: float = GROUND_VIEW * 3;var px: float = GROUND.get_width() / length;var h: float = GROUND.get_height() / px
+	var top: float = left_line.y - h * GROUND_LINE;var shift: float = fmod(time * GROUND_SPEED, length);var step: float = 2
+	var x: float = 0
+	while x < GROUND_VIEW:
+		var u: float = fmod(shift + x, length);var w: float = minf(step, length - u)
+		var edge: float = minf(x, GROUND_VIEW - x) / (GROUND_VIEW * GROUND_FADE);var a: float = smoothstep(0, 1, clampf(edge, 0, 1))
+		cover.draw_texture_rect_region(GROUND, Rect2(left_line.x + x, top, w, h), Rect2(u * px, 0, w * px, GROUND.get_height()), Color(1, 1, 1, a))
+		x += w
