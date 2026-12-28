@@ -144,7 +144,7 @@ const DEFS = {
 		"text": "꿈의 파편 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
 	COMPANION: {"name": "동료", "glyph": "동", "color": Color("ffa8c8"), "units": [93], "steps": [2, 4, 6], "effect": &"none",
 		"text": "효과 준비 중입니다.", "later": ""},
-	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19, 53], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
+	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19], "steps": [2, 3, 6], "effect": &"flare", "stat": [10, 15, 45], "blast": [1.0, 1.1, 1.4], "radius": [190, 260, 380],
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27, 57], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
@@ -160,7 +160,7 @@ const DEFS = {
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
-	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [19, 54, 85], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
+	RED: {"name": "붉은 힘", "glyph": "혈", "color": Color("d23a4a"), "units": [19, 53, 54, 85], "steps": [2, 4, 7], "effect": &"tag", "tag": &"bleed", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "kind": &"main", "units": [3, 52, 61, 63, 64, 87], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"text": "파멸자 유닛의 공격력이 증가합니다.\n파멸: 파멸자 유닛은 4초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 45당 1회 더 발동합니다.", "later": ""},
@@ -834,15 +834,18 @@ static func _suppress(battle, team: int, step: int) -> void:
 	var from: Vector2 = hunters[0].position if not hunters.is_empty() else best.position
 	StatusController.stun(best, float(DEFS[MARKSMAN].suppress[step - 1]))
 	battle.emit_combat_event(&"hunter_suppress", best.position, {"from": CharacterPersistence.point(from), "actor_id": best.battle_id, "time": float(DEFS[MARKSMAN].suppress[step - 1])})
-## 소멸: the offered units leave the guild (their items go back to the inventory).
+## 소멸: the offered units leave the guild (their items go back to the inventory). 대전 settles
+## each player's guild in turn, so only this guild's ids leave the list.
 static func settle_jet(guild: GuildManager, battle) -> void:
 	if not is_instance_valid(battle) or guild == null:return
+	var rest: Array = []
 	for id in battle.get_meta("jet_gone", []):
-		if guild.get_member(id) == null:continue
+		if guild.get_member(id) == null:rest.append(id);continue
 		for item in InventoryService.new(guild.state).equipped(id):item.equipped_to_member_id = ""
 		guild.state.guild_members.erase(id)
 		guild.state.last_formation.entries = guild.state.last_formation.entries.filter(func(entry):return entry.member_id != id)
-	battle.remove_meta("jet_gone")
+	if rest.is_empty():battle.remove_meta("jet_gone")
+	else:battle.set_meta("jet_gone", rest)
 ## 부름: the third fallen 신앙 unit of a side starts the gathering at the field's middle; after
 ## APOSTLE_GATHER s a cross of light bursts and the 사도 stands there. Its stats: its own, plus
 ## APOSTLE_SHARE of every 신앙 unit of its side, times the step's DEFS apostle, then every stat

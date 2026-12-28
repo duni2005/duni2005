@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -3490,7 +3490,7 @@ func hollywood(tree: SceneTree) -> void:
 	b.queue_free()
 	# 홀리우드 with an ally: latches onto the strongest enemy at once.
 	var k: int=CharacterCatalog.HOLLYWOOD
-	verify(CharacterCatalog.all()[k].display_name=="홀리우드" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)==[SynergyCatalog.FORBIDDEN,SynergyCatalog.FLARE,SynergyCatalog.CHRISTMAS],"홀리우드: 희귀, 금단의 기술 · 산화 · 크리스마스")
+	verify(CharacterCatalog.all()[k].display_name=="홀리우드" and UnitRarity.tier(k)==3 and SynergyCatalog.of(k)[0]==SynergyCatalog.FORBIDDEN and SynergyCatalog.of(k).size()==3 and SynergyCatalog.of(k).has(SynergyCatalog.RED) and SynergyCatalog.of(k).has(SynergyCatalog.CHRISTMAS),"홀리우드: 희귀, 금단의 기술 · 붉은 힘 · 크리스마스")
 	b=duel(tree,[[k,0,Vector2(150,400)],[4,0,Vector2(150,600)],[18,1,Vector2(700,300)],[1,1,Vector2(700,600)]])
 	var h: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var tank: BattleUnit=b.units[2];var archer: BattleUnit=b.units[3]
 	verify(is_equal_approx(CharacterCatalog.weakness_factor(h,[&"light"]),1.5),"약점: 빛 +50%")
@@ -4809,7 +4809,8 @@ func echo_synergy(tree: SceneTree) -> void:
 ## 산화 (화려한 퇴장!): 폭탄 · 광신도 · 홀리우드; a fallen one blows up 1.5 s later and charges allies.
 func flare_synergy(tree: SceneTree) -> void:
 	var F: StringName=SynergyCatalog.FLARE
-	verify([13,19,53].all(func(t):return F in SynergyCatalog.of(t)) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3,6],"산화: sub synergy of 폭탄 · 광신도 · 홀리우드 (2 / 3 / 6)")
+	verify([13,19].all(func(t):return F in SynergyCatalog.of(t)) and not F in SynergyCatalog.of(53) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3,6],"산화: sub synergy of 폭탄 · 광신도 (2 / 3 / 6)")
+	verify(SynergyCatalog.of(53).has(SynergyCatalog.RED) and SynergyCatalog.of(53).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(53).has(SynergyCatalog.CHRISTMAS),"홀리우드: 금단의 기술 · 크리스마스 · 붉은 힘")
 	var b: BattleManager=duel(tree,[[19,0,Vector2(300,400)],[0,0,Vector2(120,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
 	var u: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
 	foe.position=Vector2(360,400);far.position=Vector2(1000,400)
@@ -4919,6 +4920,33 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 신앙 재물 in a real tower battle: the 사도 wins after every member fell and the room still settles;
+## the offered unit leaves the guild at no player HP; 대전 settles each guild's offered unit.
+func jet_settles(tree: SceneTree) -> void:
+	var c:=TowerController.new();c.new_run(19,73);var g:=c.guild
+	for m in g.all_members():g.state.guild_members.erase(m.member_id)
+	var ids:=[]
+	for t in [50,16,19]:ids.append(g.create_member(t).member_id)
+	var room: RoomState=g.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.BATTLE and r.floor_index==0)[0]
+	g.state.tower.selected_room_id=room.room_id;g.state.tower.phase=&"deploy"
+	var plan:=DeploymentPlan.new(g);plan.place(ids[0],SynergyCatalog.OFFERING_POINT);plan.place(ids[1],Vector2(120,250));plan.place(ids[2],Vector2(120,600))
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	var status:=[];c.start_battle(plan,b);c.session.settled.connect(func(_r,st):status.append(st))
+	var t:=0.0
+	while not b.finished and t<120:b.simulate(1.0/30);t+=1.0/30
+	var paid: float=0.0;var stl:=BattleSettlement.new()
+	for id in ids.slice(1):
+		if b.result.dead_member_ids.has(id):paid+=stl.death_loss(g,g.get_member(id))
+	verify(status==[BattleSettlement.Status.APPLIED] and room.cleared,"신앙: the battle settles even when the 사도 wins alone (%s)"%[status])
+	verify(g.get_member(ids[0])==null and int(g.state.synergy_state.get("offerings",0))==UnitRarity.tier(50),"신앙 재물: the offered unit leaves the guild and adds its 재물")
+	verify(is_equal_approx(100-g.state.player_hp,paid),"신앙 재물: its fall costs no player HP (lost %.1f, others %.1f)"%[100-g.state.player_hp,paid])
+	b.queue_free()
+	# 대전: one battle, two guilds; each settle takes only its own offered unit.
+	var g1:=GuildManager.new(RunState.new());var g2:=GuildManager.new(RunState.new());var a1: String=g1.create_member(50).member_id;var a2: String=g2.create_member(50).member_id
+	var on:=Node.new();on.set_meta("jet_gone",[a1,a2])
+	SynergyCatalog.settle_jet(g1,on);SynergyCatalog.settle_jet(g2,on)
+	verify(g1.get_member(a1)==null and g2.get_member(a2)==null and not on.has_meta("jet_gone"),"대전 신앙 재물: both players' offered units leave their guilds")
+	on.free()
 ## 길드 계획: hidden scroll bars; a drag over a unit card is not a tap; a synergy tap opens its sheet
 ## over the window's own layer.
 func plan_scroll_taps(tree: SceneTree) -> void:

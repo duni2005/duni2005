@@ -60,8 +60,8 @@ func record_member_death(unit: BattleUnit, guild: GuildManager, room: RoomState)
 	if receipts.has(member.member_id) or guild.state.settled_battle_ids.has(result_id):
 		return 0.0
 	# 보험 (strategy card): the fall costs a share of it.
-	# 산화 (화려한 퇴장!): a 산화 unit's fall costs less.
-	var loss: float = death_loss(guild, member) * BattlePassives.death_share(unit.battle) * SynergyCatalog.death_share(unit)
+	# 산화 (화려한 퇴장!): a 산화 unit's fall costs less. 신앙 재물: the offered unit costs nothing.
+	var loss: float = 0.0 if unit.has_meta("jet_offered") else death_loss(guild, member) * BattlePassives.death_share(unit.battle) * SynergyCatalog.death_share(unit)
 	receipts[member.member_id] = loss
 	guild.state.death_losses_by_result_id[result_id] = receipts
 	var before: float = guild.state.player_hp
@@ -86,14 +86,15 @@ func apply_room(result: BattleResult, guild: GuildManager, room: RoomState) -> S
 	var receipts: Dictionary = guild.state.death_losses_by_result_id.get(result.battle_result_id, {})
 	if receipts.size() != result.dead_member_ids.size():
 		return Status.INVALID_STATE
+	# Every fallen member has its live receipt (the amount varies: 보험, 산화, 신앙 재물).
 	for member_id in result.dead_member_ids:
-		var member: GuildMemberState = guild.get_member(member_id)
-		if member == null or not receipts.get(member_id) in [death_loss(guild, member), death_loss(guild, member) * StrategyCardCatalog.get_card(&"insurance").amount]:
+		if guild.get_member(member_id) == null or not receipts.has(member_id):
 			return Status.INVALID_STATE
 	# Reason consistency prevents clear/penalty changes via mismatched result flags.
 	match result.end_reason:
 		BattleEndReason.Value.VICTORY:
-			if result.winner_team != 0 or not result.surviving_enemy_ids.is_empty() or result.surviving_member_ids.is_empty():
+			# Allies that are not members (신앙 사도, summons) can win after every member fell.
+			if result.winner_team != 0 or not result.surviving_enemy_ids.is_empty():
 				return Status.INVALID_STATE
 		BattleEndReason.Value.DEFEAT:
 			if result.winner_team != 1 or not result.surviving_member_ids.is_empty() or result.surviving_enemy_ids.is_empty():
