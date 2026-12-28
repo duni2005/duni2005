@@ -4959,7 +4959,7 @@ func item_fit(tree: SceneTree) -> void:
 	verify(badges.size()>0 and badges.all(func(b):return b!=null) and range(badges.size()).all(func(i):return badges[i].verdict==ItemFit.judge(ItemCatalog.get_item(&"leatherArmor"),c.guild.get_member(String(p.roster.get_child(i).name)).unit_type_id)),"아이템 가이드: every unit card shows its verdict")
 	p.selected_member_id=String(p.roster.get_child(0).name);p._inspect(item.item_id);await tree.process_frame
 	var tag: Node=p.card_detail.action.get_node_or_null("FitTag");var want: int=ItemFit.judge(ItemCatalog.get_item(&"leatherArmor"),c.guild.get_member(p.selected_member_id).unit_type_id)
-	verify(p.card_detail.action.text=="장착" and p.card_detail.action.icon!=null and tag!=null and tag.get_child(0).text==ItemFit.NAMES[want],"detail button: unit icon, 장착, verdict")
+	verify(p.card_detail.action.text=="장착" and p.card_detail.action.has_node("UnitIcon") and tag!=null and tag.get_child(0).text==ItemFit.NAMES[want],"detail button: unit icon, 장착, verdict")
 	p.card_detail.hide()
 	p._clear_fit();verify(p.roster.get_children().all(func(card):return card.get_node_or_null("ItemFit")==null),"the verdicts go when the item is let go")
 	p.queue_free()

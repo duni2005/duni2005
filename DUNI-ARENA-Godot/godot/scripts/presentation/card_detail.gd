@@ -39,22 +39,26 @@ func open_item(item_id: int, kind_name: StringName, data: ItemData, color: Color
 	id = item_id;kind = &"";item_kind = kind_name;item_data = data;item_color = color
 	_show(action_text, enabled, price)
 	if unit_type >= 0:
-		action.icon = UnitIcon.texture(unit_type)
+		# The icon is laid over the left end (not the button's icon) so the text stays centred.
+		var icon := TextureRect.new();icon.name = "UnitIcon";icon.texture = UnitIcon.texture(unit_type);icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_preset(Control.PRESET_CENTER_LEFT);icon.offset_left = 10;icon.offset_right = 50;icon.offset_top = -20;icon.offset_bottom = 20
+		icon.modulate.a = .5 if action.disabled else 1.0;action.add_child(icon)
 		var verdict: int = ItemFit.judge(data, unit_type)
 		if verdict != ItemFit.NONE:action.add_child(_fit_tag(verdict))
 	_layout()
 func _fit_tag(verdict: int) -> PanelContainer:
 	var col: Color = ItemFit.COLORS[verdict];var tag := PanelContainer.new();tag.name = "FitTag";tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box: StyleBoxFlat = ArenaUI.box(Color("0b1020", .92), col);box.set_corner_radius_all(14);box.set_border_width_all(2);box.content_margin_left = 10;box.content_margin_right = 10;box.content_margin_top = 2;box.content_margin_bottom = 2
+	var box: StyleBoxFlat = ArenaUI.box(Color("0b1020", .92), col);box.set_corner_radius_all(18);box.set_border_width_all(2);box.content_margin_left = 12;box.content_margin_right = 12;box.content_margin_top = 3;box.content_margin_bottom = 3
 	tag.add_theme_stylebox_override("panel", box)
-	var label := Label.new();label.text = ItemFit.NAMES[verdict];label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 14);label.add_theme_color_override("font_color", col);tag.add_child(label)
+	var label := Label.new();label.text = ItemFit.NAMES[verdict];label.add_theme_font_override("font", ArenaUI.heading_font());label.add_theme_font_size_override("font_size", 18);label.add_theme_color_override("font_color", col);tag.add_child(label)
 	tag.set_anchors_preset(Control.PRESET_CENTER_RIGHT);tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN;tag.grow_vertical = Control.GROW_DIRECTION_BOTH
-	tag.offset_left = -14;tag.offset_right = -14;tag.offset_top = 0;tag.offset_bottom = 0
+	tag.offset_left = -10;tag.offset_right = -10;tag.offset_top = 0;tag.offset_bottom = 0
 	return tag
 
 func _show(action_text: String, enabled: bool, price: int) -> void:
 	t = 0;closing = false;close_in = -1;mouse_filter = Control.MOUSE_FILTER_STOP
-	for old_name in ["PriceRow", "FitTag"]:
+	for old_name in ["PriceRow", "FitTag", "UnitIcon"]:
 		var old: Node = action.get_node_or_null(old_name)
 		if old != null:action.remove_child(old);old.queue_free()
 	action.text = action_text;action.icon = null
@@ -70,7 +74,7 @@ func _card_rect() -> Rect2:
 	return Rect2(Vector2((view.x - w) * .5, (view.y - h - bar) * .5), Vector2(w, h))
 
 ## Taller (with the unit's icon) when the button says who the item goes to.
-func _action_h() -> float:return 58.0 if action.icon != null else 48.0
+func _action_h() -> float:return 58.0 if action.has_node("UnitIcon") else 48.0
 
 func _layout() -> void:
 	var r: Rect2 = _card_rect()
