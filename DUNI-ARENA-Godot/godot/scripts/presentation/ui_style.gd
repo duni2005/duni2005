@@ -245,11 +245,13 @@ static func window_style(rim: Color=WINDOW_RIM,fill: Color=PANEL) -> StyleBoxFla
 	s.shadow_color=Color(0,0,0,.55);s.shadow_size=22;s.shadow_offset=Vector2(0,8)
 	for side in ["left","right","top","bottom"]:s.set("content_margin_"+side,16)
 	return s
-## Flat card surface (sections inside a page or window). A given line is a soft 2px light rim
-## (a little lighter than asked, so it reads); wrap it in `frame` for the rim's gradient and the
-## face's shade.
+## Flat card surface (sections inside a page or window). A given line is a soft 2px rim; a blue or
+## violet line turns a quiet slate (no purple cast, not bright). Wrap it in `frame` for the rim's
+## gradient and the face's shade.
 static func card_style(line: Color=CARD_LINE,fill: Color=SURFACE) -> StyleBoxFlat:
-	var s:=box(fill,line if line==CARD_LINE else line.lightened(.1));s.set_corner_radius_all(RADIUS_CARD);s.set_border_width_all(0 if line==CARD_LINE else 2)
+	var rim: Color=line
+	if line!=CARD_LINE and line.h>.5 and line.h<.85:rim=Color(Color.from_hsv(.6,minf(line.s,.26),line.v*.82),line.a)
+	var s:=box(fill,rim);s.set_corner_radius_all(RADIUS_CARD);s.set_border_width_all(0 if line==CARD_LINE else 2)
 	for side in ["left","right"]:s.set("content_margin_"+side,12)
 	for side in ["top","bottom"]:s.set("content_margin_"+side,10)
 	return s

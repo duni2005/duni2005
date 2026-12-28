@@ -85,7 +85,7 @@ func _ready() -> void:
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog
- var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=6 if embedded else 12;style.content_margin_right=6 if embedded else 12;style.content_margin_top=3 if embedded else 14;style.content_margin_bottom=3 if embedded else 12;page_frame.add_theme_stylebox_override("panel",ArenaUI.frame(style))
+ var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=9 if embedded else 12;style.content_margin_right=9 if embedded else 12;style.content_margin_top=8 if embedded else 14;style.content_margin_bottom=8 if embedded else 12;page_frame.add_theme_stylebox_override("panel",ArenaUI.frame(style))
  var content:=VBoxContainer.new();content.add_theme_constant_override("separation",2 if embedded else 6);page_frame.add_child(content)
  if prebattle_room!=null:
   var row:=HBoxContainer.new();content.add_child(row)
@@ -135,6 +135,8 @@ func _ready() -> void:
  var roster_row: Array=_growth_row(growth_column,"roster","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
  var odds: Array=_growth_row(growth_column,"recruit_odds","모집 강화",_odds_tap);odds_button=odds[0];odds_caption=odds[1]
  growth_badges={&"sortie_upgrade":sortie[2],&"roster_upgrade":roster_row[2],&"odds_upgrade":odds[2]}
+ # One line, shrunk to fit (a second line would make a phone's 강화 tab scroll).
+ odds_caption.autowrap_mode=TextServer.AUTOWRAP_OFF;odds_caption.clip_text=true;odds_caption.resized.connect(_fit_line.bind(odds_caption))
  # Each buy is 100 G into the gauge; holding the button keeps buying.
  odds_gauge=ProgressBar.new();odds_gauge.show_percentage=false;odds_gauge.custom_minimum_size=Vector2(0,14);odds_caption.get_parent().add_child(odds_gauge)
  var back:=StyleBoxFlat.new();back.bg_color=Color(0,0,0,.35);back.set_corner_radius_all(7);odds_gauge.add_theme_stylebox_override("background",back)
@@ -412,10 +414,15 @@ func _render_odds() -> void:
  var state: RunState=controller.guild.state;var cost: int=GrowthRules.odds_cost(state);var now: Dictionary=GrowthRules.recruit_odds(state);var level: int=state.odds_level+1
  odds_caption.text="Lv.%d (최대) · 영웅 %d%% · 전설 %d%%"%[level,now[4],now[5]] if cost<0 else "Lv.%d → %d · 영웅 %d→%d%% · 전설 %d→%d%%"%[level,level+1,now[4],GrowthRules.RECRUIT_ODDS[level][4],now[5],GrowthRules.RECRUIT_ODDS[level][5]]
  odds_gauge.max_value=maxi(cost,1);odds_gauge.value=odds_gauge.max_value if cost<0 else state.odds_progress
- (odds_gauge.get_node("Text") as Label).text="최대" if cost<0 else "%d / %d"%[state.odds_progress,cost]
+ (odds_gauge.get_node("Text") as Label).text="최대" if cost<0 else "%d / %d"%[state.odds_progress,cost];_fit_line(odds_caption)
  var was: bool=odds_button.disabled
  odds_button.disabled=cost<0 or state.gold<GrowthRules.ODDS_STEP or not controller.content.can_manage()
  if cost<0 or not odds_button.has_node("PriceRow") or was!=odds_button.disabled:_price(odds_button,-1 if cost<0 else GrowthRules.ODDS_STEP)
+func _fit_line(label: Label) -> void:
+ if label.size.x<=0:return
+ var font: Font=label.get_theme_font("font");var fs: int=11
+ while fs>8 and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>label.size.x:fs-=1
+ label.add_theme_font_size_override("font_size",fs)
 func _price(button: Button,cost: int) -> void:
  var old: Node=button.get_node_or_null("PriceRow")
  if old!=null:button.remove_child(old);old.queue_free()
