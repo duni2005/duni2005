@@ -33,11 +33,11 @@ const PW = &"physical_warrior";const MW = &"magic_warrior";const PT = &"physical
 const PA = &"physical_assassin";const MA = &"magic_assassin";const PD = &"physical_dealer";const MD = &"magic_dealer"
 ## Every unit's role (type id -> role).
 const OF = {
-	0: PW, 1: PD, 2: MD, 3: PA, 4: PT, 5: SU, 6: PD, 7: PD, 8: PW, 9: PW, 10: PT, 11: PW, 12: PW, 13: PD, 14: PW,
-	15: PD, 16: MT, 17: PW, 18: PD, 19: PW, 20: MD, 21: MD, 22: MD, 23: PD, 24: PD, 25: MD, 26: PW, 27: PT, 28: MD, 29: SU,
-	30: MD, 31: MD, 32: MD, 33: MW, 34: PD, 35: PT, 36: MD, 37: MA, 38: MW, 39: MT, 40: MW, 41: MT, 42: SU, 43: PW, 44: PD,
-	45: MD, 46: PW, 47: PD, 48: PW, 49: PW, 50: MW, 51: PA, 52: PA, 53: PT, 54: PD, 55: SU, 56: MT, 57: PT, 58: PW, 59: PW,
-	60: PW, 61: MD, 62: MW, 63: MA, 64: PW, 65: MW, 66: MT, 67: PW, 68: MD, 69: MT, 70: MW, 71: PD, 72: PW, 73: PA, 74: MD,
+	0: PW, 1: PD, 2: MD, 3: PA, 4: PT, 5: SU, 6: PD, 7: PW, 8: PW, 9: PW, 10: PT, 11: PW, 12: PW, 13: PD, 14: PA,
+	15: PD, 16: MT, 17: PW, 18: PD, 19: SU, 20: MD, 21: MT, 22: MD, 23: PD, 24: PD, 25: MD, 26: PW, 27: PT, 28: MD, 29: SU,
+	30: MD, 31: MD, 32: MD, 33: MT, 34: PD, 35: PT, 36: MD, 37: MA, 38: MW, 39: MT, 40: PW, 41: MW, 42: SU, 43: PW, 44: PD,
+	45: MD, 46: PW, 47: PD, 48: PW, 49: PW, 50: MW, 51: PA, 52: PA, 53: PT, 54: PD, 55: PT, 56: MT, 57: PT, 58: PW, 59: PA,
+	60: PW, 61: MW, 62: MW, 63: MA, 64: PT, 65: MW, 66: MT, 67: MW, 68: MD, 69: MT, 70: PW, 71: PD, 72: PW, 73: PA, 74: MD,
 	75: PD, 76: PD, 77: PT, 78: PD, 79: MD, 80: MD, 81: PT, 82: PT, 83: MW, 84: MD, 85: PA, 86: SU, 87: PD, 88: MA, 89: MD,
 	90: PT, 91: MD, 92: MD, 93: SU, 94: MW, 95: MD,
 }
