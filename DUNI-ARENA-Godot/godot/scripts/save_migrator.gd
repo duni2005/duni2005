@@ -21,8 +21,9 @@ extends RefCounted
 ## v12: tower enemies wear items (0.99.7): enemies already generated wear none.
 ## v16: shops record how many times they were rerolled (0.109.5).
 ## v17: recruit rooms can be locked for the next one (0.115.9).
-const CURRENT_VERSION=17
-const MIGRATION_LABEL="recruit-lock-v17"
+## v18: 모집 강화 keeps a gauge toward the next odds level (0.116.172).
+const CURRENT_VERSION=18
+const MIGRATION_LABEL="recruit-gauge-v18"
 static func prepare(value: Variant) -> SaveLoadResult:
 	if not value is Dictionary or not SaveValueCodec.integer(value.get("schema_version")):
 		return SaveLoadResult.failure(SaveLoadResult.Code.VALIDATION_ERROR,"schema_required")
@@ -43,6 +44,7 @@ static func prepare(value: Variant) -> SaveLoadResult:
 	if int(document.schema_version)==14:document=v14_to_v15(document)
 	if int(document.schema_version)==15:document=v15_to_v16(document)
 	if int(document.schema_version)==16:document=v16_to_v17(document)
+	if int(document.schema_version)==17:document=v17_to_v18(document)
 	if int(document.schema_version)!=CURRENT_VERSION:return SaveLoadResult.failure(SaveLoadResult.Code.UNSUPPORTED_VERSION,"unsupported_schema")
 	var result:=SaveLoadResult.new();result.document=document;return result
 ## Levels become the experience that reaches them, runs start without sortie upgrades, and a
@@ -216,6 +218,10 @@ static func v16_to_v17(source: Dictionary) -> Dictionary:
 	var document: Dictionary=source.duplicate(true);document.schema_version=17;document.migration_version=MIGRATION_LABEL
 	var run=document.get("run")
 	if run is Dictionary:run["recruit_lock"]=[];run["recruit_lock_room"]=""
+	return document
+static func v17_to_v18(source: Dictionary) -> Dictionary:
+	var document: Dictionary=source.duplicate(true);document.schema_version=18;document.migration_version=MIGRATION_LABEL
+	if document.get("run") is Dictionary and not document.run.has("odds_progress"):document.run["odds_progress"]=0
 	return document
 ## "아이템 개편으로 사라진 조합 아이템 2개를 회수하고 520 G를 돌려드렸습니다." (empty when nothing changed)
 static func refund_notice(kinds: Array,gold: int) -> String:

@@ -41,13 +41,19 @@ const ROSTER_COSTS: Array[int] = [300, 500, 800, 1200]
 ## candidates towards rarer units, like a shop level.
 ## 0.116.68: five candidates instead of four, so rarer prices come up less often.
 const RECRUIT_ODDS: Array = [
-	{1:46, 2:30, 3:15, 4:7, 5:2},
-	{1:38, 2:31, 3:19, 4:9, 5:3},
-	{1:31, 2:30, 3:23, 4:12, 5:4},
-	{1:24, 2:28, 3:26, 4:16, 5:6},
-	{1:18, 2:25, 3:28, 4:20, 5:9},
+	{1:80, 2:15, 3:5, 4:0, 5:0},
+	{1:67, 2:22, 3:10, 4:1, 5:0},
+	{1:50, 2:35, 3:12, 4:3, 5:0},
+	{1:27, 2:48, 3:18, 4:6, 5:1},
+	{1:17, 2:30, 3:35, 4:15, 5:3},
+	{1:15, 2:18, 3:30, 4:31, 5:6},
+	{1:11, 2:14, 3:20, 4:40, 5:15},
+	{1:5, 2:7, 3:13, 4:45, 5:30},
 ]
-const ODDS_COSTS: Array[int] = [400, 700, 1100, 1600]
+## 모집 강화: gold to fill the gauge from each level to the next (Lv.1 -> Lv.2 400 G ... Lv.7 -> Lv.8).
+const ODDS_COSTS: Array[int] = [400, 700, 1300, 2400, 3700, 5300, 7000]
+## One buy puts this much gold into the gauge.
+const ODDS_STEP: int = 100
 
 ## Experience needed to go from `level` to `level + 1`.
 ## Units without a star stop at this level; promoting to ★1 lifts the cap.

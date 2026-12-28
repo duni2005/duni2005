@@ -50,6 +50,12 @@ var roster_button: Button
 var roster_caption: Label
 var odds_button: Button
 var odds_caption: Label
+## 모집 강화 gauge under the caption; held button: seconds held (-1 = up) and whether it repeated.
+var odds_gauge: ProgressBar
+var odds_hold: float=-1.0
+var odds_repeated: bool=false
+const ODDS_HOLD_DELAY: float=.35
+const ODDS_HOLD_STEP: float=.07
 var promotion_dialog: PromotionDialog
 func _ready() -> void:
  theme=ArenaUI.get_theme();var outer:=StyleBoxFlat.new();outer.bg_color=ArenaUI.BACKGROUND;add_theme_stylebox_override("panel",outer)
@@ -122,7 +128,14 @@ func _ready() -> void:
  var expansion_title:=Label.new();expansion_title.text="길드 확장";expansion_title.add_theme_font_override("font",ArenaUI.heading_font());expansion_title.add_theme_font_size_override("font_size",14);expansion_title.add_theme_color_override("font_color",Color("e8d6a6"));growth_column.add_child(expansion_title)
  var sortie: Array=_growth_row(growth_column,"sortie","출정 가능 수",_expand.bind(&"sortie_upgrade"));sortie_button=sortie[0];sortie_caption=sortie[1]
  var roster_row: Array=_growth_row(growth_column,"roster","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
- var odds: Array=_growth_row(growth_column,"recruit_odds","높은 유닛 영입 확률",_expand.bind(&"odds_upgrade"));odds_button=odds[0];odds_caption=odds[1]
+ var odds: Array=_growth_row(growth_column,"recruit_odds","모집 강화",_odds_tap);odds_button=odds[0];odds_caption=odds[1]
+ # Each buy is 100 G into the gauge; holding the button keeps buying.
+ odds_gauge=ProgressBar.new();odds_gauge.show_percentage=false;odds_gauge.custom_minimum_size=Vector2(0,14);odds_caption.get_parent().add_child(odds_gauge)
+ var back:=StyleBoxFlat.new();back.bg_color=Color(0,0,0,.35);back.set_corner_radius_all(7);odds_gauge.add_theme_stylebox_override("background",back)
+ var fill:=StyleBoxFlat.new();fill.bg_color=ArenaUI.GOLD;fill.set_corner_radius_all(7);odds_gauge.add_theme_stylebox_override("fill",fill)
+ var gauge_text:=Label.new();gauge_text.name="Text";gauge_text.set_anchors_preset(Control.PRESET_FULL_RECT);gauge_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;gauge_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;gauge_text.add_theme_font_size_override("font_size",10);gauge_text.add_theme_color_override("font_outline_color",Color.BLACK);gauge_text.add_theme_constant_override("outline_size",3);odds_gauge.add_child(gauge_text)
+ odds_button.button_down.connect(func():odds_hold=0.0;odds_repeated=false)
+ odds_button.button_up.connect(func():odds_hold=-1.0)
  inventory_grid=GridContainer.new();inventory_grid.columns=4;inventory_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inventory_grid.add_theme_constant_override("h_separation",6);inventory_grid.add_theme_constant_override("v_separation",6);inventory_scroll.add_child(inventory_grid)
  promotion_dialog=PromotionDialog.new();promotion_dialog.controller=controller;add_child(promotion_dialog);ArenaModalBackdrop.new().connect_window(promotion_dialog,self)
  promotion_dialog.promoted.connect(func(event):status.text="";modified.emit();call_deferred("render");promoted.emit(event))
@@ -174,6 +187,7 @@ func _fit_dialog() -> void:
   if window.size!=target.size or window.position!=target.position:window.size=target.size;window.position=target.position
 func _process(_dt: float) -> void:
  _hold_item(_dt)
+ _hold_odds(_dt)
  # Columns from the card's minimum width (UI rules 0-2): unit cards 148, item cards 76.
  roster.columns=clampi(int(size.x/156),2,8) if active_tab=="guild" else maxi(1,controller.guild.all_members().size())
  inventory_grid.columns=clampi(int(size.x/86),4,12)
@@ -298,10 +312,7 @@ func render() -> void:
  var roster_cost: int=GrowthRules.roster_cost(guild.state);var roster_limit: int=GrowthRules.roster_limit(guild.state)
  roster_caption.text="인원 %d/%d (최대치)"%[members.size(),roster_limit] if roster_cost<0 else "인원 %d/%d · 한도 %d → %d명"%[members.size(),roster_limit,roster_limit,roster_limit+GrowthRules.ROSTER_STEP]
  roster_button.disabled=roster_cost<0 or guild.state.gold<roster_cost or not controller.content.can_manage();_price(roster_button,roster_cost)
- # Odds: the two rarest grades, now and after the next level.
- var odds_cost: int=GrowthRules.odds_cost(guild.state);var now: Dictionary=GrowthRules.recruit_odds(guild.state);var level: int=guild.state.odds_level+1
- odds_caption.text="최대치 · 영웅 %d%% · 전설 %d%%"%[now[4],now[5]] if odds_cost<0 else "영웅 %d→%d%% · 전설 %d→%d%%"%[now[4],GrowthRules.RECRUIT_ODDS[level][4],now[5],GrowthRules.RECRUIT_ODDS[level][5]]
- odds_button.disabled=odds_cost<0 or guild.state.gold<odds_cost or not controller.content.can_manage();_price(odds_button,odds_cost)
+ _render_odds()
  # Slots in reading order: spare equipment, consumables, equipped gear, ready cards, waiting cards.
  var spare: Array=controller.content.inventory.available().filter(func(i):return not ItemCatalog.get_item(i.kind).consumable)
  var consumables: Array=controller.content.inventory.available().filter(func(i):return ItemCatalog.get_item(i.kind).consumable)
@@ -371,6 +382,15 @@ func _landed_fx(id: String) -> void:
 ## One growth row: icon, name and caption on the left, the action button on the right; returns
 ## [button, caption].
 ## A growth button: its price as a chip, or 최대 once maxed.
+## 모집 강화: level (Lv.1 = odds_level 0), the two rarest grades now and next, and the gauge.
+func _render_odds() -> void:
+ var state: RunState=controller.guild.state;var cost: int=GrowthRules.odds_cost(state);var now: Dictionary=GrowthRules.recruit_odds(state);var level: int=state.odds_level+1
+ odds_caption.text="Lv.%d (최대) · 영웅 %d%% · 전설 %d%%"%[level,now[4],now[5]] if cost<0 else "Lv.%d → %d · 영웅 %d→%d%% · 전설 %d→%d%%"%[level,level+1,now[4],GrowthRules.RECRUIT_ODDS[level][4],now[5],GrowthRules.RECRUIT_ODDS[level][5]]
+ odds_gauge.max_value=maxi(cost,1);odds_gauge.value=odds_gauge.max_value if cost<0 else state.odds_progress
+ (odds_gauge.get_node("Text") as Label).text="최대" if cost<0 else "%d / %d"%[state.odds_progress,cost]
+ var was: bool=odds_button.disabled
+ odds_button.disabled=cost<0 or state.gold<GrowthRules.ODDS_STEP or not controller.content.can_manage()
+ if cost<0 or not odds_button.has_node("PriceRow") or was!=odds_button.disabled:_price(odds_button,-1 if cost<0 else GrowthRules.ODDS_STEP)
 func _price(button: Button,cost: int) -> void:
  var old: Node=button.get_node_or_null("PriceRow")
  if old!=null:button.remove_child(old);old.queue_free()
@@ -389,6 +409,19 @@ func _expand(action: StringName) -> void:
  get_tree().root.set_meta("action_point",ArenaUI.control_center(button))
  var result: Dictionary=controller.content_action(action);status.text="" if result.ok else "길드 확장 불가 · "+String(result.code)
  modified.emit();call_deferred("render")
+## A tap buys once; a hold buys every ODDS_HOLD_STEP after ODDS_HOLD_DELAY (the release then buys nothing more).
+func _odds_tap() -> void:
+ if not odds_repeated:_expand(&"odds_upgrade")
+ odds_repeated=false
+func _hold_odds(dt: float) -> void:
+ if odds_hold<0:return
+ if odds_button.disabled or not odds_button.is_visible_in_tree():odds_hold=-1.0;return
+ var before: float=odds_hold;odds_hold+=dt
+ if odds_hold<ODDS_HOLD_DELAY:return
+ var steps: int=int((odds_hold-ODDS_HOLD_DELAY)/ODDS_HOLD_STEP)-(int((before-ODDS_HOLD_DELAY)/ODDS_HOLD_STEP) if before>=ODDS_HOLD_DELAY else -1)
+ for i in range(steps):
+  if odds_button.disabled:break
+  odds_repeated=true;_expand(&"odds_upgrade");_render_odds()
 func _open_promotion() -> void:promotion_dialog.open(selected_member_id)
 ## An item opens as the item card; under it one button for the unit selected now: 장착 or 사용
 ## (disabled with the reason when it cannot: slots full, a second 고대, already worn).

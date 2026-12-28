@@ -171,6 +171,7 @@ func _open_round() -> void:
 		if round_no > 1:
 			if GrowthRules.roster_cost(state) >= 0:state.roster_level += 1
 			if GrowthRules.odds_cost(state) >= 0:state.odds_level += 1
+			if GrowthRules.odds_cost(state) < 0:state.odds_progress = 0
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
 		# No tower floor conquest (its heal and bonus) when every room is used.
 		floor.conquered = true

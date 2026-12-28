@@ -330,12 +330,16 @@ func upgrade_roster() -> Dictionary:
 	return success({"roster_limit":GrowthRules.roster_limit(guild.state),"gold_spent":cost})
 func upgrade_odds() -> Dictionary:
 	if not can_manage():return failure(&"management_locked")
+	# 모집 강화: each buy puts ODDS_STEP gold in the gauge; a full gauge is the next level (the rest carries over).
 	var cost: int=GrowthRules.odds_cost(guild.state)
 	if cost<0:return failure(&"max_odds")
-	var receipt: String="odds:%d"%guild.state.odds_level
-	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
-	ResourceTransaction.spend(guild.state,cost,0,receipt);guild.state.odds_level+=1
-	return success({"odds_level":guild.state.odds_level,"gold_spent":cost})
+	var state: RunState=guild.state;var receipt: String="odds:%d:%d"%[state.odds_level,state.odds_progress]
+	if not ResourceTransaction.can_spend(state,GrowthRules.ODDS_STEP,0,receipt):return failure(&"funds")
+	ResourceTransaction.spend(state,GrowthRules.ODDS_STEP,0,receipt);state.odds_progress+=GrowthRules.ODDS_STEP
+	var leveled: bool=state.odds_progress>=cost
+	if leveled:state.odds_progress-=cost;state.odds_level+=1
+	if GrowthRules.odds_cost(state)<0:state.odds_progress=0
+	return success({"odds_level":state.odds_level,"odds_progress":state.odds_progress,"leveled":leveled,"gold_spent":GrowthRules.ODDS_STEP})
 func finish() -> Dictionary:
 	if not live() or room()==null:return failure(&"run_ended")
 	if valid_room(RoomType.RECRUIT) or valid_room(RoomType.SHOP):return completion(&"close")

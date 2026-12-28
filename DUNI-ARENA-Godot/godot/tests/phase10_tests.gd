@@ -79,7 +79,7 @@ func recruit_shop() -> void:
 	# Candidates show up with their price's odds at the guild's odds level (first slot: every price
 	# still available).
 	var odds_tower:=tower();odds_tower.select_room("0:0")
-	for level in [0,4]:
+	for level in [0,7]:
 		odds_tower.guild.state.odds_level=level;var seen: Dictionary={1:0,2:0,3:0,4:0,5:0};var table: Dictionary=GrowthRules.RECRUIT_ODDS[level]
 		for i in range(3000):seen[UnitRarity.tier(odds_tower.content.create_offers(odds_tower.current_room(),i)[0].unit_type_id)]+=1
 		verify(table.keys().all(func(p):return absf(seen[p]/30.0-table[p])<3.5),"recruit candidates follow the price odds, level %d"%level)
@@ -212,8 +212,17 @@ func growth_rules() -> void:
 		gold=t.guild.state.gold;var result: Dictionary=t.content_action(&"roster_upgrade")
 		limits.append(result.outcome.roster_limit if result.ok else -1);spent.append(gold-t.guild.state.gold)
 	verify(limits==[12,14,16,18,-1] and spent==[300,500,800,1200,0],"roster upgrades: 300/500/800/1200 G, +2 each, then max")
-	for i in range(GrowthRules.ODDS_COSTS.size()):verify(t.content_action(&"odds_upgrade").ok,"odds upgrade")
-	verify(t.guild.state.odds_level==4 and not t.content_action(&"odds_upgrade").ok and GrowthRules.recruit_odds(t.guild.state)[5]==9,"odds top out at level 5 (legendary 9%)")
+	# 모집 강화: every buy is 100 G into the gauge; 400 G fills Lv.1 -> Lv.2, the rest carries over.
+	t.guild.state.gold=100000;gold=t.guild.state.gold
+	for i in range(3):t.content_action(&"odds_upgrade")
+	verify(t.guild.state.odds_level==0 and t.guild.state.odds_progress==300 and gold-t.guild.state.gold==300,"모집 강화: 100 G a buy into the gauge")
+	var up: Dictionary=t.content_action(&"odds_upgrade")
+	verify(up.ok and up.outcome.leveled and t.guild.state.odds_level==1 and t.guild.state.odds_progress==0 and GrowthRules.recruit_odds(t.guild.state)[4]==1,"a full gauge (400 G) is Lv.2")
+	var buys: int=0
+	while t.content_action(&"odds_upgrade").ok:buys+=1
+	verify(buys*100==20400 and t.guild.state.odds_level==7 and t.guild.state.odds_progress==0 and GrowthRules.recruit_odds(t.guild.state)[5]==30 and gold-t.guild.state.gold==20800,"모집 강화 tops out at Lv.8 (전설 30%) after 20800 G")
+	t.guild.state.odds_level=0;t.guild.state.odds_progress=0;t.guild.state.gold=99
+	verify(not t.content_action(&"odds_upgrade").ok and t.guild.state.odds_progress==0,"모집 강화 needs 100 G")
 	# A full guild cannot recruit: nothing is spent and the candidate stays.
 	t=tower();t.select_room("0:0");t.guild.state.tokens=30
 	while t.guild.all_members().size()<GrowthRules.roster_limit(t.guild.state):t.guild.create_member(0)

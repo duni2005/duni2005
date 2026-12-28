@@ -42,6 +42,8 @@ var sortie_level: int = 0
 ## (GrowthRules.recruit_odds).
 var roster_level: int = 0
 var odds_level: int = 0
+## 모집 강화 gauge: gold put toward the next odds level.
+var odds_progress: int = 0
 ## Mango faith stacks from offerings at mango saplings; a blessing spends them all.
 var mango_faith: int = 0
 ## 시너지 progress that outlives a battle (SynergyCatalog): 신성, 월급, 마법 토큰 and more.
