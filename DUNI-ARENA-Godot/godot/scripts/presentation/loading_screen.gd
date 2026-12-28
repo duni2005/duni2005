@@ -60,9 +60,11 @@ func _paint() -> void:
 	cover.draw_texture_rect(background, Rect2(Vector2.ZERO, size), false)
 	# The floor: a white bar the two stand on (both stay in place).
 	var floor_y: float = center.y + 34
-	ArenaUI.bar(cover, Rect2(center.x - 90, floor_y, 180, 6), 1.0, Color(1, 1, 1, .92), Color(1, 1, 1, .92), 1)
-	_knight(Vector2(center.x - 42, floor_y + 1))
-	_mango(Vector2(center.x + 44, floor_y + 1))
+	# The scene stays narrower than the loading bar under it (180).
+	ArenaUI.bar(cover, Rect2(center.x - 68, floor_y, 136, 6), 1.0, Color(1, 1, 1, .92), Color(1, 1, 1, .92), 1)
+	# Both stand a little above the floor, never touching it.
+	_knight(Vector2(center.x - 30, floor_y - 5))
+	_mango(Vector2(center.x + 40, floor_y - 5))
 	# Loading bar.
 	var bar := Rect2(center.x - 90, center.y + 64, 180, 6)
 	ArenaUI.bar(cover, bar, clampf(progress, 0, 1), ArenaUI.GOLD, Color("151b30"), 1)
@@ -73,7 +75,7 @@ func _knight(foot: Vector2) -> void:
 	var p: float = fmod(time, STRIDE) / STRIDE;var air: bool = p < STRIDE_AIR
 	var lift: float = sin(PI * p / STRIDE_AIR) * 7 if air else 0.0
 	var settle: float = sin(PI * (p - STRIDE_AIR) / (1 - STRIDE_AIR)) if not air else 0.0
-	var tex: Texture2D = KNIGHT_RUN if air else KNIGHT_LAND;var h: float = 58;var w: float = h * tex.get_width() / tex.get_height()
+	var tex: Texture2D = KNIGHT_RUN if air else KNIGHT_LAND;var h: float = 60;var w: float = h * tex.get_width() / tex.get_height()
 	cover.draw_set_transform(foot - Vector2(0, lift), -.04 * lift / 7, Vector2(1 + .04 * settle, 1 - .05 * settle))
 	cover.draw_texture_rect(tex, Rect2(-w * .5, -h * (.97 if air else 1.0), w, h), false)
 	cover.draw_set_transform(Vector2.ZERO)
@@ -85,9 +87,7 @@ func _mango(foot: Vector2) -> void:
 		var q: float = p / HOP_AIR;height = sin(PI * q) * 24;k = .12 * absf(cos(PI * q))
 	else:
 		var r: float = (p - HOP_AIR) / (1 - HOP_AIR);k = .12 - .34 * sin(PI * r)
-	var h: float = 46;var w: float = h * MANGO.get_width() / MANGO.get_height()
-	# A soft shadow on the floor, smaller while the mango is up.
-	cover.draw_set_transform(foot, 0, Vector2(1, .25));cover.draw_circle(Vector2.ZERO, 13 * (1 - height / 48), Color(0, 0, 0, .25));cover.draw_set_transform(Vector2.ZERO)
+	var h: float = 44;var w: float = h * MANGO.get_width() / MANGO.get_height()
 	cover.draw_set_transform(foot - Vector2(0, height), 0, Vector2(1 - k * .8, 1 + k))
-	cover.draw_texture_rect(MANGO, Rect2(-w * .5, -h * .93, w, h), false)
+	cover.draw_texture_rect(MANGO, Rect2(-w * .5, -h, w, h), false)
 	cover.draw_set_transform(Vector2.ZERO)
