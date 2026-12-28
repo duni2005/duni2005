@@ -4235,6 +4235,7 @@ func void_nova(tree: SceneTree) -> void:
 	b.free()
 ## 멀티 대전 (단계 1, 봇): rooms → 전투 준비 → battle → the loser's HP, the winner's reward → next round.
 func multi_match(tree: SceneTree) -> void:
+	multi_view_team(tree)
 	var m:=MultiMatch.new(11);m.bot=MultiBot.new()
 	var p0: RunState=m.players[0].guild.state;var p1: RunState=m.players[1].guild.state
 	var cheap: bool=m.players.all(func(c):return c.guild.all_members().size()==2 and c.guild.all_members().all(func(x):return CharacterCatalog.all()[x.unit_type_id].recruit_tokens==1))
@@ -5013,6 +5014,18 @@ func multi_players(tree: SceneTree) -> void:
 
 ## 멀티 대전 (0.116.50): after a battle the 마법 토큰 상점 opens with 학회 on, and 현상금 · 탐욕 gold, the
 ## 현상금 card's gold and the items that pay after a battle (황금 거위) come as in the tower.
+## 대전 team 1 (on the right) sees itself as 아군 in the stats, listed first.
+func multi_view_team(tree: SceneTree) -> void:
+	var b:=BattleManager.new();b.auto_start=false;b.view_team=1;tree.root.add_child(b)
+	var entries: Array[Dictionary]=[]
+	for team in range(2):entries.append({"data":CharacterCatalog.all()[5],"team":team,"position":Vector2(200+team*400,400)})
+	b.start_battle(entries,3);b.simulate(.5);b.finish_with_reason(BattleEndReason.Value.DEFEAT,1)
+	for i in range(400):
+		if b.result!=null:break
+		b.simulate(1.0/60)
+	var rows: Array=b.result.stats
+	verify(rows.size()==2 and int(rows[0].team)==1 and rows[0].group=="아군" and rows[1].group=="적","대전 stats: team 1's own units are 아군, first")
+	b.free()
 func multi_after_battle() -> void:
 	var m:=MultiMatch.new(61);var g: GuildManager=m.players[0].guild
 	var b:=BattleManager.new();b.synergy_tiers={0:{SynergyCatalog.MAGIC:1}};m.battle=b;m.last_winner=0

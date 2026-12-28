@@ -55,7 +55,9 @@ func snapshot(battle) -> Array:
 		var team: int = int(row.team)
 		if battle.custom_mode:row["group"] = "개인" if team >= CustomBattleSetup.SOLO_FACTION_BASE else CustomBattleSetup.TEAM_NAMES.get(team, "팀") + " 팀"
 		elif not battle.team_colors.is_empty():row["group"] = "%d팀" % (team + 1)
-		else:row["group"] = "아군" if team == 0 else "적"
+		else:row["group"] = "아군" if team == battle.view_team else "적"
 		out.append(row)
-	out.sort_custom(func(a, b):return a.team < b.team if a.team != b.team else a.dealt > b.dealt)
+	# The viewer's own side first (team 1 in a 대전 sees itself as 아군).
+	var mine: int = battle.view_team if not battle.custom_mode and battle.team_colors.is_empty() else -1
+	out.sort_custom(func(a, b):return (int(a.team) == mine) if (int(a.team) == mine) != (int(b.team) == mine) else a.team < b.team if a.team != b.team else a.dealt > b.dealt)
 	return out

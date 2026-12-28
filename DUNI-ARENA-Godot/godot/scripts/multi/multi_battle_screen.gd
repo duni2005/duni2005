@@ -191,7 +191,9 @@ func _sync() -> void:
 		start_button.disabled = confirmed;start_button.text = ("다른 플레이어 대기 중" if game.count > 2 else "상대 대기 중") if confirmed else "확정"
 	# The result came while this replay still runs (the phone that computed it has left): it ends here.
 	if is_instance_valid(battle) and battle.started and not battle.finished and game.phase in [MultiMatch.Phase.RESULT, MultiMatch.Phase.OVER]:
-		battle.finish_with_reason(BattleEndReason.Value.VICTORY if game.last_winner == me else BattleEndReason.Value.DEFEAT, _team() if game.last_winner == me else 1 - _team())
+		# The reason is told from team 0's side, as the battle itself does (team 1's banner is flipped later).
+		var winner: int = -1 if game.last_winner == -1 else _team() if game.last_winner == me else 1 - _team()
+		battle.finish_with_reason(BattleEndReason.Value.DRAW if winner < 0 else BattleEndReason.Value.VICTORY if winner == 0 else BattleEndReason.Value.DEFEAT, winner)
 	if is_instance_valid(battle) and battle.finished:_show_result()
 
 func _launch() -> void:
