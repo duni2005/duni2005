@@ -85,7 +85,7 @@ func _ready() -> void:
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog
- var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=9 if embedded else 12;style.content_margin_right=9 if embedded else 12;style.content_margin_top=8 if embedded else 14;style.content_margin_bottom=8 if embedded else 12;page_frame.add_theme_stylebox_override("panel",ArenaUI.frame(style))
+ var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.CARD_LINE,ArenaUI.PANEL);style.content_margin_left=9 if embedded else 12;style.content_margin_right=9 if embedded else 12;style.content_margin_top=8 if embedded else 14;style.content_margin_bottom=8 if embedded else 12;page_frame.add_theme_stylebox_override("panel",ArenaUI.frame(style))
  var content:=VBoxContainer.new();content.add_theme_constant_override("separation",2 if embedded else 6);page_frame.add_child(content)
  if prebattle_room!=null:
   var row:=HBoxContainer.new();content.add_child(row)
