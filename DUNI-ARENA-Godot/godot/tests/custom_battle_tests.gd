@@ -4934,7 +4934,11 @@ func guild_plan(tree: SceneTree) -> void:
 	verify(w.unit_grid.get_children().all(func(x):return key in SynergyCatalog.of(x.type)) and w.filter_button.text=="필터 1","필터 keeps the synergy's units; its count by the button")
 	w._open_filter();await tree.process_frame;var chips: Array=w.filter_layer.find_children("*","",true,false).filter(func(n):return n is GuildPlanWindow.FilterChip)
 	verify(chips.size()==SynergyCatalog.ORDER.size() and chips[0].lit and not chips[1].lit,"the filter lists every synergy, the chosen one lit")
-	chips[1].tapped.emit();verify(w.filters.size()==2 and w.filter_button.text=="필터 2","a second synergy")
+	# A phone tap comes as a touch and an emulated click: it must count once.
+	var touch:=InputEventScreenTouch.new();touch.pressed=false;var click:=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=false
+	chips[1]._gui_input(touch);chips[1]._gui_input(click);verify(w.filters.size()==2 and w.filter_button.text=="필터 2" and chips[1].lit,"a second synergy: one phone tap turns it on once")
+	var sub: Array=chips.filter(func(x):return not x.lit and not SynergyCatalog.is_main(x.key));var main: Array=chips.filter(func(x):return not x.lit and SynergyCatalog.is_main(x.key))
+	verify(sub.all(func(x):return x.material!=null) and main.all(func(x):return x.material==null) and chips[1].material==null,"the filter: sub synergies that are off are grey")
 	chips[0].tapped.emit();chips[1].tapped.emit();verify(w.filters.is_empty() and w.filter_button.text=="필터","a tap again turns it off")
 	w.closed.emit();await tree.process_frame
 	var saved: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(c,"plan",1).document))

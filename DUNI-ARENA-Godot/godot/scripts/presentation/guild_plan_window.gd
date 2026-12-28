@@ -38,16 +38,45 @@ static func button(callback: Callable) -> Button:
 	ArenaUI.bind(b, callback)
 	return b
 
-## A recruit candidate's pulsing rim, laid over its card: gold when planned, white when owned.
+## A recruit candidate's highlight over its card, in the card's own shape: a pulsing rim with a
+## soft outer glow, light spilling past the top and bottom edges and motes rising along the
+## sides. Gold when planned, white when owned. Nothing is drawn over the card's middle, so the
+## name, icon and text stay clear.
 class Glow extends Control:
+	const MOTES: int = 14
 	var t: float = 0
 	var col: Color
 	func _init(rim: Color = PLANNED) -> void:col = rim;name = "PlanGlow";mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:t += dt;queue_redraw()
 	func _draw() -> void:
-		var pulse: float = .55 + .45 * sin(t * 4)
-		for i in range(4):draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, (.5 - i * .11) * pulse), 4 + i * 3), Rect2(Vector2(-i * 3, -i * 3), size + Vector2(i * 6, i * 6)))
-		draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, .95), 3), Rect2(Vector2.ZERO, size))
+		var pulse: float = .7 + .3 * sin(t * 3.2);var r: int = ArenaUI.RADIUS_CARD;var card := Rect2(Vector2.ONE, size - Vector2.ONE * 2)
+		var bright: Color = col.lightened(.25)
+		# Outer glow: rounded rings in the card's shape, fading outwards.
+		for i in range(6):
+			var grow: float = 2 + i * 2.5
+			draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, (.42 - i * .065) * pulse), int(r + grow), 3), card.grow(grow))
+		# Light spilling out past the top and bottom edges.
+		var spill: float = 20;var inset: float = r
+		for edge in [0, 1]:
+			var y0: float = card.position.y if edge == 0 else card.end.y;var y1: float = y0 - spill if edge == 0 else y0 + spill
+			draw_polygon(PackedVector2Array([Vector2(card.position.x + inset, y0), Vector2(card.end.x - inset, y0), Vector2(card.end.x - inset * .4, y1), Vector2(card.position.x + inset * .4, y1)]),
+				PackedColorArray([Color(col, .75 * pulse), Color(col, .75 * pulse), Color(col, 0), Color(col, 0)]))
+		# The rim itself, bright, with a thin white core.
+		draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(bright, .95), r, 3), card)
+		draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(1, 1, 1, .35 * pulse), r, 1), card.grow(-1))
+		# Motes rising along both sides, and a few twinkling past the top and bottom.
+		for i in range(MOTES):
+			var phase: float = fposmod(t * (.32 + .05 * (i % 4)) + i * .618, 1.0)
+			var side: float = card.position.x + (-4 + 7 * fposmod(i * .37, 1.0) if i % 2 == 0 else card.size.x + 4 - 7 * fposmod(i * .37, 1.0))
+			var p := Vector2(side + sin(t * 2 + i) * 2, card.end.y + 6 - phase * (card.size.y + 18))
+			var a: float = sin(phase * PI) * .9;var k: float = 1.4 + (i % 3) * .6
+			draw_circle(p, k * 2.6, Color(col, a * .25));draw_circle(p, k, Color(bright, a))
+		for i in range(6):
+			var tw: float = .5 + .5 * sin(t * 4 + i * 1.7);var top: bool = i < 3
+			var p := Vector2(card.position.x + card.size.x * (.25 + .25 * (i % 3)), card.position.y - 7 if top else card.end.y + 7)
+			var k: float = 2.5 * tw
+			draw_line(p - Vector2(k * 2, 0), p + Vector2(k * 2, 0), Color(1, 1, 1, .8 * tw), 1.2, true);draw_line(p - Vector2(0, k * 2), p + Vector2(0, k * 2), Color(1, 1, 1, .8 * tw), 1.2, true)
+			draw_circle(p, k, Color(bright, .7 * tw))
 
 ## Grey for synergies not yet on (no step reached).
 static var _grey: ShaderMaterial
@@ -62,11 +91,13 @@ static func frame(fill: Color, border: Color, radius: int = 10, width: int = 2) 
 static func plan(guild_manager: GuildManager) -> Array[int]:return guild_manager.state.guild_plan
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter = Control.MOUSE_FILTER_STOP;add_to_group(DragScroll.MODAL)
 	var view: Vector2 = get_viewport_rect().size;var wide: bool = view.x >= 800
 	var shade := ColorRect.new();shade.color = Color(0, 0, 0, .7);shade.set_anchors_preset(Control.PRESET_FULL_RECT);add_child(shade)
 	var panel := PanelContainer.new();panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);var m: float = 8 if view.x < 500 else 24
-	panel.offset_left = m;panel.offset_right = -m;panel.offset_top = m;panel.offset_bottom = -m
+	# Pulled in from the top and bottom so it reads as a window, not the whole screen.
+	var v: float = maxf(m, view.y * .06)
+	panel.offset_left = m;panel.offset_right = -m;panel.offset_top = v;panel.offset_bottom = -v
 	var style: StyleBoxFlat = GuildPlanWindow.frame(ArenaUI.PANEL, ArenaUI.WINDOW_RIM, 14);style.content_margin_left = 10;style.content_margin_right = 10;style.content_margin_top = 8;style.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", style);add_child(panel)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);panel.add_child(column)
@@ -132,7 +163,7 @@ func _toggle(type: int) -> void:
 ## 필터: every synergy as a chip; a tap lights it or puts it out. The list keeps the units with
 ## any lit synergy.
 func _open_filter() -> void:
-	filter_layer = Control.new();filter_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(filter_layer)
+	filter_layer = Control.new();filter_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);filter_layer.add_to_group(DragScroll.MODAL);add_child(filter_layer)
 	var shade := ColorRect.new();shade.color = Color(0, 0, 0, .6);shade.set_anchors_preset(Control.PRESET_FULL_RECT);filter_layer.add_child(shade)
 	shade.gui_input.connect(func(e):if e is InputEventMouseButton and e.pressed:_close_filter())
 	var view: Vector2 = get_viewport_rect().size
@@ -151,10 +182,10 @@ func _open_filter() -> void:
 		chip.tapped.connect(func():
 			if key in filters:filters.erase(key)
 			else:filters.append(key)
-			chip.lit = key in filters;chip.queue_redraw();refresh())
+			chip.set_lit(key in filters);refresh())
 	ArenaUI.bind(off, func():
 		filters.clear()
-		for chip in flow.get_children():chip.lit = false;chip.queue_redraw()
+		for chip in flow.get_children():chip.set_lit(false)
 		refresh())
 	ArenaUI.bind(done, _close_filter)
 	panel.reset_size();panel.position.y = maxf(8, (view.y - panel.get_combined_minimum_size().y) * .5)
@@ -188,11 +219,11 @@ class UnitCell extends Control:
 	## A tap (not a scroll drag) fires `tapped`.
 	func _gui_input(event: InputEvent) -> void:
 		if type < 0:return
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:press_at = event.position
 			elif press_at.distance_to(event.position) < 12:press_at = Vector2.INF;tapped.emit()
 
-## A synergy in the filter: emblem + name, bright when on.
+## A synergy in the filter: emblem + name, bright when on; a sub synergy that is off is grey.
 class FilterChip extends Control:
 	signal tapped
 	var key: StringName
@@ -200,12 +231,17 @@ class FilterChip extends Control:
 	var font_size: int
 	func _init(synergy: StringName, size_px: int, on: bool) -> void:
 		key = synergy;font_size = size_px;lit = on;mouse_filter = Control.MOUSE_FILTER_STOP;mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		set_lit(on)
 		var h: float = font_size + 12;custom_minimum_size = Vector2(h + 2 + ArenaUI.heading_font().get_string_size(SynergyCatalog.name_of(key), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 6, h)
 	func _draw() -> void:
 		var col: Color = SynergyCatalog.color_of(key);var h: float = size.y
 		draw_style_box(GuildPlanWindow.frame(Color(col, .35) if lit else Color("0b1020", .8), Color(col, .95) if lit else Color("3a4664", .8)), Rect2(Vector2.ZERO, size))
 		SynergyCatalog.draw_badge(self, Vector2(h * .5 + 2, h * .5), h * .38, key, lit)
 		draw_string(ArenaUI.heading_font(), Vector2(h, h * .5 + font_size * .36), SynergyCatalog.name_of(key), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE if lit else ArenaUI.MUTED)
+	func set_lit(on: bool) -> void:
+		lit = on;material = null if lit or SynergyCatalog.is_main(key) else GuildPlanWindow.grey();queue_redraw()
+	## Mouse only: a phone's touch also arrives as an emulated mouse click, so taking both would
+	## turn the chip on and straight back off.
 	func _gui_input(event: InputEvent) -> void:
-		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			accept_event();tapped.emit()
