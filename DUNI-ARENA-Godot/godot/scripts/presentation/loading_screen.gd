@@ -1,7 +1,7 @@
 class_name LoadingScreen
 extends CanvasLayer
 ## Short loading cover for entering the tower, the next floor and custom battle: a dark gradient,
-## a small tower whose floors light up one by one under a pulsing crystal, and a loading bar.
+## a warrior running and a mango hopping in place on a white floor, and a loading bar.
 ## The music fades out as it opens (unless kept, as when climbing to the next floor); music asked
 ## for while it is up starts once it lifts.
 const FADE_IN: float = .3
@@ -12,6 +12,14 @@ var keep_music: bool = false
 var time: float = 0
 var cover: Control
 var background: GradientTexture2D
+const KNIGHT_RUN = preload("res://assets/ui/loading/knight_run.png")
+const KNIGHT_LAND = preload("res://assets/ui/loading/knight_land.png")
+const MANGO = preload("res://assets/ui/loading/mango.png")
+## The warrior's stride and the mango's hop (s), and how much of each is in the air.
+const STRIDE: float = .44
+const STRIDE_AIR: float = .6
+const HOP: float = .72
+const HOP_AIR: float = .68
 
 ## Covers the screen, runs `work` behind the cover, then lifts and runs `done`.
 ## Without UI motion both run at once. With `keep_music` the music plays on underneath.
@@ -50,20 +58,36 @@ func _start(work: Callable, done: Callable) -> void:
 func _paint() -> void:
 	var size: Vector2 = cover.size;var center := Vector2(size.x * .5, size.y * .46)
 	cover.draw_texture_rect(background, Rect2(Vector2.ZERO, size), false)
-	# Small tower: five floors lighting up in turn, a crystal pulsing on top.
-	var floors: int = 5;var lit: int = int(time * 4) % (floors + 2)
-	var y: float = center.y + 34
-	for i in range(floors):
-		var w: float = 30 - i * 4;var h: float = 11
-		cover.draw_rect(Rect2(center.x - w * .5, y - h, w, h - 1), Color("4a5687"))
-		cover.draw_rect(Rect2(center.x, y - h, w * .5, h - 1), Color("6b7ab0"))
-		var on: bool = i < lit
-		cover.draw_rect(Rect2(center.x - 2, y - h * .75, 4, h * .45), Color("ffd98a") if on else Color("232a48"))
-		y -= h
-	cover.draw_primitive(PackedVector2Array([Vector2(center.x - 9, y), Vector2(center.x + 9, y), Vector2(center.x, y - 16)]),PackedColorArray([ Color("4a5687")]),PackedVector2Array())
-	var gem := Vector2(center.x, y - 26 + sin(time * 3) * 2);var pulse: float = .5 + .5 * sin(time * 4)
-	cover.draw_circle(gem, 14 + pulse * 4, Color(.8, .7, 1, .12 + pulse * .1))
-	cover.draw_colored_polygon(PackedVector2Array([gem + Vector2(0, -7), gem + Vector2(5, 0), gem + Vector2(0, 7), gem + Vector2(-5, 0)]), Color("e6d6ff"))
+	# The floor: a white bar the two stand on (both stay in place).
+	var floor_y: float = center.y + 34
+	ArenaUI.bar(cover, Rect2(center.x - 90, floor_y, 180, 6), 1.0, Color(1, 1, 1, .92), Color(1, 1, 1, .92), 1)
+	_knight(Vector2(center.x - 42, floor_y + 1))
+	_mango(Vector2(center.x + 44, floor_y + 1))
 	# Loading bar.
 	var bar := Rect2(center.x - 90, center.y + 64, 180, 6)
 	ArenaUI.bar(cover, bar, clampf(progress, 0, 1), ArenaUI.GOLD, Color("151b30"), 1)
+
+## The warrior's run: image 1 while in the air (a small lift and lean), image 2 when a foot lands
+## (a slight settle).
+func _knight(foot: Vector2) -> void:
+	var p: float = fmod(time, STRIDE) / STRIDE;var air: bool = p < STRIDE_AIR
+	var lift: float = sin(PI * p / STRIDE_AIR) * 7 if air else 0.0
+	var settle: float = sin(PI * (p - STRIDE_AIR) / (1 - STRIDE_AIR)) if not air else 0.0
+	var tex: Texture2D = KNIGHT_RUN if air else KNIGHT_LAND;var h: float = 58;var w: float = h * tex.get_width() / tex.get_height()
+	cover.draw_set_transform(foot - Vector2(0, lift), -.04 * lift / 7, Vector2(1 + .04 * settle, 1 - .05 * settle))
+	cover.draw_texture_rect(tex, Rect2(-w * .5, -h * (.97 if air else 1.0), w, h), false)
+	cover.draw_set_transform(Vector2.ZERO)
+## The mango's hop, like a slime: thinner and taller on the way up and down, squashed wide on
+## landing; one smooth deformation through the whole hop (stretch > 0, squash < 0).
+func _mango(foot: Vector2) -> void:
+	var p: float = fmod(time, HOP) / HOP;var k: float;var height: float = 0
+	if p < HOP_AIR:
+		var q: float = p / HOP_AIR;height = sin(PI * q) * 24;k = .12 * absf(cos(PI * q))
+	else:
+		var r: float = (p - HOP_AIR) / (1 - HOP_AIR);k = .12 - .34 * sin(PI * r)
+	var h: float = 46;var w: float = h * MANGO.get_width() / MANGO.get_height()
+	# A soft shadow on the floor, smaller while the mango is up.
+	cover.draw_set_transform(foot, 0, Vector2(1, .25));cover.draw_circle(Vector2.ZERO, 13 * (1 - height / 48), Color(0, 0, 0, .25));cover.draw_set_transform(Vector2.ZERO)
+	cover.draw_set_transform(foot - Vector2(0, height), 0, Vector2(1 - k * .8, 1 + k))
+	cover.draw_texture_rect(MANGO, Rect2(-w * .5, -h * .93, w, h), false)
+	cover.draw_set_transform(Vector2.ZERO)
