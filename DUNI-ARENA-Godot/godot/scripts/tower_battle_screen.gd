@@ -49,6 +49,7 @@ func _ready() -> void:
 	ArenaUI.bind(next_button,_return_map)
 	next_button.text="탐험 지도로"
 	character_debug_row.hide()
+	navigation_row.add_child(ArtifactWindow.button(func():return guild.state))
 	management_button=ArenaUI.nav_button("guild",_open_management);navigation_row.add_child(management_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);navigation_row.add_child(menu_button)
 	TutorialTargets.add("wallet",room_hud);TutorialTargets.add("guild_button",management_button);TutorialTargets.add("battle_menu",menu_button);TutorialTargets.add("to_map_button",next_button)

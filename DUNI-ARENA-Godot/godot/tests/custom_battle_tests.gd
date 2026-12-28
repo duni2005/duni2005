@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);await codex_grow_cut(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);await codex_grow_cut(tree);await artifacts(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -1643,7 +1643,7 @@ func items_0940(tree: SceneTree) -> void:
 	var loaded: SaveLoadResult=SaveSnapshotLoader.restore(doc)
 	verify(loaded.ok() and loaded.run.gold==gold_before+260 and loaded.run.inventory.all(func(i):return String(i.kind)!="woodSword+staff"),"v6 save: removed combination refunded 260 G")
 	verify(loaded.ok() and loaded.run.item_notice.contains("마검") and loaded.run.item_notice.contains("260 G"),"one-time notice names the item and the gold")
-	verify(SaveMigrator.CURRENT_VERSION==19,"save version 19")
+	verify(SaveMigrator.CURRENT_VERSION==20,"save version 20")
 
 ## 0.95: fifty more items (ten per grade) and their twenty statuses.
 func _spec(skill: StringName,kind: StringName,tags: Array) -> Dictionary:return {"key":&"basic","skill":skill,"kind":kind,"base":0.0,"ratio":1.0,"tags":tags,"label":""}
@@ -4920,6 +4920,33 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 아티펙트: granted once each, kept in saves (older saves start with none); 작은 금 목걸이 pays on
+## each floor entered, 사파이어 원석 and 저울 lift the side's attack; the window lists them.
+func artifacts(tree: SceneTree) -> void:
+	var A:=ArtifactCatalog;var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
+	verify(A.DEFS.size()==3 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티펙트: 3, each with a grade, effect and story")
+	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티펙트: granted once; unknown ids refused")
+	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"art",1).document))
+	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc.duplicate(true))
+	verify(back.ok() and back.run.artifacts==[String(A.NECKLACE)],"아티펙트: kept in the save")
+	var old: Dictionary=doc.duplicate(true);old.schema_version=19;old.run.erase("artifacts")
+	back=SaveSnapshotLoader.restore(old);verify(back.ok() and back.run.artifacts.is_empty(),"a v19 save loads with no 아티펙트")
+	var bad: Dictionary=doc.duplicate(true);bad.run.artifacts=["nope"];verify(not SaveSnapshotLoader.restore(bad).ok(),"a save naming an unknown 아티펙트 is rejected")
+	run.tower.phase=&"route";run.tower.unlocked_floor=1;var gold: int=run.gold
+	verify(t.ascend() and run.gold==gold+150 and A.round_gold(run)==300,"작은 금 목걸이: +150 G on entering a floor (대전: 300 a round)")
+	# 사파이어 원석: +0.5% per token. 저울: 2 out, 2 living waiting.
+	var g:=GuildManager.new(RunState.new());for k in range(4):g.create_member(0)
+	var b:=duel(tree,[[0,0,Vector2(120,300)],[0,0,Vector2(120,500)],[0,1,Vector2(650,400)]]);var mine: Array=b.units.filter(func(u):return u.team==0)
+	g.state.tokens=10;A.grant(g.state,A.SAPPHIRE)
+	verify(is_equal_approx(A.attack_factor(g,mine),1.05),"사파이어 원석: 10 tokens, attack +5%")
+	A.grant(g.state,A.SCALES)
+	verify(is_equal_approx(A.attack_factor(g,mine),1.05*1.085),"저울: 2 out and 2 waiting, attack +8.5%")
+	verify(is_equal_approx(A.attack_factor(g,mine.slice(0,1)),1.05),"저울: 1 out and 3 waiting, no bonus")
+	b.free()
+	var w:=ArtifactWindow.open(tree,run);await tree.process_frame
+	var cells: Array=w.grid.get_children()
+	verify(cells.size()>=ArtifactWindow.MIN_CELLS and cells[0].id==String(A.NECKLACE) and cells[0].picked and cells.slice(1).all(func(x):return x.id.is_empty()),"아티펙트 창: owned first, then empty cells; the first is shown")
+	w.closed.emit();await tree.process_frame
 ## 도감: scrolling while a tab's cards grow in cuts the entrance short; every card lands at full size.
 func codex_grow_cut(tree: SceneTree) -> void:
 	var was: bool=UiMotion.enabled;UiMotion.enabled=true

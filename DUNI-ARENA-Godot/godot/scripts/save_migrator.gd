@@ -23,8 +23,8 @@ extends RefCounted
 ## v17: recruit rooms can be locked for the next one (0.115.9).
 ## v18: 모집 강화 keeps a gauge toward the next odds level (0.116.172).
 ## v19: the run keeps a 길드 계획 (planned unit types) (0.116.175).
-const CURRENT_VERSION=19
-const MIGRATION_LABEL="guild-plan-v19"
+const CURRENT_VERSION=20
+const MIGRATION_LABEL="artifacts-v20"
 static func prepare(value: Variant) -> SaveLoadResult:
 	if not value is Dictionary or not SaveValueCodec.integer(value.get("schema_version")):
 		return SaveLoadResult.failure(SaveLoadResult.Code.VALIDATION_ERROR,"schema_required")
@@ -47,6 +47,7 @@ static func prepare(value: Variant) -> SaveLoadResult:
 	if int(document.schema_version)==16:document=v16_to_v17(document)
 	if int(document.schema_version)==17:document=v17_to_v18(document)
 	if int(document.schema_version)==18:document=v18_to_v19(document)
+	if int(document.schema_version)==19:document=v19_to_v20(document)
 	if int(document.schema_version)!=CURRENT_VERSION:return SaveLoadResult.failure(SaveLoadResult.Code.UNSUPPORTED_VERSION,"unsupported_schema")
 	var result:=SaveLoadResult.new();result.document=document;return result
 ## Levels become the experience that reaches them, runs start without sortie upgrades, and a
@@ -228,6 +229,10 @@ static func v17_to_v18(source: Dictionary) -> Dictionary:
 static func v18_to_v19(source: Dictionary) -> Dictionary:
 	var document: Dictionary=source.duplicate(true);document.schema_version=19;document.migration_version=MIGRATION_LABEL
 	if document.get("run") is Dictionary and not document.run.has("guild_plan"):document.run["guild_plan"]=[]
+	return document
+static func v19_to_v20(source: Dictionary) -> Dictionary:
+	var document: Dictionary=source.duplicate(true);document.schema_version=20;document.migration_version=MIGRATION_LABEL
+	if document.get("run") is Dictionary and not document.run.has("artifacts"):document.run["artifacts"]=[]
 	return document
 ## "아이템 개편으로 사라진 조합 아이템 2개를 회수하고 520 G를 돌려드렸습니다." (empty when nothing changed)
 static func refund_notice(kinds: Array,gold: int) -> String:

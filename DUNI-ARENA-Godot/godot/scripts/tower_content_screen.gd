@@ -85,6 +85,7 @@ func _ready() -> void:
 	column=VBoxContainer.new();margin.add_child(column)
 	var top:=HBoxContainer.new();top.custom_minimum_size.y=44;column.add_child(top)
 	heading=Label.new();heading.add_theme_font_override("font",ArenaUI.heading_font());heading.add_theme_font_size_override("font_size",19);heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.clip_text=true;top.add_child(heading);TitleFx.attach(heading).play()
+	top.add_child(ArtifactWindow.button(func():return controller.guild.state))
 	guild_button=ArenaUI.nav_button("guild",_open_guild);top.add_child(guild_button)
 	menu_button=ArenaUI.nav_button("menu",_open_menu);top.add_child(menu_button);TutorialTargets.add("content_menu",menu_button)
 	wallet=WalletBar.new();wallet.guild=controller.guild;column.add_child(wallet)

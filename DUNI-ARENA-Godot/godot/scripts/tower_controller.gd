@@ -115,6 +115,8 @@ func can_ascend() -> bool:
 func ascend() -> bool:
 	if not can_ascend():return false
 	guild.state.strategy_progress.current_depth+=1
+	# 작은 금 목걸이: gold on entering the floor.
+	guild.state.gold+=ArtifactCatalog.floor_gold(guild.state)
 	guild.state.tower.current_chapter=guild.state.tower.map.floors[current_floor()].chapter_index
 	_autosave();changed.emit();return true
 func start_battle(plan: DeploymentPlan,manager: BattleManager) -> bool:

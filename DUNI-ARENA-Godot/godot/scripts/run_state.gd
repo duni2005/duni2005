@@ -37,6 +37,8 @@ var last_card_loadout: Array[int] = []
 var recruit_lock: Array = []
 ## 길드 계획: unit types the player plans to gather (GuildPlanWindow), at most GuildPlanWindow.SLOTS.
 var guild_plan: Array[int] = []
+## 아티펙트 owned this run (ArtifactCatalog ids).
+var artifacts: Array[String] = []
 var recruit_lock_room: String = ""
 ## Sortie upgrades bought this run (see GrowthRules.sortie_limit).
 var sortie_level: int = 0

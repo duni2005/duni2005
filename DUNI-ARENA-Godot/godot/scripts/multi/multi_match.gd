@@ -170,6 +170,8 @@ func _open_round() -> void:
 			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick)
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
+		# 작은 금 목걸이: gold as the round starts.
+		state.gold += ArtifactCatalog.round_gold(state)
 		# 모집 강화: every round fills the gauge with 100 x (round x 2) G for free.
 		GrowthRules.fill_odds(state, ROUND_ODDS_GAUGE * round_no * 2)
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
