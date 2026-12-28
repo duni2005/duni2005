@@ -4925,6 +4925,7 @@ func loadout_drag_cleared(tree: SceneTree) -> void:
 	verify(panel.flights.held.size()==1,"a dragged card is drawn on the overlay")
 	panel.hide();await tree.process_frame;await tree.process_frame
 	verify(panel.flights.held.is_empty(),"the loadout closed: the dragged card leaves the overlay")
+	verify(ResultLines.style("유닛 손실 3명")[0]=="dead_unit" and ArenaIcon.texture("result_flag")!=null and ArenaIcon.texture("result_flag").resource_path.ends_with(".png"),"defeat: 유닛 손실 skull, 결과 확인 flag art")
 	panel.queue_free()
 	# The shop's 강화 tab fits a 360x740 phone without scrolling.
 	var root: Window=tree.root;var old: Vector2i=root.size;root.size=Vector2i(360,740)

@@ -19,7 +19,7 @@ const GROUND = preload("res://assets/ui/loading/ground.png")
 ## The ground: a third of the strip shows (GROUND_VIEW px wide), scrolling left at GROUND_SPEED
 ## px/s so the two seem to run; its ends fade out over GROUND_FADE of the view.
 const GROUND_VIEW: float = 136
-const GROUND_SPEED: float = 70
+const GROUND_SPEED: float = 110
 const GROUND_FADE: float = .3
 ## The strip's ground line, as a share of its height from the top.
 const GROUND_LINE: float = .836
