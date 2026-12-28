@@ -39,10 +39,12 @@ static func button(callback: Callable) -> Button:
 
 ## A recruit candidate's highlight over its card, in the card's own shape: a pulsing rim with a
 ## soft outer glow, light spilling past the top and bottom edges and motes rising along the
-## sides. Gold when planned, white when owned. Nothing is drawn over the card's middle, so the
+## sides. Nothing reaches more than REACH px past the card (the room leaves that much room, so
+## no clipping parent cuts it). Gold when planned, white when owned. Nothing is drawn over the card's middle, so the
 ## name, icon and text stay clear.
 class Glow extends Control:
 	const MOTES: int = 14
+	const REACH: float = 9
 	var t: float = 0
 	var col: Color
 	func _init(rim: Color = PLANNED) -> void:col = rim;name = "PlanGlow";mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -51,11 +53,11 @@ class Glow extends Control:
 		var pulse: float = .7 + .3 * sin(t * 3.2);var r: int = ArenaUI.RADIUS_CARD;var card := Rect2(Vector2.ONE, size - Vector2.ONE * 2)
 		var bright: Color = col.lightened(.25)
 		# Outer glow: rounded rings in the card's shape, fading outwards.
-		for i in range(6):
-			var grow: float = 2 + i * 2.5
-			draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, (.42 - i * .065) * pulse), int(r + grow), 3), card.grow(grow))
+		for i in range(5):
+			var grow: float = 1.5 + i * 1.6
+			draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, (.42 - i * .075) * pulse), int(r + grow), 2), card.grow(grow))
 		# Light spilling out past the top and bottom edges.
-		var spill: float = 20;var inset: float = r
+		var spill: float = REACH;var inset: float = r
 		for edge in [0, 1]:
 			var y0: float = card.position.y if edge == 0 else card.end.y;var y1: float = y0 - spill if edge == 0 else y0 + spill
 			draw_polygon(PackedVector2Array([Vector2(card.position.x + inset, y0), Vector2(card.end.x - inset, y0), Vector2(card.end.x - inset * .4, y1), Vector2(card.position.x + inset * .4, y1)]),
@@ -66,14 +68,14 @@ class Glow extends Control:
 		# Motes rising along both sides, and a few twinkling past the top and bottom.
 		for i in range(MOTES):
 			var phase: float = fposmod(t * (.32 + .05 * (i % 4)) + i * .618, 1.0)
-			var side: float = card.position.x + (-4 + 7 * fposmod(i * .37, 1.0) if i % 2 == 0 else card.size.x + 4 - 7 * fposmod(i * .37, 1.0))
-			var p := Vector2(side + sin(t * 2 + i) * 2, card.end.y + 6 - phase * (card.size.y + 18))
+			var side: float = card.position.x + (-2 + 6 * fposmod(i * .37, 1.0) if i % 2 == 0 else card.size.x + 2 - 6 * fposmod(i * .37, 1.0))
+			var p := Vector2(side + sin(t * 2 + i) * 1.5, card.end.y + 3 - phase * (card.size.y + 6))
 			var a: float = sin(phase * PI) * .9;var k: float = 1.4 + (i % 3) * .6
 			draw_circle(p, k * 2.6, Color(col, a * .25));draw_circle(p, k, Color(bright, a))
 		for i in range(6):
 			var tw: float = .5 + .5 * sin(t * 4 + i * 1.7);var top: bool = i < 3
-			var p := Vector2(card.position.x + card.size.x * (.25 + .25 * (i % 3)), card.position.y - 7 if top else card.end.y + 7)
-			var k: float = 2.5 * tw
+			var p := Vector2(card.position.x + card.size.x * (.25 + .25 * (i % 3)), card.position.y - 4 if top else card.end.y + 4)
+			var k: float = 2.2 * tw
 			draw_line(p - Vector2(k * 2, 0), p + Vector2(k * 2, 0), Color(1, 1, 1, .8 * tw), 1.2, true);draw_line(p - Vector2(0, k * 2), p + Vector2(0, k * 2), Color(1, 1, 1, .8 * tw), 1.2, true)
 			draw_circle(p, k, Color(bright, .7 * tw))
 

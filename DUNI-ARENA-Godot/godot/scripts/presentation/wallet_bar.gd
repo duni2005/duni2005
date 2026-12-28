@@ -66,7 +66,7 @@ const BIG_GAIN: Dictionary={"gold":100,"gem":2}
 var lands: Dictionary={}
 var floats: Array[Dictionary]=[]
 var _paint_state: Array=[]
-var _panel_style: StyleBoxFlat
+var _panel_style: StyleBox
 func anchor(kind: String) -> Vector2:
 	var offset: Vector2=(Vector2(18,21) if kind=="gold" else Vector2(size.x*.30+16,21)) if compact else Vector2(18,16) if kind=="gold" else Vector2(size.x*.30+16,16)
 	return ArenaUI.control_center(self)-size*.5+offset
@@ -131,7 +131,7 @@ func advance_view(dt: float) -> void:
 	if state!=_paint_state:_paint_state=state;queue_redraw()
 func _draw() -> void:
 	if guild==null:return
-	if _panel_style==null:_panel_style=ArenaUI.card_style(Color("4a5680"),Color("141b2d"))
+	if _panel_style==null:_panel_style=ArenaUI.frame(ArenaUI.card_style(Color("4a5680"),Color("141b2d")))
 	if compact:_draw_compact();_draw_trials();return
 	draw_style_box(_panel_style,Rect2(0,0,size.x,68))
 	var font: Font=get_theme_default_font();var numbers: Font=ArenaUI.numbers_font();var w: float=size.x*.30

@@ -120,8 +120,9 @@ static func rim_shade(c: Color) -> Color:
 	return Color(Color.from_hsv(fposmod(c.h+shift,1.0),minf(1,c.s*1.1),c.v*.68),c.a)
 ## The rounded border of `rect` (`width` wide, inside the rect) as a closed polyline coloured from
 ## `top` down to `rim_shade(top)`.
-static func rim_line(rect: Rect2,radius: float,width: float,top: Color) -> Array:
-	var r: Rect2=rect.grow(-width*.5);var points:=PackedVector2Array();var colors:=PackedColorArray();var bottom: Color=rim_shade(top)
+static func rim_line(rect: Rect2,radius: float,width: float,top: Color,bottom: Color=Color(0,0,0,0)) -> Array:
+	if bottom.a<=0:bottom=rim_shade(top)
+	var r: Rect2=rect.grow(-width*.5);var points:=PackedVector2Array();var colors:=PackedColorArray()
 	# A point every ~4px, so a large window's round corners stay round (72 points cut them flat).
 	var steps: int=clampi(int((r.size.x+r.size.y)*2/4.0),72,600)
 	for i in range(steps+1):
@@ -244,9 +245,11 @@ static func window_style(rim: Color=WINDOW_RIM,fill: Color=PANEL) -> StyleBoxFla
 	s.shadow_color=Color(0,0,0,.55);s.shadow_size=22;s.shadow_offset=Vector2(0,8)
 	for side in ["left","right","top","bottom"]:s.set("content_margin_"+side,16)
 	return s
-## Flat card surface (sections inside a page or window).
+## Flat card surface (sections inside a page or window). A given line is a soft 2px light rim
+## (a little lighter than asked, so it reads); wrap it in `frame` for the rim's gradient and the
+## face's shade.
 static func card_style(line: Color=CARD_LINE,fill: Color=SURFACE) -> StyleBoxFlat:
-	var s:=box(fill,line);s.set_corner_radius_all(RADIUS_CARD);s.set_border_width_all(0 if line==CARD_LINE else 1)
+	var s:=box(fill,line if line==CARD_LINE else line.lightened(.1));s.set_corner_radius_all(RADIUS_CARD);s.set_border_width_all(0 if line==CARD_LINE else 2)
 	for side in ["left","right"]:s.set("content_margin_"+side,12)
 	for side in ["top","bottom"]:s.set("content_margin_"+side,10)
 	return s

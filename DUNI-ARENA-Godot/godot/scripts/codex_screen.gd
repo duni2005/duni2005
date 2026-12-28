@@ -101,7 +101,7 @@ func _ready() -> void:
 	show_tab("unit")
 
 func _build_detail(wide: bool) -> void:
-	detail = PanelContainer.new();detail.name = "Detail";detail.add_theme_stylebox_override("panel", ArenaUI.card_style(Color("4b5a86"), Color("121a2c")))
+	detail = PanelContainer.new();detail.name = "Detail";detail.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style(Color("4b5a86"), Color("121a2c"))))
 	detail.custom_minimum_size = Vector2(340, 0) if wide else Vector2(0, 214);body.add_child(detail)
 	var box := VBoxContainer.new();box.add_theme_constant_override("separation", 6);detail.add_child(box)
 	var top := HBoxContainer.new();top.add_theme_constant_override("separation", 10);box.add_child(top)

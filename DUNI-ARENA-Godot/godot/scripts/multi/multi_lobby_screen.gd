@@ -99,7 +99,7 @@ func _render_room() -> void:
 
 ## One place in the room: the player's icon and name with its tag (방장 · 나 · 봇), or 빈 자리.
 func _slot(i: int) -> PanelContainer:
-	var box := PanelContainer.new();box.custom_minimum_size.y = 56;box.add_theme_stylebox_override("panel", ArenaUI.card_style())
+	var box := PanelContainer.new();box.custom_minimum_size.y = 56;box.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style()))
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 10);box.add_child(row)
 	if i >= net.roster.size():
 		var empty := Label.new();empty.text = "빈 자리";empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL;empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;empty.add_theme_color_override("font_color", ArenaUI.MUTED);row.add_child(empty)

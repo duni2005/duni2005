@@ -9,6 +9,7 @@ extends StyleBox
 var face: StyleBoxFlat
 var outline: StyleBoxFlat
 var sheen: StyleBoxFlat
+var shade: StyleBoxFlat
 var lit: float = 1.0
 ## Extra outline under a flat surface (a window, a card or chip without a lip): its bottom edge
 ## reads 2px thicker than the sides, a quiet hint of depth.
@@ -23,6 +24,7 @@ static func wrap(flat: StyleBoxFlat, strength: float = 1.0) -> ArenaFrame:
 	if lip > 0:f.set_content_margin(SIDE_TOP, flat.get_margin(SIDE_TOP) - lip * .5);f.set_content_margin(SIDE_BOTTOM, flat.get_margin(SIDE_BOTTOM) + lip * .5)
 	f.outline = StyleBoxFlat.new();f.outline.draw_center = false;f.outline.border_color = Color("070b12", .9);f.outline.set_border_width_all(2)
 	f.sheen = StyleBoxFlat.new();f.sheen.draw_center = false;f.sheen.border_blend = true
+	f.shade = StyleBoxFlat.new();f.shade.draw_center = false;f.shade.border_blend = true
 	return f
 
 ## A button's lip (a short hard shadow straight down); a window's soft drop shadow is not one.
@@ -54,12 +56,13 @@ func _draw(item: RID, rect: Rect2) -> void:
 		var body: Rect2 = rect;body.size.y -= lip
 		if flat:
 			# The coloured rim's darker partner shows under the face as the thicker bottom edge.
-			outline.draw_center = true;outline.bg_color = ArenaUI.rim_shade(face.border_color);outline.border_color = outline.bg_color;outline.set_corner_radius_all(radius);outline.set_border_width_all(0)
+			outline.draw_center = true;outline.bg_color = _flat_rim(face.border_color);outline.border_color = outline.bg_color;outline.set_corner_radius_all(radius);outline.set_border_width_all(0)
 			outline.draw(item, rect);outline.set_border_width_all(2);body.size.y -= BASE
 		face.draw(item, body)
-		var edge: Array = ArenaUI.rim_line(body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom), radius, bw, face.border_color)
+		var edge: Array = ArenaUI.rim_line(body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom), radius, bw, face.border_color, _flat_rim(face.border_color) if flat else Color(0, 0, 0, 0))
 		RenderingServer.canvas_item_add_polyline(item, edge[0], edge[1], bw, true)
 		r = body.grow_individual(face.expand_margin_left, face.expand_margin_top, face.expand_margin_right, face.expand_margin_bottom).grow(-bw)
+		if flat:_shade(item, r, maxi(0, radius - bw))
 		_sheen(item, r, maxi(0, radius - bw));return
 	# An opaque face sits on a filled shape of the outline colour, so the outline meets the face
 	# and its lip with no seam; a see-through face gets a ring.
@@ -71,7 +74,16 @@ func _draw(item: RID, rect: Rect2) -> void:
 	if solid:outline.draw(item, outer)
 	face.draw(item, inner)
 	if not solid:outline.draw(item, outer)
+	if flat:_shade(item, r, radius)
 	_sheen(item, r, radius)
+
+## A flat surface's rim keeps its own hue down to the bottom, only darker (a button's turns).
+func _flat_rim(c: Color) -> Color:return Color(c.darkened(.32), c.a)
+## A flat surface (a window, card or panel; not a button) darkens softly towards its bottom.
+func _shade(item: RID, r: Rect2, radius: int) -> void:
+	if lit <= 0 or face.bg_color.a < .5 or r.size.y < 16:return
+	shade.set_corner_radius_all(maxi(0, radius));shade.border_width_bottom = int(r.size.y * .6)
+	shade.border_color = Color(0, 0, 0, .24 * minf(1, lit));shade.bg_color = Color(0, 0, 0, 0);shade.draw(item, r)
 
 ## Top half: a light band fading down into the face.
 func _sheen(item: RID, r: Rect2, radius: int) -> void:

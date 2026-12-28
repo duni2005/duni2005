@@ -102,7 +102,7 @@ func _promote() -> void:
 	promoted.emit({"kind":"promotion", "key":"promote:%s:%d" % [member.member_id, member.stars], "title":controller.guild.definition(member.unit_type_id).display_name, "type":member.unit_type_id, "stars":member.stars, "slots":GuildMemberCombatStats.equipment_limit(member), "level":member.level, "point":point})
 ## What each star adds (GrowthRules), as a table: gain per row, one column per star.
 static func _bonus_box() -> PanelContainer:
-	var box := PanelContainer.new();box.add_theme_stylebox_override("panel", ArenaUI.card_style(Color(ArenaUI.GOLD, .4)))
+	var box := PanelContainer.new();box.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style(Color(ArenaUI.GOLD, .4))))
 	var grid := GridContainer.new();grid.columns = 3;grid.add_theme_constant_override("h_separation", 12);grid.add_theme_constant_override("v_separation", 4);box.add_child(grid)
 	var rows: Array = [["", "★1", "★2"]]
 	for row in [["최대 HP · 피해", GrowthRules.star_bonus], ["방어력", GrowthRules.star_defense_bonus], ["공격속도", GrowthRules.star_attack_speed], ["이동속도", GrowthRules.star_speed]]:

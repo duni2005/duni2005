@@ -228,3 +228,11 @@ CLAUDE.md의 "스크롤 금지" 규칙(진짜 목록만 스크롤)이 이 문서
 ## Recruit cards (길드원 모집)
 
 - The unit's 시너지 are a column: each emblem against the left edge with its name beside it. Wide cards put that column to the right of the unit icon.
+
+## 마감 품질 (틀 · 글자 · 효과)
+
+- 둥근 틀 뒤에 직각 배경을 깔지 않는다. 방 탭 안에 들어가는 패널은 배경을 비워서 방의 둥근 틀이 보이게 한다.
+- 글자와 제목 뒤 영어 워터마크는 자기 틀 안에 들어가야 한다. 워터마크는 제목 높이에 맞춰 줄이고 제목 글자 뒤에 놓는다. 이름이 길면 글자를 줄이거나 가로로 좁혀서 카드 밖으로 나가지 않게 한다.
+- 빛·테두리 효과는 스크롤이나 틀에 잘리지 않게 한다. 효과가 카드 밖으로 나가는 거리(`GuildPlanWindow.Glow.REACH`)만큼 둘레에 여백을 둔다.
+- 밝은 외곽선 틀(`card_style(선 색)`)은 2px 부드러운 선으로 그리고, 지정 색보다 조금 밝게 한다. 반드시 `ArenaUI.frame`으로 감싼다. 아래로 갈수록 같은 색이 조금 어두워지고, 안쪽 바탕도 아래로 갈수록 은은하게 어두워진다.
+- 눌린(선택된) 카드는 몇 px 내려가므로, 카드 줄 높이는 카드보다 조금 크게 잡는다.

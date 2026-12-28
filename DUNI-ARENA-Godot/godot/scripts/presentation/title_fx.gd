@@ -68,11 +68,17 @@ func _draw() -> void:
 	var o: Array = _text_origin();var at: Vector2 = o[0];var text_w: float = o[1]
 	var k: float = Motion.out_quint(Motion.phase(age, WATERMARK_DELAY, WATERMARK_TIME))
 	if not word.is_empty():
-		var px: int = int(clampf(size.y * watermark_scale, 34, 96))
+		# Sized and placed to stay inside the title's own box: it never pokes out of the window
+		# or past a rounded corner.
+		# A left-aligned title has it just after its text (shrunk to fit what is left of the box).
+		var px: int = int(clampf(size.y * minf(watermark_scale, 1.25), 24, 80))
+		var centered: bool = label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER
 		var word_w: float = ArenaUI.numbers_font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var center := Vector2(at.x + text_w * .5 if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else at.x + word_w * .5 - 6, at.y - px * .2)
+		var room: float = size.x - (at.x + text_w + 12) - 8
+		if not centered and word_w > room and room > 40:px = maxi(18, int(px * room / word_w));word_w = ArenaUI.numbers_font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var center := Vector2(at.x + text_w * .5 if centered or room <= 40 else at.x + text_w + 12 + word_w * .5, size.y * .5)
 		# Counter-motion: the title rises, the word settles down and to the left.
-		TypeArt.watermark(self, word, center + Vector2(28 * (1 - k), -10 * (1 - k)), px, Color(1, 1, 1, watermark_alpha * k), lerpf(-.38, -.2, k), 8 * (1 - k))
+		TypeArt.watermark(self, word, center + Vector2(28 * (1 - k), -4 * (1 - k)), px, Color(1, 1, 1, watermark_alpha * k), lerpf(-.38, -.2, k), 8 * (1 - k))
 	if rule:
 		var y: float = size.y - 1
 		TypeArt.rule(self, Vector2(size.x * .5, y), size.x * .5, Motion.phase(age, .1, Motion.ENTER), rule_color)

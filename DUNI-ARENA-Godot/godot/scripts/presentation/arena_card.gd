@@ -739,8 +739,14 @@ func _synergy_column(top: float,r: float,font_size: int,x: float=5) -> float:
 	for i in range(synergies.size()):
 		var key: StringName=synergies[i];var y: float=top+r+i*row;var n: String=SynergyCatalog.name_of(key)
 		SynergyCatalog.draw_badge(self,Vector2(x+r,y),r,key,not sold)
-		var fs: int=fit_size(n,font_size,size.x-x-r*2-6)
-		draw_string(font,Vector2(x+r*2+3,y+fs*.36),n,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
+		# Measured in the font it is drawn in; a name still too long after shrinking is narrowed,
+		# never drawn past the card's edge.
+		var room: float=size.x-x-r*2-6;var fs: int=font_size
+		while fs>8 and font.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>room:fs-=1
+		var squeeze: float=minf(1,room/maxf(1,font.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x))
+		draw_set_transform(Vector2(x+r*2+3,y+fs*.36),0,Vector2(squeeze,1))
+		draw_string(font,Vector2.ZERO,n,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(SynergyCatalog.color_of(key).lightened(.3),.5 if sold else 1.0))
+		draw_set_transform(Vector2.ZERO)
 	return top+synergies.size()*row
 ## The unit's synergies as small emblems stacked downward from (x, y).
 func _synergy_marks(x: float,y: float,faded: bool) -> void:

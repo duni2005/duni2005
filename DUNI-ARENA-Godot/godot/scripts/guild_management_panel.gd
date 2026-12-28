@@ -66,6 +66,8 @@ func _ready() -> void:
  # Inside a room's tab the room already keeps the safe margin.
  if not window is AcceptDialog:
   for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,0)
+  # The room's rounded frame shows through (no square backdrop at its corners).
+  add_theme_stylebox_override("panel",StyleBoxEmpty.new())
  if window is AcceptDialog:
   window.borderless=true;window.get_ok_button().hide();window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
   var heading:=HBoxContainer.new();heading.custom_minimum_size.y=44;column.add_child(heading)
@@ -83,8 +85,8 @@ func _ready() -> void:
  page_frame=PanelContainer.new();page_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(page_frame)
  # Inside a room's tab the page sits in the room's own frame: tighter margins, compact summary.
  var embedded: bool=not window is AcceptDialog
- var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=6 if embedded else 12;style.content_margin_right=6 if embedded else 12;style.content_margin_top=3 if embedded else 14;style.content_margin_bottom=3 if embedded else 12;page_frame.add_theme_stylebox_override("panel",style)
- var content:=VBoxContainer.new();content.add_theme_constant_override("separation",4 if embedded else 6);page_frame.add_child(content)
+ var style: StyleBoxFlat=ArenaUI.card_style(ArenaUI.BORDER,ArenaUI.PANEL);style.content_margin_left=6 if embedded else 12;style.content_margin_right=6 if embedded else 12;style.content_margin_top=3 if embedded else 14;style.content_margin_bottom=3 if embedded else 12;page_frame.add_theme_stylebox_override("panel",ArenaUI.frame(style))
+ var content:=VBoxContainer.new();content.add_theme_constant_override("separation",2 if embedded else 6);page_frame.add_child(content)
  if prebattle_room!=null:
   var row:=HBoxContainer.new();content.add_child(row)
   var labels:=VBoxContainer.new();labels.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(labels)
@@ -281,7 +283,7 @@ func render() -> void:
  if guild.get_member(selected_member_id)==null:selected_member_id=guild.all_members()[0].member_id if not guild.all_members().is_empty() else ""
  for key in tabs:tabs[key].button_pressed=key==active_tab
  var main_list: bool=active_tab=="guild"
- roster_scroll.custom_minimum_size.y=220 if main_list else 92 if get_window() is AcceptDialog else 88
+ roster_scroll.custom_minimum_size.y=220 if main_list else 92
  roster_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if main_list else ScrollContainer.SCROLL_MODE_AUTO
  roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_SHRINK_BEGIN
  roster_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL if main_list else Control.SIZE_FILL

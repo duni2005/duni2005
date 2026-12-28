@@ -42,7 +42,7 @@ func _ready() -> void:
 	members = HBoxContainer.new();members.add_theme_constant_override("separation", 4);strip.add_child(members)
 	var list := ScrollContainer.new();list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;list.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(list)
 	grid = GridContainer.new();grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6);list.add_child(grid)
-	var box := PanelContainer.new();box.add_theme_stylebox_override("panel", ArenaUI.card_style(Color("4b5a86"), Color("121a2c")));column.add_child(box)
+	var box := PanelContainer.new();box.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style(Color("4b5a86"), Color("121a2c"))));column.add_child(box)
 	detail = VBoxContainer.new();detail.add_theme_constant_override("separation", 4);box.add_child(detail)
 	get_viewport().size_changed.connect(_layout);_layout();render()
 	if UiMotion.enabled:panel.modulate.a = 0;create_tween().tween_property(panel, "modulate:a", 1.0, .18)

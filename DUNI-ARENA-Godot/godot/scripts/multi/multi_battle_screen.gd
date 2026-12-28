@@ -83,13 +83,13 @@ func _build_result_page() -> void:
 	foes_row = HBoxContainer.new();foes_row.name = "Foes";foes_row.alignment = BoxContainer.ALIGNMENT_CENTER;foes_row.add_theme_constant_override("separation", 14);column.add_child(foes_row)
 	result_art = ResultArt.new();result_art.custom_minimum_size = Vector2(260, 150);column.add_child(result_art)
 	var box_center := CenterContainer.new();column.add_child(box_center)
-	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 14;style.content_margin_right = 14;style.content_margin_top = 6;style.content_margin_bottom = 6;box.add_theme_stylebox_override("panel", style);box_center.add_child(box)
+	var box := PanelContainer.new();box.custom_minimum_size = Vector2(240, 0);var style := ArenaUI.card_style();style.content_margin_left = 14;style.content_margin_right = 14;style.content_margin_top = 6;style.content_margin_bottom = 6;box.add_theme_stylebox_override("panel", ArenaUI.frame(style));box_center.add_child(box)
 	var lines := VBoxContainer.new();lines.alignment = BoxContainer.ALIGNMENT_CENTER;box.add_child(lines)
 	result_lines = ResultLines.label(14);lines.add_child(result_lines)
 	# result_label keeps the plain text (the box shows it with icons and colours).
 	column.add_child(result_scroll);result_scroll.hide();column.add_child(result_actions)
 	next_button.custom_minimum_size.x = 160;ArenaUI.with_icon(next_button, "play", 14, true)
-	watch_bar = PanelContainer.new();watch_bar.name = "WatchBar";watch_bar.z_index = 60;watch_bar.add_theme_stylebox_override("panel", ArenaUI.card_style());add_child(watch_bar);watch_bar.hide()
+	watch_bar = PanelContainer.new();watch_bar.name = "WatchBar";watch_bar.z_index = 60;watch_bar.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style()));add_child(watch_bar);watch_bar.hide()
 	watch_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);watch_bar.offset_left = 8;watch_bar.offset_right = -8;watch_bar.offset_bottom = -8;watch_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var bar := VBoxContainer.new();bar.add_theme_constant_override("separation", 6);watch_bar.add_child(bar)
 	watch_label = Label.new();watch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;watch_label.clip_text = true;watch_label.add_theme_font_size_override("font_size", 14);bar.add_child(watch_label)

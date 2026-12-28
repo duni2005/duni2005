@@ -263,11 +263,14 @@ func render_recruit(node: RoomState) -> void:
 	var grid:=GridContainer.new();grid.name="Candidates";grid.columns=TowerContentService.RECRUIT_SLOTS;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var gap: int=10 if view.x>=600 else 5
 	grid.add_theme_constant_override("h_separation",gap);grid.add_theme_constant_override("v_separation",10)
-	var center:=CenterContainer.new();content_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
+	# Room round the cards for a highlight's glow (GuildPlanWindow.Glow.REACH): the scroll would cut it.
+	var reach: int=int(GuildPlanWindow.Glow.REACH);var room_box:=MarginContainer.new()
+	for side in ["left","right","top","bottom"]:room_box.add_theme_constant_override("margin_"+side,reach)
+	var center:=CenterContainer.new();content_box.add_child(room_box);room_box.add_child(center);center.add_child(grid);TutorialTargets.add("recruit_panel",grid)
 	# The recruit grade odds (모집 강화 level), then reroll centred under the recruit cards.
 	content_box.add_child(GradeOddsRow.units(GrowthRules.recruit_odds(controller.guild.state)))
 	var reroll_row:=HBoxContainer.new();reroll_row.alignment=BoxContainer.ALIGNMENT_CENTER;reroll_row.add_theme_constant_override("separation",12);content_box.add_child(reroll_row)
-	var width: float=minf(170,(minf(940,view.x)-46-gap*4)/TowerContentService.RECRUIT_SLOTS);var height: float=clampf(view.y-560,190,250)
+	var width: float=minf(170,(minf(940,view.x)-46-reach*2-gap*4)/TowerContentService.RECRUIT_SLOTS);var height: float=clampf(view.y-560,190,250)
 	for offer in node.recruit.offers:
 		var data: UnitData=controller.guild.definition(offer.unit_type_id)
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",6);grid.add_child(cell)
