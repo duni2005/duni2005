@@ -2,6 +2,8 @@ class_name UpgradeSummary
 extends Control
 ## Read-only view of the selected unit's level, EXP and per-level growth; never applies growth.
 var member_name: String=""
+## Its 역할 sets the growth chips (UnitRole).
+var type_id: int=0
 var level: int=0
 var hp: float=0
 var max_hp: float=1
@@ -31,7 +33,16 @@ func _draw() -> void:
 	ArenaUI.bar(self,Rect2(at,Vector2(bar_width,6)),clampf(float(exp_progress)/maxf(1,exp_needed),0,1),Color("c49dff"))
 	draw_string(font,Vector2(bar_width+45,73),"%d / %d · 누적 %d"%[exp_progress,exp_needed,total_exp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
 	if compact:return
-	var labels: Array=["최대 HP","물리·마법","방어","이동"];var values: Array=["+%d"%UnitCombatStats.LEVEL_HP,"+%d"%UnitCombatStats.LEVEL_DAMAGE,"+%s"%String.num(GrowthRules.LEVEL_DEFENSE),"+%d"%UnitCombatStats.LEVEL_SPEED]
+	# The role's own stats first, then defense and move speed to fill the four chips.
+	var labels: Array=[];var values: Array=[]
+	var stats: Array=UnitRole.ROLES[UnitRole.of(type_id)][3].keys()
+	for extra in [&"defense",&"hp"]:
+		if stats.size()<3 and not extra in stats:stats.append(extra)
+	for stat in stats:
+		var g: float=UnitRole.growth(type_id,stat)
+		labels.append(UnitRole.STAT_NAMES[stat].replace(" 피해","").replace("주는 ","").replace("방어력 관통","관통"))
+		values.append("+%s%%"%String.num(g*100,1) if stat in [&"attack",&"heal_out",&"pierce",&"atk_speed"] else "+%s"%String.num(g,1))
+	labels.append("이동");values.append("+%d"%UnitCombatStats.LEVEL_SPEED)
 	# Four stat chips, then the item-slot chip on the right.
 	var gap: float=6;var slot_cell: float=minf(76,(size.x-gap*4)/5);var cell: float=(size.x-gap*4-slot_cell)/4
 	var slot_rect:=Rect2(size.x-slot_cell,86,slot_cell,32);var gained: bool=slot_gain>0

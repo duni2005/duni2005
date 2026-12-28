@@ -630,7 +630,7 @@ func stat_damage(tree: SceneTree) -> void:
 	var g:=GuildManager.new();g.state.tower=TowerRunState.new();var m: GuildMemberState=g.create_member(2);m.total_exp=GrowthRules.exp_for_level(5)
 	var grown: UnitCombatStats=g.member_stats(m)
 	var mage_bal: float=UnitBalance.damage(CharacterCatalog.all()[2])
-	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,floorf(UnitCombatStats.from_table(CharacterCatalog.all()[2]).defense+GrowthRules.LEVEL_DEFENSE*5+.5)) and grown.magic_defense==15 and grown.attack==1,"growth raises damage stats and defense by integers, attack % stays 100%")
+	verify(is_equal_approx(grown.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal+15)) and is_equal_approx(grown.defense,floorf(UnitCombatStats.from_table(CharacterCatalog.all()[2]).defense+UnitRole.growth(2,&"defense")*5+.5)) and grown.magic_defense==15 and is_equal_approx(grown.attack,1.02) and is_equal_approx(grown.attack_speed,1+.008*5),"growth by 역할 (마법사 마법 딜러): 마법 피해 +3, 공격력 +0.4%, 공격속도 +0.8% a level")
 	var entry:=EnemySpawnEntry.new();entry.level=0;entry.set_rank(&"elite")
 	var elite: UnitCombatStats=TowerEnemyStatsAssembler.assemble(CharacterCatalog.all()[2],entry)
 	verify(is_equal_approx(elite.attack,entry.damage_multiplier*TowerEnemyStatsAssembler.RANK_DAMAGE[&"elite"]) and elite.attack>1 and is_equal_approx(elite.magic_damage,roundf(UnitStatTable.base_magic(2)*mage_bal*.8)),"elite damage multiplier becomes attack %")

@@ -398,6 +398,8 @@ func _ability_page(body: VBoxContainer) -> void:
 	var trait_row := HBoxContainer.new();trait_row.add_theme_constant_override("separation", 6);trait_well.add_child(trait_row)
 	var caption := Label.new();caption.text = "행동성향";caption.custom_minimum_size.x = 60;caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size", 12);caption.add_theme_color_override("font_color", ArenaUI.MUTED);trait_row.add_child(caption)
 	var badges := HFlowContainer.new();badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL;badges.add_theme_constant_override("h_separation", 4);badges.add_theme_constant_override("v_separation", 4);trait_row.add_child(badges)
+	# 역할 first: what grows most a level.
+	badges.add_child(_trait_badge(UnitRole.role_name(type_id), "역할 · " + UnitRole.role_name(type_id), UnitRole.describe(type_id), UnitRole.icon(type_id), UnitRole.color(type_id)))
 	for t in TacticalMind.trait_names(CharacterCatalog.all()[type_id]).filter(func(t):return UnitLore.TRAITS.has(t)):
 		badges.add_child(_trait_badge(t, t, UnitLore.TRAITS[t], TRAIT_ICONS.get(t, &"stance"), Color("c9d0e6")))
 	if member != null:

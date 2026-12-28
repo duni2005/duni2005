@@ -7,8 +7,8 @@ extends RefCounted
 static func assemble(data: UnitData,member: GuildMemberState,inventory: InventoryService) -> UnitCombatStats:
 	var level: int=member.level;var star: float=1+GrowthRules.star_bonus(member.stars)
 	var guard: float=1+GrowthRules.star_defense_bonus(member.stars)
-	var stats:=UnitCombatStats.leveled(data,level,star,star,guard,1+GrowthRules.star_speed(member.stars))
-	stats.defense=floorf((UnitCombatStats.from_table(data).defense+GrowthRules.LEVEL_DEFENSE*maxi(0,level))*guard+.5)
+	# 역할 (UnitRole) sets how much each stat grows a level.
+	var stats:=UnitCombatStats.leveled(data,level,star,star,guard,1+GrowthRules.star_speed(member.stars),true)
 	stats.attack_speed+=GrowthRules.star_attack_speed(member.stars);stats.stars=member.stars
 	stats.physical_defense=floorf(stats.physical_defense*guard+.5);stats.magic_defense=floorf(stats.magic_defense*guard+.5)
 	if member.stars>0:

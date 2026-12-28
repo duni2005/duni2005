@@ -105,15 +105,19 @@ const LEVEL_ATTACK_SPEED: float = .005
 ## A unit at `level` (0 = recruited): table values plus the level integers, then times the
 ## factors (stars, tower enemies), rounded to whole numbers. Every tag, element and 궁극기 gets
 ## LEVEL_POINTS a level (the unit's own or not).
-static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_factor: float = 1, defense_factor: float = 1, speed_factor: float = 1) -> UnitCombatStats:
-	var stats := from_table(data);var n: float = maxf(0, level)
-	stats.max_hp = floorf((stats.max_hp + LEVEL_HP * n) * hp_factor + .5)
-	stats.physical_damage = floorf((stats.physical_damage + LEVEL_DAMAGE * n) * damage_factor + .5)
-	stats.magic_damage = floorf((stats.magic_damage + LEVEL_DAMAGE * n) * damage_factor + .5)
-	stats.defense = floorf((stats.defense + LEVEL_DEFENSE * n) * defense_factor + .5)
+## With `role`, the unit's 역할 sets the growth instead (UnitRole: guild units).
+static func leveled(data: UnitData, level: int, hp_factor: float = 1, damage_factor: float = 1, defense_factor: float = 1, speed_factor: float = 1, role: bool = false) -> UnitCombatStats:
+	var stats := from_table(data);var n: float = maxf(0, level);var t: int = data.type_id
+	stats.max_hp = floorf((stats.max_hp + (UnitRole.growth(t, &"hp") if role else LEVEL_HP) * n) * hp_factor + .5)
+	stats.physical_damage = floorf((stats.physical_damage + (UnitRole.growth(t, &"physical") if role else LEVEL_DAMAGE) * n) * damage_factor + .5)
+	stats.magic_damage = floorf((stats.magic_damage + (UnitRole.growth(t, &"magic") if role else LEVEL_DAMAGE) * n) * damage_factor + .5)
+	stats.defense = floorf((stats.defense + (UnitRole.growth(t, &"defense") if role else LEVEL_DEFENSE) * n) * defense_factor + .5)
+	if role:
+		stats.attack += UnitRole.growth(t, &"attack") * n;stats.healing_power += UnitRole.growth(t, &"heal_out") * n
+		stats.defense_pen += UnitRole.growth(t, &"pierce") * n
 	stats.physical_defense += LEVEL_RESIST * n;stats.magic_defense += LEVEL_RESIST * n
 	stats.speed = (stats.speed + LEVEL_SPEED * n) * speed_factor
-	stats.attack_speed += LEVEL_ATTACK_SPEED * n
+	stats.attack_speed += (UnitRole.growth(t, &"atk_speed") if role else LEVEL_ATTACK_SPEED) * n
 	if n > 0:
 		for key in UnitStatTable.ELEMENTS + UnitStatTable.DAMAGE_TAGS + [UnitStatTable.ULTIMATE_STAT]:stats.flat[key] = float(stats.flat.get(key, 0)) + LEVEL_POINTS * n
 	return stats
