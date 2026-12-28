@@ -4971,7 +4971,7 @@ func guild_plan(tree: SceneTree) -> void:
 	var w: GuildPlanWindow=GuildPlanWindow.open(tree,c.guild);await tree.process_frame
 	var cells: Array=w.unit_grid.get_children()
 	verify(cells.size()==CharacterCatalog.playable().size() and cells.map(func(x):return x.type)==UnitRarity.sorted(CharacterCatalog.playable()),"길드 계획: every unit, by grade")
-	verify(w.unit_grid.columns==6 or tree.root.get_visible_rect().size.x>=500,"six units a row on a phone")
+	verify((w.unit_grid.columns==4 or tree.root.get_visible_rect().size.x>=500) and cells.all(func(x):return x is GuildPlanWindow.UnitCard),"the list: recruit-style cards with synergies, four a row on a phone")
 	for x in cells.slice(0,12):x.tapped.emit()
 	verify(c.guild.state.guild_plan.size()==GuildPlanWindow.SLOTS and w.count_label.text=="10/10","the plan holds 10")
 	var first: int=c.guild.state.guild_plan[0]

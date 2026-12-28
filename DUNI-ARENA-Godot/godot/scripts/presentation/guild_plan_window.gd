@@ -101,7 +101,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", style);add_child(panel)
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 8);panel.add_child(column)
 	# Header: title, 모두 지우기, ✕.
-	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 8);column.add_child(head)
+	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 8);column.add_child(_backed(head))
 	var title := Label.new();title.text = "길드 계획";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;head.add_child(title)
 	count_label = Label.new();count_label.add_theme_font_size_override("font_size", 13);count_label.add_theme_color_override("font_color", ArenaUI.MUTED);head.add_child(count_label)
 	var clear := Button.new();clear.text = "모두 지우기";clear.custom_minimum_size = Vector2(96, 36);ArenaUI.quiet(clear);clear.add_theme_font_size_override("font_size", 12);head.add_child(clear)
@@ -111,7 +111,7 @@ func _ready() -> void:
 	slots_grid = GridContainer.new();slots_grid.columns = SLOTS if wide else 5;slots_grid.add_theme_constant_override("h_separation", 6);slots_grid.add_theme_constant_override("v_separation", 6)
 	var slots_center := CenterContainer.new();slots_center.add_child(slots_grid);column.add_child(slots_center)
 	# The plan's synergies in one row that scrolls sideways (lit first; the rest grey).
-	var synergy_scroll := ScrollContainer.new();synergy_scroll.name = "PlanSynergies";synergy_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;synergy_scroll.custom_minimum_size.y = 58;column.add_child(synergy_scroll)
+	var synergy_scroll := ScrollContainer.new();synergy_scroll.name = "PlanSynergies";synergy_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;synergy_scroll.custom_minimum_size.y = 58;column.add_child(_backed(synergy_scroll))
 	synergy_flow = HBoxContainer.new();synergy_flow.add_theme_constant_override("separation", 4);synergy_scroll.add_child(synergy_flow)
 	column.add_child(HSeparator.new())
 	# Bottom: 필터 and the unit list (the one part that scrolls).
@@ -121,9 +121,10 @@ func _ready() -> void:
 	var hint := Label.new();hint.text = "눌러서 계획에 넣기 · 빼기";hint.add_theme_font_size_override("font_size", 11);hint.add_theme_color_override("font_color", ArenaUI.MUTED);hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL;hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;bar.add_child(hint)
 	var scroll := ScrollContainer.new();scroll.name = "UnitList";scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(scroll)
 	unit_grid = GridContainer.new();unit_grid.add_theme_constant_override("h_separation", 6);unit_grid.add_theme_constant_override("v_separation", 6);unit_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Six a row on a phone; wider screens fit more at the same size.
-	var room: float = view.x - m * 2 - 30;unit_grid.columns = 6 if view.x < 500 else int((room + 4) / 54)
-	cell_side = minf(50, floorf((room - 4 * (unit_grid.columns - 1)) / unit_grid.columns));unit_grid.add_theme_constant_override("h_separation", 4);unit_grid.add_theme_constant_override("v_separation", 4);scroll.add_child(unit_grid)
+	# Cards like the recruit room's (name, icon, synergies): four a row on a phone; wider screens
+	# fit more at the same size.
+	var room: float = view.x - m * 2 - 30;unit_grid.columns = 4 if view.x < 500 else int((room + 6) / 104)
+	cell_side = minf(98, floorf((room - 6 * (unit_grid.columns - 1)) / unit_grid.columns));scroll.add_child(unit_grid)
 	ArenaUI.on_back(self, func():closed.emit() if filter_layer == null else _close_filter())
 	refresh()
 
@@ -149,7 +150,7 @@ func refresh() -> void:
 	for child in unit_grid.get_children():unit_grid.remove_child(child);child.queue_free()
 	for type in UnitRarity.sorted(CharacterCatalog.playable()):
 		if not filters.is_empty() and not SynergyCatalog.of(type).any(func(k):return k in filters):continue
-		var cell := UnitCell.new(type, cell_side, type in planned);unit_grid.add_child(cell)
+		var cell := UnitCard.new(type, cell_side, type in planned);unit_grid.add_child(cell)
 		cell.tapped.connect(_toggle.bind(type))
 
 func _toggle(type: int) -> void:
@@ -188,6 +189,11 @@ func _open_filter() -> void:
 		refresh())
 	ArenaUI.bind(done, _close_filter)
 	panel.reset_size();panel.position.y = maxf(8, (view.y - panel.get_combined_minimum_size().y) * .5)
+## A row on a slightly darker band (the header, the synergies).
+static func _backed(node: Control) -> PanelContainer:
+	var band := PanelContainer.new();var style: StyleBoxFlat = frame(Color(0, 0, 0, .28), Color(0, 0, 0, 0), 10, 0)
+	style.content_margin_left = 8;style.content_margin_right = 8;style.content_margin_top = 4;style.content_margin_bottom = 4
+	band.add_theme_stylebox_override("panel", style);band.add_child(node);return band
 func _close_filter() -> void:
 	if filter_layer != null:filter_layer.queue_free();filter_layer = null
 
@@ -205,7 +211,7 @@ class UnitCell extends Control:
 		if type >= 0:tooltip_text = CharacterCatalog.all()[type].display_name
 	func _draw() -> void:
 		var r := Rect2(Vector2((size.x - side) * .5, 0), Vector2(side, side))
-		draw_style_box(GuildPlanWindow.frame(Color("0b1020", .9), Color("3a4664", .8) if type < 0 else Color(0, 0, 0, 0), 10), r)
+		draw_style_box(GuildPlanWindow.frame(Color("0b1020", .9), Color(0, 0, 0, 0), 10, 0), r)
 		if type < 0:return
 		UnitIcon.draw(self, r.grow(-2), type, .35 if planned else 1.0)
 		if planned:
@@ -218,6 +224,41 @@ class UnitCell extends Control:
 	## A tap (not a scroll drag) fires `tapped`.
 	func _gui_input(event: InputEvent) -> void:
 		if type < 0:return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:press_at = event.position
+			elif press_at.distance_to(event.position) < 12:press_at = Vector2.INF;tapped.emit()
+
+## A unit in the list, as a recruit card: grade frame, name, icon and its synergies (badge and
+## name in the synergy's colour). A planned one is dimmed with a check.
+class UnitCard extends Control:
+	signal tapped
+	var type: int
+	var planned: bool
+	var press_at: Vector2 = Vector2.INF
+	func _init(unit_type: int, width: float, in_plan: bool) -> void:
+		type = unit_type;planned = in_plan;custom_minimum_size = Vector2(width, width * .62 + 30 + 18 * SynergyCatalog.of(type).size() + 6)
+		mouse_filter = Control.MOUSE_FILTER_PASS;mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND;tooltip_text = CharacterCatalog.all()[type].display_name
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size);var font: Font = ArenaUI.heading_font()
+		UnitRarity.draw_frame(self, r, type, 10, planned)
+		var name_text: String = CharacterCatalog.all()[type].display_name;var fs: int = 12 if size.x >= 80 else 11
+		while fs > 8 and font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 8:fs -= 1
+		draw_string(font, Vector2(4, 17), name_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, fs, ArenaUI.MUTED if planned else ArenaUI.TEXT)
+		var icon: float = size.x * .62;var at := Rect2(Vector2((size.x - icon) * .5, 24), Vector2(icon, icon))
+		UnitIcon.draw(self, at, type, .35 if planned else 1.0)
+		var y: float = at.end.y + 6 + 9
+		for key in SynergyCatalog.of(type):
+			var col: Color = SynergyCatalog.color_of(key);var label: String = SynergyCatalog.name_of(key);var ls: int = 10
+			while ls > 7 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x > size.x - 26:ls -= 1
+			SynergyCatalog.draw_badge(self, Vector2(12, y), 7.5, key, true)
+			draw_string(font, Vector2(22, y + ls * .36), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, ls, Color(col.lightened(.35), .45 if planned else 1.0))
+			y += 18
+		if planned:
+			var c: Vector2 = at.get_center();var k: float = icon * .2
+			draw_circle(c, k * 1.3, Color(ArenaUI.SUCCESS, .9))
+			draw_polyline(PackedVector2Array([c + Vector2(-k * .6, 0), c + Vector2(-k * .1, k * .5), c + Vector2(k * .7, -k * .5)]), Color("0b1020"), maxf(2, icon * .06), true)
+	## A tap (not a scroll drag) fires `tapped` (mouse only: a touch also arrives as a click).
+	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:press_at = event.position
 			elif press_at.distance_to(event.position) < 12:press_at = Vector2.INF;tapped.emit()
