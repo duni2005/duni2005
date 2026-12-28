@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);item_fit(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4916,6 +4916,27 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 아이템 가이드: an item's stat lines judged for a unit, shown on the cards while it is dragged.
+func item_fit(tree: SceneTree) -> void:
+	var it: Callable=func(k):return ItemCatalog.get_item(k)
+	var no_area: Array=CharacterCatalog.playable().filter(func(t):return not ItemFit.profile(t).tags.has(&"area"))
+	verify(ItemFit.profile(66).tags.has(&"area") and ItemFit.judge(it.call(&"broadBlade"),66)==ItemFit.GOOD and not no_area.is_empty() and ItemFit.judge(it.call(&"broadBlade"),no_area[0])==ItemFit.POOR,"범위 item: good for 태초의 고래, bad without area")
+	verify(ItemFit.judge(it.call(&"leatherArmor"),4)==ItemFit.GOOD and ItemFit.judge(it.call(&"leatherArmor"),1)==ItemFit.OKAY,"defence: good for a tank, okay for others")
+	verify(ItemFit.judge(it.call(&"tyrantArmor"),4)==ItemFit.GREAT,"two tank lines on a tank: very good")
+	verify(ItemFit.judge(it.call(&"staff"),0)==ItemFit.POOR and ItemFit.judge(it.call(&"woodSword"),0)==ItemFit.GOOD,"magic on a physical unit: bad; physical: good")
+	verify(ItemFit.judge(it.call(&"warmNecklace"),5)==ItemFit.GOOD and ItemFit.judge(it.call(&"warmNecklace"),0)==ItemFit.OKAY,"healing: good for a support")
+	verify([43,51,70].all(func(t):return ItemFit.judge(it.call(&"hawkFeather"),t)>=ItemFit.GOOD) and ItemFit.judge(it.call(&"hawkFeather"),4)==ItemFit.OKAY,"move speed: good for 팽이 / 스키 마스터 / 폭풍의 기사")
+	verify(ItemFit.judge(it.call(&"redThorn"),0)==ItemFit.OKAY,"crit on anyone: okay")
+	var element_unit: int=CharacterCatalog.playable().filter(func(t):return UnitStatTable.ELEMENTS.any(func(e):return ItemFit.profile(t).tags.has(e)))[0]
+	verify(ItemFit.judge(it.call(&"ether"),element_unit)==ItemFit.GOOD,"all elements: good for an element user")
+	# The panel: badges while an item is held, gone after the drop.
+	var c:=TowerController.new();c.new_run(19,73);var item: ItemInstance=c.content.inventory.give(&"leatherArmor")
+	var p:=GuildManagementPanel.new();p.controller=c;tree.root.add_child(p);p.show_tab("inventory");await tree.process_frame
+	p._show_fit(&"leatherArmor")
+	var badges: Array=p.roster.get_children().map(func(card):return card.get_node_or_null("ItemFit"))
+	verify(badges.size()>0 and badges.all(func(b):return b!=null) and range(badges.size()).all(func(i):return badges[i].verdict==ItemFit.judge(ItemCatalog.get_item(&"leatherArmor"),c.guild.get_member(String(p.roster.get_child(i).name)).unit_type_id)),"아이템 가이드: every unit card shows its verdict")
+	p._clear_fit();verify(p.roster.get_children().all(func(card):return card.get_node_or_null("ItemFit")==null),"the verdicts go when the item is let go")
+	p.queue_free()
 ## 길드 계획: the window adds and removes planned units (up to 10), shows their synergies, the
 ## filter keeps units of the lit synergies, and planned recruit candidates glow.
 func guild_plan(tree: SceneTree) -> void:

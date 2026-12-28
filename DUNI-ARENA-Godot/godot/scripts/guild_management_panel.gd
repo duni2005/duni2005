@@ -223,6 +223,7 @@ func _input(event: InputEvent) -> void:
   if item_hold.active:
    if is_instance_valid(item_hold.card):item_hold.card.modulate.a = 1
    var over: ArenaCard = _unit_under(_item_ghost_point()) if item_hold.point.distance_to(item_hold.origin) > 14 else null
+   _clear_fit()
    if over != null and _drop_item(over):item_ghost.land(over.get_global_rect().get_center())
    else:item_ghost.back()
   item_hold.clear()
@@ -236,7 +237,19 @@ func _pick_item() -> bool:
  if OS.has_feature("mobile") and GameSettings.vibration:Input.vibrate_handheld(20)
  if item_ghost == null:item_ghost = DragGhost.new();item_ghost.radius = 28;add_child(item_ghost)
  item_ghost.item_kind = String(item_hold.card.kind);item_ghost.pick(item_hold.card.get_global_rect().get_center(), _item_ghost_point())
+ _show_fit(StringName(item_hold.card.kind))
  return true
+## 아이템 가이드: while an item is held, each unit card shows how well it suits that unit.
+func _show_fit(kind: StringName) -> void:
+ var item: ItemData = ItemCatalog.get_item(kind)
+ for card in roster.get_children():
+  var member: GuildMemberState = controller.guild.get_member(String(card.name)) if card is ArenaCard else null
+  var verdict: int = ItemFit.judge(item, member.unit_type_id) if member != null else ItemFit.NONE
+  if verdict != ItemFit.NONE:card.add_child(ItemFit.Badge.new(verdict))
+func _clear_fit() -> void:
+ for card in roster.get_children():
+  var badge: Node = card.get_node_or_null("ItemFit")
+  if badge != null:card.remove_child(badge);badge.queue_free()
 ## The icon floats above the finger so the unit under it stays in sight.
 func _item_ghost_point() -> Vector2:return item_hold.point - Vector2(0, 50)
 func _unit_under(at: Vector2) -> ArenaCard:
