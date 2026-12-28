@@ -124,9 +124,17 @@ static func line_band(canvas: CanvasItem,rect: Rect2,alpha: float=.5,radius: flo
 	var corners: Array=[[Vector2(rect.position.x+r,rect.position.y+r),PI],[Vector2(rect.end.x-r,rect.position.y+r),PI*1.5],[Vector2(rect.end.x-r,rect.end.y-r),0.0],[Vector2(rect.position.x+r,rect.end.y-r),PI*.5]]
 	for c in corners:
 		for i in range(7):
-			var p: Vector2=c[0]+Vector2.from_angle(c[1]+PI*.5*i/6.0)*r;points.append(p)
+			var p: Vector2=c[0]+Vector2.from_angle(c[1]+PI*.5*i/6.0)*r
+			# A band exactly 2r tall makes neighbouring corners meet: a repeated point drops the polygon.
+			if not points.is_empty() and (p.distance_to(points[-1])<.05 or p.distance_to(points[0])<.05):continue
+			points.append(p)
 			colors.append(Color(0,0,0,alpha*clampf(1-(p.x-rect.position.x)/maxf(1,rect.size.x),0,1)))
 	canvas.draw_polygon(points,colors)
+## 라인배경 behind a Label (drawn under its text, as wide as the label, a little past its left).
+static func line_band_behind(label: Control) -> void:
+	var band:=Control.new();band.name="LineBand";band.mouse_filter=Control.MOUSE_FILTER_IGNORE;band.show_behind_parent=true
+	band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);band.offset_left=-8;band.offset_top=-3;band.offset_bottom=3;label.add_child(band)
+	band.draw.connect(func():line_band(band,Rect2(Vector2.ZERO,band.size),.6))
 ## The rounded border of `rect` (`width` wide, inside the rect) as a closed polyline coloured from
 ## `top` down to `rim_shade(top)`.
 static func rim_line(rect: Rect2,radius: float,width: float,top: Color,bottom: Color=Color(0,0,0,0)) -> Array:

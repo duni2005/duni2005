@@ -54,3 +54,9 @@
 - Unlit badges stay a dark outline. All drawn by `SynergyCatalog.draw_badge`.
 - 보스 icons use a red rim (ff4d4d), 소환수 icons a white rim (f4f6fa) (`UnitRarity.SPECIAL_COLORS`).
 - Synergy emblems are cut to their drawing and centred; sparse drawings are scaled up toward the typical inked area so every emblem looks about the same size.
+
+## 성장 아이콘
+
+- 경험치 아이콘: `exp` (assets/ui/symbols/exp.png, 반지 두른 별). EXP 바 왼쪽 등 경험치를 나타내는 곳에 쓴다.
+- 장비칸 아이콘: `equip_slot` (assets/ui/symbols/equip_slot.png, 배낭).
+- 유닛 HP는 `stat/hp`를 쓴다 (플레이어 HP는 `player_hp`).
