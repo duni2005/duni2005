@@ -16,9 +16,9 @@ enum Line {BAD, FIT, PERFECT}
 enum {NONE = -1, POOR, OKAY, GOOD, GREAT}
 const NAMES = {POOR: "나쁨", OKAY: "적당함", GOOD: "좋음", GREAT: "매우 좋음!"}
 const COLORS = {POOR: Color("ff6b6b"), OKAY: Color("eef1fa"), GOOD: Color("6fb6ff"), GREAT: Color("5fe08a")}
-## Units whose skills use move speed (팽이, 스키 마스터, 폭풍의 기사) and luck (바운티 헌터).
+## Units whose skills use move speed (팽이, 스키 마스터, 폭풍의 기사) and luck (가위바위보 마스터, 바운티 헌터).
 const SPEED_UNITS = [43, 51, 70]
-const LUCK_UNITS = [44]
+const LUCK_UNITS = [8, 44]
 ## Item field -> the UnitRole stat it raises (a role that lists it takes it as PERFECT).
 const ROLE_STAT = {"max_hp_multiplier": &"hp", "hp_bonus": &"hp", "attack_multiplier": &"attack", "armor_bonus": &"defense",
 	"physical_defense_bonus": &"defense", "magic_defense_bonus": &"defense", "defense_pen_bonus": &"pierce", "attack_speed_bonus": &"atk_speed"}

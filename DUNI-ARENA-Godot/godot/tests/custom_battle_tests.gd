@@ -4927,6 +4927,8 @@ func item_fit(tree: SceneTree) -> void:
 	verify(ItemFit.judge(it.call(&"warmNecklace"),5)==ItemFit.GOOD and ItemFit.judge(it.call(&"warmNecklace"),0)==ItemFit.OKAY,"healing: good for a support")
 	verify([43,51,70].all(func(t):return ItemFit.judge(it.call(&"hawkFeather"),t)>=ItemFit.GOOD) and ItemFit.judge(it.call(&"hawkFeather"),4)==ItemFit.OKAY,"move speed: good for 팽이 / 스키 마스터 / 폭풍의 기사")
 	verify(ItemFit.judge(it.call(&"redThorn"),0)==ItemFit.OKAY,"crit on anyone: okay")
+	var luck: Array=ItemCatalog.current().map(func(k):return ItemCatalog.get_item(k)).filter(func(i):return i.luck_bonus>0 and ItemFit.lines(i,0).size()==1)
+	verify(not luck.is_empty() and [8,44].all(func(t):return ItemFit.judge(luck[0],t)==ItemFit.GOOD) and ItemFit.judge(luck[0],0)==ItemFit.OKAY,"luck: good for 가위바위보 마스터 and 바운티 헌터")
 	var element_unit: int=CharacterCatalog.playable().filter(func(t):return UnitStatTable.ELEMENTS.any(func(e):return ItemFit.profile(t).tags.has(e)))[0]
 	verify(ItemFit.judge(it.call(&"ether"),element_unit)==ItemFit.GOOD,"all elements: good for an element user")
 	# The panel: badges while an item is held, gone after the drop.
