@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4916,6 +4916,28 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 길드 확장 level ups (출정 · 인원 한도 · 모집 강화) open the level-up show; a tap skips it.
+func growth_level_show(tree: SceneTree) -> void:
+	var c:=TowerController.new();c.new_run(19,73);c.guild.state.gold=99999
+	var room=c.guild.state.tower.map.rooms.values().filter(func(r):return r.room_type==RoomType.SHOP)[0];c.guild.state.tower.selected_room_id=room.room_id;c.guild.state.tower.phase=&"shop"
+	var p:=GuildManagementPanel.new();p.controller=c;tree.root.add_child(p);p.show_tab("upgrade");await tree.process_frame
+	var shows: Callable=func():return tree.root.get_children().filter(func(n):return n is GrowthLevelUp)
+	if not c.content.can_manage():verify(false,"growth show: the shop allows guild growth");p.queue_free();return
+	p._expand(&"odds_upgrade");await tree.process_frame
+	verify(shows.call().is_empty() and c.guild.state.odds_progress==GrowthRules.ODDS_STEP,"a 모집 강화 buy without a new level: no show")
+	while c.guild.state.odds_level==0:p._expand(&"odds_upgrade")
+	await tree.process_frame
+	var up: Array=shows.call()
+	verify(up.size()==1 and up[0].title=="모집 강화" and "Lv.1 → Lv.2" in up[0].detail,"모집 강화 level up: the show, Lv.1 → Lv.2")
+	var click:=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=false;up[0]._input_on_view(click)
+	for i in range(20):await tree.process_frame
+	verify(shows.call().is_empty(),"a tap skips the level-up show")
+	p._expand(&"sortie_upgrade");await tree.process_frame;up=shows.call()
+	verify(up.size()==1 and up[0].title=="출정 가능 수","출정 가능 수 level up: the show")
+	p._expand(&"roster_upgrade");await tree.process_frame;up=shows.call()
+	verify(up.size()==1 and up[0].title=="길드 인원 한도","길드 인원 한도 level up: one show at a time")
+	for n in up:n.queue_free()
+	p.queue_free()
 ## A card still gliding back when the loadout closes is not left on the overlay (it stayed on the
 ## deployment screen).
 func loadout_drag_cleared(tree: SceneTree) -> void:

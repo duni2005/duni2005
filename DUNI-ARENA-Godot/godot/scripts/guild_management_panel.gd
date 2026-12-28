@@ -132,6 +132,7 @@ func _ready() -> void:
  var sortie: Array=_growth_row(growth_column,"sortie","출정 가능 수",_expand.bind(&"sortie_upgrade"));sortie_button=sortie[0];sortie_caption=sortie[1]
  var roster_row: Array=_growth_row(growth_column,"roster","길드 인원 한도",_expand.bind(&"roster_upgrade"));roster_button=roster_row[0];roster_caption=roster_row[1]
  var odds: Array=_growth_row(growth_column,"recruit_odds","모집 강화",_odds_tap);odds_button=odds[0];odds_caption=odds[1]
+ growth_badges={&"sortie_upgrade":sortie[2],&"roster_upgrade":roster_row[2],&"odds_upgrade":odds[2]}
  # Each buy is 100 G into the gauge; holding the button keeps buying.
  odds_gauge=ProgressBar.new();odds_gauge.show_percentage=false;odds_gauge.custom_minimum_size=Vector2(0,14);odds_caption.get_parent().add_child(odds_gauge)
  var back:=StyleBoxFlat.new();back.bg_color=Color(0,0,0,.35);back.set_corner_radius_all(7);odds_gauge.add_theme_stylebox_override("background",back)
@@ -425,12 +426,32 @@ func _growth_row(column: VBoxContainer,icon: String,label: String,callback: Call
  var title:=Label.new();title.text=label;title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",13);text.add_child(title)
  var caption:=Label.new();caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",11);caption.add_theme_color_override("font_color",ArenaUI.MUTED);text.add_child(caption)
  var button:=Button.new();button.size_flags_vertical=Control.SIZE_SHRINK_CENTER;ArenaUI.bind(button,callback);button.custom_minimum_size=Vector2(80,34);row.add_child(button)
- return [button,caption]
+ return [button,caption,badge]
+## The growth rows' icons (a buy makes its icon pulse).
+var growth_badges: Dictionary={}
 func _expand(action: StringName) -> void:
  var button: Button={&"sortie_upgrade":sortie_button,&"roster_upgrade":roster_button,&"odds_upgrade":odds_button}[action]
  get_tree().root.set_meta("action_point",ArenaUI.control_center(button))
+ var state: RunState=controller.guild.state;var before: Array=[GrowthRules.sortie_limit(state),GrowthRules.roster_limit(state),state.odds_level+1]
  var result: Dictionary=controller.content_action(action);status.text="" if result.ok else "길드 확장 불가 · "+String(result.code)
+ if result.ok:
+  _pulse(growth_badges.get(action))
+  # A new level: the level-up show (a hold on 모집 강화 stops there).
+  if action==&"sortie_upgrade":GrowthLevelUp.open(get_tree(),"sortie","출정 가능 수","출정 %d명 → %d명"%[before[0],GrowthRules.sortie_limit(state)])
+  elif action==&"roster_upgrade":GrowthLevelUp.open(get_tree(),"roster","길드 인원 한도","한도 %d명 → %d명"%[before[1],GrowthRules.roster_limit(state)])
+  elif result.get("outcome",{}).get("leveled",false):
+   odds_hold=-1.0;var odds: Dictionary=GrowthRules.recruit_odds(state)
+   GrowthLevelUp.open(get_tree(),"recruit_odds","모집 강화","Lv.%d → Lv.%d · 영웅 %d%% · 전설 %d%%"%[before[2],state.odds_level+1,odds[4],odds[5]])
  modified.emit();call_deferred("render")
+## A growth icon swells, glows and settles (a buy went through).
+func _pulse(badge) -> void:
+ if not badge is Control or not UiMotion.enabled:return
+ badge.pivot_offset=badge.size*.5;badge.z_index=2
+ var tw: Tween=badge.create_tween();tw.tween_property(badge,"scale",Vector2.ONE*1.55,.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+ tw.parallel().tween_property(badge,"modulate",Color(1.6,1.5,1.1),.09)
+ tw.tween_property(badge,"scale",Vector2.ONE,.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+ tw.parallel().tween_property(badge,"modulate",Color.WHITE,.32)
+ UiBurst.on(badge,badge.size*.5,"place",ArenaUI.GOLD)
 ## A tap buys once; a hold buys every ODDS_HOLD_STEP after ODDS_HOLD_DELAY (the release then buys nothing more).
 func _odds_tap() -> void:
  if not odds_repeated:_expand(&"odds_upgrade")
