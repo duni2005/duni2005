@@ -18,8 +18,8 @@ const MANGO = preload("res://assets/ui/loading/mango.png")
 ## The warrior's stride and the mango's hop (s), and how much of each is in the air.
 const STRIDE: float = .44
 const STRIDE_AIR: float = .6
-const HOP: float = .72
-const HOP_AIR: float = .68
+const HOP: float = .62
+const HOP_AIR: float = .7
 
 ## Covers the screen, runs `work` behind the cover, then lifts and runs `done`.
 ## Without UI motion both run at once. With `keep_music` the music plays on underneath.
@@ -64,7 +64,7 @@ func _paint() -> void:
 	ArenaUI.bar(cover, Rect2(center.x - 68, floor_y, 136, 6), 1.0, Color(1, 1, 1, .92), Color(1, 1, 1, .92), 1)
 	# Both stand a little above the floor, never touching it.
 	_knight(Vector2(center.x - 30, floor_y - 5))
-	_mango(Vector2(center.x + 40, floor_y - 5))
+	_mango(Vector2(center.x + 52, floor_y - 5))
 	# Loading bar.
 	var bar := Rect2(center.x - 90, center.y + 64, 180, 6)
 	ArenaUI.bar(cover, bar, clampf(progress, 0, 1), ArenaUI.GOLD, Color("151b30"), 1)
@@ -84,10 +84,10 @@ func _knight(foot: Vector2) -> void:
 func _mango(foot: Vector2) -> void:
 	var p: float = fmod(time, HOP) / HOP;var k: float;var height: float = 0
 	if p < HOP_AIR:
-		var q: float = p / HOP_AIR;height = sin(PI * q) * 24;k = .12 * absf(cos(PI * q))
+		var q: float = p / HOP_AIR;height = sin(PI * q) * 34;k = .2 * absf(cos(PI * q))
 	else:
-		var r: float = (p - HOP_AIR) / (1 - HOP_AIR);k = .12 - .34 * sin(PI * r)
-	var h: float = 44;var w: float = h * MANGO.get_width() / MANGO.get_height()
+		var r: float = (p - HOP_AIR) / (1 - HOP_AIR);k = .2 - .5 * sin(PI * r)
+	var h: float = 32;var w: float = h * MANGO.get_width() / MANGO.get_height()
 	cover.draw_set_transform(foot - Vector2(0, height), 0, Vector2(1 - k * .8, 1 + k))
 	cover.draw_texture_rect(MANGO, Rect2(-w * .5, -h, w, h), false)
 	cover.draw_set_transform(Vector2.ZERO)

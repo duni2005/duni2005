@@ -4999,7 +4999,7 @@ func guild_plan(tree: SceneTree) -> void:
 	var grid: Node=s.find_child("Candidates",true,false)
 	var glows: Array=grid.get_children().map(func(cell):var g=cell.get_child(0).get_node_or_null("PlanGlow");return g.col if g!=null else Color(0,0,0,0))
 	var owned: Array=c.guild.all_members().map(func(m):return m.unit_type_id)
-	verify(glows[1]==GuildPlanWindow.PLANNED and range(5).all(func(i):return i==1 or (glows[i]==GuildPlanWindow.OWNED)==(room.recruit.offers[i].unit_type_id in owned)) and s.find_child("GuildPlan",true,false)!=null,"recruit room: a planned candidate glows gold, an owned one white; 길드 계획 is there")
+	verify(glows[1]==UnitRarity.color(room.recruit.offers[1].unit_type_id) and range(5).all(func(i):return i==1 or (glows[i]==UnitRarity.color(room.recruit.offers[i].unit_type_id))==(room.recruit.offers[i].unit_type_id in owned)) and s.find_child("GuildPlan",true,false)!=null,"recruit room: planned and owned candidates glow in their grade colour; 길드 계획 is there")
 	s.queue_free()
 func recruit_rolls_on_entry() -> void:
 	var c:=TowerController.new();c.new_run(19,73)

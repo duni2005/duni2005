@@ -10,7 +10,6 @@ signal closed
 
 const SLOTS: int = 10
 const PLANNED := Color("ffd34a")
-const OWNED := Color("f4f6fa")
 
 var guild: GuildManager
 var filters: Array[StringName] = []
