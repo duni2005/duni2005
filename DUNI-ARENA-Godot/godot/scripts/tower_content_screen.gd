@@ -272,8 +272,9 @@ func render_recruit(node: RoomState) -> void:
 		var b:=ArenaCard.new();b.text=data.display_name+" · 정보";b.card_type="recruit";b.type_id=offer.unit_type_id;b.title=data.display_name;b.description=" / ".join(data.tags);b.stats_summary="HP %d · ATK %s"%[int(UnitBalance.max_hp(data)),ArenaUI.number(data.attack)];b.sold=offer.purchased;b.name=offer.offer_id;b.synergies=SynergyCatalog.of(offer.unit_type_id)
 		b.tooltip_text="눌러서 유닛 정보 보기";b.custom_minimum_size=Vector2(width,height-42);cell.add_child(b)
 		var unit_type: int=offer.unit_type_id;ArenaUI.bind(b,func():UnitInfoSheet.open(self,unit_type));TutorialTargets.add("recruit_card:%d"%unit_type,b)
-		# 길드 계획: a planned candidate glows gold.
+		# 길드 계획: a planned candidate glows gold, one the guild already has white.
 		if not offer.purchased and unit_type in controller.guild.state.guild_plan:b.add_child(GuildPlanWindow.Glow.new())
+		elif not offer.purchased and controller.guild.all_members().any(func(m):return m.unit_type_id==unit_type):b.add_child(GuildPlanWindow.Glow.new(GuildPlanWindow.OWNED))
 		var buy:=Button.new();buy.name="Buy";buy.custom_minimum_size=Vector2(width*.78,32);buy.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;cell.add_child(buy)
 		if offer.purchased:buy.text="완료";buy.disabled=true
 		else:

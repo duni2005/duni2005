@@ -3,8 +3,8 @@ extends Control
 ## 길드 계획: try out a guild before gathering it. On top the planned units (SLOTS) and their
 ## synergies with counts; under them every unit by grade, with a synergy 필터. A tap on a unit
 ## puts it in the plan or takes it out; a tap on a slot takes it out.
-## In the list a unit the guild has is rimmed white, a planned one gold. The plan lives in
-## RunState.guild_plan, and the recruit room makes planned candidates glow (Glow).
+## A planned unit shows dimmed with a check in the list. The plan lives in RunState.guild_plan;
+## the recruit room makes planned candidates glow gold and owned ones white (Glow).
 
 signal closed
 
@@ -15,11 +15,12 @@ const OWNED := Color("f4f6fa")
 var guild: GuildManager
 var filters: Array[StringName] = []
 var slots_grid: GridContainer
-var synergy_flow: HFlowContainer
+var synergy_flow: HBoxContainer
 var unit_grid: GridContainer
 var filter_button: Button
 var count_label: Label
 var filter_layer: Control
+var cell_side: float = 50
 
 ## Opens the window over everything (its own CanvasLayer); `closed` fires when it shuts.
 static func open(tree: SceneTree, guild_manager: GuildManager) -> GuildPlanWindow:
@@ -37,24 +38,28 @@ static func button(callback: Callable) -> Button:
 	ArenaUI.bind(b, callback)
 	return b
 
-## A planned candidate's pulsing gold rim, laid over its card.
+## A recruit candidate's pulsing rim, laid over its card: gold when planned, white when owned.
 class Glow extends Control:
 	var t: float = 0
-	func _init() -> void:name = "PlanGlow";mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
+	var col: Color
+	func _init(rim: Color = PLANNED) -> void:col = rim;name = "PlanGlow";mouse_filter = Control.MOUSE_FILTER_IGNORE;set_anchors_preset(Control.PRESET_FULL_RECT)
 	func _process(dt: float) -> void:t += dt;queue_redraw()
 	func _draw() -> void:
 		var pulse: float = .55 + .45 * sin(t * 4)
-		for i in range(4):draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(PLANNED, (.5 - i * .11) * pulse), 4 + i * 3), Rect2(Vector2(-i * 3, -i * 3), size + Vector2(i * 6, i * 6)))
-		draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(PLANNED, .95), 3), Rect2(Vector2.ZERO, size))
+		for i in range(4):draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, (.5 - i * .11) * pulse), 4 + i * 3), Rect2(Vector2(-i * 3, -i * 3), size + Vector2(i * 6, i * 6)))
+		draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), Color(col, .95), 3), Rect2(Vector2.ZERO, size))
 
+## Grey for synergies not yet on (no step reached).
+static var _grey: ShaderMaterial
+static func grey() -> ShaderMaterial:
+	if _grey == null:
+		var shader := Shader.new();shader.code = "shader_type canvas_item;\nvoid fragment(){vec4 c=texture(TEXTURE,UV)*COLOR;float g=dot(c.rgb,vec3(.3,.59,.11))*.8;COLOR=vec4(vec3(g),c.a);}"
+		_grey = ShaderMaterial.new();_grey.shader = shader
+	return _grey
 ## A rounded box: fill, border, corner radius and border width.
 static func frame(fill: Color, border: Color, radius: int = 10, width: int = 2) -> StyleBoxFlat:
 	var box: StyleBoxFlat = ArenaUI.box(fill, border);box.set_corner_radius_all(radius);box.set_border_width_all(width);return box
 static func plan(guild_manager: GuildManager) -> Array[int]:return guild_manager.state.guild_plan
-func owned() -> Dictionary:
-	var out: Dictionary = {}
-	for m in guild.all_members():out[m.unit_type_id] = true
-	return out
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter = Control.MOUSE_FILTER_STOP
@@ -75,41 +80,46 @@ func _ready() -> void:
 	# Top: the slots, then the synergies they make.
 	slots_grid = GridContainer.new();slots_grid.columns = SLOTS if wide else 5;slots_grid.add_theme_constant_override("h_separation", 6);slots_grid.add_theme_constant_override("v_separation", 6)
 	var slots_center := CenterContainer.new();slots_center.add_child(slots_grid);column.add_child(slots_center)
-	synergy_flow = HFlowContainer.new();synergy_flow.add_theme_constant_override("h_separation", 4);synergy_flow.add_theme_constant_override("v_separation", 4);synergy_flow.custom_minimum_size.y = 50;column.add_child(synergy_flow)
+	# The plan's synergies in one row that scrolls sideways (lit first; the rest grey).
+	var synergy_scroll := ScrollContainer.new();synergy_scroll.name = "PlanSynergies";synergy_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;synergy_scroll.custom_minimum_size.y = 58;column.add_child(synergy_scroll)
+	synergy_flow = HBoxContainer.new();synergy_flow.add_theme_constant_override("separation", 4);synergy_scroll.add_child(synergy_flow)
 	column.add_child(HSeparator.new())
 	# Bottom: 필터 and the unit list (the one part that scrolls).
 	var bar := HBoxContainer.new();bar.add_theme_constant_override("separation", 8);column.add_child(bar)
-	filter_button = Button.new();filter_button.custom_minimum_size = Vector2(96, 36);filter_button.add_theme_font_size_override("font_size", 13);ArenaUI.secondary(filter_button);bar.add_child(filter_button)
+	filter_button = Button.new();filter_button.custom_minimum_size = Vector2(64, 28);filter_button.add_theme_font_size_override("font_size", 12);ArenaUI.secondary(filter_button);bar.add_child(filter_button)
 	ArenaUI.bind(filter_button, _open_filter)
-	var hint := Label.new();hint.text = "흰 테두리: 보유 · 금색: 계획";hint.add_theme_font_size_override("font_size", 11);hint.add_theme_color_override("font_color", ArenaUI.MUTED);hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL;hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;bar.add_child(hint)
+	var hint := Label.new();hint.text = "눌러서 계획에 넣기 · 빼기";hint.add_theme_font_size_override("font_size", 11);hint.add_theme_color_override("font_color", ArenaUI.MUTED);hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL;hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;bar.add_child(hint)
 	var scroll := ScrollContainer.new();scroll.name = "UnitList";scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(scroll)
 	unit_grid = GridContainer.new();unit_grid.add_theme_constant_override("h_separation", 6);unit_grid.add_theme_constant_override("v_separation", 6);unit_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	unit_grid.columns = maxi(4, int((view.x - m * 2 - 22) / 64));scroll.add_child(unit_grid)
+	# Six a row on a phone; wider screens fit more at the same size.
+	var room: float = view.x - m * 2 - 30;unit_grid.columns = 6 if view.x < 500 else int((room + 4) / 54)
+	cell_side = minf(50, floorf((room - 4 * (unit_grid.columns - 1)) / unit_grid.columns));unit_grid.add_theme_constant_override("h_separation", 4);unit_grid.add_theme_constant_override("v_separation", 4);scroll.add_child(unit_grid)
 	ArenaUI.on_back(self, func():closed.emit() if filter_layer == null else _close_filter())
 	refresh()
 
 ## Redraws the slots, the synergies, 필터's count and the list.
 func refresh() -> void:
-	var planned: Array[int] = plan(guild);var have: Dictionary = owned()
+	var planned: Array[int] = plan(guild)
 	count_label.text = "%d/%d" % [planned.size(), SLOTS]
 	for child in slots_grid.get_children():slots_grid.remove_child(child);child.queue_free()
 	var slot_size: float = 58 if slots_grid.columns == SLOTS else minf(62, (get_viewport_rect().size.x - 60) / 5.0)
 	for i in range(SLOTS):
 		var type: int = planned[i] if i < planned.size() else -1
-		var cell := UnitCell.new(type, slot_size, OWNED if have.has(type) else Color(0, 0, 0, 0), true);slots_grid.add_child(cell)
+		var cell := UnitCell.new(type, slot_size, false);slots_grid.add_child(cell)
 		if type >= 0:cell.tapped.connect(func():plan(guild).erase(type);refresh())
 	for child in synergy_flow.get_children():synergy_flow.remove_child(child);child.queue_free()
 	var rows: Array = SynergyCatalog.summary(planned)
 	if rows.is_empty():
 		var none := Label.new();none.text = "아래 목록에서 유닛을 눌러 계획에 넣으세요";none.add_theme_font_size_override("font_size", 12);none.add_theme_color_override("font_color", ArenaUI.MUTED);synergy_flow.add_child(none)
-	for row in rows:synergy_flow.add_child(SynergyView.Entry.new(row, false))
+	for row in rows:
+		var entry := SynergyView.Entry.new(row, false);synergy_flow.add_child(entry)
+		if row.tier <= 0:entry.material = grey()
 	filter_button.text = "필터" if filters.is_empty() else "필터 %d" % filters.size()
 	ArenaUI.quiet(filter_button, not filters.is_empty())
 	for child in unit_grid.get_children():unit_grid.remove_child(child);child.queue_free()
 	for type in UnitRarity.sorted(CharacterCatalog.playable()):
 		if not filters.is_empty() and not SynergyCatalog.of(type).any(func(k):return k in filters):continue
-		var rim: Color = PLANNED if type in planned else OWNED if have.has(type) else Color(0, 0, 0, 0)
-		var cell := UnitCell.new(type, 58, rim, false);unit_grid.add_child(cell)
+		var cell := UnitCell.new(type, cell_side, type in planned);unit_grid.add_child(cell)
 		cell.tapped.connect(_toggle.bind(type))
 
 func _toggle(type: int) -> void:
@@ -151,28 +161,30 @@ func _open_filter() -> void:
 func _close_filter() -> void:
 	if filter_layer != null:filter_layer.queue_free();filter_layer = null
 
-## One unit: its icon (grade rim), name under it and a highlight rim (`rim`, clear for none).
-## An empty slot (type -1) is a dark socket.
+## One unit: its icon (grade rim) and name under it; a planned one in the list is dimmed with a
+## check. An empty slot (type -1) is a dark socket.
 class UnitCell extends Control:
 	signal tapped
 	var type: int
-	var rim: Color
 	var side: float
-	var slot: bool
+	var planned: bool
 	var press_at: Vector2 = Vector2.INF
-	func _init(unit_type: int, size_px: float, highlight: Color, is_slot: bool) -> void:
-		type = unit_type;side = size_px;rim = highlight;slot = is_slot;custom_minimum_size = Vector2(size_px, size_px + 14)
+	func _init(unit_type: int, size_px: float, in_plan: bool) -> void:
+		type = unit_type;side = size_px;planned = in_plan;custom_minimum_size = Vector2(size_px, size_px + 13)
 		mouse_filter = Control.MOUSE_FILTER_PASS;mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if type >= 0 else Control.CURSOR_ARROW
 		if type >= 0:tooltip_text = CharacterCatalog.all()[type].display_name
 	func _draw() -> void:
 		var r := Rect2(Vector2((size.x - side) * .5, 0), Vector2(side, side))
 		draw_style_box(GuildPlanWindow.frame(Color("0b1020", .9), Color("3a4664", .8) if type < 0 else Color(0, 0, 0, 0), 10), r)
 		if type < 0:return
-		UnitIcon.draw(self, r.grow(-3), type)
-		if rim.a > 0:draw_style_box(GuildPlanWindow.frame(Color(0, 0, 0, 0), rim, 10, 3), r)
+		UnitIcon.draw(self, r.grow(-2), type, .35 if planned else 1.0)
+		if planned:
+			var c: Vector2 = r.get_center();var k: float = side * .2
+			draw_circle(c, k * 1.3, Color(ArenaUI.SUCCESS, .9))
+			draw_polyline(PackedVector2Array([c + Vector2(-k * .6, 0), c + Vector2(-k * .1, k * .5), c + Vector2(k * .7, -k * .5)]), Color("0b1020"), maxf(2, side * .06), true)
 		var font: Font = ArenaUI.heading_font();var name_text: String = CharacterCatalog.all()[type].display_name
-		var fs: int = 10;var w: float = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, Vector2(maxf(0, (size.x - w) * .5), side + 11), name_text, HORIZONTAL_ALIGNMENT_LEFT, size.x, fs, rim if rim.a > 0 else ArenaUI.TEXT)
+		var fs: int = 9 if side < 54 else 10;var w: float = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2(maxf(0, (size.x - w) * .5), side + 10), name_text, HORIZONTAL_ALIGNMENT_LEFT, size.x, fs, ArenaUI.MUTED if planned else ArenaUI.TEXT)
 	## A tap (not a scroll drag) fires `tapped`.
 	func _gui_input(event: InputEvent) -> void:
 		if type < 0:return

@@ -4923,12 +4923,12 @@ func guild_plan(tree: SceneTree) -> void:
 	var w: GuildPlanWindow=GuildPlanWindow.open(tree,c.guild);await tree.process_frame
 	var cells: Array=w.unit_grid.get_children()
 	verify(cells.size()==CharacterCatalog.playable().size() and cells.map(func(x):return x.type)==UnitRarity.sorted(CharacterCatalog.playable()),"길드 계획: every unit, by grade")
-	var own: int=c.guild.all_members()[0].unit_type_id
-	verify(cells.filter(func(x):return x.type==own)[0].rim==GuildPlanWindow.OWNED,"an owned unit is rimmed white")
+	verify(w.unit_grid.columns==6 or tree.root.get_visible_rect().size.x>=500,"six units a row on a phone")
 	for x in cells.slice(0,12):x.tapped.emit()
 	verify(c.guild.state.guild_plan.size()==GuildPlanWindow.SLOTS and w.count_label.text=="10/10","the plan holds 10")
 	var first: int=c.guild.state.guild_plan[0]
-	verify(w.unit_grid.get_children().filter(func(x):return x.type==first)[0].rim==GuildPlanWindow.PLANNED and w.synergy_flow.get_child_count()==SynergyCatalog.summary(c.guild.state.guild_plan).size(),"planned units rimmed gold; their synergies counted")
+	var rows: Array=SynergyCatalog.summary(c.guild.state.guild_plan)
+	verify(w.unit_grid.get_children().filter(func(x):return x.type==first)[0].planned and w.synergy_flow.get_child_count()==rows.size() and range(rows.size()).all(func(i):return (w.synergy_flow.get_child(i).material!=null)==(rows[i].tier==0)),"planned units marked; their synergies in one row, the ones not on grey")
 	w.slots_grid.get_child(0).tapped.emit();verify(not first in c.guild.state.guild_plan and c.guild.state.guild_plan.size()==9,"a tap on a slot takes it out")
 	var key: StringName=SynergyCatalog.ORDER[0];w.filters.append(key);w.refresh()
 	verify(w.unit_grid.get_children().all(func(x):return key in SynergyCatalog.of(x.type)) and w.filter_button.text=="필터 1","필터 keeps the synergy's units; its count by the button")
@@ -4946,8 +4946,9 @@ func guild_plan(tree: SceneTree) -> void:
 	c.guild.state.tower.selected_room_id=room.room_id;c.guild.state.tower.phase=&"recruit"
 	var s:=TowerContentScreen.new();s.controller=c;tree.root.add_child(s);await tree.process_frame;await tree.process_frame
 	var grid: Node=s.find_child("Candidates",true,false)
-	var glows: Array=grid.get_children().map(func(cell):return cell.get_child(0).get_node_or_null("PlanGlow")!=null)
-	verify(glows.count(true)==1 and glows[1] and s.find_child("GuildPlan",true,false)!=null,"a planned candidate glows; 길드 계획 is in the recruit room")
+	var glows: Array=grid.get_children().map(func(cell):var g=cell.get_child(0).get_node_or_null("PlanGlow");return g.col if g!=null else Color(0,0,0,0))
+	var owned: Array=c.guild.all_members().map(func(m):return m.unit_type_id)
+	verify(glows[1]==GuildPlanWindow.PLANNED and range(5).all(func(i):return i==1 or (glows[i]==GuildPlanWindow.OWNED)==(room.recruit.offers[i].unit_type_id in owned)) and s.find_child("GuildPlan",true,false)!=null,"recruit room: a planned candidate glows gold, an owned one white; 길드 계획 is there")
 	s.queue_free()
 func recruit_rolls_on_entry() -> void:
 	var c:=TowerController.new();c.new_run(19,73)
