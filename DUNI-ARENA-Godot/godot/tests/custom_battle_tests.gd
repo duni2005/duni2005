@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -4919,6 +4919,26 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
+## 길드 계획: hidden scroll bars; a drag over a unit card is not a tap; a synergy tap opens its sheet
+## over the window's own layer.
+func plan_scroll_taps(tree: SceneTree) -> void:
+	var c:=TowerController.new();c.new_run(19,73);c.guild.state.guild_plan.assign([0,1])
+	var w:=GuildPlanWindow.open(tree,c.guild);await tree.process_frame;await tree.process_frame
+	var list: ScrollContainer=w.find_child("UnitList",true,false);var row: ScrollContainer=w.find_child("PlanSynergies",true,false)
+	verify(list.vertical_scroll_mode==ScrollContainer.SCROLL_MODE_SHOW_NEVER and row.horizontal_scroll_mode==ScrollContainer.SCROLL_MODE_SHOW_NEVER,"길드 계획: list and synergy row scroll without bars")
+	var card=list.find_children("*","",true,false).filter(func(n):return n is GuildPlanWindow.UnitCard)[0];var taps:=[0];card.tapped.connect(func():taps[0]+=1)
+	var ev:=func(at: Vector2,down: bool) -> InputEventMouseButton:
+		var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down;e.position=Vector2(20,20);e.global_position=at;return e
+	card._gui_input(ev.call(Vector2(100,500),true));card._gui_input(ev.call(Vector2(100,440),false))
+	verify(taps[0]==0,"길드 계획: a scroll drag over a unit card does not pick it")
+	card._gui_input(ev.call(Vector2(100,500),true));card._gui_input(ev.call(Vector2(102,503),false))
+	verify(taps[0]==1,"길드 계획: a tap on a unit card picks it")
+	var entry=row.find_children("*","",true,false).filter(func(n):return n is SynergyView.Entry)[0]
+	var t:=InputEventMouseButton.new();t.button_index=MOUSE_BUTTON_LEFT;t.pressed=true;t.position=Vector2(10,10);entry._gui_input(t)
+	var u:=t.duplicate();u.pressed=false;entry._gui_input(u);await tree.process_frame
+	var sheet: Node=w.get_parent().get_node_or_null("SynergyDetail")
+	verify(sheet!=null,"길드 계획: a synergy tap opens its sheet on the window's layer")
+	w.get_parent().queue_free();await tree.process_frame
 ## 길드 확장 level ups (출정 · 인원 한도 · 모집 강화) open the level-up show; a tap skips it.
 func growth_level_show(tree: SceneTree) -> void:
 	var c:=TowerController.new();c.new_run(19,73);c.guild.state.gold=99999

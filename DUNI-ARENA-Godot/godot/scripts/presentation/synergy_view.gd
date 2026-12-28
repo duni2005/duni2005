@@ -47,9 +47,14 @@ class Mini extends Control:
 	func _draw() -> void:
 		SynergyCatalog.draw_badge(self, Vector2(11, 11), 10, row.key, row.tier > 0, 10)
 		draw_string(ArenaUI.heading_font(), Vector2(24, 16), str(row.count), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SynergyCatalog.color_of(row.key).lightened(.3))
+	## A tap opens the synergy's sheet; a drag (the row scrolling) does not.
+	var press_at: Vector2 = Vector2.INF
 	func _gui_input(event: InputEvent) -> void:
-		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
-			accept_event();SynergyView.open_detail(self, row.key, row.count)
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch:
+			var at: Vector2 = get_global_transform_with_canvas() * event.position
+			if event.pressed:press_at = at;return
+			if press_at.distance_to(at) < 12:accept_event();SynergyView.open_detail(self, row.key, row.count)
+			press_at = Vector2.INF
 ## 검투사's 검의 왕 spot on the deployment field (board space): a golden ring of blades.
 ## 감시탑: the back row (left) and front row (right) of the deployment zone, split by a dashed line.
 static func draw_tower_line(canvas: CanvasItem, x: float) -> void:
@@ -81,10 +86,15 @@ static func chips(type_id: int, size_px: int = 12) -> HFlowContainer:
 ## given) and the units that have it. Closes on ✕ or the backdrop.
 static func open_detail(host: Node, key: StringName, count: int = -1) -> Control:
 	# A phone tap arrives as a touch and as the mouse click made from it: one sheet only.
-	var open: Node = host.get_window().get_node_or_null("SynergyDetail")
+	# Over the host's own layer (a window on a CanvasLayer, as 길드 계획) or else the whole window.
+	var parent: Node = host.get_window();var up: Node = host.get_parent()
+	while up != null and up != parent:
+		if up is CanvasLayer:parent = up;break
+		up = up.get_parent()
+	var open: Node = parent.get_node_or_null("SynergyDetail")
 	if open != null and not open.is_queued_for_deletion():return open
 	var sheet := Control.new();sheet.name = "SynergyDetail";sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sheet.mouse_filter = Control.MOUSE_FILTER_STOP;sheet.z_index = 60
-	host.get_window().add_child(sheet)
+	parent.add_child(sheet)
 	sheet.add_to_group(DragScroll.MODAL)
 	var backdrop := ColorRect.new();backdrop.color = Color(0, 0, .02, .6);backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sheet.add_child(backdrop)
 	backdrop.gui_input.connect(func(e: InputEvent):

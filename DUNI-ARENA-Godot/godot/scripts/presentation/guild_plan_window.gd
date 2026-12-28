@@ -113,7 +113,7 @@ func _ready() -> void:
 	slots_grid = GridContainer.new();slots_grid.columns = SLOTS if wide else 5;slots_grid.add_theme_constant_override("h_separation", 6);slots_grid.add_theme_constant_override("v_separation", 6)
 	var slots_center := CenterContainer.new();slots_center.add_child(slots_grid);column.add_child(slots_center)
 	# The plan's synergies in one row that scrolls sideways (lit first; the rest grey).
-	var synergy_scroll := ScrollContainer.new();synergy_scroll.name = "PlanSynergies";synergy_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;synergy_scroll.custom_minimum_size.y = 58;column.add_child(_backed(synergy_scroll))
+	var synergy_scroll := ScrollContainer.new();synergy_scroll.name = "PlanSynergies";synergy_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;synergy_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;synergy_scroll.custom_minimum_size.y = 58;column.add_child(_backed(synergy_scroll))
 	synergy_flow = HBoxContainer.new();synergy_flow.add_theme_constant_override("separation", 4);synergy_scroll.add_child(synergy_flow)
 	column.add_child(HSeparator.new())
 	# Bottom: 필터 and the unit list (the one part that scrolls).
@@ -121,7 +121,7 @@ func _ready() -> void:
 	filter_button = Button.new();filter_button.custom_minimum_size = Vector2(64, 28);filter_button.add_theme_font_size_override("font_size", 12);ArenaUI.secondary(filter_button);bar.add_child(filter_button)
 	ArenaUI.bind(filter_button, _open_filter)
 	var hint := Label.new();hint.text = "눌러서 계획에 넣기 · 빼기";hint.add_theme_font_size_override("font_size", 11);hint.add_theme_color_override("font_color", ArenaUI.MUTED);hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL;hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;bar.add_child(hint)
-	var scroll := ScrollContainer.new();scroll.name = "UnitList";scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(scroll)
+	var scroll := ScrollContainer.new();scroll.name = "UnitList";scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL;column.add_child(scroll)
 	unit_grid = GridContainer.new();unit_grid.add_theme_constant_override("h_separation", 6);unit_grid.add_theme_constant_override("v_separation", 6);unit_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Cards like the recruit room's (name, icon, synergies): four a row on a phone; wider screens
 	# fit more at the same size.
@@ -260,10 +260,12 @@ class UnitCard extends Control:
 			draw_circle(c, k * 1.3, Color(ArenaUI.SUCCESS, .9))
 			draw_polyline(PackedVector2Array([c + Vector2(-k * .6, 0), c + Vector2(-k * .1, k * .5), c + Vector2(k * .7, -k * .5)]), Color("0b1020"), maxf(2, icon * .06), true)
 	## A tap (not a scroll drag) fires `tapped` (mouse only: a touch also arrives as a click).
+	## Measured on the screen: while the list scrolls the card moves with the finger, so its own
+	## position under the finger barely changes.
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:press_at = event.position
-			elif press_at.distance_to(event.position) < 12:press_at = Vector2.INF;tapped.emit()
+			if event.pressed:press_at = event.global_position
+			elif press_at.distance_to(event.global_position) < 12:press_at = Vector2.INF;tapped.emit()
 
 ## A synergy in the filter: emblem + name, bright when on; a sub synergy that is off is grey.
 class FilterChip extends Control:
