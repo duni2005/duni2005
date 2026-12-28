@@ -33,7 +33,7 @@ static func open(tree: SceneTree, guild_manager: GuildManager) -> GuildPlanWindo
 static func button(callback: Callable) -> Button:
 	var b := Button.new();b.name = "GuildPlan";b.tooltip_text = "길드 계획";b.custom_minimum_size = Vector2(64, 62);ArenaUI.secondary(b)
 	var column := VBoxContainer.new();column.set_anchors_preset(Control.PRESET_FULL_RECT);column.alignment = BoxContainer.ALIGNMENT_CENTER;column.add_theme_constant_override("separation", 0);column.mouse_filter = Control.MOUSE_FILTER_IGNORE;b.add_child(column)
-	var icon := TextureRect.new();icon.texture = ArenaIcon.texture("book");icon.custom_minimum_size = Vector2(30, 30);icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter = Control.MOUSE_FILTER_IGNORE;column.add_child(icon)
+	var icon := TextureRect.new();icon.texture = ArenaIcon.texture("guild_plan");icon.custom_minimum_size = Vector2(30, 30);icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter = Control.MOUSE_FILTER_IGNORE;column.add_child(icon)
 	var label := Label.new();label.text = "길드 계획";label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.add_theme_font_size_override("font_size", 11);label.mouse_filter = Control.MOUSE_FILTER_IGNORE;column.add_child(label)
 	ArenaUI.bind(b, callback)
 	return b
