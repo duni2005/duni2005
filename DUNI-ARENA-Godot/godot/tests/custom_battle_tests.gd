@@ -2191,7 +2191,7 @@ func enemy_items_0997() -> void:
 ## 14 sorties, 재각인 apart from the shop stock, item slots at Lv.10 and Lv.20.
 func balance_0998() -> void:
 	verify(is_equal_approx(TowerController.CONQUEST_HEAL,.05) and is_equal_approx(float(ClearRewards.AMOUNTS.restore[&"common"]),.10),"conquest player HP +5%; clear-reward unit HP 10% from 일반 (0.99.48)")
-	verify(TowerMapGenerator.average_level(0)==2 and TowerMapGenerator.average_level(4)==9 and TowerMapGenerator.average_level(14)==33 and TowerMapGenerator.average_level(19)==44 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
+	verify(TowerMapGenerator.average_level(0)==1 and TowerMapGenerator.average_level(4)==8 and TowerMapGenerator.average_level(12)==28 and TowerMapGenerator.average_level(14)==33 and TowerMapGenerator.average_level(19)==44 and TowerMapGenerator.average_level(14)>floori(14*1.6+.5),"enemy level grows faster with the floor")
 	var g:=TowerMapGenerator.new();g.rng.seed=5;var most: int=0
 	for n in range(200):most=maxi(most,g.enemy_count(RoomType.BATTLE,14))
 	verify(most==10 and g.enemy_count(RoomType.BATTLE,0)<=4,"normal rooms: at most 10 enemies on floor 15")
@@ -3339,9 +3339,12 @@ func chapter_four() -> void:
 	var data: UnitData=CharacterCatalog.all()[0]
 	var ch1: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"boss"));var ch2: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(9,&"boss"))
 	var low:=EnemySpawnEntry.new();low.unit_type_id=0;low.level=0;low.enemy_id="4:0/enemy_000"
-	verify(is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal")).max_hp-TowerEnemyStatsAssembler.assemble(data,low).max_hp,(20+16)*10*.8),"enemies: max HP +36 per level (guild units +20), x0.8")
+	verify(is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal")).max_hp-TowerEnemyStatsAssembler.assemble(data,low).max_hp,floorf((20+16)*10*.8*TowerEnemyStatsAssembler.early_ease(low)+.5)) or absf(TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal")).max_hp-TowerEnemyStatsAssembler.assemble(data,low).max_hp-(20+16)*10*.8*TowerEnemyStatsAssembler.early_ease(low))<=1,"enemies: max HP +36 per level (guild units +20), x0.8")
 	var plain: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(4,&"normal"));var later: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,boss.call(19,&"normal"))
-	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,plain.attack*1.65) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).attack,plain.attack*1.2) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).attack,plain.attack*1.45) and absf(later.max_hp-plain.max_hp*2.2)<=1 and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; damage floor 6 +20%, floor 11 +45%, chapter 4 +65%; chapter 4 HP +120%")
+	# 0.116.196: floors before 13 are eased (early_ease); the chapter factors are measured without it.
+	var ease:=func(floor: int) -> float:return TowerEnemyStatsAssembler.early_ease(boss.call(floor,&"normal"))
+	var base_attack: float=plain.attack/ease.call(4)
+	verify(ch1.max_hp<ch2.max_hp and ch1.attack<ch2.attack and is_equal_approx(later.attack,base_attack*1.65) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(5,&"normal")).attack,base_attack*1.2*ease.call(5)) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).attack,base_attack*1.45*ease.call(10)) and absf(later.max_hp-plain.max_hp/ease.call(4)*2.2)<=2 and is_equal_approx(ease.call(0),.88) and is_equal_approx(ease.call(12),1.0) and is_equal_approx(ease.call(19),1.0) and TowerEnemyStatsAssembler.chapter_of(boss.call(19,&"boss"))==4,"chapter 1 bosses softer; damage floor 6 +20%, floor 11 +45%, chapter 4 +65%; chapter 4 HP +120%")
 	var lowstats: UnitCombatStats=TowerEnemyStatsAssembler.assemble(data,low)
 	verify(absf(plain.physical_damage-lowstats.physical_damage-(3+3)*10*.8)<=1 and TowerEnemyStatsAssembler.assemble(data,boss.call(1,&"normal")).defense_pen==0.0 and is_equal_approx(plain.defense_pen,.05) and is_equal_approx(TowerEnemyStatsAssembler.assemble(data,boss.call(10,&"normal")).defense_pen,.2) and is_equal_approx(later.defense_pen,.425),"enemies: damage +3 per level extra; 방어력 관통 +2.5% a floor from floor 4 (floor 5 5%, 11 20%, 20 42.5%)")
 	var piercer: BattleUnit=BattleUnit.new();piercer.combat_stats=later

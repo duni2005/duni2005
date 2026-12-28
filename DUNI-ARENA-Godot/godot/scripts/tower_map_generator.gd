@@ -30,7 +30,13 @@ const LEVEL_PER_FLOOR: float = 1.75
 ## 0.116.140: .4 -> .6, and every floor starts LEVEL_BASE levels higher.
 const LEVEL_PER_FLOOR_LATE: float = .6
 const LEVEL_BASE: int = 2
-static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+(maxi(0,depth-4)*LEVEL_PER_FLOOR_LATE+LEVEL_BASE if UnitBalance.enabled else 0.0)+.5))
+## 0.116.196: the early and middle floors are easier, the late ones unchanged. LEVEL_BASE grows in
+## from half of it on floor 1 to all of it at EASE_END_DEPTH (floor 13), and enemies there have EARLY_EASE of
+## their HP and damage on floor 1, back to full at EASE_END_DEPTH (TowerEnemyStatsAssembler).
+const EASE_END_DEPTH: int = 12
+const EARLY_EASE: float = .88
+static func ease_of(depth: int) -> float:return clampf(float(depth)/EASE_END_DEPTH,0,1)
+static func average_level(depth: int) -> int: return maxi(0,floori(depth*(LEVEL_PER_FLOOR if UnitBalance.enabled else 1.6)+(maxi(0,depth-4)*LEVEL_PER_FLOOR_LATE+LEVEL_BASE*(.5+.5*ease_of(depth)) if UnitBalance.enabled else 0.0)+.5))
 static func quotas(count: int) -> Dictionary:
 	var combat: int=mini(count,floori(count*.4+.5))
 	var rest: int=mini(count-combat,maxi(1,floori(count*.15+.5)))

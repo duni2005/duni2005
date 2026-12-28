@@ -32,6 +32,10 @@ const CHAPTER_BOSS_DAMAGE: float = .96
 static func chapter_of(entry: EnemySpawnEntry) -> int:
 	if not ":" in entry.enemy_id:return 0
 	return int(entry.enemy_id.get_slice(":", 0)) / TowerMapGenerator.CHAPTER_FLOORS + 1
+## HP and damage factor of a tower enemy's floor: EARLY_EASE on floor 1, 1.0 from floor 13 on.
+static func early_ease(entry: EnemySpawnEntry) -> float:
+	if not ":" in entry.enemy_id:return 1.0
+	return lerpf(TowerMapGenerator.EARLY_EASE, 1.0, TowerMapGenerator.ease_of(int(entry.enemy_id.get_slice(":", 0))))
 ## 방어력 관통 of a tower enemy (floor 4 2.5% ... floor 20 42.5%); 0 outside the tower.
 static func floor_pen(entry: EnemySpawnEntry) -> float:
 	if not ":" in entry.enemy_id:return 0.0
@@ -59,6 +63,8 @@ static func assemble(data: UnitData, entry: EnemySpawnEntry) -> UnitCombatStats:
 			chapter_hp = 1 + float(CHAPTER_HP.get(mini(chapter, 4), 0.0));chapter_damage = 1 + float(CHAPTER_POWER.get(mini(chapter, 4), 0.0))
 			if entry.rank in [&"elite", &"boss"]:chapter_hp *= LATER_BOSS_HP;chapter_damage *= LATER_BOSS_DAMAGE
 		if entry.rank == &"boss":chapter_hp *= CHAPTER_BOSS_HP * (1 + ChapterBossBuff.hp(chapter));chapter_damage *= CHAPTER_BOSS_DAMAGE
+		# Early and middle floors: a little less HP and damage (TowerMapGenerator.EARLY_EASE).
+		var ease: float = early_ease(entry);chapter_hp *= ease;chapter_damage *= ease
 		stats.max_hp *= float(RANK_HP.get(entry.rank, 1.0)) * chapter_hp
 	stats.max_hp = floorf(stats.max_hp + .5)
 	stats.attack = entry.damage_multiplier * (float(RANK_DAMAGE.get(entry.rank, 1.0)) * chapter_damage if UnitBalance.enabled else 1.0) * stats.attack

@@ -141,10 +141,11 @@ func _draw_promotion(s: Dictionary,t: float,screen: Vector2) -> void:
 	var detail_in: float=Motion.out_expo(Motion.phase(t,fuse+1.0,Motion.ENTER))
 	text(Vector2(20,center.y+182+10*(1-detail_in)),s.get("detail",""),15 if screen.x<600 else 19,Color("c4cdbb",a*detail_in),screen.x-40)
 	if t>fuse+1.4:text(Vector2(20,screen.y-36),"터치하여 계속",11,Color(.66,.73,.82,a*.8*Motion.phase(t,fuse+1.4,.4)),screen.x-40)
-## Floor conquest (shown on the map, plays out in full; taps are held): slanted panels sweep in, a gold crown crest drops
+## Floor conquest (shown on the map, plays out in full; taps are held): slanted panels sweep in, the knight with the guild banner drops
 ## onto the band with a jolt, a shockwave and rising gold motes, "CONQUEST" drifts behind, the
 ## floor number counts in as "N층 정복" letter by letter over a gold rule, and the rewards land as
 ## chips one after another.
+const CONQUEST_ART: Texture2D=preload("res://assets/ui/conquest_knight.png")
 func _draw_conquest(s: Dictionary,t: float,screen: Vector2) -> void:
 	var duration: float=float(s.duration);var a: float=Motion.out_quint(Motion.phase(t,0,.3))*(1-Motion.phase(t,duration-.5,.5))
 	var gold:=Color("f0d490")
@@ -167,15 +168,10 @@ func _draw_conquest(s: Dictionary,t: float,screen: Vector2) -> void:
 			var angle: float=i*TAU/18+t*.1;var ray: float=minf(screen.x,screen.y)*.62
 			draw_primitive(PackedVector2Array([crest,crest+Vector2.from_angle(angle)*ray,crest+Vector2.from_angle(angle+.05)*ray]),PackedColorArray([Color(gold,.045*a)]),PackedVector2Array())
 	if t>=.15:
-		# Crest: a gold laurel ring around a dark disc holding the crown.
-		var r: float=58;VfxArt.glow(self,crest,110,gold,.3*a)
-		for side in [-1,1]:
-			for i in range(7):
-				var ang: float=PI*.5+side*(.5+i*.32);var leaf: Vector2=crest+Vector2.from_angle(ang)*(r+12)
-				draw_colored_polygon(PackedVector2Array([leaf+Vector2.from_angle(ang+side*1.4)*9,leaf+Vector2.from_angle(ang)*4,leaf+Vector2.from_angle(ang-side*1.4)*9,leaf-Vector2.from_angle(ang)*4]),Color(gold,.85*a))
-		draw_circle(crest,r,Color("0d1424",a));draw_arc(crest,r,0,TAU,64,Color(gold,a),3,true);draw_arc(crest,r-8,0,TAU,64,Color(gold,.35*a),1,true)
-		ArenaIcon.draw(self,crest,s.get("icon","crown"),72,Color(1,1,1,a))
-		if t>=land:TypeArt.sweep(self,Rect2(crest-Vector2(r,r),Vector2(r*2,r*2)),Motion.phase(t,land+.4,.5),.25,22)
+		# Crest: the guild's knight planting the mango banner, squashing a little as it lands.
+		VfxArt.glow(self,crest,120,gold,.3*a)
+		var side: float=minf(170,minf(screen.x,screen.y)*.42);var squash: float=sin(Motion.phase(t,land,.35)*PI)*.08 if t>=land else 0.0
+		var size:=Vector2(side*(1+squash),side*(1-squash));draw_texture_rect(CONQUEST_ART,Rect2(crest-Vector2(size.x*.5,size.y*.55),size),false,Color(1,1,1,a))
 	# Kicker, title and the reward chips.
 	var font: Font=ArenaUI.heading_font();var title: String=s.get("title","");var title_size: int=34 if screen.x<600 else 46
 	var kicker_in: float=Motion.out_expo(Motion.phase(t,land+.15,Motion.ENTER))
