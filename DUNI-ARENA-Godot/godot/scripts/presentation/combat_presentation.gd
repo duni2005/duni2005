@@ -377,7 +377,7 @@ func _death(u,source) -> void:
 	kill_notices.push_front({"age":0.0,"target":u.data.type_id,"target_name":u.data.display_name,"target_color":u.team_color(),"source":source.data.type_id if killer else -1,"source_name":source.data.display_name if killer else "","source_color":source.team_color() if killer else Color("a9c9f0"),"team":u.original_team})
 	if kill_notices.size()>3:kill_notices.pop_back()
 	_count_kill(u,source if killer else null)
-	if u.original_team==1:camera.focus(u.position,.5)
+	if u.original_team!=battle.view_team:camera.focus(u.position,.5)
 	# The final-kill close-up only for the kill that decides the battle: with three or more
 	# teams, wiping out one team (even team 1) leaves the others still fighting.
 	var left: Dictionary={}

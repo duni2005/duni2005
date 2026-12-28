@@ -29,7 +29,7 @@ static func draw_ground_marks(canvas: CanvasItem,u: BattleUnit,parent: Transform
 	canvas.draw_set_transform_matrix(parent)
 	# Team status is separate from character identity; a controlled enemy keeps its portrait.
 	UnitMarks.arc(canvas,at+Vector2(0,24*scale),scale,u.team_color())
-	UnitMarks.pointer(canvas,at+Vector2(0,29*scale),u.team==0,u.team_color())
+	UnitMarks.pointer(canvas,at+Vector2(0,29*scale),u.team==(int(u.battle.view_team) if u.battle!=null else 0),u.team_color())
 ## `offset`: a hit shake (drawn only; the unit does not move).
 static func draw_unit(canvas: CanvasItem,u: BattleUnit,parent: Transform2D,flash: float=0,pose_override: Dictionary={},offset: Vector2=Vector2.ZERO) -> void:
 	var scale: float=u.combat_scale();var at: Vector2=u.position+offset;var sx: float=1;var sy: float=1;var shift: float=0

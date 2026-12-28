@@ -37,7 +37,7 @@ var item_detail: CardDetail
 const ENEMY_BG := Color("2a1014")
 const ENEMY_RIM := Color("a8434d")
 func is_enemy() -> bool:
-	return subject is EnemyRoomState or subject is BattleUnit and subject.team != 0 or stats != null and stats.level >= 0
+	return subject is EnemyRoomState or subject is BattleUnit and subject.team != (int(subject.battle.view_team) if subject.battle != null else 0) or stats != null and stats.level >= 0
 
 ## Shows the sheet over `host`'s window. `stats`/`member` add the member's own numbers and
 ## level; without them the unit's base numbers are shown.

@@ -374,7 +374,7 @@ func _gui_input(event: InputEvent) -> void:
 					selected_actor_id=u.actor_id();battle_unit_selected.emit(selected_actor_id)
 					accept_event();return
 				# Tapping the selected unit again opens its description.
-				if selected_actor_id==u.actor_id():unit_info_requested.emit(u.data.type_id,u.source_member_id if u.original_team==0 else "",null,u);accept_event();return
+				if selected_actor_id==u.actor_id():unit_info_requested.emit(u.data.type_id,u.source_member_id if u.original_team==battle.view_team else "",null,u);accept_event();return
 				selected_actor_id=u.actor_id();battle_unit_selected.emit(selected_actor_id);accept_event();return
 	if not editing:
 		return

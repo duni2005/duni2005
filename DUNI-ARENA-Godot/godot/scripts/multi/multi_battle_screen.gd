@@ -212,6 +212,8 @@ func _launch() -> void:
 	for button in [start_button, clear_button, remove_button, restore_button]:button.disabled = true
 	_refresh_roster();_update_room_hud()
 
+## No 초월 in a 대전: a manual cast is not sent to the other phone (and only one side could charge it).
+func _refresh_transcendence(_dt: float) -> void:trans_scroll.hide()
 ## This player's team in its battle (0: on the left).
 func _team() -> int:
 	var p: int = game.pair_of(me)
