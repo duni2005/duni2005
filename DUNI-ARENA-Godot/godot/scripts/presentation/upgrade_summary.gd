@@ -22,6 +22,8 @@ func _draw() -> void:
 	var font: Font=get_theme_default_font();var bold: Font=ArenaUI.heading_font()
 	# Compact rows sit closer: name, HP and EXP in 64 px.
 	var y0: float=-4 if compact else 0.0;var step: float=19 if compact else 0.0
+	# 라인배경 behind the name and level.
+	ArenaUI.line_band(self,Rect2(-6,y0+4,size.x*.8,25))
 	draw_string(bold,Vector2(0,23+y0),member_name,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("eef1fa"))
 	var name_width: float=bold.get_string_size(member_name,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
 	draw_string(font,Vector2(name_width+10,23+y0),"Lv.%d"%level,HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)

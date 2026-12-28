@@ -118,6 +118,15 @@ static func rim_shade(c: Color) -> Color:
 	# little (gold to brown, red stays red).
 	var shift: float=.13 if c.h>.55 and c.h<.9 else -.04
 	return Color(Color.from_hsv(fposmod(c.h+shift,1.0),minf(1,c.s*1.1),c.v*.68),c.a)
+## 라인배경: a dark rounded band behind a row (a name and its level), fading out to the right.
+static func line_band(canvas: CanvasItem,rect: Rect2,alpha: float=.5,radius: float=10) -> void:
+	var r: float=minf(radius,rect.size.y*.5);var points:=PackedVector2Array();var colors:=PackedColorArray()
+	var corners: Array=[[Vector2(rect.position.x+r,rect.position.y+r),PI],[Vector2(rect.end.x-r,rect.position.y+r),PI*1.5],[Vector2(rect.end.x-r,rect.end.y-r),0.0],[Vector2(rect.position.x+r,rect.end.y-r),PI*.5]]
+	for c in corners:
+		for i in range(7):
+			var p: Vector2=c[0]+Vector2.from_angle(c[1]+PI*.5*i/6.0)*r;points.append(p)
+			colors.append(Color(0,0,0,alpha*clampf(1-(p.x-rect.position.x)/maxf(1,rect.size.x),0,1)))
+	canvas.draw_polygon(points,colors)
 ## The rounded border of `rect` (`width` wide, inside the rect) as a closed polyline coloured from
 ## `top` down to `rim_shade(top)`.
 static func rim_line(rect: Rect2,radius: float,width: float,top: Color,bottom: Color=Color(0,0,0,0)) -> Array:
