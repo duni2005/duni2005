@@ -1,12 +1,13 @@
 class_name UnitRole
 extends RefCounted
-## 역할: each unit's role sets how much each stat grows a level (step 1 ~ 4, STEP_GROWTH).
+## 역할: each unit's role sets how much each stat grows a level (step 1 ~ 4, STEP_GROWTH; 최대 HP
+## goes on to step 6 for the tanks).
 ## Stats the role does not list grow at step 1. Only guild units level up this way
 ## (GuildMemberCombatStats); tower enemies keep UnitCombatStats.leveled's flat numbers.
 
-## Growth a level at step 1, 2, 3, 4.
+## Growth a level at step 1, 2, 3, 4 (최대 HP: up to 6).
 const STEP_GROWTH = {
-	&"hp": [14.0, 20.0, 26.0, 32.0],
+	&"hp": [14.0, 20.0, 26.0, 32.0, 38.0, 44.0],
 	&"attack": [0.0, .004, .008, .012],
 	&"physical": [2.0, 3.0, 4.0, 5.0],
 	&"magic": [2.0, 3.0, 4.0, 5.0],
@@ -21,8 +22,8 @@ const STAT_NAMES = {&"hp": "최대 HP", &"attack": "공격력", &"physical": "�
 const ROLES = {
 	&"physical_warrior": ["물리 전사", &"melee", Color("ff9f68"), {&"hp": 2, &"attack": 2, &"physical": 2}],
 	&"magic_warrior": ["마법 전사", &"melee", Color("8fb8ff"), {&"hp": 2, &"attack": 2, &"magic": 2}],
-	&"physical_tank": ["물리 탱커", &"defense", Color("ff9f68"), {&"hp": 4, &"defense": 3, &"physical": 2}],
-	&"magic_tank": ["마법 탱커", &"defense", Color("8fb8ff"), {&"hp": 4, &"defense": 3, &"magic": 2}],
+	&"physical_tank": ["물리 탱커", &"defense", Color("ff9f68"), {&"hp": 6, &"defense": 3, &"physical": 2}],
+	&"magic_tank": ["마법 탱커", &"defense", Color("8fb8ff"), {&"hp": 6, &"defense": 3, &"magic": 2}],
 	&"support": ["서포터", &"heal_out", Color("7fe0a0"), {&"hp": 2, &"heal_out": 4}],
 	&"physical_assassin": ["물리 암살자", &"crit", Color("ff9f68"), {&"attack": 3, &"physical": 2, &"pierce": 2}],
 	&"magic_assassin": ["마법 암살자", &"crit", Color("8fb8ff"), {&"attack": 3, &"magic": 2, &"pierce": 2}],
