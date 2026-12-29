@@ -31,8 +31,11 @@ var fit_run: int = 0
 var foes_row: HBoxContainer
 ## 관전: another pair's battle on the board, with its bar (돌아가기 · 다음 라운드) at the bottom.
 var watch_battle: BattleManager
+## The watched battle is one this phone runs (not a replay).
+var watch_own: bool = false
 var watch_bar: PanelContainer
 var watch_label: Label
+var watch_wait: Label
 var watch_next: Button
 
 func _ready() -> void:
@@ -91,6 +94,8 @@ func _build_result_page() -> void:
 	next_button.custom_minimum_size.x = 160;ArenaUI.with_icon(next_button, "play", 14, true)
 	watch_bar = PanelContainer.new();watch_bar.name = "WatchBar";watch_bar.z_index = 60;watch_bar.add_theme_stylebox_override("panel", ArenaUI.frame(ArenaUI.card_style()));add_child(watch_bar);watch_bar.hide()
 	watch_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);watch_bar.offset_left = 8;watch_bar.offset_right = -8;watch_bar.offset_bottom = -8;watch_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# While the replay catches up (unseen): how far it is, in the middle of the field.
+	watch_wait = Label.new();watch_wait.name = "WatchWait";watch_wait.z_index = 60;watch_wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;watch_wait.add_theme_font_size_override("font_size", 18);watch_wait.add_theme_constant_override("outline_size", 6);watch_wait.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85));add_child(watch_wait);watch_wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER);watch_wait.grow_horizontal = Control.GROW_DIRECTION_BOTH;watch_wait.grow_vertical = Control.GROW_DIRECTION_BOTH;watch_wait.hide()
 	var bar := VBoxContainer.new();bar.add_theme_constant_override("separation", 6);watch_bar.add_child(bar)
 	watch_label = Label.new();watch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;watch_label.clip_text = true;watch_label.add_theme_font_size_override("font_size", 14);bar.add_child(watch_label)
 	var buttons := HBoxContainer.new();buttons.add_theme_constant_override("separation", 8);bar.add_child(buttons)
@@ -108,32 +113,42 @@ func _render_foes() -> void:
 		var icon := Button.new();icon.flat = true;icon.custom_minimum_size = Vector2(44, 44);icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;icon.disabled = not live;cell.add_child(icon)
 		var type: int = int(game.profiles[i].icon);var tone: Color = ArenaUI.DANGER if i == foe else ArenaUI.MUTED;var faded: bool = game.out[i]
 		icon.draw.connect(func():
-			if type in CharacterCatalog.playable():UnitIcon.draw_team(icon, Rect2(Vector2.ZERO, icon.size), type, tone, .35 if faded else .6 if icon.is_pressed() else 1.0))
+			if type in CharacterCatalog.playable():UnitIcon.draw_team(icon, Rect2(Vector2.ZERO, icon.size), type, tone, .35 if faded else .6 if icon.is_pressed() else 1.0)
+			if game.is_bot(i):ChatBadge.bot_tag(icon, Rect2(Vector2.ZERO, icon.size)))
 		if live:ArenaUI.bind(icon, _watch.bind(p))
 		# One line under the icon: the name, then 관전 · 탈락 · its HP.
 		var note := Label.new();note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;note.clip_text = true;note.custom_minimum_size.x = 80;note.add_theme_font_size_override("font_size", 11)
-		note.text = "%s · %s" % [String(game.profiles[i].name), "탈락" if game.out[i] else "관전" if live else "HP %s" % ArenaUI.number(game.players[i].guild.state.player_hp)]
+		note.text = "%s · %s" % [game.name_of(i), "탈락" if game.out[i] else "관전" if live else "HP %s" % ArenaUI.number(game.players[i].guild.state.player_hp)]
 		note.add_theme_color_override("font_color", ArenaUI.GOLD if live else ArenaUI.MUTED);cell.add_child(note)
 
 ## 관전: pair `p`'s battle on the board in place of this player's (already over).
 func _watch(p: int) -> void:
 	if is_instance_valid(watch_battle) or not is_instance_valid(battle) or not battle.finished:return
-	var w := BattleManager.new();w.auto_start = false;w.view_team = 0;board.add_child(w)
-	if not game.watch(w, p):board.remove_child(w);w.queue_free();return
+	# A battle this phone runs unseen (bots only) is shown itself; another phone's is replayed here.
+	var w: BattleManager = game.unseen_battle(p);watch_own = w != null
+	if watch_own:w.reparent(board, false);w.set_physics_process(true);w.view_team = 0;game.watch_unseen(w, p)
+	else:
+		w = BattleManager.new();w.auto_start = false;w.view_team = 0;board.add_child(w)
+		if not game.watch(w, p):board.remove_child(w);w.queue_free();return
 	watch_battle = w;battle.hide();board.battle = w;board.presentation.camera.mirror = false;chat_row.hide()
 	if is_instance_valid(duel):duel.queue_free()
 	result_overlay.hide();watch_bar.show();_update_watch()
 func _stop_watch() -> void:
 	if not is_instance_valid(watch_battle):return
-	game.stop_watching();board.remove_child(watch_battle);watch_battle.queue_free();watch_battle = null
+	game.stop_watching()
+	# A battle this phone runs goes back to running unseen.
+	if watch_own and is_instance_valid(game.stage):watch_battle.set_physics_process(false);watch_battle.reparent(game.stage, false);watch_battle.hide()
+	else:board.remove_child(watch_battle);watch_battle.queue_free()
+	watch_battle = null;watch_own = false
 	if is_instance_valid(battle):battle.show();board.battle = battle
 	board.presentation.camera.mirror = _team() == 1
-	watch_bar.hide();chat_row.show();result_overlay.show();_show_result()
+	watch_bar.hide();watch_wait.hide();chat_row.show();result_overlay.show();_show_result()
 func _update_watch() -> void:
 	var p: int = game.watch_pair
 	if p < 0 or p >= game.pairs.size():return
-	var a: String = String(game.profiles[int(game.pairs[p].a)].name);var b: String = String(game.profiles[int(game.pairs[p].b)].name) + (" 분신" if game.pairs[p].ghost else "")
+	var a: String = game.name_of(int(game.pairs[p].a));var b: String = game.name_of(int(game.pairs[p].b)) + (" 분신" if game.pairs[p].ghost else "")
 	watch_label.text = "%s · %s vs %s%s" % ["관전" if game.watch_live else "관전 준비 중", a, b, " · 전투 종료" if watch_battle.finished else ""]
+	watch_wait.visible = not game.watch_live;watch_wait.text = "관전 준비 중  %d%%" % roundi(game.watch_progress() * 100)
 	match game.phase:
 		MultiMatch.Phase.RESULT:
 			if not game.rewards[me].is_empty():watch_next.text = "보상 선택";watch_next.disabled = false

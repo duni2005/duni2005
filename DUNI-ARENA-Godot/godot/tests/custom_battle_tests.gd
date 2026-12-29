@@ -127,6 +127,7 @@ func run(tree: SceneTree) -> void:
 	multi_match(tree)
 	multi_turning(tree)
 	multi_players(tree)
+	multi_bots(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -4269,7 +4270,8 @@ func multi_match(tree: SceneTree) -> void:
 	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
 	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
 	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
-	verify(m.players[loser].guild.state.player_hp==100-15-left and m.hp_lost[loser]==15+left and kept,"the loser loses 15 HP and 1 per enemy unit alive; units keep their battle HP")
+	var cut: float=MultiMatch.BOT_LOSS if m.last_winner>=0 and m.is_bot(m.last_winner) else 1.0
+	verify(is_equal_approx(m.players[loser].guild.state.player_hp,100-roundf((15+left)*cut)) and m.hp_lost[loser]==roundi((15+left)*cut) and kept,"the loser loses 15 HP and 1 per enemy unit alive (half to a bot); units keep their battle HP")
 	verify(m.last_winner<0 or m.rewards[m.last_winner].is_empty(),"the winner gets no reward")
 	var lp: RunState=m.players[loser].guild.state
 	verify(m.rewards[loser].size()==4 and not m.rewards[loser].any(func(r):return String(r).begins_with("heal:")),"the loser picks from 4 rewards, none of player HP")
@@ -4291,7 +4293,7 @@ func multi_match(tree: SceneTree) -> void:
 	verify(not m.players[0].guild.living_members().is_empty() and m.players[0].guild.living_members().all(func(x):return is_equal_approx(x.current_hp,m.players[0].guild.member_max_hp(x)*.5)),"everyone dead: the rest still revives them at 50%")
 	m.advance(151);verify(m.phase==MultiMatch.Phase.PREP,"2:30 in the rooms: 전투 준비 by itself")
 	m.advance(121);verify(m.phase==MultiMatch.Phase.BATTLE and not m.formations[0].is_empty(),"2:00 in 전투 준비: the battle starts with units placed")
-	p0.player_hp=12;var r:=BattleResult.new();r.end_reason=BattleEndReason.Value.DEFEAT;r.winner_team=1;m.settle(r)
+	p0.player_hp=5;var r:=BattleResult.new();r.end_reason=BattleEndReason.Value.DEFEAT;r.winner_team=1;m.settle(r)
 	verify(m.phase==MultiMatch.Phase.OVER and m.winner==1,"0 HP: the match is lost")
 	var n:=MultiMatch.new(12);n.players[1].guild.state.guild_members.clear();n.rooms_ready(0);n.rooms_ready(1)
 	verify(n.phase==MultiMatch.Phase.PREP and not n.out[1],"no unit to deploy: still in the match (전투 준비)")
@@ -5163,6 +5165,27 @@ func multi_resend() -> void:
 ## 멀티 대전 for 3-4 players (0.116.110): random pairs each round, the odd one out fights another
 ## player's 분신 (that player is not touched), bot-only battles run unseen on the host, players at
 ## 0 HP are out with their place, the last one in wins.
+## 봇: marked as one, its units deal 20% less damage, a loss to it costs half the HP.
+func multi_bots(tree: SceneTree) -> void:
+	var m:=MultiMatch.new(71,3);m.bots.assign([MultiBot.new(1),MultiBot.new(2)]);m.stage=tree.root
+	m.set_profile(1,0,"봇 1");m.set_profile(2,0,"도우미")
+	verify(m.name_of(1)=="봇 1" and m.name_of(2)=="도우미 (봇)" and m.name_of(0)==String(m.profiles[0].name),"봇: its name says so")
+	m._bots_act();m.rooms_ready(0);m.submit(0,[])
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	var p: int=m.pair_of(0);var side: int=0 if int(m.pairs[p].a)==0 else 1
+	verify(m.launch(b,m.battle_seed) and not b.team_damage.has(side) and is_equal_approx(float(b.team_damage.get(1-side,0)),MultiMatch.BOT_DAMAGE),"봇: its side deals 80% damage")
+	var d:=duel(tree,[[0,0,Vector2(300,400)],[0,1,Vector2(400,400)]])
+	var full: float=d.damage_resolver.resolve(d.units[0],d.units[1],100,{"dmg":&"basic","critical":false,"impulse":0}).resolved_damage
+	d.team_damage={0:MultiMatch.BOT_DAMAGE}
+	var less: float=d.damage_resolver.resolve(d.units[0],d.units[1],100,{"dmg":&"basic","critical":false,"impulse":0}).resolved_damage
+	verify(full>0 and absf(less-full*MultiMatch.BOT_DAMAGE)<=1,"봇: a hit deals 80%% (%.1f of %.1f)"%[less,full])
+	d.free()
+	# The round: player 0 loses to the bot.
+	var foe: int=m.opponent(0);var hp: float=m.players[0].guild.state.player_hp
+	m.results={};for q in range(m.pairs.size()):m.results[q]={"winner":foe if q==p else int(m.pairs[q].a),"units":[{},{}]}
+	m._settle_all(m.results)
+	verify(m.is_bot(foe) and is_equal_approx(hp-m.players[0].guild.state.player_hp,roundf(MultiMatch.LOSS_HP*MultiMatch.BOT_LOSS)),"봇: a loss to it costs half the HP, whole (%.1f)"%(hp-m.players[0].guild.state.player_hp))
+	b.free()
 func multi_players(tree: SceneTree) -> void:
 	var m:=MultiMatch.new(71,3);m.bots.assign([MultiBot.new(1),MultiBot.new(2)]);m.stage=tree.root
 	verify(m.count==3 and m.pairs.size()==2 and m.pairs.filter(func(p):return p.ghost).size()==1 and m.pairs.all(func(p):return p.a!=p.b),"3 players: one battle and one 분신 battle a round")
@@ -5185,9 +5208,9 @@ func multi_players(tree: SceneTree) -> void:
 		if m.phase!=MultiMatch.Phase.BATTLE and w.finished:break
 		if not b.finished:b.simulate(1.0/60)
 		if not w.finished:w._physics_process(1.0/60)
-		if live_at<0 and m.watch_live:live_at=w.clock.elapsed;real_at=m.battles[other].clock.elapsed if is_instance_valid(m.battles.get(other)) else -1.0
+		if live_at<0 and m.watch_live:live_at=w.clock.elapsed;real_at=m.battles[other].clock.elapsed if is_instance_valid(m.battles.get(other)) and not m.results.has(other) else -1.0
 		if m.phase==MultiMatch.Phase.BATTLE:m.advance(1.0/60)
-	verify(live_at>5 and (real_at<0 or absf(real_at-live_at)<.5),"관전 opens where the battle is now (%.1f s, the real one at %.1f s), not from its start"%[live_at,real_at])
+	verify(live_at>5 and (real_at<0 or absf(real_at-live_at)<.5),"관전 opens where the battle is now (%.1f s, the real one at %.1f s), not from its start; once it is over, it plays on from where it is"%[live_at,real_at])
 	var real: Dictionary=m.results.get(other,{})
 	var seen: Array=[[],[]]
 	for u in w.units:

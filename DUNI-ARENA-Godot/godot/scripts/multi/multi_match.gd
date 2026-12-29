@@ -35,6 +35,9 @@ const PREP_TIME: float = 120
 const LOSS_HP: float = 15
 const ROUND_GOLD: int = 1600
 const LOSER_BONUS: float = 1.7
+## 봇: its units deal this much of their damage; a loss to a bot costs this much of the HP.
+const BOT_DAMAGE: float = .8
+const BOT_LOSS: float = .5
 ## 모집 강화 gauge gold given each round: this x (round x 2).
 const ROUND_ODDS_GAUGE: int = 100
 ## Each later round pays this much more than the one before.
@@ -235,6 +238,10 @@ func fights_ghost(i: int) -> bool:
 ## The players who fight in person in pair `p`.
 func fighters(p: int) -> Array:return [int(pairs[p].a)] if pairs[p].ghost else [int(pairs[p].a), int(pairs[p].b)]
 func is_bot(i: int) -> bool:return bots.any(func(b):return b.index == i)
+## Player `i`'s name as shown: a bot's says it is one.
+func name_of(i: int) -> String:
+	var name: String = String(profiles[i].name)
+	return name if not is_bot(i) or name.begins_with("봇") else "%s (봇)" % name
 func bot_of(i: int) -> MultiBot:
 	for b in bots:
 		if b.index == i:return b
@@ -361,6 +368,9 @@ func _start_pair(on: BattleManager, seed_value: int, p: int, guilds: Array = [])
 	# Each side's synergies come from its own guild.
 	on.synergy_guilds = {0: guilds[0], 1: guilds[1]}
 	on.endgame_at = EndgamePhase.START
+	# A bot's side deals less damage.
+	for side in range(2):
+		if is_bot(who[side]):on.team_damage[side] = BOT_DAMAGE
 	# A side with nothing placed: the battle still starts and that side loses once it has begun.
 	if placements.filter(func(x):return int(x.team) == 0).is_empty() or placements.filter(func(x):return int(x.team) == 1).is_empty():on.set_meta("empty_side", true)
 	return on.start_battle(placements, seed_value + p * 7919)
@@ -394,6 +404,14 @@ func watch(on: BattleManager, p: int) -> bool:
 		hands[0].pair(hands[1]);hands[0].follower = true;on.turning = hands[0]
 		for m in watch_logs.filter(func(v):return int(v.get("pair", -1)) == p and int(v.get("round", 0)) == round_no):hands[0].receive(m)
 	return true
+## The battle this phone itself computes for pair `p` (bots only), still going: watched as it is
+## (shown and run at the usual pace while watched; no replay to catch up).
+func unseen_battle(p: int) -> BattleManager:
+	var b = battles.get(p, null)
+	if not can_watch(p) or not is_instance_valid(b) or b == battle or b.finished or b.get_parent() != stage:return null
+	return b
+func watch_unseen(b: BattleManager, p: int) -> void:
+	watch_pair = p;watching = b;watch_live = true
 func stop_watching() -> void:
 	watch_pair = -1;watching = null;watch_live = false
 ## How far (s) the watched replay is behind the real battle (none known: 0).
@@ -405,8 +423,15 @@ func _watch_gap() -> float:
 	if c.size() < 4 or int(c[0]) != round_no:return 0.0
 	var since: float = minf((Time.get_ticks_usec() - int(c[3])) / 1e6, .3) if c[2] else 0.0
 	return float(c[1]) + since - watching.clock.elapsed
+## How much of the way to the battle's time the replay is (1: there).
+func watch_progress() -> float:
+	if watch_live or not is_instance_valid(watching):return 1.0
+	var gap: float = maxf(_watch_gap(), 0.0)
+	return clampf(watching.clock.elapsed / maxf(watching.clock.elapsed + gap, .01), 0.0, 1.0)
 func _watch_pace() -> int:
 	if not is_instance_valid(watching) or watching.clock.state != BattleClock.State.NORMAL:return 1
+	# The battle is over (its result is in): the replay plays on at the usual pace to its end.
+	if results.has(watch_pair):watch_live = true;return 1
 	var gap: float = _watch_gap()
 	if not watch_live:
 		# Unseen, up to where the battle is now (a turning point on the way plays as usual).
@@ -569,7 +594,8 @@ func _settle_all(all) -> void:
 			# The winner takes no HP loss; the loser (both on a draw) picks a reward.
 			if won == i:continue
 			var before: float = state.player_hp
-			state.player_hp = maxf(0, state.player_hp - LOSS_HP - alive_units[1 - side]);hp_lost[i] = roundi(before - state.player_hp)
+			var loss: float = roundf((LOSS_HP + alive_units[1 - side]) * (BOT_LOSS if won >= 0 and is_bot(won) else 1.0))
+			state.player_hp = maxf(0, state.player_hp - loss);hp_lost[i] = roundi(before - state.player_hp)
 			_roll_reward(i)
 	_eliminate(alive().filter(func(i):return players[i].guild.state.player_hp <= 0))
 	if _check_over():return

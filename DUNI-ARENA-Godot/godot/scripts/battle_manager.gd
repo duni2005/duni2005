@@ -33,6 +33,8 @@ var trial_state: Dictionary = {}
 var synergies: Dictionary = {}
 var synergy_tiers: Dictionary = {}
 var synergy_attack: Dictionary = {}
+## Per team: the share of its damage it deals (멀티: a bot's side deals less).
+var team_damage: Dictionary = {}
 ## 몬스터: team → the guild's living units left waiting.
 var synergy_waiting: Dictionary = {}
 ## Per-battle synergy counts (신성 per side, bombs, souls ...).

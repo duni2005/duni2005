@@ -112,12 +112,13 @@ func _open_rival(i: int = -1) -> void:
 		var names := HBoxContainer.new();names.add_theme_constant_override("separation", 6);rival_box.add_child(names)
 		for k in range(game.count):
 			if k == me:continue
-			var pick := Button.new();pick.text = String(game.profiles[k].name);pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL;pick.clip_text = true;pick.custom_minimum_size.y = 40;pick.add_theme_font_size_override("font_size", 13)
+			var pick := Button.new();pick.text = game.name_of(k);pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL;pick.clip_text = true;pick.custom_minimum_size.y = 40;pick.add_theme_font_size_override("font_size", 13)
 			ArenaUI.quiet(pick, k == i);ArenaUI.bind(pick, _open_rival.bind(k));names.add_child(pick)
 	var other: GuildManager = game.players[i].guild;var state: RunState = other.state
 	var line := Label.new();line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var mark: String = "탈락 · %d위" % game.places[i] if game.out[i] else ("이번 상대 (분신)" if game.fights_ghost(me) else "이번 상대") if i == game.opponent(me) else ""
-	line.text = ("%s\n" % mark if not mark.is_empty() and game.count > 2 else "") + "플레이어 HP %s · 골드 %s · 토큰 %d" % [ArenaUI.hp(state.player_hp, state.player_max_hp), ArenaUI.number(state.gold), state.tokens];rival_box.add_child(line)
+	if game.count == 2 and game.is_bot(i):mark = game.name_of(i)
+	line.text = ("%s\n" % mark if not mark.is_empty() and (game.count > 2 or game.is_bot(i)) else "") + "플레이어 HP %s · 골드 %s · 토큰 %d" % [ArenaUI.hp(state.player_hp, state.player_max_hp), ArenaUI.number(state.gold), state.tokens];rival_box.add_child(line)
 	var scroll := ScrollContainer.new();scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;scroll.custom_minimum_size = Vector2(mini(330, int(get_viewport_rect().size.x) - 60), 200);rival_box.add_child(scroll)
 	var grid := HFlowContainer.new();grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation", 6);grid.add_theme_constant_override("v_separation", 6);scroll.add_child(grid)
 	for member in other.all_members():

@@ -87,6 +87,7 @@ func _draw() -> void:
 				p += Vector2(sin(t * 140), cos(t * 120)) * 4 * k;grow = 1 + .25 * k * k;white = k * k
 			draw_set_transform(p + shake, tilt[side], Vector2.ONE * grow)
 			ChatBadge.paint(self, Rect2(-Vector2.ONE * d * .5, Vector2.ONE * d), game.profiles[player], side == 0, Color(1, 1, 1, fade))
+			if game.is_bot(player):ChatBadge.bot_tag(self, Rect2(-Vector2.ONE * d * .5, Vector2.ONE * d), fade)
 			if white > 0:draw_circle(Vector2.ZERO, d * .48, Color(1, 1, 1, white * .85 * fade))
 			draw_set_transform(shake)
 		_bar(home[side], d, player, side == 0, hp_drain, fade)
@@ -122,7 +123,7 @@ func _bar(at: Vector2, d: float, player: int, mine: bool, drain: float, fade: fl
 	var now: float = lerpf(before, after, drain)
 	var w: float = d * 1.3;var rect := Rect2(at + Vector2(-w * .5, d * .5 + 30), Vector2(w, 12))
 	var tone: Color = ArenaUI.PLAYER_HP
-	draw_string(get_theme_default_font(), rect.position - Vector2(0, 8), String(game.profiles[player].name), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(ArenaUI.TEXT, fade))
+	draw_string(get_theme_default_font(), rect.position - Vector2(0, 8), game.name_of(player), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(ArenaUI.TEXT, fade))
 	draw_rect(rect, Color(0, 0, 0, .6 * fade))
 	draw_rect(Rect2(rect.position, Vector2(w * clampf(before / top, 0, 1), 12)), Color(1, 1, 1, .5 * fade * (1 - drain)))
 	draw_rect(Rect2(rect.position, Vector2(w * clampf(now / top, 0, 1), 12)), Color(tone, fade))

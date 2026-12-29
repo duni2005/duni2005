@@ -110,6 +110,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 			if not recoil and not options.get("mirror_raw",false) and not duel_result and source.state_value("paladinBlessingTime")>0:damage*=1.3
 		var interception: Dictionary=CharacterCombat.intercept(target,source,damage,options)
 		if not interception.is_empty():out.reflected_damage=interception.get("reflected",0);return complete(source,target,out)
+	# 멀티: a bot's side deals less.
+	if source!=null and not recoil and not collision and not battle.team_damage.is_empty():damage*=float(battle.team_damage.get(source.original_team,1.0))
 	var power: float = options.get("attack_power", damage)
 	if not collision and not recoil and not transcend and not &"dot" in spec.get("tags", []) and target.parry.try_block(target, source, power, options.get("attack_token")):
 		out.parried = true

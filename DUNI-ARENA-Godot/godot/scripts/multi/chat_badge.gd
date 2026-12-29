@@ -74,11 +74,21 @@ static func paint(canvas: CanvasItem, rect: Rect2, profile: Dictionary, own: boo
 	canvas.draw_circle(c, r, Color("1b2438", tint.a));canvas.draw_arc(c, r - 1, 0, TAU, 48, Color(tone, tint.a), 2, true)
 	ArenaIcon.draw(canvas, c, "heroBadge" if own else "miniboss", r * 1.1, tint)
 
+## 봇: a small tag on the icon's top right.
+static func bot_tag(canvas: CanvasItem, rect: Rect2, alpha: float = 1.0) -> void:
+	var font: Font = canvas.get_theme_default_font() if canvas is Control else ThemeDB.fallback_font;var h: float = clampf(rect.size.y * .3, 13, 17);var fs: int = int(h * .68)
+	var w: float = font.get_string_size("봇", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8
+	var at := Rect2(Vector2(rect.end.x - w * .8, rect.position.y - h * .15), Vector2(w, h))
+	var style := StyleBoxFlat.new();style.bg_color = Color("5a6378", alpha);style.border_color = Color("131a2b", alpha);style.set_border_width_all(1);style.set_corner_radius_all(int(h * .5))
+	canvas.draw_style_box(style, at)
+	canvas.draw_string(font, Vector2(at.position.x, at.position.y + h * .5 + fs * .36), "봇", HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1, 1, 1, alpha))
+
 func _draw() -> void:
 	var c: Vector2 = size * .5;var r: float = minf(size.x, size.y) * .5 - 2
 	var profile: Dictionary = game.profiles[player]
 	paint(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2), profile, mine, Color(1, 1, 1, .6 if is_pressed() else 1.0))
-	var name: String = String(profile.name)
+	if game.is_bot(player):bot_tag(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2))
+	var name: String = game.name_of(player)
 	if name.is_empty() or size.y < 56:return
 	# The name on a small plate over the icon's bottom edge.
 	var font: Font = get_theme_default_font()
