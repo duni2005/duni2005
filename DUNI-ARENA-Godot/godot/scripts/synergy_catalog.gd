@@ -119,11 +119,11 @@ const DEFS = {
 		"bombs": [1, 2, 4], "bomb_radius": [100, 130, 170], "bomb_damage": [45, 75, 130],
 		"text": "폭발 피해 유닛. 아군이 폭발 피해량을 얻습니다. 폭발! 유닛은 더 많이 얻습니다.\n폭탄 투하!!: 아군이 일정 체력(참전 유닛 최대 HP 합의 12%)을 잃을 때마다 맵 무작위 위치에 폭탄을 떨어뜨립니다. 적에게만 피해를 줍니다.", "later": ""},
 	CITY: {"name": "도시의 영웅", "glyph": "도", "color": Color("6ab8ff"), "kind": &"main", "units": [8, 9, 17, 27, 29, 51], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .40, 1.00], "extra": [0, 1, 2], "extra_pvp": [0, 2, 4],
-		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻고(피로 1당 받는 피해 +3%, 대전 +5%), 다른 생존 유닛이 등급에 따라 확률로 일당 1씩 더 줍니다(일반 · 고급 2% · 희귀 4% · 영웅 7% · 전설 15%).", "later": ""},
+		"text": "도시의 영웅 유닛의 공격력이 증가합니다.\n시민들의 응원: 참전하지 않고 살아 있는 유닛 1명당 도시의 영웅 유닛의 공격력 +2%.\n일당: 전투가 끝나면 결과에 따라 일당을 얻습니다. 다음 층에 들어갈 때(대전: 짝수 라운드 시작 때) 청산하면 일당만큼 보상을 받고(대전: 골드 · 토큰 2배) 피로가 사라집니다. 유지하면 도시의 영웅 유닛이 피로 1을 얻고(피로 1당 받는 피해 +3%, 대전 +5%), 다른 생존 유닛이 등급에 따라 확률로 일당 1씩 더 줍니다(일반 · 고급 2% · 희귀 4% · 영웅 7% · 전설 15%).", "later": ""},
 	STORM: {"name": "기류", "glyph": "류", "color": Color("9fe6d8"), "units": [1, 33, 70, 91], "steps": [2, 4, 7], "effect": &"tag", "tag": &"wind", "ally": [.22, .45, 1.5], "own": [.30, .65, 2.2],
 		"text": "아군의 바람 속성 피해가 증가합니다. 기류 유닛은 더 많이 증가합니다.", "later": ""},
-	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55, 95], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [.8, 1.1, 1.6],
-		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
+	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55, 95], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.8, 3.5],
+		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5, 대전 3배).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57, 84], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
 		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9, 12], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
@@ -737,6 +737,8 @@ static func end_believers(battle) -> void:
 ## 칠흑 재물: the magic circle in the middle of the ally deployment area (board space).
 const OFFERING_POINT := Vector2(210, 400)
 const OFFERING_RADIUS: float = 52.0
+## 대전: an offering gives this many times its 재물.
+const OFFERING_PVP: int = 3
 ## The ally standing on the circle (nearest its middle) is offered: it falls at once and the run's
 ## 재물 stack grows by one.
 static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) -> void:
@@ -745,8 +747,9 @@ static func _offering(battle, units: Array, guild: GuildManager, team: int = 0) 
 	if on.is_empty():return
 	on.sort_custom(func(a, b):return a.position.distance_to(at) < b.position.distance_to(at))
 	var victim = on[0]
-	# 재물 by grade: 일반 1 … 전설 5. 소멸: the unit leaves the guild after the battle.
-	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + UnitRarity.tier(victim.data.type_id)
+	# 재물 by grade: 일반 1 … 전설 5 (대전: OFFERING_PVP times). 소멸: the unit leaves the guild after the battle.
+	var gain: int = UnitRarity.tier(victim.data.type_id) * (OFFERING_PVP if String(battle.room_id).begins_with("pvp:") else 1)
+	guild.state.synergy_state["offerings"] = int(guild.state.synergy_state.get("offerings", 0)) + gain
 	if not victim.source_member_id.is_empty():
 		var gone: Array = battle.get_meta("jet_gone", []);gone.append(victim.source_member_id);battle.set_meta("jet_gone", gone)
 	# It falls on the battle's first step: the room records the battle's deaths only once the
@@ -928,17 +931,20 @@ static func settle_city(guild: GuildManager, battle, end_reason: int, room: Room
 		add = (5 if boss else 1 if won else 3) + extra + (beaten / 2) * extra + fallen * (2 + extra)
 	run.synergy_state["salary"] = stack + add
 	return {"text": "일당 +%d (%d)" % [add, stack + add], "paid": false}
+## 대전: 일당 청산 pays this many times the row's gold and tokens.
+const SALARY_PVP: int = 2
 ## 일당 청산: the whole stack pays its SALARY_PAY row and 피로 clears. Returns the reward text.
-static func cash_out(run: RunState, rng: RandomNumberGenerator) -> String:
+static func cash_out(run: RunState, rng: RandomNumberGenerator, pvp: bool = false) -> String:
 	var stack: int = salary(run)
 	run.synergy_state["salary"] = 0;run.synergy_state["fatigue"] = 0
 	if stack <= 0:return ""
 	var row: Array = SALARY_PAY[-1]
 	for r in SALARY_PAY:
 		if stack >= int(r[0]):row = r;break
-	run.gold += int(row[1]);run.tokens += int(row[2])
-	var parts: Array = ["골드 +%d G" % int(row[1])]
-	if int(row[2]) > 0:parts.append("토큰 +%d" % int(row[2]))
+	var pay: int = SALARY_PVP if pvp else 1
+	run.gold += int(row[1]) * pay;run.tokens += int(row[2]) * pay
+	var parts: Array = ["골드 +%d G" % (int(row[1]) * pay)]
+	if int(row[2]) > 0:parts.append("토큰 +%d" % (int(row[2]) * pay))
 	var items: Array = []
 	for pair in row[3]:
 		for n in range(int(pair[1])):items.append(_salary_item(run, pair[0], rng))

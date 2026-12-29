@@ -170,7 +170,7 @@ func _open_round() -> void:
 	# 도시의 영웅 일당: a bot cashes out at each even round (people choose on their own phone).
 	if round_no % 2 == 0:
 		for b in bots:
-			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick)
+			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick, true)
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
 		# 작은 금 목걸이: gold as the round starts.

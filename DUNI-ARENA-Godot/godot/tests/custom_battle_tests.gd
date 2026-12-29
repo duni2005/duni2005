@@ -128,6 +128,7 @@ func run(tree: SceneTree) -> void:
 	multi_turning(tree)
 	multi_players(tree)
 	multi_bots(tree)
+	multi_jet(tree)
 	might(tree)
 	ruin_synergy(tree)
 	singularity_synergy(tree)
@@ -3131,6 +3132,9 @@ func city_jet_magic(tree: SceneTree) -> void:
 	run.synergy_state["salary"]=95;gold=run.gold;var tokens: int=run.tokens
 	SynergyCatalog.cash_out(run,rng)
 	verify(run.gold>=gold+8000 and run.tokens==tokens+20 and run.inventory.filter(func(i):return ItemCatalog.grade_of(i.kind)==&"ancient").size()==2,"일당 90+: 8000 G, 20 tokens, 2 고대 items")
+	run.synergy_state["salary"]=12;gold=run.gold
+	SynergyCatalog.cash_out(run,rng,true)
+	verify(run.gold==gold+600*SynergyCatalog.SALARY_PVP,"대전 청산: twice the gold and tokens")
 	run.synergy_state["salary"]=0;var others: int=run.guild_members.values().filter(func(m):return m.is_alive() and not SynergyCatalog.CITY in SynergyCatalog.of(m.unit_type_id)).size()
 	var kept: int=SynergyCatalog.keep_salary(run,rng)+SynergyCatalog.keep_salary(run,rng)
 	verify(SynergyCatalog.fatigue(run)==2 and SynergyCatalog.salary(run)==kept and kept<=2*others,"유지: 피로 +1 each time; other units may add 일당")
@@ -3163,7 +3167,7 @@ func city_jet_magic(tree: SceneTree) -> void:
 	verify(apostle.size()==1 and apostle[0].team==0 and not j.finished and int(j.combat_event_counts.get(&"apostle_burst",0))==1,"…then the 사도 bursts out at the middle for its side")
 	var want: float=0.0
 	for k in [0,1,2]:want+=j.units[k].combat_stats.max_hp*.1
-	verify(SynergyCatalog.DEFS[SynergyCatalog.JET].apostle==[.8,1.1,1.6],"사도 단계 배율 ×0.8 / ×1.1 / ×1.6");verify(apostle.size()==1 and is_equal_approx(apostle[0].max_hp,roundf((CharacterCatalog.all()[CharacterCatalog.APOSTLE].max_hp*UnitBalance.hp(CharacterCatalog.all()[CharacterCatalog.APOSTLE])+want)*SynergyCatalog.DEFS[SynergyCatalog.JET].apostle[0]*(1+.006*UnitRarity.tier(50)))),"사도 HP: its own + 10% of each 신앙 unit, ×0.8 at 3 신앙, ×(1 + 0.6% per 재물)")
+	verify(SynergyCatalog.DEFS[SynergyCatalog.JET].apostle==[1.0,1.8,3.5],"사도 단계 배율 ×1 / ×1.8 / ×3.5");verify(apostle.size()==1 and is_equal_approx(apostle[0].max_hp,roundf((CharacterCatalog.all()[CharacterCatalog.APOSTLE].max_hp*UnitBalance.hp(CharacterCatalog.all()[CharacterCatalog.APOSTLE])+want)*SynergyCatalog.DEFS[SynergyCatalog.JET].apostle[0]*(1+.006*UnitRarity.tier(50)))),"사도 HP: its own + 10% of each 신앙 unit, ×0.8 at 3 신앙, ×(1 + 0.6% per 재물)")
 	# 세라핌: 실명 and 치유불가 on every enemy.
 	if apostle.size()==1:
 		apostle[0].ability.release_ultimate(apostle[0],{},0)
@@ -5165,6 +5169,19 @@ func multi_resend() -> void:
 ## 멀티 대전 for 3-4 players (0.116.110): random pairs each round, the odd one out fights another
 ## player's 분신 (that player is not touched), bot-only battles run unseen on the host, players at
 ## 0 HP are out with their place, the last one in wins.
+## 대전 신앙: an offering gives 3 times its 재물.
+func multi_jet(tree: SceneTree) -> void:
+	var m:=MultiMatch.new(71,2);m.bots.assign([MultiBot.new(1)]);m.stage=tree.root
+	var g:GuildManager=m.players[0].guild;g.state.guild_members.clear()
+	for t in [16,19,37,0]:g.create_member(t)
+	g.state.sortie_level+=1;m._bots_act();m.rooms_ready(0)
+	var form: Array=m.auto_formation(0)
+	for f in form:
+		if g.get_member(f.member_id).unit_type_id==0:f.position=SynergyCatalog.OFFERING_POINT
+	m.submit(0,form)
+	var b:=BattleManager.new();b.auto_start=false;tree.root.add_child(b);b.set_physics_process(false)
+	verify(m.launch(b,m.battle_seed) and int(g.state.synergy_state.get("offerings",0))==UnitRarity.tier(0)*SynergyCatalog.OFFERING_PVP,"대전 신앙: a 일반 offering gives 재물 3")
+	b.free()
 ## 봇: marked as one, its units deal 20% less damage, a loss to it costs half the HP.
 func multi_bots(tree: SceneTree) -> void:
 	var m:=MultiMatch.new(71,3);m.bots.assign([MultiBot.new(1),MultiBot.new(2)]);m.stage=tree.root
