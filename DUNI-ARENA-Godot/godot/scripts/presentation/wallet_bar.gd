@@ -44,6 +44,8 @@ func _draw_trials() -> void:
 		var f: float=1-float(trial_flash[trials[i]])/FLASH_LIFE if trial_flash.has(trials[i]) else 0.0
 		if trial_intro>=0 and k>0 and k<1:f=maxf(f,sin(k*PI))
 		TrialArt.icon(self,trial_center(i)+Vector2(0,-sin(f*PI)*4),TRIAL_R,trials[i],k+.25*sin(k*PI)+.15*f,f)
+## 멀티 대전: the 이자 the gold held now earns as the next round starts, under the gold figure.
+static var show_interest: bool=false
 var previous_gold: int=-1
 var gold_pulse: float=0
 var gold_delta: int=0
@@ -144,6 +146,7 @@ func _draw() -> void:
 	_figure(numbers,Vector2(12,48),amount,26,"gold")
 	var gold_width: float=numbers.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
 	draw_string(numbers,Vector2(14+gold_width,48),"G",HORIZONTAL_ALIGNMENT_LEFT,-1,12,ArenaUI.MUTED)
+	if show_interest:draw_string(font,Vector2(13,62),"이자 +%s"%ArenaUI.grouped(MultiMatch.interest(guild.state.gold)),HORIZONTAL_ALIGNMENT_LEFT,w-16,10,Color(ArenaUI.GOLD,.85))
 	draw_string(font,Vector2(w+28,20),"토큰",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)
 	_figure(numbers,Vector2(w+10,48),str(int(round(shown_tokens if shown_tokens>=0 else guild.state.tokens))),26,"gem")
 	draw_string(font,Vector2(w*2+26,20),"플레이어 HP",HORIZONTAL_ALIGNMENT_LEFT,-1,10,ArenaUI.MUTED)

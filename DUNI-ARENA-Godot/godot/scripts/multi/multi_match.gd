@@ -35,6 +35,10 @@ const PREP_TIME: float = 120
 const LOSS_HP: float = 15
 const ROUND_GOLD: int = 1600
 const LOSER_BONUS: float = 1.7
+## 이자: going into the next round, INTEREST G per 1000 G held (up to INTEREST_MAX thousands).
+const INTEREST: int = 700
+const INTEREST_MAX: int = 10
+static func interest(gold: int) -> int:return mini(maxi(gold, 0) / 1000, INTEREST_MAX) * INTEREST
 ## 봇: its units deal this much of their damage; a loss to a bot costs this much of the HP.
 const BOT_DAMAGE: float = .8
 const BOT_LOSS: float = .5
@@ -173,6 +177,8 @@ func _open_round() -> void:
 			if SynergyCatalog.salary(players[b.index].guild.state) > 0:SynergyCatalog.cash_out(players[b.index].guild.state, pick, true)
 	for c in players:
 		var state: RunState = c.guild.state;var map: TowerMapState = state.tower.map
+		# 이자 on the gold held as the next round starts.
+		if round_no > 1:state.gold += interest(state.gold)
 		# 작은 금 목걸이: gold as the round starts.
 		state.gold += ArtifactCatalog.round_gold(state)
 		# 모집 강화: every round fills the gauge with 100 x (round x 2) G for free.

@@ -4284,7 +4284,7 @@ func multi_match(tree: SceneTree) -> void:
 	verify(not m.pick_reward(loser,m.rewards[loser][0]).is_empty() and m.rewards[loser].is_empty(),"reward taken")
 	var purse: Array=[p0.gold,p0.tokens,p0.roster_level,p0.odds_level*100000+p0.odds_progress]
 	verify(m.round_no==1 and p0.odds_level==0 and p0.odds_progress==200,"round 1 fills the 모집 강화 gauge with 200 G")
-	m.next_ready(0);verify(p0.gold==purse[0] and p0.tokens==purse[1] and p0.roster_level==purse[2] and m.round_no==2 and p0.odds_level==1 and p0.odds_progress==200,"a new round pays nothing more; roster stays, the gauge gets 400 G (Lv.2, 200 over)")
+	m.next_ready(0);verify(p0.gold==purse[0]+MultiMatch.interest(purse[0]) and p0.tokens==purse[1] and p0.roster_level==purse[2] and m.round_no==2 and p0.odds_level==1 and p0.odds_progress==200,"a new round pays only 이자; roster stays, the gauge gets 400 G (Lv.2, 200 over)")
 	var early: Dictionary=ItemRewards.run_odds(p0,0);var late: Dictionary=ItemRewards.run_odds(p0,12)
 	verify(is_equal_approx(float(early.ancient),1) and is_equal_approx(float(ItemRewards.run_odds(p0,2).ancient),3) and is_equal_approx(float(late.ancient),12) and not ItemRewards.run_odds(RunState.new(),12).has(&"ancient"),"멀티: its own table, 고대 1% at round 1, 3% at 3, 12% from 9; not in the tower")
 	verify(ItemTuning.MULTI_ODDS.all(func(r):return is_equal_approx(r.values().reduce(func(a,v):return a+float(v),0.0),100)),"멀티 odds rows add up to 100%")
@@ -5169,8 +5169,9 @@ func multi_resend() -> void:
 ## 멀티 대전 for 3-4 players (0.116.110): random pairs each round, the odd one out fights another
 ## player's 분신 (that player is not touched), bot-only battles run unseen on the host, players at
 ## 0 HP are out with their place, the last one in wins.
-## 대전 신앙: an offering gives 3 times its 재물.
+## 대전 신앙: an offering gives 3 times its 재물. 이자: 700 G per 1000 G held, up to 10000 G.
 func multi_jet(tree: SceneTree) -> void:
+	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1400 and MultiMatch.interest(10000)==7000 and MultiMatch.interest(25000)==7000,"이자: 700 G per 1000 G, at most 7000 G")
 	var m:=MultiMatch.new(71,2);m.bots.assign([MultiBot.new(1)]);m.stage=tree.root
 	var g:GuildManager=m.players[0].guild;g.state.guild_members.clear()
 	for t in [16,19,37,0]:g.create_member(t)

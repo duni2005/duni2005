@@ -22,6 +22,8 @@ var over_note: String = ""
 ## While a phone is off the line (MultiNet.link): shown in place of the clock.
 var link_note: String = ""
 
+func _enter_tree() -> void:WalletBar.show_interest = true
+func _exit_tree() -> void:WalletBar.show_interest = false
 func _ready() -> void:
 	if game == null:
 		game = MultiMatch.new(Time.get_ticks_usec());game.bot = MultiBot.new();game.bot.act(game)
