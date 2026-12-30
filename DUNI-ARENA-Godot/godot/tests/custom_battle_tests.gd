@@ -2773,7 +2773,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var strong: BattleUnit=m.units[3] if m.units[3].max_hp*maxf(1,UnitStatTable.damage_stat(m.units[3],UnitStatTable.main_kind(0)))>m.units[4].max_hp*maxf(1,UnitStatTable.damage_stat(m.units[4],UnitStatTable.main_kind(4))) else m.units[4]
 	verify(strong.stun_remaining<=0,"제압 waits for the BATTLE stamp…")
 	SynergyCatalog.tick(m,SynergyCatalog.SUPPRESS_DELAY+.05)
-	verify(strong.stun_remaining>=3.9 and int(m.combat_event_counts.get(&"hunter_suppress",0))==1,"…then the strongest foe is stunned 4 s")
+	verify(strong.stun_remaining>=1.9 and strong.stun_remaining<=2.0 and int(m.combat_event_counts.get(&"hunter_suppress",0))==1,"…then the strongest foe is stunned 2 s")
 	for n in range(4):SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":100+n})
 	verify(int(m.combat_event_counts.get(&"support_shot",0))==1 and foe.current_hp<9999,"보조사격: the 4th basic attack fires a golden shot")
 	SynergyCatalog.after_hit(archer,foe,{"skill":&"basic","tags":[&"projectile"]},{"attack_token":103})
@@ -3144,6 +3144,13 @@ func light_trials(tree: SceneTree) -> void:
 	run.synergy_state["divinity"]=41;b.synergy_counts["divinity_0"]=41;b.synergy_bombs.clear()
 	SynergyCatalog.light_comets(b,0)
 	verify(b.synergy_bombs.filter(func(x):return x.get("comet",false)).size()==3,"신성 41: 1 + 2 comets")
+	# 대전: 신성 from a comet counts double.
+	b.synergy_bombs.clear();b.synergy_counts["divinity_0"]=0;b.room_id="pvp:1";SynergyCatalog.light_comets(b,0)
+	b.synergy_bombs=b.synergy_bombs.slice(0,1);b.synergy_bombs[0].point=b.units[2].position
+	for i in range(80):b.simulate(1.0/60)
+	verify(int(b.synergy_counts["divinity_0"])==8,"대전: a comet hitting 5 gives 신성 8 (×2)")
+	run.synergy_state["divinity"]=41
+	verify(d.comet_radius==[165.0,215.0,275.0] and d.comet_share==[3.5,5.5,9.0],"환상 혜성: 범위 165/215/275, 피해 ×3.5/5.5/9")
 	b.free()
 	# Saved with the run.
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"light",1).document))
@@ -4464,6 +4471,11 @@ func multi_turning(tree: SceneTree) -> void:
 	both.call(2,func():return false)
 	verify(hb.find_actor(g_unit.actor_id()).shield_hp>0 and hb.turning.log.size()==2,"the host applies the guest's card")
 	verify(gb.turning.is_paused() and g_unit.shield_hp>0 and gb.find_actor(h_unit.actor_id()).shield_hp>0 and gb.turning.relayed==2,"…and the guest sees both cards at once, before the resume")
+	# A guest stance waits for the host's word (a change the host never got must not happen here).
+	var was: StringName=g_unit.stance;var rush: StringName=CombatStance.RUSH if was!=CombatStance.RUSH else CombatStance.CAUTIOUS
+	verify(gb.turning.change_stance(g_unit.source_member_id,rush) and g_unit.stance==was and gb.turning.shown_stance(g_unit)==rush,"the guest's stance goes to the host first (shown at once)")
+	both.call(2,func():return false)
+	verify(g_unit.stance==rush and hb.find_actor(g_unit.actor_id()).stance==rush,"…and changes on both phones once the host has it")
 	gb.turning.press_resume();both.call(2,func():return false)
 	verify(hb.turning.is_paused() and hb.turning.ready_sides.has(1),"the host waits for its own 전투 재개")
 	hb.turning.press_resume();both.call(3,func():return false)

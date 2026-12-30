@@ -107,8 +107,8 @@ const DEFS = {
 	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [41, 42, 50, 53], "steps": [2, 4], "effect": &"gift",
 		"text": "크리스마스 유닛. 전투가 끝날 때마다(승리 · 패배 · 후퇴) 무작위 선물을 받습니다: 골드 · 토큰 · 아이템 · 전략카드 · 생존 유닛 회복.", "later": ""},
 	LIGHT: {"name": "환상", "glyph": "환", "color": Color("ffb8d6"), "kind": &"main", "units": [5, 28, 42, 60, 71, 90], "steps": MAIN_STEPS, "effect": &"main", "attack": [.30, .50, 1.20],
-		"comet_per": [20, 15, 10], "comet_radius": [130.0, 170.0, 220.0], "comet_share": [2.5, 4.0, 6.5],
-		"text": "환상 유닛의 공격력이 증가합니다.\n찬란한 혜성: 터닝포인트가 끝나면 적 근처 무작위 위치에 거대한 빛의 혜성이 떨어져 큰 피해를 줍니다. 혜성에 맞은 적 1명당 신성 1을 얻습니다(혜성 하나당 최대 4). 혜성은 1개에 신성 20마다 1개씩 더 떨어집니다.", "later": ""},
+		"comet_per": [20, 15, 10], "comet_radius": [165.0, 215.0, 275.0], "comet_share": [3.5, 5.5, 9.0],
+		"text": "환상 유닛의 공격력이 증가합니다.\n찬란한 혜성: 터닝포인트가 끝나면 적 근처 무작위 위치에 거대한 빛의 혜성이 떨어져 큰 피해를 줍니다. 혜성에 맞은 적 1명당 신성 1을 얻습니다(혜성 하나당 최대 4, 대전에서는 2배). 혜성은 1개에 신성 20마다 1개씩 더 떨어집니다.", "later": ""},
 	GEAR: {"name": "장비", "glyph": "장", "color": Color("b9c4d6"), "units": [13, 26, 30, 43, 60], "steps": [2, 4, 6], "effect": &"gear",
 		"text": "도구형 유닛. 출전 유닛이 장착한 아이템이 많을수록 아군의 공격력이 증가합니다.", "later": ""},
 	FORBIDDEN: {"name": "금단의 기술", "glyph": "금", "color": Color("ff4a55"), "kind": &"main", "units": [25, 38, 45, 53, 67, 88], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "per_hp": [.004, .01, .05], "gear": [1, 3, 4],
@@ -148,7 +148,7 @@ const DEFS = {
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
 	RESOLVE: {"name": "강인한 결의", "glyph": "결", "color": Color("e0c27a"), "units": [4, 16, 27, 57], "steps": [2, 3, 4, 5], "effect": &"resolve", "ally": [.25, .35, .60, 1.4], "own": [.35, .45, .80, 1.9], "exp": [30, 50, 80, 130],
 		"text": "탱커 유닛. 아군의 최대 HP가 증가합니다. 강인한 결의 유닛은 더 많이 증가합니다.\n열정: 전투에서 이기면 참전한 모든 유닛(사망 포함)이 경험치를 얻습니다.", "later": ""},
-	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .45, 1.00], "support": SUPPORT_RULE, "suppress": [4.0, 7.0, 12.0],
+	MARKSMAN: {"name": "사냥꾼", "glyph": "냥", "color": Color("d8b070"), "kind": &"main", "units": [1, 26, 34, 44, 54, 72], "steps": MAIN_STEPS, "effect": &"main", "attack": [.25, .45, 1.00], "support": SUPPORT_RULE, "suppress": [2.0, 4.0, 8.0],
 		"text": "사냥꾼 유닛의 공격력이 증가합니다.\n보조사격: 사냥꾼 유닛이 기본공격 4번마다 강력한 황금 탄환을 쏩니다(1발 + 공격속도에 비례해 더).\n제압: 전투 시작 시 가장 강한 적을 기절시킵니다(후퇴했던 전투 제외).", "later": ""},
 	SPARK: {"name": "짜릿한 힘", "glyph": "전", "color": Color("ffe94a"), "units": [15, 20, 56, 69], "steps": [2, 4, 7], "effect": &"tag", "tag": &"lightning", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "번개 속성 유닛. 아군이 번개 속성 피해량을 얻습니다. 짜릿한 힘 유닛은 더 많이 얻습니다.", "later": ""},
@@ -1113,6 +1113,8 @@ const COMET_FALL: float = .9
 const COMET_GAP: float = .25
 const COMET_HITS: int = 4
 const COMET_MAX: int = 10
+## 대전: 신성 from a comet counts double.
+const COMET_PVP: int = 2
 static func divinity(run: RunState) -> int:return int(run.synergy_state.get("divinity", 0))
 static func light_comets(battle, team: int) -> void:
 	var step: int = int(battle.synergy_tiers.get(team, {}).get(LIGHT, 0))
@@ -1142,7 +1144,7 @@ static func _comet_blast(battle, comet: Dictionary) -> void:
 		if v.alive and v.team != team and not v.unavailable() and v.position.distance_to(comet.point) <= float(comet.radius) + 20 * v.combat_scale():
 			battle.damage_resolver.resolve(source, v, float(comet.damage), {"dmg": &"basic", "plain": true, "light_comet": true, "critical": false, "impulse": 0});hits += 1
 			if v.alive:KnockbackController.apply(v, (v.position - comet.point).normalized() * 220, source)
-	var gained: int = mini(hits, COMET_HITS);var key: String = "divinity_%d" % team
+	var gained: int = mini(hits, COMET_HITS) * (COMET_PVP if String(battle.room_id).begins_with("pvp:") else 1);var key: String = "divinity_%d" % team
 	battle.synergy_counts[key] = int(battle.synergy_counts.get(key, 0)) + gained
 	if gained > 0 and battle.has_meta("divinity_run_%d" % team):
 		var run: RunState = battle.get_meta("divinity_run_%d" % team);run.synergy_state["divinity"] = divinity(run) + gained

@@ -139,14 +139,14 @@ func refresh(value: TurningPointManager) -> void:
 	for button in allies.get_children():
 		if not button is ArenaCard:continue
 		var unit: BattleUnit=manager.battle.find_actor(String(button.get_meta("actor","")))
-		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(unit.stance) if manager.sandbox or unit.team==manager.team else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(unit.stance,"normal")
+		if unit!=null and unit.alive:button.hp=unit.current_hp;button.hp_max=unit.max_hp;button.status_text=ArenaUI.stance(manager.shown_stance(unit)) if manager.sandbox or unit.team==manager.team else ("전략 준비" if manager.plan_of(unit)!=null else "적");button.kind=STANCE_ICONS.get(manager.shown_stance(unit),"normal")
 		button.set_pressed_no_signal(String(button.get_meta("actor",""))==manager.current.selected_actor_id);button.queue_redraw()
 	var selected: BattleUnit = EnemyPlanExecutor.find_member(manager.battle, manager.current.selected_member_id)
 	var target: BattleUnit = manager.battle.find_actor(manager.current.selected_actor_id) if not manager.current.selected_actor_id.is_empty() else null
 	var ally_chosen: bool = target == null or target.team == manager.team
 	for stance in choices:
 		choices[stance].disabled = selected == null or not ally_chosen
-		choices[stance].set_pressed_no_signal(selected != null and ally_chosen and selected.stance == stance)
+		choices[stance].set_pressed_no_signal(selected != null and ally_chosen and manager.shown_stance(selected) == stance)
 	var lines: Array[String] = []
 	for plan in manager.current.enemy_plans:
 		var enemy: BattleUnit = EnemyPlanExecutor.find_enemy(manager.battle, plan.source_enemy_id)

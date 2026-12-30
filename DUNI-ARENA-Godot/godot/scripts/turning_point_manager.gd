@@ -52,8 +52,10 @@ var team: int = 0
 ## battle drives, `battle.turning`); there are no enemy special strategies and a turning point lasts
 ## PVP_DURATION s or until both players press 전투 재개.
 const PVP_DURATION: float = 30.0
-## The guest waits this long past 0 for the host's tp_resolve before it goes on by itself.
-const PVP_GRACE: float = 10.0
+## The guest waits this long past 0 for the host's tp_resolve before it goes on by itself (going on
+## alone splits the two phones' battles, so it waits out a host whose app stalls; a host that has
+## left ends the battle sooner).
+const PVP_GRACE: float = 75.0
 var pvp: bool = false
 var rival: TurningPointManager
 ## The guest's phone: its plays go to the host (shown as used here); the turning point resolves with
@@ -74,6 +76,10 @@ var log: Array = []
 var inbox: Array = []
 ## Guest: cards sent to the host this turning point (shown as used until it resolves).
 var sent_cards: Dictionary = {}
+## Guest: stances sent to the host this turning point (member id -> stance), shown until it
+## resolves. Only the host's log changes a unit's stance here: a change that reaches the host too
+## late must not happen on this phone either.
+var sent_stances: Dictionary = {}
 ## Guest: the host's log entries already repeated this turning point (sent live, tp_log), so both
 ## phones show each card as it is played, not only on resume.
 var relayed: int = 0
@@ -140,7 +146,7 @@ func advance(real_delta: float) -> void:
 			current.remaining_real_time = maxf(0, (PVP_DURATION if pvp else DURATION) - extra)
 			current.enemy_plans = build_plans()
 			if pvp:
-				ready_sides.clear();log.clear();sent_cards.clear();relayed = 0
+				ready_sides.clear();log.clear();sent_cards.clear();sent_stances.clear();relayed = 0
 				rival._open(self)
 				# The two sides in team order, the same on both phones.
 				for side in sides():BattlePassives.on_turning_point(side)
@@ -220,13 +226,27 @@ func _drain() -> void:
 			"tp_resolve":
 				if follower:
 					for e in m.get("log", []).slice(relayed):_side(int(e.team)).repeat(e)
+					# The host's stances win: a change that reached it too late did not happen.
+					var said = m.get("stances", {})
+					if said is Dictionary:
+						for id in said:
+							var unit: BattleUnit = battle.find_actor(String(id))
+							if unit != null and unit.team in [0, 1] and unit.stance != StringName(String(said[id])):_side(unit.team)._set_stance(unit.source_member_id, StringName(String(said[id])))
 					resolve()
+
+## Every deployed unit's stance as this turning point ends (the host's word for the guest).
+func stances() -> Dictionary:
+	var out: Dictionary = {}
+	for u in battle.units:
+		if u.team in [0, 1] and not u.source_member_id.is_empty():out[u.actor_id()] = String(u.stance)
+	return out
 
 ## The guest repeats a play from the host's log on this hand.
 func repeat(entry: Dictionary) -> void:
 	if entry.has("stance"):
 		var unit: BattleUnit = EnemyPlanExecutor.find_member(battle, String(entry.stance))
-		if unit != null and unit.stance != StringName(String(entry.value)):_set_stance(String(entry.stance), StringName(String(entry.value)))
+		# As the host did, even to the stance it already had (a change resets the unit's plans).
+		if unit != null:_set_stance(String(entry.stance), StringName(String(entry.value)))
 		return
 	var point: Vector2 = Vector2(float(entry.p[0]), float(entry.p[1])) if entry.get("p") is Array else Vector2.INF
 	if StrategyCardExecutor.apply(self, int(entry.card), String(entry.get("target", "")), String(entry.req), point).get("code") == StrategyCardExecutor.Code.OK:_played(int(entry.card))
@@ -299,11 +319,18 @@ func is_paused() -> bool:
 func change_stance(member_id: String, value: StringName) -> bool:
 	if not is_paused() or value not in CombatStance.VALUES:
 		return false
+	if pvp and follower:
+		var unit: BattleUnit = EnemyPlanExecutor.find_member(battle, member_id)
+		if unit == null or unit.team != team or guild.get_member(member_id) == null:return false
+		sent_stances[member_id] = value;current.selected_member_id = member_id
+		sent.emit({"t": "tp_stance", "serial": serial, "member": member_id, "value": String(value)})
+		return true
 	if not _set_stance(member_id, value):return false
-	if pvp:
-		if follower:sent.emit({"t": "tp_stance", "serial": serial, "member": member_id, "value": String(value)})
-		else:log.append({"team": team, "stance": member_id, "value": String(value)});_relay(log[-1])
+	if pvp:log.append({"team": team, "stance": member_id, "value": String(value)});_relay(log[-1])
 	return true
+## The stance the panel shows: a guest's sent one until the turning point resolves.
+func shown_stance(unit) -> StringName:
+	return sent_stances.get(unit.source_member_id, unit.stance) if unit.team == team else unit.stance
 
 func _set_stance(member_id: String, value: StringName) -> bool:
 	var unit: BattleUnit = EnemyPlanExecutor.find_member(battle, member_id)
@@ -331,9 +358,9 @@ func resolve() -> bool:
 	current.remaining_real_time = 0.0
 	resolve_count += 1
 	if pvp:
-		if remote or share:sent.emit({"t": "tp_resolve", "serial": serial, "log": log.duplicate(true)})
+		if remote or share:sent.emit({"t": "tp_resolve", "serial": serial, "log": log.duplicate(true), "stances": stances()})
 		rival.current.resolved = true;rival.current.phase = TurningPointState.Phase.RESOLVED;rival.current.remaining_real_time = 0.0
-		sent_cards.clear()
+		sent_cards.clear();sent_stances.clear()
 		if not battle.finished:
 			for side in sides():
 				StrategyCommandExecutor.execute_all(side)
