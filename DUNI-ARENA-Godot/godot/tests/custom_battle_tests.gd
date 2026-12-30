@@ -308,13 +308,21 @@ func new_characters(tree: SceneTree) -> void:
 	for i in range(60*3):step(b,1.0/60)
 	verify(b.units[1].current_hp<hp[0] and b.units[2].current_hp<hp[1],"the spray burns both enemies in a line")
 	b.queue_free()
+	# 공격속도 never speeds the spray; it raises the basic damage instead.
+	var fl0: BattleUnit=duel(tree,[[32,0,Vector2(200,400)],[4,1,Vector2(380,400)]]).units[0]
+	var as0: float=EquipmentCombatEffects.attack_speed(fl0)
+	fl0.combat_stats.attack_speed*=1.5;var as1: float=EquipmentCombatEffects.attack_speed(fl0)
+	verify(as1>as0*1.4 and is_equal_approx(fl0.ability.attack_rate(fl0)*as1,1.0),"화염방사기: the spray keeps its pace at any attack speed")
+	fl0.set_state("oil",30);fl0.ability.release_basic(fl0)
+	verify(is_equal_approx(fl0.battle.projectiles.back().damage,UnitStatTable.raw(fl0,&"basic")*as1),"…and its basic damage grows with attack speed")
+	fl0.battle.free()
 	b=duel(tree,[[32,0,Vector2(200,400)],[4,1,Vector2(380,400)]])
 	flamer=b.units[0];flamer.set_state("oil",2);flamer.ultimate_gauge=100;StatusController.stun(b.units[1],8)
 	for i in range(60*3):
 		step(b,1.0/60)
 		if b.zones.entries.any(func(z):return z.kind=="oilFire"):break
 	var fire: Array=b.zones.entries.filter(func(z):return z.kind=="oilFire")
-	verify(fire.size()==1 and fire[0].puddles.size()==5 and flamer.state_value("oil")>=29,"ultimate throws five oil bottles and refills the tank")
+	verify(fire.size()==1 and fire[0].puddles.size()==7 and flamer.state_value("oil")>=29,"ultimate throws seven oil bottles and refills the tank")
 	verify(fire[0].puddles.all(func(p):return float(p.ignite)>=float(p.land)),"each puddle catches fire only after its bottle lands")
 	# Stun the thrower: the sequence plays on by itself, and its spray cannot muddy the check.
 	StatusController.stun(flamer,8)
@@ -1085,7 +1093,7 @@ func balance_0845(tree: SceneTree) -> void:
 	var out:=DamageOutcome.new();out.hp_damage=60
 	sat.ultimate_gauge=0;CharacterCombat.after_hit(sat,foe,out,{"dmg":&"basic"});var plain: float=sat.ultimate_gauge
 	sat.ultimate_gauge=0;CharacterCombat.after_hit(sat,foe,out,{"dmg":&"ult"});var from_ult: float=sat.ultimate_gauge
-	verify(plain>0 and is_equal_approx(from_ult,plain*UnitBalance.ULT_DAMAGE_CHARGE),"ultimate damage charges the gauge at 40%")
+	verify(plain>0 and is_equal_approx(from_ult,plain*float(UnitBalance.ULT_SELF_CHARGE[15])),"소형 위성: its ultimate damage charges the gauge at only 5%")
 	b.queue_free()
 
 ## 팽이 (43) and 바운티 헌터 (44), 0.85.0.
@@ -1233,6 +1241,19 @@ func plague_and_golem(tree: SceneTree) -> void:
 	foe.set_state("frostStacks",0);hp=foe.current_hp;step(b,1.2)
 	verify(foe.current_hp<hp and foe.state_value("frozenTime")>0,"after 4 s the burst hits and freezes at once")
 	b.queue_free()
+	# 증기 폭발 starts: slowed 4 s, or stunned 4 s if already slowed; drawn in; damage + defense.
+	b=duel(tree,[[39,0,Vector2(300,400)],[4,1,Vector2(440,400)],[4,1,Vector2(300,530)]])
+	golem=b.units[0];var slowed: BattleUnit=b.units[1];var fresh: BattleUnit=b.units[2]
+	for v in [slowed,fresh]:v.combat.cooldown=99
+	slowed.set_state("slowTime",1.0);var gap: float=slowed.position.distance_to(golem.position)
+	var gc: Dictionary={};golem.ability.release_ultimate(golem,gc,1.0/60)
+	verify(slowed.stun_remaining>3.9 and fresh.stun_remaining<=0 and fresh.state_value("slowTime")>3.9,"증기 폭발: 둔화 4초, already slowed → 기절 4초")
+	for i in range(60):golem.ability.release_ultimate(golem,gc,1.0/60)
+	verify(slowed.position.distance_to(golem.position)<gap-20,"…and the vapour draws them in (%.0f → %.0f)"%[gap,slowed.position.distance_to(golem.position)])
+	var gs: UnitCombatStats=golem.combat_stats;var base_blast: float=GolemRef.blast_damage(golem);gs.physical_defense+=10;gs.magic_defense+=5
+	verify(is_equal_approx(GolemRef.blast_damage(golem)-base_blast,15*GolemRef.DEFENSE_DAMAGE),"…the blast grows with 물리 · 마법 방어력")
+	b.queue_free()
+	verify(is_equal_approx(float(UnitBalance.ULT_SELF_CHARGE[15]),.05) and float(UnitBalance.ULT_SELF_CHARGE[15])<UnitBalance.ULT_DAMAGE_CHARGE*.2,"소형 위성: its salvo barely charges its gauge")
 
 const PlagueRef=preload("res://scripts/abilities/plague_ability.gd")
 const GolemRef=preload("res://scripts/abilities/golem_ability.gd")
@@ -2782,13 +2803,15 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(hm.velocity==Vector2.ZERO and absf(angle_difference(hm.facing,(ham.units[2].position-hm.position).angle()))<.01,"…after eating it stops and faces the enemy")
 	hm.ability.modify_movement(hm,ham.units[2],HamsterAbility.SPIT_PAUSE);hm.ability.modify_movement(hm,ham.units[2],.1);verify(hm.velocity.length()>0,"…then wanders on")
 	ham.free()
-	# 몰락한 척후병: 칼날 stacks; 칼날의 저주: attack speed +25%, 10 magic damage per 5 칼날.
+	# 몰락한 척후병: 칼날 stacks (+0.2% damage taken each); 칼날의 저주: attack speed +40%, 10 magic damage per 5 칼날.
 	var sc:=duel(tree,[[CharacterCatalog.FALLEN_SCOUT,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
 	var scout: BattleUnit=sc.units[0];var mark: BattleUnit=sc.units[1];mark.max_hp=9999;mark.current_hp=9999
 	for n in range(5):scout.ability.dealt_damage(scout,mark,1,{"dmg":&"basic"})
 	verify(int(mark.state_value("scoutBlades"))==5 and mark.current_hp==9999 and is_equal_approx(scout.ability.attack_rate(scout),1.0),"칼날: one stack a hit; no bonus outside the curse")
+	var bare: float=CombatRules.taken(mark)/(1+5*FallenScoutAbility.BLADE_TAKEN);mark.set_state("scoutBlades",0.0);var plain: float=CombatRules.taken(mark);mark.set_state("scoutBlades",5.0)
+	verify(is_equal_approx(bare,plain) and is_equal_approx(CombatRules.taken(mark),plain*1.01),"칼날 5: 받는 피해 +1%")
 	scout.ability.release_ultimate(scout,{},0)
-	verify(is_equal_approx(scout.ability.attack_rate(scout),1.25) and is_equal_approx(scout.state_value("bladeCurseTime"),9.0),"칼날의 저주: 9 s, 공격속도 +25%")
+	verify(is_equal_approx(scout.ability.attack_rate(scout),1.4) and is_equal_approx(scout.state_value("bladeCurseTime"),9.0),"칼날의 저주: 9 s, 공격속도 +40%")
 	scout.ability.dealt_damage(scout,mark,1,{"dmg":&"basic"})
 	verify(mark.current_hp<9999 and int(mark.state_value("scoutBlades"))==6 and int(sc.combat_event_counts.get(&"blade_curse_hit",0))==1,"…a basic hit adds magic damage for 5 칼날")
 	scout.ability.tick(scout,9.1);verify(not FallenScoutAbility.cursed(scout),"…and ends after 9 s")
@@ -3615,6 +3638,11 @@ func units_0988(tree: SceneTree) -> void:
 	var m: BattleUnit=b.units[0];var near: BattleUnit=b.units[1];var far: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];b.started=true
 	m.ability.release_ultimate(m,{},.016)
 	verify(m.state_value("mirrorReflectTime")==7 and near.state_value("mirrorReflectTime")==7 and far.state_value("mirrorReflectTime")==0,"반사: itself and allies in range, 7 s")
+	# 저 너머의 모습: 25% of the damage it takes shields its nearest ally (6 s), however far.
+	var hold: float=near.shield_hp;m.ability.after_damage(m,foe,40,{})
+	verify(is_equal_approx(near.shield_hp-hold,10) and is_equal_approx(near.shield_remaining,6.0) and far.shield_hp==0,"저 너머의 모습: 보호막 25% on the nearest ally")
+	near.shield_hp=0;var gone: Vector2=near.position;near.position=Vector2(1500,1500);far.shield_hp=0;m.ability.after_damage(m,foe,40,{})
+	verify(far.shield_hp>0 or near.shield_hp>0,"…at any distance");near.position=gone;near.shield_hp=0;far.shield_hp=0
 	var hp: float=near.current_hp;var shots: int=b.projectiles.size()
 	var out: DamageOutcome=b.damage_resolver.resolve(foe,near,20,{"dmg":&"basic","critical":false})
 	verify(near.current_hp==hp and out.reflected_damage>0 and b.projectiles.size()==shots+1 and b.projectiles.back().position.distance_to(near.position)<60,"an ally under 반사 turns the hit back from where it stands")
@@ -3716,13 +3744,13 @@ func axion_calibur(tree: SceneTree) -> void:
 	verify(x.state_value("lightSpirit")==1,"a ranged attack gives none")
 	b.damage_resolver.resolve(x,foe,5,{"dmg":&"basic","critical":false,"attack_token":79})
 	verify(x.state_value("lightSpirit")==2,"its own melee attack counts too")
-	# 여명 with 41 stacks: heals 41 × (20 + 30% magic damage), then 3 dash-spins.
+	# 여명 with 41 stacks: heals 41 × (20 + 30% magic damage), then 5 dash-spins (one more per 10).
 	x.set_state("lightSpirit",41);x.current_hp=1
 	var heal: float=41*(20+.3*x.combat_stats.magic_damage)
 	var cast: Dictionary={};var spins: int=b.combat_event_counts.get(&"dawn_spin",0);var done: bool=false
 	for i in range(300):
 		if x.ability.release_ultimate(x,cast,1.0/60):done=true;break
-	verify(done and int(cast.rounds)==3 and int(b.combat_event_counts.get(&"dawn_spin",0))-spins==3,"41 stacks: 3 dash-spins")
+	verify(done and int(cast.rounds)==5 and int(b.combat_event_counts.get(&"dawn_spin",0))-spins==5,"41 stacks: 5 dash-spins")
 	verify(x.current_hp>=minf(x.max_hp,1+heal)-1,"여명 heals per stack spent (%.0f)"%heal)
 	verify(foe.current_hp<foe.max_hp and x.position.distance_to(Vector2(200,400))>50,"it dashed and cut")
 	b.free()
@@ -4741,6 +4769,9 @@ func enemy_reload_hp() -> void:
 
 func watch_towers(tree: SceneTree) -> void:
 	var W: StringName=SynergyCatalog.WATCHER;var T: int=CharacterCatalog.WATCH_TOWER
+	var tg:=GuildManager.new(RunState.new());var tw: GuildMemberState=tg.create_member(T);var mate: GuildMemberState=tg.create_member(0)
+	tw.current_hp=0;mate.current_hp=0;tg.revive_towers()
+	verify(tw.current_hp==tg.member_max_hp(tw) and mate.current_hp==0,"감시탑: a fallen tower revives at full HP after the battle (others stay down)")
 	verify(SynergyCatalog.is_main(W) and W in SynergyCatalog.of(17) and W in SynergyCatalog.of(38) and SynergyCatalog.of(T).is_empty(),"감시자: main synergy of 히어로 · 역병; 감시탑 has none")
 	verify([1,2,3].map(func(s):return SynergyCatalog.tower_count(s))==[1,2,5] and SynergyCatalog.tower_count(0)==0,"백색 눈: 1 / 2 / 5 감시탑")
 	verify(not T in CharacterCatalog.playable(),"감시탑: never recruited or an enemy")

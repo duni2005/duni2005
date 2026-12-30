@@ -5,7 +5,7 @@ extends CharacterAbility
 ## spins (physical · vortex · melee · light); one more dash and spin per STACKS_PER_ROUND spent.
 const HEAL_BASE: float = 20
 const HEAL_MAGIC: float = .3
-const STACKS_PER_ROUND: int = 20
+const STACKS_PER_ROUND: int = 10
 const SPIN_RADIUS: float = 130
 const DASH_SPEED: float = 1500
 const DASH_TIME: float = .45

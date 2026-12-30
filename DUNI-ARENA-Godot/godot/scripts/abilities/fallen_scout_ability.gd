@@ -2,13 +2,15 @@ class_name FallenScoutAbility
 extends CharacterAbility
 ## 몰락한 척후병 (희귀, 파멸자 · 사수; 후열 · 대치형).
 ## Basic 칼날: throws a blade (physical · dark · projectile); every enemy it hits gets 1 칼날
-## (state scoutBlades, it stays for the battle).
+## (state scoutBlades, it stays for the battle); each 칼날 raises the damage it takes by BLADE_TAKEN
+## (CombatRules.taken).
 ## Ultimate 칼날의 저주: CURSE_TIME s of 칼날의 저주 (bladeCurseTime): attack speed +CURSE_SPEED, and
 ## each basic hit adds CURSE_DAMAGE magic damage per CURSE_PER 칼날 the target holds (&"blade_curse").
 const CURSE_TIME: float = 9.0
-const CURSE_SPEED: float = .25
+const CURSE_SPEED: float = .4
 const CURSE_PER: int = 5
 const CURSE_DAMAGE: float = 10
+const BLADE_TAKEN: float = .002
 
 static func cursed(u) -> bool:return u.state_value("bladeCurseTime") > 0
 func attack_rate(u) -> float:return 1 + CURSE_SPEED if cursed(u) else 1.0

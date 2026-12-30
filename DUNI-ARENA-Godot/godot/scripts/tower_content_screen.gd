@@ -231,7 +231,8 @@ func render() -> void:
 	compact_choices=staged
 	# The tutorial points at the choices at once: no story box in its way.
 	stage_art=null
-	if staged and not controller.story_seen.has(node.room_id) and not controller.tutorial:
+	# 멀티 대전: no event story text, the room opens on its choices at once.
+	if staged and not controller.story_seen.has(node.room_id) and not controller.tutorial and not controller.guild.state.run_id.begins_with("pvp_"):
 		_render_story(node,story_key);_fit_art();return
 	if staged and not story_key in ART_LEAVES:stage_art=EventStory.new().setup(story_key,_art_side(node,false),false);content_box.add_child(stage_art);_fit_art()
 	if node.room_type in [RoomType.RECRUIT,RoomType.SHOP] and content_tab in ["inventory","upgrade"]:_guild_panel(content_tab)

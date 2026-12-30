@@ -589,7 +589,7 @@ func _settle_all(all) -> void:
 			for id in units[side]:
 				var member: GuildMemberState = players[i].guild.get_member(id)
 				if member != null:UnitStateCodec.restore(member, units[side][id])
-			players[i].guild.clamp_member_hp()
+			players[i].guild.clamp_member_hp();players[i].guild.revive_towers()
 			# Synergies pay on the player's own phone (bots on the host's), from the battle it ran.
 			synergy_notes[i] = []
 			if (i == local or is_bot(i) and not follower) and battles.has(p):_settle_synergies(i, units, side, battles[p], 1 if won == i else 0)

@@ -234,7 +234,7 @@ const DAMAGE = {
 		&"ult":[&"ultimate", &"magic", 0, 0.6, [&"ice", &"area", &"dot", &"vortex"], "얼음 폭풍 (0.5초마다)"]},
 	"flamethrower":{
 		&"basic":[&"basic", &"magic", 0, 0.28, [&"fire", &"projectile"], "화염 분사 (관통, 0.1초마다)"],
-		&"fire_zone":[&"ultimate", &"magic", 4, 0.35, [&"fire", &"area", &"dot"], "기름 불장판 (0.5초마다)"]},
+		&"fire_zone":[&"ultimate", &"magic", 7, 0.55, [&"fire", &"area", &"dot"], "기름 불장판 (0.5초마다)"]},
 	"griffin":{
 		&"basic":[&"basic", &"magic", 2, 0.42, [&"wind", &"area", &"dot", &"vortex"], "폭풍 (2초, 0.5초마다)"],
 		&"ult":[&"ultimate", &"magic", 15, 2.2, [&"wind", &"area"], "돌풍 (넉백 · 충돌 시 2초 기절)"]},
@@ -258,7 +258,7 @@ const DAMAGE = {
 	"golem":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"ice", &"area", &"melee"], "지면 강타 (2초 둔화)"],
 		&"aura":[&"passive", &"magic", 2, 0.18, [&"ice", &"area"], "냉기 (1초마다, 빙결 스택 1 확정)"],
-		&"ult":[&"ultimate", &"physical", 20, 2.4, [&"ice", &"area", &"explosion"], "증기 폭발 (4초 차징 · 즉시 빙결)"]},
+		&"ult":[&"ultimate", &"physical", 20, 2.4, [&"ice", &"area", &"explosion"], "증기 폭발 (4초 차징 · 즉시 빙결 · +물리·마법 방어력 ×3)"]},
 	"flame_blade":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"fire"], "불의 검 베기 (화염 5스택)"],
 		&"ult":[&"ultimate", &"physical", 15, 2.2, [&"melee", &"area", &"fire", &"vortex"], "화염 회전 베기"],

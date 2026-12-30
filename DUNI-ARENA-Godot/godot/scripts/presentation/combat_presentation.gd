@@ -4,6 +4,8 @@ extends Control
 const MAX_EFFECTS=96
 const MAX_NUMBERS=40
 const FLAMETHROWER=preload("res://scripts/abilities/flamethrower_ability.gd")
+const FROST=preload("res://scripts/abilities/frost_ability.gd")
+const GOLEM=preload("res://scripts/abilities/golem_ability.gd")
 const ZONE_COLORS={"blackhole":Color("a878f5"),"tankFire":Color("ff934f"),"ring":Color("ffd68a"),"healing":Color("6de3ad"),"holy":Color("ffeeb3"),"cosmic":Color("80b1ff"),"galaxy":Color("a0a1ff"),"discharge":Color("b8e7ff"),"griffinStorm":Color("9ff0d8")}
 ## A 시련 acted (TrialFx.ping): its wallet icon flashes.
 signal trial_pinged(id: StringName)
@@ -687,6 +689,11 @@ func advance(delta: float) -> void:
 				"golem_aura":
 					add_effect("slime_ring",e.point,Color("cfeeff"),float(e.metadata.get("radius",120)),.6)
 					particles.burst(e.point,Color("eaf8ff"),8,90,0,"spark",false)
+				"golem_chill":
+					# 증기 폭발 starts: a wave of cold grips everyone in range.
+					var gr: float=float(e.metadata.get("radius",170))
+					add_effect("slime_ring",e.point,Color("cfeeff"),gr,.5);add_effect("ice_spikes",e.point,Color("cfeeff"),gr*.8,.6,0.0);effects[-1]["count"]=12
+					particles.burst(e.point,Color("e8f8ff"),24,gr*1.6,0,"smoke",true)
 				"golem_blast":
 					var br: float=float(e.metadata.get("radius",170))
 					add_effect("hero_shock",e.point,Color("bfe9ff"),br*1.2,.9)
@@ -1416,11 +1423,23 @@ func advance(delta: float) -> void:
 					camera.impact(5,e.point)
 				"mirror_ward":
 					# 반사: a pale ring spreads from the mirror; every covered ally glints.
-					var wr: float=float(e.metadata.get("radius",200))
-					add_effect("slime_ring",e.point,Color("c4f4f7"),wr,.5);particles.burst(e.point,Color("f6b5ec"),18,wr*1.8,0,"shard",true)
+					# The wider 반사: a mirror flash, rings of glass rolling out, and a beam of light to each ally.
+					var wr: float=float(e.metadata.get("radius",320))
+					add_effect("hero_shock",e.point,Color("e8fbff"),wr*.6,.45)
+					for w in range(3):add_effect("slime_ring",e.point,Color("c4f4f7").lerp(Color("f6b5ec"),w*.5),wr*(.55+w*.25),.4+w*.18)
+					particles.burst(e.point,Color("f6b5ec"),26,wr*1.8,0,"shard",true);particles.burst(e.point,Color("e8fbff"),20,wr*1.4,0,"shard",true)
+					if use_shader_fx:shader_fx.shock(e.point,wr,.5,Color("e8fbff"))
+					camera.impact(4,e.point)
 					for id in e.metadata.get("allies",[]):
 						for v in battle.units:
-							if v.battle_id==int(id):add_effect("shield_hit",v.position,Color("c4f4f7"),40)
+							if v.battle_id==int(id):
+								add_effect("shield_hit",v.position,Color("c4f4f7"),48)
+								if v.position.distance_to(e.point)>8:add_effect("bounty_tracer",e.point,Color("e8fbff"),0,.35);effects[-1]["to"]=v.position
+				"mirror_beyond":
+					# 저 너머의 모습: a sliver of the blow crosses as light and settles on the ally as a shield.
+					var mfrom: Vector2=CharacterPersistence.vector(e.metadata.get("from",CharacterPersistence.point(e.point)))
+					add_effect("bounty_tracer",mfrom,Color("c4f4f7"),0,.3);effects[-1]["to"]=e.point
+					add_effect("shield_hit",e.point,Color("c4f4f7"),34);particles.burst(e.point,Color("f6b5ec"),4,120,-PI*.5,"shard",true)
 				"bleed_pop":
 					particles.burst(e.point+Vector2(0,-10),Color("d23a4a"),mini(10,3+int(e.metadata.get("stacks",1))),140,PI*.5,"spark",true)
 				"spear_thrust":
@@ -2762,7 +2781,13 @@ func _unit(u: BattleUnit,parent: Transform2D) -> void:
 
 func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 	var p: Vector2=u.position;var s: float=u.combat_scale();var c:=Color("f1d48f")
-	if u.state_value("mirrorReflectTime")>0:VisualShapes.barrier(self,p,39*s,Color("c4f4f7"),real_age)
+	if u.state_value("mirrorReflectTime")>0:
+		VisualShapes.barrier(self,p,39*s,Color("c4f4f7"),real_age)
+		# 반사: mirror shards orbit the warded unit, catching the light.
+		for i in range(5):
+			var at: Vector2=p+Vector2.from_angle(real_age*1.4+i*TAU/5)*48*s
+			var sh:=PackedVector2Array([at+Vector2(0,-7)*s,at+Vector2(4,0)*s,at+Vector2(0,7)*s,at+Vector2(-4,0)*s])
+			draw_colored_polygon(sh,Color("e8fbff",.55+.35*sin(real_age*6+i)));sh.append(sh[0]);draw_polyline(sh,Color("f6b5ec",.9),1.2,true)
 	if u.state_value("paladinBlessingTime")>0:
 		for i in range(4):ArenaIcon.draw(self,p+Vector2.from_angle(real_age+i*PI/2)*42*s,"heal",12,c)
 	if u.state_value("bomberFuse",-1)>=0:
@@ -3133,6 +3158,13 @@ func _element_status(u: BattleUnit,p: Vector2,s: float) -> void:
 		var charge: float=u.state_value("golemCharge")
 		if charge>0:
 			VfxArt.glow(self,p,(40+60*charge)*s,Color("bfe9ff"),.25+.35*charge)
+			# The pull: cold streaks run in from the edge of the blast toward the golem.
+			var br2: float=GOLEM.BLAST_RADIUS*s
+			VfxArt.arc(self,p,br2,0,TAU,48,Color("cfeeff",.35+.2*sin(real_age*4)),2,VfxArt.aa)
+			for i in range(14):
+				var a2: float=i*TAU/14+real_age*.6;var k2: float=fmod(real_age*1.2+i*.37,1.0)
+				var from2: Vector2=p+Vector2.from_angle(a2)*br2*(1-.75*k2);var to2: Vector2=p+Vector2.from_angle(a2+.12)*br2*(1-.75*k2-.12)
+				draw_line(from2,to2,Color("e8f8ff",.7*(1-k2)),2.5,VfxArt.aa)
 			for i in range(6):
 				var a: float=real_age*3+i*TAU/6;var rr: float=(90-60*fmod(real_age*.8+i/6.0,1.0))*s
 				VfxArt.arc(self,p,rr,a,a+.8,8,Color("e8f8ff",.7),2.5,VfxArt.aa)
@@ -3388,7 +3420,7 @@ func _ultimate_zone_motes(delta: float) -> void:
 	for u in battle.units:
 		if u.data.type_id!=31 or not u.alive or not u.character_specific_state.has("storm"):continue
 		var storm: Dictionary=u.character_specific_state.storm;var seed: float=real_age*29+u.battle_id
-		var spot: Vector2=CharacterPersistence.vector(storm)+Vector2.from_angle(VisualParticles.noise(seed)*TAU)*115*sqrt(VisualParticles.noise(seed+1))
+		var spot: Vector2=CharacterPersistence.vector(storm)+Vector2.from_angle(VisualParticles.noise(seed)*TAU)*FROST.STORM_RADIUS*u.combat_scale()*sqrt(VisualParticles.noise(seed+1))
 		particles.burst(spot,Color("eaf8ff"),3,140,float(storm.angle)+PI*.5,"spark")
 func _ult_empowered(u: BattleUnit,p: Vector2,s: float) -> void:
 	var dashing: bool=u.ultimate.cast.get("dashing",false)
@@ -3407,16 +3439,43 @@ func _ult_empowered(u: BattleUnit,p: Vector2,s: float) -> void:
 		if motion.length()>60:VfxArt.flare(self,p-motion.normalized()*34*s,motion.angle(),80*s,ink,.6)
 
 func _frost_storm(u: BattleUnit) -> void:
+	# The storm lives FROST.STORM_LIFE s: it fades in over its first .4 s and out over its last .6 s
+	# (it used to read a 7 s life and stayed unseen for its first 3 s).
 	var storm: Dictionary=u.character_specific_state.storm;var at: Vector2=CharacterPersistence.vector(storm)
-	var r: float=115*u.combat_scale();var fade: float=clampf(float(storm.life)/.6,0,1)*clampf((7-float(storm.life))/.4,0,1)
-	VfxArt.glow(self,at,r*1.25,Color("8fd4ff"),.32*fade)
-	draw_circle(at,r,Color("cfeeff",.08*fade))
+	var r: float=FROST.STORM_RADIUS*u.combat_scale();var life: float=float(storm.life)
+	var fade: float=clampf(life/.6,0,1)*clampf((FROST.STORM_LIFE-life)/.4,0,1)
+	# A pulse each time the storm bites (every STORM_TICK).
+	var bite: float=clampf(1-(FROST.STORM_TICK-float(storm.tick))/.25,0,1)
+	# Frosted ground and a cold glow.
+	VfxArt.glow(self,at,r*1.35,Color("8fd4ff"),(.34+.18*bite)*fade)
+	draw_circle(at,r,Color("cfeeff",(.1+.08*bite)*fade))
+	var rim:=PackedVector2Array()
+	for k in range(36):rim.append(at+Vector2.from_angle(k*TAU/36)*r*(.96+.06*sin(k*2.3+real_age*3)))
+	rim.append(rim[0]);draw_polyline(rim,Color("e6f8ff",.55*fade),2.5,true)
+	# Ice spikes standing round the rim.
+	for k in range(12):
+		var d: Vector2=Vector2.from_angle(k*TAU/12+real_age*.25);var tall: float=(14+8*VisualParticles.noise(k+11))*u.combat_scale()*(1+.35*bite)
+		var base: Vector2=at+d*r*.94;var side: Vector2=d.orthogonal()*5*u.combat_scale()
+		draw_colored_polygon(PackedVector2Array([base-side,base+d*tall,base+side]),Color("dff4ff",.7*fade))
+	# Spiral arms of wind and snow turning inward.
+	for arm in range(4):
+		var pts:=PackedVector2Array()
+		for k in range(14):
+			var t: float=k/13.0;pts.append(at+Vector2.from_angle(-real_age*2.4+arm*TAU/4+t*2.6)*r*(.12+.85*t))
+		draw_polyline(pts,Color("f2fbff",(.5-.1*(arm%2))*fade),2.4,true)
 	for i in range(3):
 		var spin: float=real_age*(2.2+i*.8)*(1 if i%2==0 else -1)
-		VfxArt.arc(self,at,r*(.45+i*.25),spin,spin+PI*1.2,40,Color("e6f8ff",(.55-i*.12)*fade),3-i*.6,VfxArt.aa)
-	for i in range(26):
-		var a: float=real_age*(1.6+VisualParticles.noise(i)*1.5)+i*2.399;var d: float=r*(.2+VisualParticles.noise(i+7)*.8)
-		VfxArt.star(self,at+Vector2.from_angle(a)*d,3+VisualParticles.noise(i+3)*4,Color("f2fbff"),.85*fade,a)
+		VfxArt.arc(self,at,r*(.4+i*.22),spin,spin+PI*1.2,40,Color("e6f8ff",(.55-i*.12)*fade),3-i*.6,VfxArt.aa)
+	if bite>0:VfxArt.arc(self,at,r*(1.05+.25*(1-bite)),0,TAU,40,Color("bfe8ff",.6*bite*fade),3*bite+1,VfxArt.aa)
+	# Snowflakes and ice crystals whirling round the eye.
+	for i in range(40):
+		var a: float=real_age*(1.6+VisualParticles.noise(i)*1.5)+i*2.399;var d: float=r*(.15+VisualParticles.noise(i+7)*.85)
+		var p: Vector2=at+Vector2.from_angle(a)*d
+		if i%4==0:
+			var c:=PackedVector2Array([p+Vector2.from_angle(a)*6,p+Vector2.from_angle(a+1.57)*3,p-Vector2.from_angle(a)*6,p-Vector2.from_angle(a+1.57)*3])
+			draw_colored_polygon(c,Color("bfe8ff",.85*fade))
+		else:VfxArt.star(self,p,3+VisualParticles.noise(i+3)*4,Color("f2fbff"),.85*fade,a)
+	VfxArt.glow(self,at,r*.3,Color("ffffff"),.35*fade)
 
 ## 화염방사기 ultimate, read from its zone's clock: bottles arc out and shatter into oil puddles,
 ## a jet of fire lights the nearest puddle, and the fire runs across the rest of the oil.

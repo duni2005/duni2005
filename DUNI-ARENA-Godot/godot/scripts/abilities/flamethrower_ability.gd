@@ -5,15 +5,16 @@ extends CharacterAbility
 ## shatters into a puddle of oil, then the unit sprays fire on the nearest puddle and the fire runs
 ## across the oil. Burning puddles hurt enemies standing in them every half second for
 ## PATCH_LIFE, and the tank is refilled.
+## Attack speed never speeds the spray up; its basic damage grows with the attack speed stat instead.
 const OIL_MAX: float = 30
 const OIL_START: float = 6
 const OIL_REGEN: float = 3.5
 const PUFF_EVERY: float = .1
-const PATCH_RADIUS: float = 140
-const PATCH_LIFE: float = 6
+const PATCH_RADIUS: float = 190
+const PATCH_LIFE: float = 9
 const PATCH_REACH: float = 430
-const BOTTLES: int = 5
-const PUDDLE_RADIUS: float = 58
+const BOTTLES: int = 7
+const PUDDLE_RADIUS: float = 76
 ## Bottle i leaves at i * THROW_GAP and flies FLIGHT seconds; the fire is lit at IGNITE and runs
 ## across the oil at SPREAD pixels a second.
 const THROW_GAP: float = .09
@@ -24,11 +25,13 @@ func on_spawn(u) -> void:
 	if not u.character_specific_state.has("oil"):u.set_state("oil",OIL_MAX)
 func tick(u,dt: float) -> void:
 	if u.combat_state!=CombatController.State.ACTIVE:u.set_state("oil",minf(OIL_MAX,u.state_value("oil")+OIL_REGEN*dt))
+## Cancels the attack speed stat in every timing (windup, spray, recovery, cooldown).
+func attack_rate(u) -> float:return 1.0/EquipmentCombatEffects.attack_speed(u)
 func can_attack(u,_t) -> bool:return u.state_value("oil")>=OIL_START
 func release_basic(u) -> void:
 	if u.state_value("oil")<1:return
 	var r: RandomNumberGenerator=u.battle.rng
-	shoot(u,u.combat.aim_angle+r.randf_range(-.08,.08),UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"flame","speed":520,"radius":18,"offset":34,"life":.45,"piercing":true,"impulse":25})
+	shoot(u,u.combat.aim_angle+r.randf_range(-.08,.08),UnitStatTable.raw(u,&"basic")*EquipmentCombatEffects.attack_speed(u),{"dmg":&"basic","kind":"flame","speed":520,"radius":18,"offset":34,"life":.45,"piercing":true,"impulse":25})
 	u.set_state("oil",u.state_value("oil")-1)
 ## Keeps spraying through the active phase, turning toward the target, until the oil runs out.
 func attack_tick(u,dt: float) -> bool:

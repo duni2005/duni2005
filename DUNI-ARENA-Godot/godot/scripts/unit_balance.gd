@@ -28,7 +28,9 @@ const DAMAGE: Dictionary = {0: .92, 2: .92, 3: .88, 5: 1.15, 8: 1.12, 12: 1.21, 
 const SKILL: Dictionary = {2: {&"ult": .8}, 9: {&"ring": .7}}
 ## Share of the ultimate gauge a unit still gains from damage its own ultimate deals (0.84.5:
 ## 소형 위성's missile salvo refilled the gauge too fast; 0.115.7: every unit, ULT_DAMAGE_CHARGE).
-const ULT_SELF_CHARGE: Dictionary = {}
+## Per unit: how much of its ultimate's damage charges its own gauge (default ULT_DAMAGE_CHARGE).
+## 소형 위성: its salvo barely charges the next one.
+const ULT_SELF_CHARGE: Dictionary = {15: .05}
 const ULT_DAMAGE_CHARGE: float = .4
 
 static func skill(type_id: int, key: StringName) -> float:return float(SKILL.get(type_id, {}).get(key, 1.0)) if enabled else 1.0

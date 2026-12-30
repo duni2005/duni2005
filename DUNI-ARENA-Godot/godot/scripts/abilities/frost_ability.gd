@@ -3,7 +3,7 @@ extends CharacterAbility
 ## summons an ice storm that drifts slowly forward, hurting and frosting enemies inside it.
 ## Its own crystals and storm grant frost instead of the shared 50% ice roll; freezing and
 ## frostbite follow ElementEffects.
-const STORM_RADIUS: float = 115
+const STORM_RADIUS: float = 145
 const STORM_SPEED: float = 50
 const STORM_LIFE: float = 10
 ## Every storm tick slows the enemies inside for STORM_SLOW seconds.

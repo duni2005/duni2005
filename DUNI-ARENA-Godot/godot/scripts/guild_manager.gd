@@ -37,6 +37,11 @@ func clamp_member_hp() -> void:
 	for member in all_members():
 		member.current_hp = clampf(member.current_hp, 0, member_max_hp(member))
 
+## 감시탑: one that fell comes back at full HP once the battle is over.
+func revive_towers() -> void:
+	for member in all_members():
+		if is_tower(member) and member.current_hp <= 0:member.current_hp = member_max_hp(member)
+
 func register_member(member: GuildMemberState) -> bool:
 	if member == null or state.guild_members.has(member.member_id):
 		return false

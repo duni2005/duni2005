@@ -105,7 +105,7 @@ func golden_damage() -> void:
 	source.shield_hp=100;source.shield_remaining=8
 	out=hit(b,source,mirror,30)
 	var dealt: float=CombatRules.js_round(30*CombatRules.mitigation(mirror,&"magic"))
-	verify(out.hp_damage==dealt and source.shield_hp==100-CombatRules.js_round(CombatRules.js_round(dealt*.1)*CombatRules.mitigation(source,&"magic")),"mirror10% shard keeps the hit's kind, mitigation only, no recursive shards")
+	verify(out.hp_damage==dealt and source.shield_hp==100,"저 너머의 모습: no damage goes back to the attacker")
 	mirror.set_state("mirrorReflectTime",3);mirror.invincible_remaining=2
 	out=hit(b,source,mirror,40)
 	verify(out.hp_damage==0 and out.reflected_damage==40 and b.projectiles.size()==1,"reflection before invincible creates raw40")
