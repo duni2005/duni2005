@@ -897,8 +897,11 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("bfe6ff"),12,150,-PI*.5,"mote",true)
 				"familiar_dive":particles.burst(e.point,Color("8fd0ff"),10,180,0,"spark",true)
 				"familiar_burst":
-					var mr2: float=float(e.metadata.get("radius",120))
+					var mr2: float=float(e.metadata.get("radius",150))
 					add_effect("hero_shock",e.point,Color("6fb4ff"),mr2*1.3,.55);add_effect("slime_ring",e.point,Color("d8f0ff"),mr2,.45)
+					# 파동: three mana rings roll out one after another, each wider and slower.
+					for w in range(3):add_effect("slime_ring",e.point,Color("8fc8ff").lerp(Color("e8f6ff"),w*.4),mr2*(.8+w*.45),.45+w*.22)
+					add_effect("bella_galaxy",e.point,Color("7fb8ff"),mr2*.9,.6)
 					add_effect("explosion",e.point,Color("9fd0ff"),mr2*.6,.4)
 					particles.burst(e.point,Color("bfe6ff"),26,mr2*2.6,0,"shard",true);particles.burst(e.point,Color("6fb4ff"),14,mr2*1.6,0,"mote",true)
 					if use_shader_fx:shader_fx.shock(e.point,mr2,.5,Color("bfe6ff"))
@@ -1081,6 +1084,16 @@ func advance(delta: float) -> void:
 					# 칼날의 저주: violet-red blades flare round the scout.
 					add_effect("hero_shock",e.point,Color("b05acf"),100,.45);add_effect("slime_ring",e.point,Color("e0405a"),60,.4)
 					particles.burst(e.point,Color("c88cff"),18,260,-PI*.5,"shard",true);camera.impact(3,e.point)
+				"refract_warp":
+					# 굴절: prism shards burst where it left and where it lands.
+					var gone: Vector2=CharacterPersistence.vector(e.metadata.get("from",CharacterPersistence.point(e.point)))
+					for at in [gone,e.point]:
+						add_effect("hero_shock",at,Color("cdefff"),80,.4)
+						for c in AttackVisuals.PRISM:particles.burst(at,c,4,240,-PI*.5,"shard",true)
+					camera.impact(3,e.point)
+				"prism_hit":
+					add_effect("hit",e.point,Color("f0fbff"),40,.2)
+					for c in AttackVisuals.PRISM:particles.burst(e.point,c,2,200,-PI*.5,"shard",true)
 				"blade_curse_hit":
 					add_effect("hit",e.point,Color("c88cff"),38,.2);particles.burst(e.point,Color("b05acf"),8+mini(16,int(e.metadata.get("stacks",5))/2),220,-PI*.5,"shard",true)
 				"wave_cast":
@@ -2884,11 +2897,34 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 		for i in range(8):
 			var dir:=Vector2.from_angle(i*TAU/8+.3)
 			draw_line(p+dir*(20+60*k)*s,p+dir*(34+90*k)*s,Color(1,.95,.8,1-k),3*(1-k)+1,VfxArt.aa)
-	# 굴절 swap: light beam between the old and new spot.
+	# 마나 소환수 파동: mana ripples keep rolling out of it; faster and brighter while it dives.
+	if u.data.type_id==CharacterCatalog.MANA_FAMILIAR and u.alive:
+		var dive: bool=u.state_value("manaDive")>0;var rate: float=2.6 if dive else 1.1
+		var charge: float=clampf(u.state_value("manaShots")/5.0,0,1)
+		for w in range(3):
+			var k: float=fmod(real_age*rate+w/3.0,1.0)
+			VfxArt.arc(self,p,(18+(46 if dive else 34)*k)*s,0,TAU,28,Color(Color("8fc8ff").lerp(Color("e8f6ff"),charge),(1-k)*(.75 if dive else .4)),(3 if dive else 2)*(1-k)+1,VfxArt.aa)
+		VfxArt.glow(self,p,(30+14*charge)*s,Color("6fb4ff"),.18+.25*charge+(.25 if dive else 0))
+	# 굴절 거울 너머 / 전이: a rainbow beam split like light through a prism between the old and
+	# new spot, a gem flash at each end.
 	if u.state_value("refractFx")>0:
 		var from: Vector2=CharacterPersistence.vector(u.character_specific_state.get("refractFrom",CharacterPersistence.point(p)))
-		var a: float=u.state_value("refractFx")/.8
-		draw_line(from,p,Color("bdf0ff",.7*a),6*a+1,VfxArt.aa);draw_circle(from,22*a,Color("9fe3ff",.35*a));draw_circle(p,26*a,Color("e6fbff",.4*a))
+		var a: float=u.state_value("refractFx")/.8;var line: Vector2=p-from;var nn: Vector2=line.normalized().orthogonal() if line.length()>1 else Vector2.UP
+		draw_line(from,p,Color("f4fdff",.85*a),8*a+1,VfxArt.aa)
+		for c in range(AttackVisuals.PRISM.size()):
+			var off: Vector2=nn*(c-2.5)*7*a
+			draw_line(from+off*.2,p+off,Color(AttackVisuals.PRISM[c],.6*a),3*a+1,VfxArt.aa)
+		for i in range(7):VfxArt.star(self,from.lerp(p,(i+.5)/7.0)+nn*sin(real_age*10+i)*10,7*a+2,AttackVisuals.PRISM[i%AttackVisuals.PRISM.size()],a,real_age*4+i)
+		for end in [from,p]:
+			VfxArt.glow(self,end,48*a*s,Color("cdefff"),.5*a)
+			var gem:=PackedVector2Array();var r: float=(18+22*(1-a))*s
+			for k in range(6):gem.append(end+Vector2.from_angle(real_age*3+k*TAU/6)*r*(1.0 if k%2==0 else .6))
+			gem.append(gem[0]);draw_polyline(gem,Color(1,1,1,a),2.5*a+1,true)
+	# 굴절 은신: faint rainbow glints drift round the hidden gem-mage.
+	if u.data.type_id==28 and u.alive and u.hidden_from_enemies:
+		for i in range(4):
+			var g: float=real_age*1.6+i*1.57
+			VfxArt.star(self,p+Vector2(cos(g)*30,sin(g*1.3)*22-20)*s,4*s,AttackVisuals.PRISM[(i*2)%AttackVisuals.PRISM.size()],.35+.3*sin(real_age*5+i),real_age*2+i)
 	# 배달부 parcel: on the ground, or carried overhead.
 	if u.data.type_id==29 and u.alive:
 		var parcel: Dictionary=u.character_specific_state.get("parcel",{})

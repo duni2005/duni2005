@@ -182,11 +182,23 @@ func new_characters(tree: SceneTree) -> void:
 	step(b,3)
 	verify(near.position.distance_to(stake)<=BindingController.TETHER_RADIUS+1,"tethered unit stays near the stake")
 	b.queue_free()
-	# 굴절: swaps with the farthest enemy at the start.
+	# 굴절 거울 너머: swaps with the farthest enemy at the start (it is stunned), then hides.
 	b=duel(tree,[[28,0,Vector2(100,100)],[0,1,Vector2(300,100)],[0,1,Vector2(700,700)]])
 	step(b,.05)
-	verify(b.units[0].position.distance_to(Vector2(700,700))<20 and b.units[2].position.distance_to(Vector2(100,100))<20,"refraction swaps with the farthest enemy")
-	verify(b.units[0].data.ultimate_windup<0 and b.units[0].ultimate.gain(b.units[0],50)==0,"refraction has no ultimate")
+	var rf: BattleUnit=b.units[0];var far: BattleUnit=b.units[2]
+	verify(rf.position.distance_to(Vector2(700,700))<20 and far.position.distance_to(Vector2(100,100))<20,"refraction swaps with the farthest enemy")
+	verify(far.stun_remaining>1.8 and b.units[1].stun_remaining<=0 and rf.hidden_from_enemies and rf.state_value("shadowTime")>2.8,"거울 너머: the swapped enemy is stunned 2 s, 굴절 hides 3 s")
+	step(b,3.1)
+	verify(not rf.hidden_from_enemies,"…and shows again after 3 s")
+	# 프리즘 섬광: + 고정 피해 of 5% of the target's max HP, through any defense.
+	var near_w: BattleUnit=b.units[1];near_w.current_hp=near_w.max_hp;near_w.additional_defense=500
+	rf.ability.dealt_damage(rf,near_w,1,{"dmg":&"basic"})
+	verify(is_equal_approx(near_w.max_hp-near_w.current_hp,ceilf(near_w.max_hp*.05)),"프리즘 섬광: 고정 피해 5% of max HP, defense ignored (%d)"%[near_w.max_hp-near_w.current_hp])
+	# 전이: warps beside the farthest enemy, stuns it 2 s and hides 3 s.
+	rf.position=Vector2(100,100);far.position=Vector2(700,700);far.stun_remaining=0;rf.set_state("shadowTime",0)
+	verify(rf.data.ultimate_windup>=0 and rf.ability.ultimate_target(rf)==far,"전이 aims at the farthest enemy")
+	rf.ability.release_ultimate(rf,{"target":far.actor_id()},0)
+	verify(rf.position.distance_to(far.position)<70 and far.stun_remaining>1.9 and rf.hidden_from_enemies and rf.state_value("shadowTime")>2.9,"전이: beside the farthest enemy, which is stunned; 굴절 hides")
 	b.queue_free()
 	# 배달부: a parcel arrives, is carried to a fighter, and buffs it.
 	b=duel(tree,[[29,0,Vector2(400,700)],[4,0,Vector2(400,760)],[4,1,Vector2(400,80)]])
@@ -4223,6 +4235,7 @@ func sorcerer(tree: SceneTree) -> void:
 	var fam: Array=b.units.filter(func(v):return v.data.type_id==CharacterCatalog.MANA_FAMILIAR and v.alive)
 	verify(fam.size()==2 and fam.all(func(f):return f.team==0 and is_equal_approx(float(f.combat_stats.flat.get(&"area",0)),60)),"two 마나 소환수 with 60% of its 범위 피해")
 	var f: BattleUnit=fam[0]
+	verify(absf(f.max_hp-roundf(s.max_hp*1.05))<=1,"마나 소환수 HP: 105% of the sorcerer's (%d / %d)"%[f.max_hp,s.max_hp])
 	verify(is_equal_approx(f.ability.attack_rate(f)*EquipmentCombatEffects.attack_speed(f),s.ability.attack_rate(s)*EquipmentCombatEffects.attack_speed(s)),"its attack speed is the sorcerer's")
 	for i in range(5):f.ability.release_basic(f)
 	verify(f.state_value("manaDive")>0,"after five shots it dives")

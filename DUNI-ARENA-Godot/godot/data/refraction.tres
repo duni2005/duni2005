@@ -34,6 +34,6 @@ attack_interval = 2.6
 critical_chance = 0.15
 tags = PackedStringArray("일반", "대치형")
 emoji = "💎"
-ultimate_windup = -1.0
+ultimate_windup = 0.35
 attack_profile = SubResource("Attack")
 recruit_tokens = 3

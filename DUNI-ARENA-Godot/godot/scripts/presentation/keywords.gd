@@ -33,6 +33,7 @@ const TERMS = [
 	["화상", "status/burn", Color("ff8a4c")], ["빙결", "status/frozen", Color("9fe4ff")],
 	["동상", "status/frostbite", Color("9fe4ff")], ["감전", "status/shock", Color("ffd94a")],
 	["침식", "status/erosion", Color("b08cff")], ["기절", "status/stun", Color("ffb05e")],
+	["고정 피해", "stat/pierce", Color("ffffff")], ["은신", "ghostCloak", Color("b8c4ff")],
 	["둔화", "status/slow", Color("ffb05e")], ["속박", "status/rooted", Color("ffb05e")],
 	["실명", "status/blind", Color("ff7f8a")], ["매혹", "status/charm", Color("ff8fc8")],
 	["도발", "status/taunt", Color("ffb05e")], ["넉백", "status/knockback", Color("ffb05e")], ["놓침", "status/disarmed", Color("ffb05e")], ["피로", "status/slow", Color("c8a8a0")],

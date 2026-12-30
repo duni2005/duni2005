@@ -222,7 +222,7 @@ const DAMAGE = {
 	"conductor":{
 		&"ult":[&"ultimate", &"physical", 94, 7.8, [&"area"], "기관차"]},
 	"refraction":{
-		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "광선"]},
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"light", &"projectile"], "프리즘 섬광 (+최대 HP 5% 고정 피해)"]},
 	"courier":{},
 	"magnet":{
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"lightning", &"projectile"], "전류구"],
@@ -334,8 +334,8 @@ const DAMAGE = {
 		&"basic":[&"basic", &"magic", 0, 1.0, [&"fire", &"projectile"], "잿빛 화살 (화상 2스택)"],
 		&"ult":[&"ultimate", &"magic", 30, 3.0, [&"fire", &"area"], "붉은 여명 (화상 5스택 · 공격속도에 비례해 빠르고 두껍고 강하게)"]},
 	"mana_familiar":{
-		&"basic":[&"basic", &"magic", 0, 0.7, [&"projectile", &"summon"], "마나 투사체"],
-		&"shock":[&"basic", &"magic", 20, 2.2, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},
+		&"basic":[&"basic", &"magic", 0, 0.9, [&"projectile", &"summon"], "마나 투사체"],
+		&"shock":[&"basic", &"magic", 45, 4.0, [&"area", &"summon"], "충격파 (공격 5회 후 돌진 · 소멸)"]},
 	"apostle":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"area", &"vortex"], "붉은 낫"],
 		&"slash":[&"basic", &"physical", 10, 1.4, [&"projectile", &"vortex"], "회전 참격 (3번째 공격마다)"],

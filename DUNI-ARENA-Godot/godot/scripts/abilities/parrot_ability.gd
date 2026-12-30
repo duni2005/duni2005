@@ -10,12 +10,12 @@ const MIMIC_TIME: float = 8
 ## Every unit can be copied; some ultimates are adapted to a parrot:
 ## - NEXT_BASIC (대구경 저격수, 탱크) arm the parrot's next basic attack, which becomes that unit's
 ##   empowered basic attack;
-## - NO_ULTIMATE (샷건, 굴절) have none, so the parrot fires that unit's basic attack at once;
+## - NO_ULTIMATE (샷건) have none, so the parrot fires that unit's basic attack at once;
 ## - SWOOP (close-range ultimates) first fly the parrot to the target;
 ## - 광신도 charges an ally's gauge, 개구리 swallows and spits the target, 배달부 hands an ally a
 ##   parcel, 슬라임 leaps by itself; another 앵무새 passes on what it copied last.
 const NEXT_BASIC: Array[int] = [6, 18]
-const NO_ULTIMATE: Array[int] = [7, 28]
+const NO_ULTIMATE: Array[int] = [7]
 const SWOOP: Array[int] = [0, 9, 10, 12, 14, 26, 39]
 const SWOOP_SPEED: float = 900
 var mimic: CharacterAbility = null

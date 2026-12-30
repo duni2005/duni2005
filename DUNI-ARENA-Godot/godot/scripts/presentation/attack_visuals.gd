@@ -62,6 +62,8 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 	var u: BattleUnit=p.source;var kind: String=p.kind if not p.kind.is_empty() else "magic" if u.data.type_id==2 else "light" if u.data.type_id==5 else "arrow"
 	var scale: float=float(p.metadata.get("scale",u.combat_scale()));var dir: Vector2=p.velocity.normalized();var a: float=dir.angle();var at: Vector2=p.position
 	var c: Color=ink(u.data.type_id)
+	if kind=="prism":
+		prism_shot(canvas,at,dir,trail,time,scale,p.projectile_id);return
 	if kind=="omenShard":
 		# 징조: a small black star shard with a red glow and a red trail.
 		for i in range(trail.size()):
@@ -366,6 +368,26 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 		for i in range(3):canvas.draw_circle(at,(10-i*3)*scale,Color(c,.08+i*.12))
 		VisualShapes.streak(canvas,at,a,30*scale,9*scale,c,.85)
 		if kind=="light":ArenaIcon.draw(canvas,at,"heal",11*scale,Color("e8fff4"))
+
+## 굴절 프리즘 섬광: a spinning cut gem throwing a rainbow split behind it, with glints on the way.
+const PRISM = [Color("ff6b8a"), Color("ffb35a"), Color("ffe96a"), Color("7dffb0"), Color("6fd8ff"), Color("a98bff")]
+static func prism_shot(canvas: CanvasItem,at: Vector2,dir: Vector2,trail: Array,time: float,scale: float,seed: int) -> void:
+	var n: Vector2=dir.orthogonal()
+	# The split: six colour bands fanning out from the gem's tail.
+	for i in range(1,trail.size()):
+		var k: float=float(i)/trail.size()
+		for c in range(PRISM.size()):
+			var off: float=(c-2.5)*2.2*scale*(1-k)
+			canvas.draw_line(trail[i-1]+n*off,trail[i]+n*off,Color(PRISM[c],k*.5),maxf(1,2.2*scale*k),VfxArt.aa)
+	for i in range(0,trail.size(),3):VfxArt.star(canvas,trail[i]+n*sin(time*9+i)*6*scale,3*scale,PRISM[(i/3+seed)%PRISM.size()],float(i+1)/maxi(1,trail.size())*.8,time*3+i)
+	VfxArt.glow(canvas,at,30*scale,Color("dff6ff"),.55);VfxArt.glow(canvas,at,16*scale,PRISM[int(time*6+seed)%PRISM.size()],.45)
+	# The gem: an eight-faceted diamond turning in flight.
+	var spin: float=time*7+seed;var outer:=PackedVector2Array()
+	for k in range(8):outer.append(at+Vector2.from_angle(spin+k*TAU/8)*(13 if k%2==0 else 8)*scale)
+	canvas.draw_colored_polygon(outer,Color("e9fbff",.92))
+	for k in range(0,8,2):canvas.draw_colored_polygon(PackedVector2Array([at,outer[k],outer[(k+1)%8]]),Color(PRISM[(k/2+seed)%PRISM.size()],.55))
+	outer.append(outer[0]);canvas.draw_polyline(outer,Color.WHITE,1.4*scale,true)
+	VfxArt.cross(canvas,at,24*scale,2*scale,Color.WHITE,.85,spin*.5)
 
 ## 히유: a shining golden star. 햇빛지팡이 stars spin, leave sparkles and dim as they slow and die;
 ## 찬란한 별 is huge, with rays, a halo of small stars and a long gold trail.

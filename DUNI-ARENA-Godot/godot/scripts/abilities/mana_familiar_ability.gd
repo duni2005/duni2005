@@ -5,7 +5,7 @@ extends CharacterAbility
 ## It fades too when no non-summon unit of its side is left.
 const SHOTS: int = 5
 const DIVE_SPEED: float = 560
-const SHOCK_RADIUS: float = 120
+const SHOCK_RADIUS: float = 150
 ## Flying this long without reaching anyone, it bursts where it is.
 const DIVE_TIME: float = 2.5
 

@@ -4,7 +4,7 @@ extends CharacterAbility
 ## (FAMILIAR_HP_SHARE of its HP). They shoot at its attack speed and, after their fifth shot, fly
 ## into the nearest enemy and burst in a shockwave (ManaFamiliarAbility).
 const FAMILIARS: int = 2
-const FAMILIAR_HP_SHARE: float = .35
+const FAMILIAR_HP_SHARE: float = 1.05
 ## The shockwave takes this share of the sorcerer's 범위 피해 points.
 const AREA_SHARE: float = .6
 
