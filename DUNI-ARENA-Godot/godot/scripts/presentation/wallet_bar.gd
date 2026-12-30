@@ -15,7 +15,7 @@ const TRIAL_R: float=11
 const TRIAL_GAP: float=4
 var trials: Array[StringName]=[]:
 	set(value):
-		trials=value;_fit_height();mouse_filter=Control.MOUSE_FILTER_STOP if not trials.is_empty() else Control.MOUSE_FILTER_IGNORE;queue_redraw()
+		trials=value;_fit_height();mouse_filter=Control.MOUSE_FILTER_STOP if not trials.is_empty() or show_interest else Control.MOUSE_FILTER_IGNORE;queue_redraw()
 ## Seconds into the icons' entrance (-1: settled); they wait trial_intro_delay first.
 var trial_intro: float=-1
 var trial_intro_delay: float=0
@@ -29,6 +29,9 @@ func trial_strip_width() -> float:return trials.size()*(TRIAL_R*2+TRIAL_GAP)-TRI
 func play_trial_intro(delay: float=0) -> void:trial_intro=0.0 if UiMotion.enabled and not trials.is_empty() else -1.0;trial_intro_delay=delay;queue_redraw()
 func settle_trials() -> void:trial_intro=-1;queue_redraw()
 func _gui_input(event: InputEvent) -> void:
+	# 멀티 대전: tapping the gold opens what it holds and its 이자.
+	if show_interest and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and Rect2(0,0,size.x*.30,_panel_height()).has_point(event.position):
+		accept_event();_gold_info();return
 	if trials.is_empty() or not ((event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed):return
 	for i in range(trials.size()):
 		if trial_center(i).distance_to(event.position)<=TRIAL_R+4:accept_event();trial_pressed.emit(trials[i],get_global_transform()*trial_center(i));return
@@ -49,7 +52,26 @@ static var show_interest: bool=false
 var previous_gold: int=-1
 var gold_pulse: float=0
 var gold_delta: int=0
+## 멀티 대전 골드 popup: the gold held, the 이자 it earns now and how 이자 works.
+var gold_popup: PopupPanel
+func _gold_info() -> void:
+	if is_instance_valid(gold_popup) or guild==null:return
+	var gold: int=guild.state.gold;var now: int=MultiMatch.interest(gold)
+	var popup := PopupPanel.new();popup.theme=ArenaUI.get_theme();popup.add_theme_stylebox_override("panel",ArenaUI.window_style())
+	var column := VBoxContainer.new();column.add_theme_constant_override("separation",6);popup.add_child(column)
+	var width: float=minf(290,get_viewport_rect().size.x-24)
+	var title := Label.new();title.text="골드";title.add_theme_font_override("font",ArenaUI.heading_font());title.add_theme_font_size_override("font_size",15);title.add_theme_color_override("font_color",ArenaUI.GOLD);column.add_child(title)
+	var lines: String="보유 골드 %s\n이자 골드 +%s (다음 라운드로 넘어갈 때)"%[ArenaUI.grouped(gold),ArenaUI.grouped(now)]
+	if now<MultiMatch.INTEREST*MultiMatch.INTEREST_MAX:lines+="\n골드 %s 더 모으면 이자 골드 +%s"%[ArenaUI.grouped(1000-gold%1000),ArenaUI.grouped(now+MultiMatch.INTEREST)]
+	lines+="\n\n이자: 다음 라운드로 넘어갈 때 보유 골드 1000당 골드 %d을 받습니다(골드 %s까지, 최대 골드 %s)."%[MultiMatch.INTEREST,ArenaUI.grouped(MultiMatch.INTEREST_MAX*1000),ArenaUI.grouped(MultiMatch.INTEREST*MultiMatch.INTEREST_MAX)]
+	var text: RichTextLabel=Keywords.label(lines,12,Color("dfe6f6"));text.custom_minimum_size.x=width-24;column.add_child(text)
+	get_window().add_child(popup);popup.reset_size()
+	var at: Vector2=get_global_transform()*Vector2(size.x*.15,_panel_height())
+	var view: Vector2=get_viewport_rect().size;var box: Vector2=Vector2(popup.size)
+	popup.popup(Rect2i(Vector2i(Vector2(clampf(at.x-box.x*.2,12,view.x-box.x-12),clampf(at.y+6,12,view.y-box.y-12))),Vector2i(box)))
+	popup.popup_hide.connect(popup.queue_free);gold_popup=popup
 func _ready() -> void:
+	if show_interest:mouse_filter=Control.MOUSE_FILTER_STOP
 	_fit_height();clip_text=true;autowrap_mode=TextServer.AUTOWRAP_OFF;add_theme_font_size_override("font_size",1);add_theme_color_override("font_color",Color.TRANSPARENT)
 var updates_suspended: bool=false
 ## A wallet held back for a show (룰렛 · 주사위 · 승부예측 · 결과) catches up after this long even if

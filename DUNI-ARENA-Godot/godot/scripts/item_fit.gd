@@ -21,6 +21,14 @@ const SPEED_UNITS = [43, 51, 70]
 const LUCK_UNITS = [8, 44]
 ## Units that turn healing they take into power (저주받은 자): healing-taken lines are very fit.
 const HEAL_TAKEN_UNITS = [67]
+## Summoners -> their summon (CharacterCombat.summon_stats): 소환수 lines are very fit, and the
+## summon's damage kinds count as theirs (summons hit with the summoner's 물리 / 마법 피해).
+const SUMMONERS = {57: CharacterCatalog.MANA_ROAR, 61: CharacterCatalog.DOOM_LEGION, 72: CharacterCatalog.HOUND,
+	79: CharacterCatalog.MANA_FAMILIAR, 93: CharacterCatalog.SHEEP_SPIRIT}
+## Non-support units whose skills heal (주는 치유량 helps them): 성기사 is a main healer (very fit),
+## the rest heal on the side (fit).
+const MAIN_HEALERS = [16]
+const SIDE_HEALERS = [8, 12, 21, 24, 28, 60, 67, 68, 89, 91, 95]
 ## Item field -> the UnitRole stat it raises (a role that lists it takes it as PERFECT).
 const ROLE_STAT = {"max_hp_multiplier": &"hp", "hp_bonus": &"hp", "attack_multiplier": &"attack", "armor_bonus": &"defense",
 	"physical_defense_bonus": &"defense", "magic_defense_bonus": &"defense", "defense_pen_bonus": &"pierce", "attack_speed_bonus": &"atk_speed"}
@@ -35,6 +43,10 @@ static func profile(type_id: int) -> Dictionary:
 		kinds[sp.kind] = true
 		for tag in sp.tags:tags[tag] = true
 		if sp.skill == &"ultimate" and (sp.base > 0 or sp.ratio > 0):ult_damage = true
+	if SUMMONERS.has(type_id):
+		tags[&"summon"] = true
+		for sp in UnitStatTable.instances(SUMMONERS[type_id]):
+			if sp.skill != &"transcend":kinds[sp.kind] = true
 	return {"kinds": kinds, "tags": tags, "ult": ult_damage}
 
 ## Every raised stat line of `item` with its judgment for the unit: [[field, Line], ...].
@@ -53,9 +65,10 @@ static func lines(item: ItemData, type_id: int) -> Array:
 			"magic_bonus":line = Line.PERFECT if p.kinds.has(&"magic") else Line.BAD
 			"element_bonus":line = Line.PERFECT if element else Line.BAD
 			"all_stats":line = Line.PERFECT
-			"summon_damage_bonus", "summon_hp_bonus":line = Line.PERFECT if p.tags.has(&"summon") else Line.BAD
-			"heal_power_bonus":line = Line.PERFECT if support else Line.BAD
-			"healing_multiplier":line = Line.PERFECT if support or type_id in HEAL_TAKEN_UNITS else Line.FIT
+			# 야생 units hand the 신수 a share of theirs (SynergyCatalog.BEAST_SUMMON_SHARE).
+			"summon_damage_bonus", "summon_hp_bonus":line = Line.PERFECT if p.tags.has(&"summon") else Line.FIT if SynergyCatalog.WILD in SynergyCatalog.of(type_id) else Line.BAD
+			"heal_power_bonus":line = Line.PERFECT if support or type_id in MAIN_HEALERS else Line.FIT if type_id in SIDE_HEALERS else Line.BAD
+			"healing_multiplier":line = Line.PERFECT if support or type_id in MAIN_HEALERS or type_id in HEAL_TAKEN_UNITS else Line.FIT
 			"heal_taken_bonus":line = Line.PERFECT if type_id in HEAL_TAKEN_UNITS else Line.FIT
 			"speed_multiplier", "speed_bonus":line = Line.PERFECT if type_id in SPEED_UNITS else Line.FIT
 			"luck_bonus":line = Line.PERFECT if type_id in LUCK_UNITS else Line.FIT

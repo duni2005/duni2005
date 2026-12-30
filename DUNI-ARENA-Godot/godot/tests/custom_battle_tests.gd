@@ -3056,6 +3056,13 @@ func wild_beast(tree: SceneTree) -> void:
 			verify(b.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST).all(func(u):return not u.alive) and int(b.combat_event_counts.get(&"beast_fade",0))==4,"with its guild units down every 신수 goes back to the forest")
 		b.free()
 	verify(absf(hp[1]-hp[0]/SynergyCatalog.BEAST_HP[0]*SynergyCatalog.BEAST_HP[1])<=2,"step 2: 매우 강해진 신수 (HP %d → %d)"%[hp[0],hp[1]])
+	var fb:=duel(tree,[[24,0,Vector2(150,300)],[11,0,Vector2(150,450)],[0,1,Vector2(650,400)]]);var wl: Array=fb.units.filter(func(v):return v.team==0)
+	var beast_of: Callable=func():return fb.units.filter(func(u):return u.data.type_id==CharacterCatalog.WILD_BEAST).back()
+	SynergyCatalog.summon_beast(fb,wl,1,null);step(fb,.05);var plain=beast_of.call()
+	wl[0].combat_stats.summon_hp+=1.0;wl[1].combat_stats.summon_damage+=.5
+	SynergyCatalog.summon_beast(fb,wl,1,null);step(fb,.05);var fed=beast_of.call()
+	verify(fed!=plain and absf(fed.max_hp-plain.max_hp*1.2)<=2 and is_equal_approx(fed.combat_stats.physical_damage,plain.combat_stats.physical_damage*1.1),"신수: 20%% of each 야생 unit's 소환수 HP · 소환수 피해 (HP %d → %d)"%[plain.max_hp,fed.max_hp])
+	fb.free()
 
 ## 크리스마스 (0.99.29): a gift after every battle from the table; step 2 doubles amounts and lifts
 ## item grades.
@@ -5067,6 +5074,8 @@ func item_fit(tree: SceneTree) -> void:
 	var luck: Array=ItemCatalog.current().map(func(k):return ItemCatalog.get_item(k)).filter(func(i):return i.luck_bonus>0 and ItemFit.lines(i,0).size()==1)
 	verify(not luck.is_empty() and [8,44].all(func(t):return ItemFit.judge(luck[0],t)==ItemFit.GOOD) and ItemFit.judge(luck[0],0)==ItemFit.OKAY,"luck: good for 가위바위보 마스터 and 바운티 헌터")
 	verify(ItemFit.judge(it.call(&"warmNecklace"),67)==ItemFit.GOOD,"healing taken: good for 저주받은 자")
+	verify(ItemFit.SUMMONERS.keys().all(func(t):return ItemFit.judge(it.call(&"summonBell"),t)==ItemFit.GREAT and ItemFit.judge(it.call(&"tamerWhistle"),t)==ItemFit.GOOD) and ItemFit.judge(it.call(&"tamerWhistle"),0)==ItemFit.POOR and ItemFit.judge(it.call(&"tamerWhistle"),11)==ItemFit.OKAY,"소환수 items: very good on summoners (마나 가디언 etc.), okay on 야생 units (신수), bad on others")
+	verify(ItemFit.judge(it.call(&"lifeChalice"),16)==ItemFit.GOOD and ItemFit.judge(it.call(&"lifeChalice"),60)==ItemFit.OKAY and ItemFit.judge(it.call(&"lifeChalice"),0)==ItemFit.POOR,"주는 치유량: good for 성기사, okay for units that heal on the side, bad for others")
 	var element_unit: int=CharacterCatalog.playable().filter(func(t):return UnitStatTable.ELEMENTS.any(func(e):return ItemFit.profile(t).tags.has(e)))[0]
 	verify(ItemFit.judge(it.call(&"ether"),element_unit)==ItemFit.GOOD,"all elements: good for an element user")
 	# The panel: badges while an item is held, gone after the drop.
@@ -5172,6 +5181,11 @@ func multi_resend() -> void:
 ## 대전 신앙: an offering gives 3 times its 재물. 이자: 700 G per 1000 G held, up to 10000 G.
 func multi_jet(tree: SceneTree) -> void:
 	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1400 and MultiMatch.interest(10000)==7000 and MultiMatch.interest(25000)==7000,"이자: 700 G per 1000 G, at most 7000 G")
+	WalletBar.show_interest=true;var bar:=WalletBar.new();bar.guild=GuildManager.new(RunState.new());bar.guild.state.gold=3970;tree.root.add_child(bar);bar.size=Vector2(360,70)
+	var tap:=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT;tap.pressed=true;tap.position=Vector2(40,40);bar._gui_input(tap)
+	verify(bar.mouse_filter==Control.MOUSE_FILTER_STOP and is_instance_valid(bar.gold_popup),"대전 재화창: tapping the gold opens its 이자 popup")
+	if is_instance_valid(bar.gold_popup):bar.gold_popup.queue_free()
+	bar.free();WalletBar.show_interest=false
 	var m:=MultiMatch.new(71,2);m.bots.assign([MultiBot.new(1)]);m.stage=tree.root
 	var g:GuildManager=m.players[0].guild;g.state.guild_members.clear()
 	for t in [16,19,37,0]:g.create_member(t)

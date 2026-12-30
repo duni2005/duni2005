@@ -101,7 +101,7 @@ const DEFS = {
 		"king_hp": [1.4, 1.8, 2.6, 3.4], "king_attack": [1.4, 1.8, 2.75, 3.75], "king_hold": [18.0, 17.0, 14.0, 10.0],
 		"text": "용병단 유닛의 공격력이 증가합니다.\n검의 왕: 배치 영역 오른쪽 끝 가운데 자리에 놓은 유닛이 검의 왕이 됩니다. HP와 공격력이 크게 오르는 대신, 전투가 시작되면 18초 동안 멈춰 있다가 움직입니다(단계가 오를수록 짧아집니다)(재도전한 전투에서는 다시 생기지 않습니다).", "later": ""},
 	WILD: {"name": "야생", "glyph": "야", "color": Color("7fd36b"), "kind": &"main", "units": [11, 24, 33, 36, 66, 86], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "beasts": [1, 2, 3],
-		"text": "야생 유닛의 공격력이 증가합니다.\n야생의 신수: 전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 7단계에서 엄청나게 강해집니다.", "later": ""},
+		"text": "야생 유닛의 공격력이 증가합니다.\n야생의 신수: 전투마다 '야생의 신수'가 참전합니다(출정 칸 제외). 4단계에서 매우 강해지고 7단계에서 엄청나게 강해집니다. 신수는 출전한 야생 유닛마다 소환수 피해 · 소환수 HP의 20%를 받습니다.", "later": ""},
 	BLAZE: {"name": "타오르는 힘", "glyph": "화", "color": Color("ff7a3d"), "units": [32, 40, 55, 65, 84], "steps": [2, 4, 6], "effect": &"tag", "tag": &"fire", "ally": [.18, .38, 1.2], "own": [.25, .55, 1.6], "chain": CHAIN_TARGETS,
 		"text": "화염 유닛. 아군이 화염 속성 피해 증가를 얻습니다. 타오르는 힘 유닛은 더 많이 얻습니다.\n연쇄발화: 화염 피해로 적을 처치하면 가까운 적에게 화염 피해와 화상을 줍니다.", "later": ""},
 	CHRISTMAS: {"name": "크리스마스", "glyph": "성", "color": Color("ff5a6e"), "units": [41, 42, 50, 53], "steps": [2, 4], "effect": &"gift",
@@ -375,6 +375,8 @@ static func apply(battle, guild: GuildManager = null) -> void:
 ## 야생의 신수: its level is the deployed units' average; each step makes it far stronger.
 const BEAST_HP = [1.3, 2.2, 3.5]
 const BEAST_ATTACK = [1.3, 1.8, 2.6]
+## Each deployed 야생 unit gives the 신수 this share of its 소환수 피해 · 소환수 HP bonuses.
+const BEAST_SUMMON_SHARE: float = .2
 static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -> void:
 	var data: UnitData = CharacterCatalog.all()[CharacterCatalog.WILD_BEAST]
 	var entry := EnemySpawnEntry.new();entry.unit_type_id = CharacterCatalog.WILD_BEAST
@@ -387,6 +389,11 @@ static func summon_beast(battle, units: Array, step: int, guild: GuildManager) -
 	entry.level = roundi(level)
 	var stats: UnitCombatStats = TowerEnemyStatsAssembler.assemble(data, entry)
 	stats.max_hp = roundf(stats.max_hp * BEAST_HP[step - 1]);stats.attack *= BEAST_ATTACK[step - 1]
+	var summon_damage: float = 0;var summon_hp: float = 0
+	for u in units:
+		if WILD in of(u.data.type_id) and u.combat_stats != null:summon_damage += u.combat_stats.summon_damage - 1;summon_hp += u.combat_stats.summon_hp - 1
+	stats.max_hp = roundf(stats.max_hp * maxf(0, 1 + summon_hp * BEAST_SUMMON_SHARE))
+	stats.physical_damage *= maxf(0, 1 + summon_damage * BEAST_SUMMON_SHARE);stats.magic_damage *= maxf(0, 1 + summon_damage * BEAST_SUMMON_SHARE)
 	# An ally, not a leveled enemy (the unit sheet reads a level as an enemy's).
 	stats.level = -1
 	var mid := Vector2.ZERO
