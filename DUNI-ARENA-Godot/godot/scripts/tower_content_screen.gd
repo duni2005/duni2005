@@ -590,8 +590,8 @@ func render_abandoned(node: RoomState) -> void:
 	for choice in node.event.choices:
 		var data: Array=_abandoned_text(choice)
 		_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}))
-## 버섯 동굴: 수상한 버섯 먹기 or 떠나기; once eaten, what it did is told over the good or the bad picture,
-## then its result page.
+## 버섯 동굴: 수상한 버섯 먹기 or 떠나기; once eaten, what it did is told over the cave picture,
+## then its result page with the good or the bad picture.
 const MUSHROOM_RESULTS: Dictionary = {
 	&"hurt20": ["엄청난 쓴맛!", "skull", "ff8a8a"], &"hurt30": ["독버섯!", "skull", "ff8a8a"], &"lose20": ["몽롱한 맛...", "skull", "ff8a8a"],
 	&"heal50": ["상쾌한 맛!", "stat/hp", "7fe0a0"], &"gold1000": ["금화 버섯!", "gold", "f0d490"], &"gold2000": ["고급진 단맛!", "gold", "f0d490"],
@@ -608,7 +608,7 @@ func render_mushroom(node: RoomState) -> void:
 	# 멀티 대전 tells no story: the result at once.
 	if not controller.story_seen.has(seen) and not controller.guild.state.run_id.begins_with("pvp_"):
 		map_button.visible=false;map_footer.visible=false;footer_gap.visible=false
-		var stage: EventStory=EventStory.new().setup(&"mushroom_bad" if pick in TowerContentService.MUSHROOM_BAD else &"mushroom_good",_art_side(node,true),true,get_viewport_rect().size.x-72)
+		var stage: EventStory=EventStory.new().setup(&"mushroom",_art_side(node,true),true,get_viewport_rect().size.x-72)
 		stage.lines=[EventStory.MUSHROOM_BITE,EventStory.MUSHROOM[pick]];stage.name="EventStory";stage_art=stage
 		content_box.add_child(stage);stage.finished.connect(func():controller.story_seen[seen]=true;render())
 		_play_story(stage);_fit_art();return
@@ -620,7 +620,8 @@ func render_mushroom(node: RoomState) -> void:
 		&"tokens6":chips=["토큰 +6"]
 		&"itemPack_epic":chips=[_event_reward_text(o)]
 		_:chips=["골드 +%s"%ArenaUI.grouped(int(o.get("gold",0)))]
-	_result(data[1],data[0],String(EventStory.MUSHROOM[pick]).get_slice("\n",1),Color(data[2]),chips)
+	# The result card shows the good or the bad picture (assets/ui/results).
+	_result(data[1],data[0],String(EventStory.MUSHROOM[pick]).get_slice("\n",1),Color(data[2]),chips,[],"","mushroom_bad" if pick in TowerContentService.MUSHROOM_BAD else "mushroom_good")
 ## 마녀 오두막: one 약물 for one unit (picked in the unit dialog), then its result page.
 const WITCH_PICKS: Dictionary = {&"witch_green": &"green", &"witch_red": &"red"}
 const WITCH_POTIONS: Dictionary = {

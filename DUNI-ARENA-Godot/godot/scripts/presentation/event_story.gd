@@ -46,9 +46,6 @@ const STORIES: Dictionary = {
 		"축축한 이끼로 뒤덮인 동굴을 지나던 중, 어둠 속에서 희미하게 빛나는 무언가를 발견했습니다.",
 		"가까이 다가가 보니, 동굴 가득 처음 보는 색깔의 버섯들이 자라나 있었습니다. 그중 하나가 유난히 커다랗고 탐스러워 보였습니다.",
 		"\"냄새는... 꽤 좋은데? 한 입 정도는 괜찮지 않을까?\""]},
-	# The eaten mushroom: one picture for the good outcomes, one for the bad; the pages are MUSHROOM.
-	&"mushroom_good": {"color": "2e2240", "pages": []},
-	&"mushroom_bad": {"color": "6e2f3a", "pages": []},
 	&"supply": {"color": "7e6a1e", "pages": [
 		"탑의 중심부에 자리한 거대한 구조물을 탐험하던 중, 벽 한쪽에서 작은 균열을 발견했습니다.",
 		"수상함을 느껴 벽을 뜯어내자, 그 뒤로 숨겨진 작은 공간이 모습을 드러냈습니다.",
