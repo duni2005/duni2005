@@ -76,9 +76,18 @@ func _draw() -> void:
 			draw_line(c + dir * d, c + dir * (d + 26 * (1 - b)), Color(ArenaUI.GOLD, 1 - b), 3, true)
 	else:VfxArt.glow(self, c, 260, Color(col, .14), .5)
 
-## Placeholder pack art (no painted art yet): a box in the grade colour with a ribbon and a bow,
-## a unit or item sign on its front. Also the inventory icon (ArenaIcon.draw).
+## The pack's painted bag (assets/ui/packs/<kind>.png); a pack without one (고대 아이템) gets a box
+## in its grade colour with a ribbon and a bow. Also the inventory icon (ArenaIcon.draw).
+static var arts: Dictionary = {}
+static func art(pack_kind: StringName) -> Texture2D:
+	if not arts.has(pack_kind):
+		var path: String = "res://assets/ui/packs/%s.png" % pack_kind
+		arts[pack_kind] = load(path) if ResourceLoader.exists(path) else null
+	return arts[pack_kind]
 static func draw_pack(c: CanvasItem, at: Vector2, s: float, pack_kind: StringName, alpha: float = 1) -> void:
+	var painted: Texture2D = art(pack_kind)
+	if painted != null:
+		c.draw_texture_rect(painted, Rect2(at - Vector2(s, s) * .5, Vector2(s, s)), false, Color(1, 1, 1, alpha));return
 	var tint: Color = PackRules.color(pack_kind)
 	var body := Rect2(at + Vector2(-s * .38, -s * .26), Vector2(s * .76, s * .66))
 	var face := StyleBoxFlat.new();face.bg_color = Color(tint.darkened(.62), alpha);face.border_color = Color(tint, alpha)
