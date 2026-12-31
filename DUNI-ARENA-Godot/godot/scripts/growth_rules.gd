@@ -60,10 +60,15 @@ const ODDS_STEP: int = 100
 const BASE_LEVEL_CAP: int = 25
 static func exp_cap(stars: int) -> int:return exp_for_level(BASE_LEVEL_CAP) if stars <= 0 else 1 << 40
 static func at_cap(member) -> bool:return member.total_exp >= exp_cap(member.stars)
-static func exp_to_next(level: int) -> int:return 80 + 20 * level
+## 제단 can push a unit below Lv.0 (down to MIN_LEVEL): every level under 0 takes the Lv.1 → Lv.2
+## step (NEG_LEVEL_EXP) and a pack there costs as at Lv.1. A level under 0 has Lv.0 stats.
+const NEG_LEVEL_EXP: int = 100
+const MIN_LEVEL: int = -99
+static func exp_to_next(level: int) -> int:return NEG_LEVEL_EXP if level < 0 else 80 + 20 * level
 ## Total experience from Lv.0 up to the start of `level`.
-static func exp_for_level(level: int) -> int:return 80 * level + 10 * level * (level - 1)
+static func exp_for_level(level: int) -> int:return NEG_LEVEL_EXP * level if level < 0 else 80 * level + 10 * level * (level - 1)
 static func level_for_exp(total_exp: int) -> int:
+	if total_exp < 0:return floori(float(total_exp) / NEG_LEVEL_EXP)
 	var level: int = 0
 	while exp_for_level(level + 1) <= total_exp:level += 1
 	return level
@@ -72,7 +77,7 @@ static func exp_progress(total_exp: int) -> int:return total_exp - exp_for_level
 static func gold_for_exp(amount: int) -> int:return ceili(float(amount) / EXP_PER_GOLD)
 ## A pack costs PACK_COST_STEP more gold per level of the unit buying it.
 const PACK_COST_STEP: int = 5
-static func pack_cost(level: int = 0) -> int:return gold_for_exp(EXP_PACK) + PACK_COST_STEP * maxi(0, level)
+static func pack_cost(level: int = 0) -> int:return gold_for_exp(EXP_PACK) + PACK_COST_STEP * (1 if level < 0 else level)
 ## Packs needed to reach the next level; the excess stays as progress.
 static func packs_to_level(total_exp: int) -> int:
 	return ceili(float(exp_to_next(level_for_exp(total_exp)) - exp_progress(total_exp)) / EXP_PACK)

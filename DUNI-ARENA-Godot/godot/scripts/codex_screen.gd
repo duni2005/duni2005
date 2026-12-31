@@ -25,7 +25,8 @@ const EVENTS = [
 	["gambler","dice","도박꾼의 방","200 G씩 룰렛(꽝 ~ 1,000 G)과 주사위(3개 합 대결, 이기면 400 G)를 한 번씩."],
 	["abandonedShop","shop","버려진 상점","둘 중 하나: 골드 또는 유닛 · 아이템 꾸러미 (7가지 중 하나가 나옴)."],
 	["mushroom","mushroom","버섯 동굴","먹으면 8가지 중 하나: 유닛 피해 · 회복, 골드 · 토큰 획득 또는 손실, 영웅 아이템 꾸러미. 그냥 떠나도 된다."],
-	["witchHut","witchHut","마녀 오두막","유닛 1명에게 약물 하나를 먹인다. 초록 약물: 최대 HP +500 · 공격력 -30%. 붉은 약물: 공격력 +25% · 받는 피해 +30%. 둘 다 영구이며 승급해도 남는다."]]
+	["witchHut","witchHut","마녀 오두막","유닛 1명에게 약물 하나를 먹인다. 초록 약물: 최대 HP +500 · 공격력 -30%. 붉은 약물: 공격력 +25% · 받는 피해 +30%. 둘 다 영구이며 승급해도 남는다."],
+	["altar","altar","제단","유닛 1명을 제단에 올려 힘을 받는다. 성공하면 레벨 +1 (확률 95% → 80% → 65% … 최소 5%), 실패하면 레벨 -5와 제단의 저주(받는 피해 +10%, 영구)."]]
 ## Damage tags: [key, icon, description].
 const TAGS = [
 	[&"physical","stat/physical","물리 피해량으로 계산하고 방어력 · 물리 방어력으로 줄어든다."],
@@ -72,7 +73,7 @@ var icon_synergy: StringName = &""
 ## What the detail panel's 상세 정보 button opens (unit sheet, synergy sheet); empty: hidden.
 var detail_open: Callable = Callable()
 ## Event rooms the 체험하기 button opens in a test run.
-const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut"]
+const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut", "altar"]
 var trial_screen: TowerContentScreen
 
 func _ready() -> void:

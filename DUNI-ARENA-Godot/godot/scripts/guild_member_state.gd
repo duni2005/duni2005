@@ -16,7 +16,7 @@ var unit_type_id: int
 ## Experience gained since Lv.0; the level is derived from it.
 var total_exp: int = 0:
 	set(value):
-		total_exp = maxi(0, value)
+		total_exp = maxi(GrowthRules.exp_for_level(GrowthRules.MIN_LEVEL), value)
 ## Setting a level directly drops any progress inside it.
 var level: int:
 	get: return GrowthRules.level_for_exp(total_exp)
@@ -46,5 +46,6 @@ func is_alive() -> bool:
 	return is_finite(current_hp) and current_hp > 0.0
 
 var fang_kills: int = 0 # web fangKills, permanent run-local equipment growth
-## 마녀 오두막 약물 this unit drank, "green" / "red" -> count. Permanent; kept through 승급.
+## Permanent marks from events, kept through 승급: 마녀 오두막 약물 ("green" / "red") and
+## 제단의 저주 ("altarCurse"), key -> count.
 var potions: Dictionary = {}

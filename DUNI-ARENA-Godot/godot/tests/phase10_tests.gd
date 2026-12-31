@@ -466,6 +466,48 @@ func witch_hut() -> void:
 	# 붉은 약물 in battle: the unit takes 30% more.
 	var stats: UnitCombatStats=t.guild.member_stats(members[0])
 	verify(is_equal_approx(stats.damage_taken,1.3),"받는 피해 on the battle stats")
+## 제단: climb with a unit, take the power while it succeeds (95, 80, 65 … at least 5%); a failure
+## takes 5 levels (below Lv.0 too) and lays 제단의 저주; 내려오기 / 떠나기 leave at once.
+func altar() -> void:
+	groups+=1
+	verify([0,1,2,3,4,5,6,7].map(func(n):return TowerContentService.altar_chance(n))==[95,80,65,50,35,20,5,5],"chances 95/80/65/... never below 5%")
+	var won: int=0;var lost: int=0
+	for seed in range(60):
+		var t:=TowerController.new();t.new_run(seed,73);enter_event(t,&"altar");var e: EventState=t.current_room().event
+		verify(Array(e.choices)==[&"climb",&"leave"],"climb or leave")
+		verify(not t.content_action(&"altar",{"choice":&"power"}).ok,"no power before climbing")
+		var m: GuildMemberState=t.guild.living_members()[0];m.level=2
+		verify(t.content_action(&"altar",{"choice":&"climb","member_id":m.member_id}).ok and Array(e.choices)==[&"power",&"descend"],"on the altar: power or step down")
+		var level: int=m.level;var r: Dictionary=t.content_action(&"altar",{"choice":&"power"});var o: Dictionary=r.get("outcome",{})
+		verify(r.ok and int(o.chance)==95,"first try at 95%")
+		if o.success:
+			won+=1
+			verify(m.level==level+1 and not e.resolved and int(o.next_chance)==80 and t.guild.state.tower.phase==&"event_active","success: Lv +1, the altar stays, next 80%")
+			var r2: Dictionary=t.content_action(&"altar",{"choice":&"power"})
+			verify(r2.ok and int(r2.outcome.chance)==80,"second try at 80%")
+			if r2.outcome.success:
+				verify(t.content_action(&"event",{"choice":&"descend"}).ok and t.guild.state.tower.phase==&"route" and t.current_room().cleared,"stepping down leaves the room")
+		else:
+			lost+=1
+			verify(m.level==level-5 and m.level==-3 and int(m.potions.get("altarCurse",0))==1 and e.resolved and t.guild.state.tower.phase==&"content_result","failure: Lv -5 (to Lv.-3), 제단의 저주, its result page")
+			verify(is_equal_approx(t.guild.member_stats(m).damage_taken,1.1),"제단의 저주: 받는 피해 +10%")
+			verify(StatusCatalog.collect(m,t.guild.member_stats(m)).any(func(row):return row.key==&"altar_curse"),"the curse shows as a status")
+			var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"altar",1).document));var back: SaveLoadResult=SaveSnapshotLoader.restore(doc)
+			verify(back.ok() and back.run.guild_members[m.member_id].level==-3,"a level under 0 saves and loads")
+	verify(won>40 and lost>0,"both outcomes come up (%d / %d)"%[won,lost])
+	var t:=TowerController.new();t.new_run(3,73);enter_event(t,&"altar")
+	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.guild.state.tower.phase==&"route" and t.current_room().cleared,"leaving goes to the map")
+	# Levels under 0: one pack each (the Lv.1 → Lv.2 step), priced as at Lv.1, with Lv.0 stats.
+	verify(GrowthRules.level_for_exp(GrowthRules.exp_for_level(-3))==-3 and GrowthRules.level_for_exp(-1)==-1 and GrowthRules.exp_to_next(-3)==GrowthRules.exp_to_next(1) and GrowthRules.pack_cost(-3)==GrowthRules.pack_cost(1),"levels under 0")
+	var g:=tower();g.guild.state.gold=10000;var u: GuildMemberState=g.guild.all_members()[0];var base: float=g.guild.member_stats(u).max_hp
+	u.total_exp=GrowthRules.exp_for_level(-3)
+	verify(u.level==-3 and g.guild.member_stats(u).max_hp==base and GrowthRules.packs_to_level(u.total_exp)==1,"Lv.-3: Lv.0 stats, one pack to Lv.-2")
+	verify(g.content_action(&"level_up",{"member_id":u.member_id}).ok and u.level==-2,"levels up from under 0")
+	# 성공 lifts a unit past the level cap.
+	var c:=TowerController.new();c.new_run(7,73);enter_event(c,&"altar");var top: GuildMemberState=c.guild.living_members()[0];top.level=GrowthRules.BASE_LEVEL_CAP
+	c.content_action(&"altar",{"choice":&"climb","member_id":top.member_id})
+	var res: Dictionary=c.content_action(&"altar",{"choice":&"power"})
+	verify(not res.outcome.success or top.level==GrowthRules.BASE_LEVEL_CAP+1,"success goes past the cap")
 ## 버려진 상점: one of seven pairs on entry, the same pair for every player of a 대전.
 func abandoned_shop() -> void:
 	groups+=1
@@ -707,6 +749,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

@@ -483,14 +483,15 @@ func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_
 func _show_revive(mode: StringName=&"rest") -> void:
 	pick_mode=mode;selecting_revive=true;revive_selection.clear()
 	var witch: bool=mode in WITCH_PICKS
-	var title: String="약물을 먹일 유닛" if witch else "유닛 HP 전부 회복" if mode==&"restore" else "사망 유닛 부활"
-	revive_dialog.title=title;revive_confirm.text="먹이기" if witch else "회복" if mode==&"restore" else "부활"
+	var title: String="제단에 오를 유닛" if mode==&"altar" else "약물을 먹일 유닛" if witch else "유닛 HP 전부 회복" if mode==&"restore" else "사망 유닛 부활"
+	revive_dialog.title=title;revive_confirm.text="오르기" if mode==&"altar" else "먹이기" if witch else "회복" if mode==&"restore" else "부활"
 	var heading: Label=revive_dialog.get_child(0).get_child(0).get_child(0) if revive_dialog.get_child(0).get_child_count()>0 else null
 	if heading!=null:heading.text=title
 	_refresh_revive()
 	revive_dialog.popup_centered(Vector2i(mini(520,int(get_viewport_rect().size.x)-32),300))
 func _confirm_revive() -> void:
 	if pick_mode==&"rest":_action(&"rest",{"choice":&"revive","members":revive_selection.duplicate()})
+	elif pick_mode==&"altar" and not revive_selection.is_empty():_action(&"altar",{"choice":&"climb","member_id":revive_selection[0]})
 	elif pick_mode in WITCH_PICKS and not revive_selection.is_empty():_action(&"event",{"choice":WITCH_PICKS[pick_mode],"member_id":revive_selection[0]})
 	elif pick_mode==&"mango" and not revive_selection.is_empty():_action(&"mango",{"choice":&"revive","member_id":revive_selection[0]})
 	elif not revive_selection.is_empty():_action(&"token_shop",{"choice":pick_mode,"member_id":revive_selection[0]})
@@ -498,9 +499,9 @@ func _confirm_revive() -> void:
 func _refresh_revive() -> void:
 	clear(revival_units)
 	for member in controller.guild.all_members():
-		if pick_mode==&"restore" or pick_mode in WITCH_PICKS:
-			# Living members who are missing HP; any unit for a 마녀 오두막 약물.
-			if pick_mode in WITCH_PICKS:
+		if pick_mode==&"restore" or pick_mode in WITCH_PICKS or pick_mode==&"altar":
+			# Living members who are missing HP; any unit for a 마녀 오두막 약물 or the 제단.
+			if pick_mode in WITCH_PICKS or pick_mode==&"altar":
 				if GuildManager.is_tower(member):continue
 			elif not member.is_alive() or member.current_hp>=controller.guild.member_max_hp(member):continue
 			var card:=ArenaCard.new();card.name=member.member_id;card.card_type="member";card.custom_minimum_size=Vector2(108,156);card.show_member(controller.guild,member);card.subtitle="Lv.%d"%member.level;card.selected=member.member_id in revive_selection;ArenaUI.bind(card,_toggle_revive.bind(member.member_id));revival_units.add_child(card)
@@ -572,6 +573,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"abandonedShop" and not node.event.resolved:render_abandoned(node);return
 	if node.event_type==&"mushroom":render_mushroom(node);return
 	if node.event_type==&"witchHut":render_witch(node);return
+	if node.event_type==&"altar":render_altar(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -638,6 +640,33 @@ func render_witch(node: RoomState) -> void:
 	if data.is_empty():_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
 	var who: String=controller.guild.definition(int(o.get("unit_type",0))).display_name if o.has("unit_type") else "유닛"
 	_result(data[1],data[0],"%s에게 %s을 먹였습니다. 승급해도 효과가 남습니다."%[who,data[0]],Color(data[2]),data[3])
+## 제단: 제단에 오르기 (a unit, picked in the unit dialog) or 떠나기; on the altar, 제단의 힘을 받기
+## (its AltarRite plays) as long as it succeeds, or 제단에서 내려오기. A failure shows its result page.
+func render_altar(node: RoomState) -> void:
+	var e: EventState=node.event
+	if e.resolved:
+		var o: Dictionary=e.outcome;var who: String=controller.guild.definition(int(o.get("unit_type",0))).display_name
+		_result("altarCurse","제단의 저주","%s의 레벨이 %d 내려가고 저주를 받았습니다."%[who,TowerContentService.ALTAR_LEVEL_LOSS],Color("c77dff"),["Lv.%d → Lv.%d"%[int(o.get("level_before",0)),int(o.get("level",0))],"받는 피해 +10% (영구)"])
+		return
+	var grid: GridContainer=_event_choices(2)
+	if &"climb" in e.choices:
+		_choice(grid,"climb","제단에 오르기","유닛 1명을 올린다","altar",_show_revive.bind(&"altar"))
+		_choice(grid,"leave","떠나기","다시 올 수 없다","boots",_action.bind(&"event",{"choice":&"leave"}))
+		return
+	var m: GuildMemberState=controller.guild.get_member(String(e.outcome.get("member_id","")))
+	var chance: int=TowerContentService.altar_chance(int(e.outcome.get("successes",0)))
+	_choice(grid,"power","제단의 힘을 받기","성공 확률 %d%%\n성공 Lv+1 · 실패 Lv-5"%chance,"altar",_altar_power)
+	_choice(grid,"descend","제단에서 내려오기","%s Lv.%d · 방을 나간다"%[controller.guild.definition(m.unit_type_id).display_name if m!=null else "유닛",m.level if m!=null else 0],"boots",_action.bind(&"event",{"choice":&"descend"}))
+## Plays the rite over the room before it shows what came of it.
+func _altar_power() -> void:
+	if leaving:return
+	var result: Dictionary=controller.content_action(&"altar",{"choice":&"power"})
+	if not result.ok:status.text="사용 불가 · "+ArenaUI.reason(String(result.code).to_upper());return
+	leaving=true;wallet.updates_suspended=true
+	await AltarRite.open(get_tree(),result.outcome).finished
+	if not is_instance_valid(self):return
+	leaving=false;wallet.updates_suspended=false
+	render()
 ## [title, detail, icon] of a 버려진 상점 offer.
 static func _abandoned_text(choice: StringName) -> Array:
 	var offer: Dictionary=TowerContentService.abandoned_offer(choice)
@@ -791,7 +820,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
 		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
-	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut"]:return
+	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)

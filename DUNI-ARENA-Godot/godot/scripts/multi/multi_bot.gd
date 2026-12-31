@@ -118,6 +118,14 @@ func _event(c: TowerController, event: EventState) -> void:
 			if members.is_empty():members = c.guild.all_members().filter(func(m):return not GuildManager.is_tower(m))
 			members.sort_custom(func(a, b):return c.guild.member_max_hp(a) > c.guild.member_max_hp(b))
 			if not members.is_empty():c.content_action(&"event", {"choice": &"green", "member_id": members[0].member_id})
+		# 제단: its highest-level unit takes the power once (95%), then steps down.
+		&"altar":
+			var climbers: Array = c.guild.all_members().filter(func(m):return not GuildManager.is_tower(m))
+			climbers.sort_custom(func(a, b):return a.level > b.level)
+			if climbers.is_empty() or not c.content_action(&"altar", {"choice": &"climb", "member_id": climbers[0].member_id}).ok:
+				c.content_action(&"event", {"choice": &"leave"})
+			elif c.content_action(&"altar", {"choice": &"power"}).get("outcome", {}).get("success", false):
+				c.content_action(&"event", {"choice": &"descend"})
 		&"hotSpring":
 			c.content_action(&"event", {"choice": &"lottery" if state.gold - TowerContentService.HOT_SPRING_COST >= GOLD_RESERVE else &"bathe"})
 		_:

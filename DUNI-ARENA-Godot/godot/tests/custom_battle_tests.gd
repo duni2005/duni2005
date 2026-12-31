@@ -4322,7 +4322,7 @@ func multi_match(tree: SceneTree) -> void:
 	m.bot.act(m);verify(m.ready[1] and m.phase==MultiMatch.Phase.ROOMS,"the bot is ready; the rooms wait for the player")
 	var shop_event: EventState=m.players[1].guild.state.tower.map.get_room("0:4").event
 	var random_event: EventState=m.players[1].guild.state.tower.map.get_room("0:2").event
-	verify(shop_event!=null and shop_event.resolved and (events[1]==&"prediction" or random_event.resolved) and p1.gold<GrowthRules.pack_cost()+MultiBot.GOLD_RESERVE,"the bot takes its events and spends its gold on levels")
+	verify(shop_event!=null and shop_event.resolved and (events[1]==&"prediction" or random_event.resolved) and p1.gold<GrowthRules.pack_cost(m.players[1].guild.all_members().map(func(x):return x.level).min())+MultiBot.GOLD_RESERVE,"the bot takes its events and spends its gold on levels")
 	var rich:=MultiMatch.new(12);var rp: RunState=rich.players[1].guild.state;rp.gold=9000
 	for i in range(3):rich.players[1].guild.create_member(0)
 	MultiBot.new().act(rich);verify(rp.sortie_level==1 and rich.players[1].guild.living_members().any(func(x):return x.level>1),"a bot with more units than slots raises its sortie and levels its units")

@@ -199,6 +199,7 @@ func ensure_event(node: RoomState) -> void:
 		&"gambler":event.choices=[&"leave"]
 		&"mushroom":event.choices=[&"eat",&"leave"]
 		&"witchHut":event.choices=[&"green",&"red"]
+		&"altar":event.choices=[&"climb",&"leave"]
 		&"abandonedShop":
 			var pick: int=posmod(hash("%s/%s"%[guild.state.run_id,node.room_id]),ABANDONED_OFFERS.size()) if pvp() else rng.randi_range(0,ABANDONED_OFFERS.size()-1)
 			event.choices.assign(ABANDONED_OFFERS[pick])
@@ -522,6 +523,49 @@ func mango(choice: StringName,member_id: String="") -> Dictionary:
 			for m in guild.all_members():m.current_hp=minf(m.current_hp,guild.member_max_hp(m))
 	e.purchases[String(choice)]=used+1
 	return success(outcome)
+## 제단: 제단에 오르기 (`climb`, with the unit) then 제단의 힘을 받기 (`power`) as often as it
+## succeeds. A success adds a level (past the cap too) and lowers the next chance; a failure takes
+## ALTAR_LEVEL_LOSS levels (below Lv.0 if need be), lays 제단의 저주 and ends the room.
+const ALTAR_START: int = 95
+const ALTAR_STEP: int = 15
+const ALTAR_MIN: int = 5
+const ALTAR_LEVEL_LOSS: int = 5
+static func altar_chance(successes: int) -> int:return maxi(ALTAR_MIN,ALTAR_START-ALTAR_STEP*successes)
+## Moves `member` to `level`, keeping what progress fits in it.
+static func set_level(member: GuildMemberState,level: int) -> void:
+	level=maxi(GrowthRules.MIN_LEVEL,level)
+	var progress: int=mini(GrowthRules.exp_progress(member.total_exp),GrowthRules.exp_to_next(level)-1)
+	member.total_exp=GrowthRules.exp_for_level(level)+maxi(0,progress)
+func altar(choice: StringName,member_id: String="") -> Dictionary:
+	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().event==null or room().event.event_type!=&"altar" or room().event.resolved:return failure(&"wrong_event")
+	var e: EventState=room().event
+	if not choice in e.choices or not choice in [&"climb",&"power"]:return failure(&"invalid_choice")
+	if choice==&"climb":
+		var member: GuildMemberState=guild.get_member(member_id)
+		if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")
+		e.outcome={"member_id":member_id,"unit_type":member.unit_type_id,"successes":0,"start_level":member.level}
+		e.choices=[&"power",&"descend"]
+		return success(e.outcome.duplicate())
+	var m: GuildMemberState=guild.get_member(String(e.outcome.get("member_id","")))
+	if m==null:return failure(&"invalid_target")
+	var successes: int=int(e.outcome.get("successes",0));var chance: int=altar_chance(successes)
+	var before: int=m.level;var old_max: float=guild.member_max_hp(m)
+	var won: bool=rng.randi_range(1,100)<=chance
+	var outcome: Dictionary={"choice":&"power","success":won,"chance":chance,"member_id":m.member_id,"unit_type":m.unit_type_id,"level_before":before}
+	if won:
+		set_level(m,before+1);e.outcome["successes"]=successes+1
+		# The level's max HP comes with as much HP (a fallen unit stays down).
+		GuildMemberCombatStats.heal(guild,m,maxf(0,guild.member_max_hp(m)-old_max))
+		outcome["level"]=m.level;outcome["successes"]=successes+1;outcome["next_chance"]=altar_chance(successes+1)
+		e.outcome["last"]=outcome.duplicate()
+		return success(outcome)
+	set_level(m,before-ALTAR_LEVEL_LOSS)
+	var marks: Dictionary=m.potions.duplicate();marks["altarCurse"]=int(marks.get("altarCurse",0))+1;m.potions=marks
+	m.current_hp=minf(m.current_hp,guild.member_max_hp(m))
+	outcome["level"]=m.level;outcome["successes"]=successes;outcome["curses"]=int(marks.altarCurse)
+	e.outcome.merge(outcome,true);e.outcome["last"]=outcome.duplicate()
+	e.selected_choice=&"power";e.resolved=true
+	return completion(&"power",outcome,true)
 ## Gambler's room: plays &"roulette" or &"dice" once. The result is kept on the event so the room
 ## can show it again.
 func gamble(choice: StringName) -> Dictionary:
@@ -587,6 +631,10 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 		if choice==&"eat":
 			if not inventory.valid():return failure(&"invalid_inventory")
 			outcome.merge(mushroom_eat(),true)
+	elif e.event_type==&"altar":
+		# 떠나기 and 제단에서 내려오기 end the room; climbing and the rite are altar().
+		if not choice in [&"leave",&"descend"]:return failure(&"invalid_choice")
+		outcome["successes"]=int(e.outcome.get("successes",0))
 	elif e.event_type==&"witchHut":
 		var member: GuildMemberState=guild.get_member(member_id)
 		if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")
@@ -734,6 +782,7 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 		&"sell":return blacksmith_sell(options.get("item_id",0))
 		&"dismiss":return dismiss(options.get("member_id",""))
 		&"forge_buy":return blacksmith_buy(int(options.get("index",0)))
+		&"altar":return altar(options.get("choice",&""),options.get("member_id",""))
 		&"mango":return mango(options.get("choice",&""),options.get("member_id",""))
 		&"gamble":return gamble(options.get("choice",&""))
 		&"sortie_upgrade":return upgrade_sortie()

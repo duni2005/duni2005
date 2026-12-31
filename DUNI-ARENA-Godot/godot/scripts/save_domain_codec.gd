@@ -30,7 +30,7 @@ static func raw_valid(kind: String,field: String,value: Variant) -> bool:
 	if field=="stance":return value in [CombatStance.NORMAL,CombatStance.CAUTIOUS,CombatStance.RUSH,CombatStance.COVER]
 	if field in ["ultimate_gauge","transcendence_gauge"]:return value>=0 and value<=100
 	if field=="energy":return value>=0 and value<=5
-	if field=="total_exp":return value>=0
+	if field=="total_exp":return value>=GrowthRules.exp_for_level(GrowthRules.MIN_LEVEL)
 	if field=="sortie_level":return value>=0 and value<=GrowthRules.SORTIE_COSTS.size()
 	if field=="roster_level":return value>=0 and value<=GrowthRules.ROSTER_COSTS.size()
 	if field=="odds_level":return value>=0 and value<=GrowthRules.ODDS_COSTS.size()

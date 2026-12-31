@@ -35,12 +35,14 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	stats.equipment_attack_without_growth=stats.attack
 	stats.attack*=1+member.fang_kills*stats.fang_rate()
 	stats.attack*=pow(1-GREEN_ATTACK,green)*pow(1+RED_ATTACK,red)
-	stats.damage_taken*=pow(1+RED_TAKEN,red);stats.potions=member.potions.duplicate()
+	# 제단의 저주: 받는 피해 +10% each.
+	stats.damage_taken*=pow(1+RED_TAKEN,red)*pow(1+ALTAR_TAKEN,int(member.potions.get("altarCurse",0)));stats.potions=member.potions.duplicate()
 	return stats
 const GREEN_HP: float = 500
 const GREEN_ATTACK: float = .3
 const RED_ATTACK: float = .25
 const RED_TAKEN: float = .3
+const ALTAR_TAKEN: float = .1
 static func equipment_limit(member: GuildMemberState) -> int:return 2+clampi(member.stars,0,GrowthRules.MAX_STARS)+level_slots(member.level)
 ## Item slots a level adds (0.99.8 balance layer): +1 at Lv.10 and +1 more at Lv.20.
 const SLOT_LEVELS: Array[int] = [10, 20]
