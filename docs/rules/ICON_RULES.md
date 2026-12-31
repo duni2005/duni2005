@@ -43,6 +43,7 @@
 
 - 배치 화면의 되돌리기·다시하기 화살표(`undo`, `redo`: 같은 그림을 좌우로 뒤집음), 지우개(`eraser`), 쓰레기통(`clear_all`)은 그린 그림(`assets/ui/symbols/*.png`)을 색 그대로 쓴다. 쓸 수 없을 때는 흐리게만 한다.
 - 사망 유닛은 해골 그림(`dead_unit`)을 쓴다: 유닛 카드의 초상 위, 결과 줄의 "사망".
+- 해골 아이콘은 모두 사용자가 준 해골 그림(`dead_unit`)을 쓴다. `ArenaIcon`이 "skull"을 `dead_unit`으로 바꿔 그린다 (결과 화면, 상태이상, 치유불가, 이벤트 결과 등).
 - 부활은 날개 달린 십자가 그림(`revive`, `assets/ui/symbols/revive.png`)을 쓴다: 사망 유닛 부활 선택지(휴식소 · 토큰 상점 · 망고나무)와 부활 버튼.
 
 ## Synergy badges
