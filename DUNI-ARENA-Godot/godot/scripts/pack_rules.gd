@@ -29,7 +29,7 @@ static func make(kind: StringName) -> ItemData:
 	var item := ItemData.new();item.kind = kind;item.consumable = true;item.grade = &"common";item.gold_price = 0
 	var what: String = "유닛" if is_unit(kind) else "아이템"
 	item.display_name = "%s %s 꾸러미" % [grade_name(kind), what]
-	item.description = "[꾸러미 열기]\n%s %s %d개 중 1개를 골라 얻음" % [grade_name(kind), what, UNIT_CHOICES if is_unit(kind) else ITEM_CHOICES]
+	item.description = "[꾸러미 열기]\n%s %s %d개 중 1개를 골라 얻는다." % [grade_name(kind), what, UNIT_CHOICES if is_unit(kind) else ITEM_CHOICES]
 	return item
 ## Next 새로고침 price, -1 when both are used.
 static func reroll_cost(instance: ItemInstance) -> int:

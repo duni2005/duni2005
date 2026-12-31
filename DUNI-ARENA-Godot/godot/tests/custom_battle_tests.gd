@@ -1705,7 +1705,7 @@ func items_0960(tree: SceneTree) -> void:
 	verify(icons,"0.96: every item has an icon")
 	verify(texts,"0.96: no penalties left in the texts")
 	verify(ItemCatalog.REPLACED.size()==11 and ItemCatalog.REPLACED.keys().all(func(k):return ItemCatalog.get_item(k)==null) and ItemCatalog.REPLACED.values().all(func(k):return ItemCatalog.get_item(k)!=null),"eleven items replaced")
-	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +20 · 처치할 때마다 공격력 +0.8% (런 동안 유지)","texts in one sentence, as in the plan")
+	verify(ItemCatalog.get_item(&"woodSword+redThorn").description=="물리 피해 +20 · [처치 성장]\n적을 처치할 때마다 공격력 +0.8%를 얻는다. (런 동안 유지)","texts in one sentence, as in the plan")
 	# 희귀
 	var b:=gear_duel(tree,[[0,0,Vector2(200,400),[&"firstStrikeRing",&"poisonDagger"]],[0,0,Vector2(200,560),[&"guardFeather",&"lifeChalice"]],[0,1,Vector2(300,400),[]],[0,1,Vector2(600,600),[]]])
 	var ring: BattleUnit=b.units[0];var feather: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2]
@@ -1824,7 +1824,7 @@ func items_0960(tree: SceneTree) -> void:
 func items_0970(tree: SceneTree) -> void:
 	var fresh: Array=ItemCatalog.BUILD_COMMON+ItemCatalog.RARE.slice(18,31)+ItemCatalog.EPIC.slice(13,28)+ItemCatalog.LEGENDARY.slice(16,30)+ItemCatalog.ANCIENT.slice(13,27)
 	verify(fresh.size()==66 and fresh.all(func(k):return ItemCatalog.get_item(k)!=null and ArenaIcon.texture(String(k))!=null),"0.97: 66 new items, each with an icon")
-	verify(ItemCatalog.BUILD_COMMON.all(func(k):return ItemCatalog.get_item(k).description.count("+")==2),"0.97 일반: two stat lines each")
+	verify(ItemCatalog.BUILD_COMMON.all(func(k):return ItemCatalog.get_item(k).description.count("+")==(3 if ItemCatalog.get_item(k).healing_multiplier>1 else 2)),"0.97 일반: two stat lines each (주는 · 받는 치유: one line each)")
 	verify(fresh.all(func(k):return ItemCatalog.get_item(k).grade==&"common" or ItemCatalog.get_item(k).description.split(" · ").size()>=2),"희귀 and up: stats and an effect")
 	verify(ItemCatalog.cost_text(&"huntLicense").begins_with("대가") and ItemCatalog.cost_text(&"pactSeal").contains("20 G") and ItemCatalog.cost_text(&"lastStandSeal").contains("사망") and ItemCatalog.cost_text(&"giantRing")=="","대가 items carry a separate cost line")
 	verify(not ItemCatalog.body_text(ItemCatalog.get_item(&"lastStandSeal")).contains("대가") and ItemCatalog.get_item(&"lastStandSeal").description.contains("대가"),"the body text leaves the cost for the red line")
@@ -3830,7 +3830,7 @@ class DoomLordAbilityProbe:
 
 ## 태그 아이템 희귀 10: named effects, 행운 → 치명타, 구사일생, 추적 표식, 파편 반사, 무리의 결속.
 func tag_rares(tree: SceneTree) -> void:
-	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +25 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초 동안 받는 피해 +12% (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
+	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +25 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초간 받는 피해가 12% 증가한다. (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
 	var b: BattleManager=duel(tree,[[57,0,Vector2(200,400)],[0,1,Vector2(260,400)],[0,1,Vector2(300,420)]])
 	var me: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]
 	var gear:=func(u,kinds: Array):

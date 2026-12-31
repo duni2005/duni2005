@@ -464,7 +464,8 @@ static func describe(item: ItemData) -> String:
 	if item.defense_pen_bonus>0:lines.append("방어력 관통 "+pct.call(item.defense_pen_bonus))
 	if item.ultimate_bonus>0:lines.append("궁극기 충전 "+pct.call(item.ultimate_bonus))
 	if item.ult_damage_bonus>0:lines.append("궁극기 "+pts.call(item.ult_damage_bonus))
-	if item.healing_multiplier>1:lines.append("주는 · 받는 치유 "+pct.call(item.healing_multiplier-1))
+	# 주는 치유 and 받는 치유 are two stats: one line each.
+	if item.healing_multiplier>1:lines.append("주는 치유 "+pct.call(item.healing_multiplier-1));lines.append("받는 치유 "+pct.call(item.healing_multiplier-1))
 	if item.heal_power_bonus>0:lines.append("주는 치유 "+pct.call(item.heal_power_bonus))
 	if item.heal_taken_bonus>0:lines.append("받는 치유 "+pct.call(item.heal_taken_bonus))
 	if item.evasion_bonus>0:lines.append("회피 +%s"%_num(item.evasion_bonus))
@@ -473,212 +474,221 @@ static func describe(item: ItemData) -> String:
 	if item.summon_damage_bonus>0:lines.append("소환수 피해 "+pct.call(item.summon_damage_bonus))
 	if item.summon_hp_bonus>0:lines.append("소환수 HP "+pct.call(item.summon_hp_bonus))
 	if item.kind==&"prismShard" and item.element_choice==&"":lines.append("얻을 때 7속성 중 하나가 정해지고 그 속성 "+pts.call(ItemTuning.PRISM_BONUS))
-	# Effects (one sentence each).
-	if item.vigor_totem:lines.append("5초마다 주변 아군 HP %d 회복"%roundi(6*item.ability_power))
-	if item.charge_totem:lines.append("4초마다 주변 아군 궁극기 +%d%%"%roundi(4*item.ability_power))
-	if item.kill_growth:lines.append("처치할 때마다 공격력 +%s%% (런 동안 유지)"%_num(UnitCombatStats.FANG_RATE*100*item.ability_power))
-	if item.opening_awl:lines.append("전투 시작 시 송곳을 던져 맞은 적 %s초 기절"%_num(4*item.ability_power))
-	if item.victory_gold>0:lines.append("살아서 이기면 %d G"%item.victory_gold)
-	if item.duelist:lines.append("같은 적을 계속 때릴수록 피해 +%s%% (최대 +%s%%)"%[_num(ItemTuning.DUELIST_STEP*100),_num(ItemTuning.DUELIST_MAX*100)])
-	if item.vanguard:lines.append("전투 시작 후 %d초간 받는 피해 -%s%%"%[int(ItemTuning.VANGUARD_TIME),_num((1-ItemTuning.VANGUARD_TAKEN)*100)])
-	if item.elementalist:lines.append("화상·맹독·빙결·감전·침식 중인 적에게 피해 +%s%%"%_num((ItemTuning.ELEMENTALIST_DEALT-1)*100))
-	if item.enchant:lines.append("기본공격에 장착자의 속성이 붙음(속성이 없으면 화염)")
-	if item.overcharge:lines.append("궁극기를 쓴 직후 게이지 %d%% 회복"%int(ItemTuning.OVERCHARGE_REFUND))
-	if item.chain_ring:lines.append("기본공격 %d번째마다 가까운 다른 적도 같은 피해를 받음"%ItemTuning.CHAIN_EVERY)
-	if item.sovereign:lines.append("처치할 때마다 주변 아군 공격력 +%s%% (%d초, 최대 %d번 겹침)"%[_num(ItemTuning.SOVEREIGN_BUFF*100),int(ItemTuning.SOVEREIGN_TIME),ItemTuning.SOVEREIGN_STACKS])
-	if item.immovable:lines.append("몸집이 커지고 넉백·끌림에 면역")
-	if item.sanctuary:lines.append("주변 아군(자신 포함)이 받는 피해 -%s%%"%_num((1-ItemTuning.SANCTUARY_TAKEN)*100))
-	if item.phoenix:lines.append("전투당 1회, 쓰러지면 HP 40%로 부활하고 2초 무적")
-	if item.hourglass:lines.append("궁극기를 쓴 직후 궁극기 게이지 35% 회복")
-	if item.dragon_heart:lines.append("4초마다 주변 적에게 화염 피해")
-	if item.effect!=&"" and effect_text(item.effect)!="":lines.append(effect_text(item.effect))
 	if item.attack_multiplier<1:lines.append("피해량 -%s%%"%_num((1-item.attack_multiplier)*100))
+	# Effects: "[이름]" then the sentences (docs/rules/DESCRIPTION_RULES.md).
+	if item.vigor_totem:lines.append("[활력 토템]\n5초마다 주변 아군의 HP를 %d 회복한다."%roundi(6*item.ability_power))
+	if item.charge_totem:lines.append("[충전 토템]\n4초마다 주변 아군이 궁극기 게이지 +%d%%를 얻는다."%roundi(4*item.ability_power))
+	if item.kill_growth:lines.append("[처치 성장]\n적을 처치할 때마다 공격력 +%s%%를 얻는다. (런 동안 유지)"%_num(UnitCombatStats.FANG_RATE*100*item.ability_power))
+	if item.opening_awl:lines.append("[개전 송곳]\n전투가 시작되면 송곳을 던져 맞은 적에게 기절 %s초를 건다."%_num(4*item.ability_power))
+	if item.victory_gold>0:lines.append("[황금 토큰]\n살아서 이기면 %d G를 얻는다."%item.victory_gold)
+	if item.duelist:lines.append("[결투]\n같은 적을 계속 때릴수록 피해가 %s%%씩 증가한다. (최대 +%s%%)"%[_num(ItemTuning.DUELIST_STEP*100),_num(ItemTuning.DUELIST_MAX*100)])
+	if item.vanguard:lines.append("[선봉]\n전투 시작 후 %d초간 받는 피해가 %s%% 줄어든다."%[int(ItemTuning.VANGUARD_TIME),_num((1-ItemTuning.VANGUARD_TAKEN)*100)])
+	if item.elementalist:lines.append("[원소술]\n화상 · 맹독 · 빙결 · 감전 · 침식 중인 적에게 주는 피해가 %s%% 증가한다."%_num((ItemTuning.ELEMENTALIST_DEALT-1)*100))
+	if item.enchant:lines.append("[마법 부여]\n기본공격에 장착자의 속성이 붙는다. (속성이 없으면 화염)")
+	if item.overcharge:lines.append("[과충전]\n궁극기를 쓴 직후 궁극기 게이지 %d%%를 회복한다."%int(ItemTuning.OVERCHARGE_REFUND))
+	if item.chain_ring:lines.append("[연쇄]\n기본공격 %d번째마다 가까운 다른 적도 같은 피해를 받는다."%ItemTuning.CHAIN_EVERY)
+	if item.sovereign:lines.append("[군주의 위엄]\n적을 처치할 때마다 주변 아군이 %d초간 공격력 +%s%%를 얻는다. (최대 %d번 겹침)"%[int(ItemTuning.SOVEREIGN_TIME),_num(ItemTuning.SOVEREIGN_BUFF*100),ItemTuning.SOVEREIGN_STACKS])
+	if item.immovable:lines.append("[거인의 몸]\n몸집이 커지고, 넉백 · 끌림에 걸리지 않는다.")
+	if item.sanctuary:lines.append("[성역]\n주변 아군이 받는 피해가 %s%% 줄어든다. (자신 포함)"%_num((1-ItemTuning.SANCTUARY_TAKEN)*100))
+	if item.phoenix:lines.append("[부활]\n쓰러지면 HP 40%로 부활하고 2초간 무적이 된다. (전투당 1번)")
+	if item.hourglass:lines.append("[모래시계]\n궁극기를 쓴 직후 궁극기 게이지 35%를 회복한다.")
+	if item.dragon_heart:lines.append("[용의 숨결]\n4초마다 주변 적에게 화염 피해를 준다.")
+	if item.effect!=&"" and effect_text(item.effect)!="":lines.append(effect_text(item.effect))
 	if _cost(item.effect)!="":lines.append(_cost(item.effect))
 	return " · ".join(lines)
 ## The description without its red 대가 line (shown apart by the UI).
 static func body_text(item: ItemData) -> String:
 	var cost: String=_cost(item.effect) if item!=null else ""
 	return item.description.replace(" · "+cost,"") if cost!="" else item.description if item!=null else ""
+## The description in parts: the stat lines, then each effect as [name, text] (an effect's text
+## may hold " · " itself). The 대가 line is left out (cost_text).
+static func sections(item: ItemData) -> Dictionary:
+	var stats: Array=[];var effects: Array=[]
+	for part in body_text(item).split(" · "):
+		if part.begins_with("[") and "]\n" in part:effects.append([part.get_slice("]\n",0)+"]",part.substr(part.find("]\n")+2)]);continue
+		if effects.is_empty():stats.append(part)
+		else:effects[-1][1]+=" · "+part
+	return {"stats":stats,"effects":effects}
 ## The special effect of a 0.95/0.96 item in one sentence, from the numbers in ItemTuning.
 static func effect_text(effect: StringName) -> String:
 	var p:=func(v: float) -> String:return _num(v*100)+"%"
 	match effect:
 		# 빈 빌드 채우기 아이템.
-		&"bullseyeTip":return "[연속 명중]\n같은 적에게 투사체를 %d번 연속 맞히면 다음 공격 피해 +%s"%[ItemTuning.BULLSEYE_HITS,p.call(ItemTuning.BULLSEYE_DEALT)]
-		&"shortFuse":return "[연쇄 점화]\n폭발 공격 한 번이 적 %d명 이상을 맞히면 궁극기 게이지 +%d%% (쿨타임 %d초)"%[ItemTuning.FUSE_TARGETS,int(ItemTuning.FUSE_GAUGE),int(ItemTuning.FUSE_COOLDOWN)]
-		&"rippleBell":return "[파문]\n범위 공격에 맞은 적 1명당 다음 공격 피해 +%s (최대 +%s)"%[p.call(ItemTuning.RIPPLE_STEP),p.call(ItemTuning.RIPPLE_STEP*ItemTuning.RIPPLE_MAX)]
-		&"bloodHook":return "[갈고리]\n출혈 %d 이상인 적에게 주는 피해 +%s"%[int(ItemTuning.HOOK_BLEED),p.call(ItemTuning.HOOK_DEALT)]
-		&"runeCloak":return "[마력 흡수]\n마법 피해를 받으면 받은 피해의 %s만큼 보호막 (%d초) (쿨타임 %d초)"%[p.call(ItemTuning.RUNE_SHIELD),int(ItemTuning.RUNE_SHIELD_TIME),int(ItemTuning.RUNE_COOLDOWN)]
-		&"redHuntKnife":return "[피의 폭발]\n출혈 %d 이상인 적을 맞히면 출혈이 모두 터져 출혈 1당 물리 피해 %d (적마다 쿨타임 %d초)"%[int(ItemTuning.BLOOD_BURST_STACKS),int(ItemTuning.BLOOD_BURST_DAMAGE),int(ItemTuning.BLOOD_BURST_COOLDOWN)]
-		&"stanceEpaulet":return "[성향 숙련]\n저돌적: 공격속도 +%s · 신중함: 받는 피해 -%s · 엄호: 지키는 아군이 받는 피해 -%s"%[p.call(ItemTuning.EPAULET_RUSH),p.call(ItemTuning.EPAULET_CAUTIOUS),p.call(ItemTuning.EPAULET_COVER)]
-		&"condenseCore":return "[응축]\n궁극기 게이지가 가득 찬 채 %d초마다 다음 궁극기 피해 +%s (최대 +%s)"%[int(ItemTuning.CONDENSE_EVERY),p.call(ItemTuning.CONDENSE_STEP),p.call(ItemTuning.CONDENSE_MAX)]
-		&"oilyGlove":return "[미끄러운 손]\n기본공격이 무기를 든 적을 맞히면 %s 확률로 놓침 (적마다 쿨타임 %d초, 보스 제외)"%[p.call(ItemTuning.OILY_CHANCE),int(ItemTuning.OILY_COOLDOWN)]
-		&"snareChain":return "[올가미]\n타겟팅 공격에 맞은 적 속박 %s초 (적마다 쿨타임 %d초)"%[_num(ItemTuning.SNARE_TIME),int(ItemTuning.SNARE_COOLDOWN)]
-		&"sunriseGrail":return "[일출]\n빛 공격이 적을 맞히면 빛 1 (공격 한 번에 1번). 빛 %d이 되면 주변 아군 HP %s 회복, 주변 적 실명 %d초"%[int(ItemTuning.SUNRISE_STACKS),p.call(ItemTuning.SUNRISE_HEAL),int(ItemTuning.SUNRISE_BLIND)]
-		&"armorCrusher":return "[갑옷 파괴]\n기본공격에 맞은 적 방어력 -%d (최대 -%d, %d초)"%[int(ItemTuning.BREAK_ARMOR),int(ItemTuning.BREAK_ARMOR*ItemTuning.BREAK_MAX),int(ItemTuning.BREAK_TIME)]
-		&"battleMap":return "[작전 개시]\n터닝포인트가 끝나면 %d초 동안 공격력 +%s (그 터닝포인트에 전략카드를 %d장 이상 썼으면 %d초)"%[int(ItemTuning.MAP_TIME),p.call(ItemTuning.MAP_ATTACK),ItemTuning.MAP_CARDS,int(ItemTuning.MAP_LONG)]
-		&"manaFortress":return "[마력 장벽]\n%d초마다 주변 아군이 %d초 동안 받는 마법 피해 -%s"%[int(ItemTuning.FORTRESS_EVERY),int(ItemTuning.FORTRESS_TIME),p.call(ItemTuning.FORTRESS_TAKEN)]
-		&"cardCollector":return "[카드 공명]\n액티브 전략카드를 쓸 때마다 공격력과 공격속도 +%s (전투 동안, 최대 +%s)"%[p.call(ItemTuning.COLLECTOR_STEP),p.call(ItemTuning.COLLECTOR_STEP*ItemTuning.COLLECTOR_MAX)]
-		&"bloodThrone":return "[피의 왕]\n아군 전원의 출혈 공격이 출혈을 2배로 쌓음"
-		&"ironBoots":return "[무거운 걸음]\n방어력 10당 이동속도 +%s (최대 +%s)"%[p.call(ItemTuning.HEAVY_STEP),p.call(ItemTuning.HEAVY_MAX)]
-		&"parryHone":return "[칼날 다듬기]\n패링에 성공할 때마다 공격력 +%s (전투 동안, 최대 %d번)"%[p.call(ItemTuning.HONE_STEP),int(ItemTuning.HONE_MAX)]
-		&"shadowPrints":return "[잔상]\n회피할 때마다 그 자리에 잔상이 남아 %d초 안에 가까운 적을 1번 벰 (장착자 공격력 %s, 잔상 최대 %d개)"%[int(ItemTuning.AFTERIMAGE_TIME),p.call(UnitStatTable.ITEM[&"afterimage"][3]),ItemTuning.AFTERIMAGE_MAX]
-		&"bulkBelt":return "[덩치]\n최대 HP %d당 몸집 +%s (최대 +%s). 커진 만큼 넉백을 덜 받음"%[int(ItemTuning.BULK_HP),p.call(ItemTuning.BULK_STEP),p.call(ItemTuning.BULK_MAX)]
-		&"pinwheel":return "[회전 가속]\n기류 최대 스택 +%d"%ItemTuning.PINWHEEL_EXTRA
-		&"resonanceCrystal":return "[수정 탄막]\n%d초마다 마법 피해 %d당 수정 탄 1발이 가까운 적에게 날아감 (탄마다 장착자 마법 피해 %s, 최대 %d발 · 투사체 · 타겟팅)"%[int(ItemTuning.CRYSTAL_EVERY),int(ItemTuning.CRYSTAL_PER),p.call(UnitStatTable.ITEM[&"crystal_shot"][3]),ItemTuning.CRYSTAL_MAX]
-		&"bladeOrbit":return "[회전 칼날]\n물리 피해 %d당 장착자 주위를 도는 칼날 1개 (최대 %d개). 닿은 적에게 장착자 물리 피해 %s (적마다 %s초에 1번 · 근접공격 · 소용돌이)"%[int(ItemTuning.ORBIT_PER),ItemTuning.ORBIT_MAX,p.call(UnitStatTable.ITEM[&"orbit_blade"][3]),_num(ItemTuning.ORBIT_COOLDOWN)]
-		&"recoilShield":return "[충격 흡수]\n패링에 성공하면 충격 1 (최대 %d). 충격 %d에서 다음 패링이 충격파: 주변 적에게 물리 피해 = 방어력 ×%d, 넉백"%[int(ItemTuning.RECOIL_CHARGES),int(ItemTuning.RECOIL_CHARGES),int(ItemTuning.RECOIL_ARMOR)]
-		&"chargeSpur":return "[돌격 준비]\n%d초 동안 쉬지 않고 움직이면 다음 기본공격 피해 + (이동속도 %d 초과 1당 1%%, 최대 +%s)"%[int(ItemTuning.SPUR_TIME),int(ItemTuning.SPUR_BASE),p.call(ItemTuning.SPUR_MAX)]
-		&"longScope":return "[멀리서 한 방]\n사거리 100당 치명타 피해량 +%s (최대 +%s)"%[p.call(ItemTuning.SCOPE_CRIT_STEP),p.call(ItemTuning.SCOPE_CRIT_MAX)]
-		&"chainDetonator":return "[누적 기폭]\n폭발 공격을 할 때마다 폭발 피해 +%s (최대 %d번, 터닝포인트마다 초기화)"%[p.call(ItemTuning.DETONATE_STEP),int(ItemTuning.DETONATE_MAX)]
-		&"bloodContract":return "[피의 값]\n잃은 HP 10%%당 출혈 공격 피해 +%s (최대 +%s)"%[p.call(ItemTuning.CONTRACT_STEP),p.call(ItemTuning.CONTRACT_MAX)]
-		&"shieldLord":return "[철벽 공세]\n전투 시작 시 방어력 2당 물리 피해 +1"
-		&"nebulaCrown":return "[성운]\n궁극기를 쓰면 마법 피해 %d당 별똥별 1개가 적에게 떨어짐 (개당 장착자 마법 피해 %s, 최대 %d개 · 빛 · 범위)"%[int(ItemTuning.NEBULA_PER),p.call(UnitStatTable.ITEM[&"nebula_star"][3]),ItemTuning.NEBULA_MAX]
-		&"swordSaint":return "[검의 경지]\n패링에 성공하면 경지 1 (최대 %d, 전투 동안). 경지 %d마다 한 단계: 패링 쿨타임 -%s → 패링 반격 피해 %d배 → 패링 성공 시 검기 발사 → 패링 성공률 +%s"%[int(ItemTuning.SAINT_MAX),int(ItemTuning.SAINT_STEP),p.call(ItemTuning.SAINT_COOLDOWN),int(ItemTuning.SAINT_COUNTER),p.call(ItemTuning.SAINT_PARRY)]
-		&"windGod":return "[바람 걸음]\n이동속도 %d 초과 10당 회피 +%d (최대 +%d). 회피할 때마다 %d초 동안 이동속도 +%s (최대 %d번)"%[int(ItemTuning.WIND_GOD_BASE),int(ItemTuning.WIND_GOD_STEP),int(ItemTuning.WIND_GOD_MAX),int(ItemTuning.WIND_GOD_TIME),p.call(ItemTuning.WIND_GOD_SPEED),int(ItemTuning.WIND_GOD_STEPS)]
-		&"giantFist":return "[체중 실은 주먹]\n기본공격에 장착자 최대 HP %s만큼 물리 피해 추가 (보스·미니보스 %s)"%[p.call(ItemTuning.FIST_HP),p.call(ItemTuning.FIST_BOSS)]
-		&"legionStaff":return "[군단]\n살아 있는 소환수 1마리당 공격력 +%s (최대 +%s). 소환수 %d마리 이상이면 소환수 전원 공격속도 +%s"%[p.call(ItemTuning.LEGION_STEP),p.call(ItemTuning.LEGION_MAX),ItemTuning.LEGION_FULL,p.call(ItemTuning.LEGION_SPEED)]
-		&"barrageHeart":return "[탄막]\n공격속도 10%%당 기본공격 투사체 1발 추가 (최대 +%d발, 추가 발 피해 %s)"%[ItemTuning.BARRAGE_MAX,p.call(ItemTuning.BARRAGE_SHARE)]
-		&"growthCrystal":return "[끝없는 성장]\n장착 유닛 레벨 1당 모든 스탯 +%s (최대 +%s)"%[p.call(ItemTuning.CRYSTAL_GROW_STEP),p.call(ItemTuning.CRYSTAL_GROW_MAX)]
-		&"tyrantArmor":return "[불가침]\n받는 피해가 방어력 10당 1씩 줄어듦 (최소 1, 최대 -%d)"%int(ItemTuning.TYRANT_MAX)
+		&"bullseyeTip":return "[연속 명중]\n같은 적에게 투사체를 %d번 연속 맞히면 다음 공격의 피해가 %s 증가한다."%[ItemTuning.BULLSEYE_HITS,p.call(ItemTuning.BULLSEYE_DEALT)]
+		&"shortFuse":return "[연쇄 점화]\n폭발 공격 한 번으로 적 %d명 이상을 맞히면 궁극기 게이지 +%d%%를 얻는다. (쿨타임 %d초)"%[ItemTuning.FUSE_TARGETS,int(ItemTuning.FUSE_GAUGE),int(ItemTuning.FUSE_COOLDOWN)]
+		&"rippleBell":return "[파문]\n범위 공격에 맞은 적 1명당 다음 공격의 피해가 %s 증가한다. (최대 +%s)"%[p.call(ItemTuning.RIPPLE_STEP),p.call(ItemTuning.RIPPLE_STEP*ItemTuning.RIPPLE_MAX)]
+		&"bloodHook":return "[갈고리]\n출혈 %d 이상인 적에게 주는 피해가 %s 증가한다."%[int(ItemTuning.HOOK_BLEED),p.call(ItemTuning.HOOK_DEALT)]
+		&"runeCloak":return "[마력 흡수]\n마법 피해를 받으면 %d초간 받은 피해의 %s만큼 보호막을 얻는다. (쿨타임 %d초)"%[int(ItemTuning.RUNE_SHIELD_TIME),p.call(ItemTuning.RUNE_SHIELD),int(ItemTuning.RUNE_COOLDOWN)]
+		&"redHuntKnife":return "[피의 폭발]\n출혈 %d 이상인 적을 맞히면 출혈을 모두 터뜨려 출혈 1당 물리 피해 %d를 준다. (적마다 쿨타임 %d초)"%[int(ItemTuning.BLOOD_BURST_STACKS),int(ItemTuning.BLOOD_BURST_DAMAGE),int(ItemTuning.BLOOD_BURST_COOLDOWN)]
+		&"stanceEpaulet":return "[성향 숙련]\n성향에 따라 효과를 얻는다. (저돌적: 공격속도 +%s, 신중함: 받는 피해 -%s, 엄호: 지키는 아군이 받는 피해 -%s)"%[p.call(ItemTuning.EPAULET_RUSH),p.call(ItemTuning.EPAULET_CAUTIOUS),p.call(ItemTuning.EPAULET_COVER)]
+		&"condenseCore":return "[응축]\n궁극기 게이지가 가득 찬 채로 %d초가 지날 때마다 다음 궁극기의 피해가 %s 증가한다. (최대 +%s)"%[int(ItemTuning.CONDENSE_EVERY),p.call(ItemTuning.CONDENSE_STEP),p.call(ItemTuning.CONDENSE_MAX)]
+		&"oilyGlove":return "[미끄러운 손]\n기본공격이 무기를 든 적을 맞히면 %s 확률로 놓침을 건다. (보스 제외) (적마다 쿨타임 %d초)"%[p.call(ItemTuning.OILY_CHANCE),int(ItemTuning.OILY_COOLDOWN)]
+		&"snareChain":return "[올가미]\n타겟팅 공격에 맞은 적에게 속박 %s초를 건다. (적마다 쿨타임 %d초)"%[_num(ItemTuning.SNARE_TIME),int(ItemTuning.SNARE_COOLDOWN)]
+		&"sunriseGrail":return "[일출]\n빛 공격이 적을 맞히면 빛 1스택을 얻는다. (공격 한 번에 1스택) 빛 %d스택이 되면 주변 아군의 HP를 %s 회복하고 주변 적에게 실명 %d초를 건다."%[int(ItemTuning.SUNRISE_STACKS),p.call(ItemTuning.SUNRISE_HEAL),int(ItemTuning.SUNRISE_BLIND)]
+		&"armorCrusher":return "[갑옷 파괴]\n기본공격에 맞은 적에게 %d초간 방어력 -%d를 건다. (최대 -%d)"%[int(ItemTuning.BREAK_TIME),int(ItemTuning.BREAK_ARMOR),int(ItemTuning.BREAK_ARMOR*ItemTuning.BREAK_MAX)]
+		&"battleMap":return "[작전 개시]\n터닝포인트가 끝나면 %d초간 공격력 +%s를 얻는다. (그 터닝포인트에 전략카드를 %d장 이상 썼으면 %d초)"%[int(ItemTuning.MAP_TIME),p.call(ItemTuning.MAP_ATTACK),ItemTuning.MAP_CARDS,int(ItemTuning.MAP_LONG)]
+		&"manaFortress":return "[마력 장벽]\n%d초마다 주변 아군에게 %d초간 받는 마법 피해 -%s를 부여한다."%[int(ItemTuning.FORTRESS_EVERY),int(ItemTuning.FORTRESS_TIME),p.call(ItemTuning.FORTRESS_TAKEN)]
+		&"cardCollector":return "[카드 공명]\n액티브 전략카드를 쓸 때마다 공격력 +%s, 공격속도 +%s를 얻는다. (전투 동안, 최대 +%s)"%[p.call(ItemTuning.COLLECTOR_STEP),p.call(ItemTuning.COLLECTOR_STEP),p.call(ItemTuning.COLLECTOR_STEP*ItemTuning.COLLECTOR_MAX)]
+		&"bloodThrone":return "[피의 왕]\n아군 전원의 출혈 공격이 출혈을 2배로 쌓는다."
+		&"ironBoots":return "[무거운 걸음]\n방어력 10당 이동속도 +%s를 얻는다. (최대 +%s)"%[p.call(ItemTuning.HEAVY_STEP),p.call(ItemTuning.HEAVY_MAX)]
+		&"parryHone":return "[칼날 다듬기]\n패링에 성공할 때마다 공격력 +%s를 얻는다. (전투 동안, 최대 %d번)"%[p.call(ItemTuning.HONE_STEP),int(ItemTuning.HONE_MAX)]
+		&"shadowPrints":return "[잔상]\n회피할 때마다 그 자리에 잔상이 남는다. 잔상은 %d초 안에 가까운 적을 1번 벤다. (장착자 공격력 %s, 잔상 최대 %d개)"%[int(ItemTuning.AFTERIMAGE_TIME),p.call(UnitStatTable.ITEM[&"afterimage"][3]),ItemTuning.AFTERIMAGE_MAX]
+		&"bulkBelt":return "[덩치]\n최대 HP %d당 몸집이 %s 커지고, 커진 만큼 넉백을 덜 받는다. (최대 +%s)"%[int(ItemTuning.BULK_HP),p.call(ItemTuning.BULK_STEP),p.call(ItemTuning.BULK_MAX)]
+		&"pinwheel":return "[회전 가속]\n기류 최대 스택이 %d 늘어난다."%ItemTuning.PINWHEEL_EXTRA
+		&"resonanceCrystal":return "[수정 탄막]\n%d초마다 마법 피해 %d당 수정 탄 1발을 가까운 적에게 쏜다. (탄마다 장착자 마법 피해 %s, 최대 %d발, 투사체 · 타겟팅)"%[int(ItemTuning.CRYSTAL_EVERY),int(ItemTuning.CRYSTAL_PER),p.call(UnitStatTable.ITEM[&"crystal_shot"][3]),ItemTuning.CRYSTAL_MAX]
+		&"bladeOrbit":return "[회전 칼날]\n물리 피해 %d당 장착자 주위를 도는 칼날이 1개 생긴다. (최대 %d개) 칼날에 닿은 적은 장착자 물리 피해의 %s만큼 피해를 받는다. (적마다 %s초에 1번, 근접공격 · 소용돌이)"%[int(ItemTuning.ORBIT_PER),ItemTuning.ORBIT_MAX,p.call(UnitStatTable.ITEM[&"orbit_blade"][3]),_num(ItemTuning.ORBIT_COOLDOWN)]
+		&"recoilShield":return "[충격 흡수]\n패링에 성공하면 충격 1스택을 얻는다. (최대 %d스택) 충격 %d스택에서 패링하면 충격파를 일으켜 주변 적에게 방어력 ×%d만큼 물리 피해를 주고 넉백시킨다."%[int(ItemTuning.RECOIL_CHARGES),int(ItemTuning.RECOIL_CHARGES),int(ItemTuning.RECOIL_ARMOR)]
+		&"chargeSpur":return "[돌격 준비]\n%d초 동안 쉬지 않고 움직이면 다음 기본공격의 피해가 증가한다. (이동속도 %d 초과 1당 1%%, 최대 +%s)"%[int(ItemTuning.SPUR_TIME),int(ItemTuning.SPUR_BASE),p.call(ItemTuning.SPUR_MAX)]
+		&"longScope":return "[멀리서 한 방]\n사거리 100당 치명타 피해량 +%s를 얻는다. (최대 +%s)"%[p.call(ItemTuning.SCOPE_CRIT_STEP),p.call(ItemTuning.SCOPE_CRIT_MAX)]
+		&"chainDetonator":return "[누적 기폭]\n폭발 공격을 할 때마다 폭발 피해가 %s 증가한다. (최대 %d번, 터닝포인트마다 초기화)"%[p.call(ItemTuning.DETONATE_STEP),int(ItemTuning.DETONATE_MAX)]
+		&"bloodContract":return "[피의 값]\n잃은 HP 10%%당 출혈 공격의 피해가 %s 증가한다. (최대 +%s)"%[p.call(ItemTuning.CONTRACT_STEP),p.call(ItemTuning.CONTRACT_MAX)]
+		&"shieldLord":return "[철벽 공세]\n전투가 시작되면 방어력 2당 물리 피해 +1을 얻는다."
+		&"nebulaCrown":return "[성운]\n궁극기를 쓰면 마법 피해 %d당 별똥별 1개가 적에게 떨어진다. (개당 장착자 마법 피해 %s, 최대 %d개, 빛 · 범위)"%[int(ItemTuning.NEBULA_PER),p.call(UnitStatTable.ITEM[&"nebula_star"][3]),ItemTuning.NEBULA_MAX]
+		&"swordSaint":return "[검의 경지]\n패링에 성공하면 경지 1스택을 얻는다. (최대 %d스택, 전투 동안) 경지가 %d스택 쌓일 때마다 패링이 한 단계 강해진다. (1단계: 패링 쿨타임 -%s, 2단계: 패링 반격 피해 %d배, 3단계: 패링 성공 시 검기 발사, 4단계: 패링 성공률 +%s)"%[int(ItemTuning.SAINT_MAX),int(ItemTuning.SAINT_STEP),p.call(ItemTuning.SAINT_COOLDOWN),int(ItemTuning.SAINT_COUNTER),p.call(ItemTuning.SAINT_PARRY)]
+		&"windGod":return "[바람 걸음]\n이동속도 %d 초과 10당 회피 +%d를 얻는다. (최대 +%d) 회피할 때마다 %d초간 이동속도 +%s를 얻는다. (최대 %d번)"%[int(ItemTuning.WIND_GOD_BASE),int(ItemTuning.WIND_GOD_STEP),int(ItemTuning.WIND_GOD_MAX),int(ItemTuning.WIND_GOD_TIME),p.call(ItemTuning.WIND_GOD_SPEED),int(ItemTuning.WIND_GOD_STEPS)]
+		&"giantFist":return "[체중 실은 주먹]\n기본공격이 장착자 최대 HP의 %s만큼 물리 피해를 더 준다. (보스 · 미니보스 %s)"%[p.call(ItemTuning.FIST_HP),p.call(ItemTuning.FIST_BOSS)]
+		&"legionStaff":return "[군단]\n살아 있는 소환수 1마리당 공격력 +%s를 얻는다. (최대 +%s) 소환수가 %d마리 이상이면 소환수 전원이 공격속도 +%s를 얻는다."%[p.call(ItemTuning.LEGION_STEP),p.call(ItemTuning.LEGION_MAX),ItemTuning.LEGION_FULL,p.call(ItemTuning.LEGION_SPEED)]
+		&"barrageHeart":return "[탄막]\n공격속도 10%%당 기본공격 투사체가 1발 늘어난다. (최대 +%d발, 추가 발 피해 %s)"%[ItemTuning.BARRAGE_MAX,p.call(ItemTuning.BARRAGE_SHARE)]
+		&"growthCrystal":return "[끝없는 성장]\n장착자 레벨 1당 모든 스탯 +%s를 얻는다. (최대 +%s)"%[p.call(ItemTuning.CRYSTAL_GROW_STEP),p.call(ItemTuning.CRYSTAL_GROW_MAX)]
+		&"tyrantArmor":return "[불가침]\n받는 피해가 방어력 10당 1씩 줄어든다. (최소 1, 최대 -%d)"%int(ItemTuning.TYRANT_MAX)
 		# 태그 아이템: [효과 이름], then the effect on the next line (docs/rules/ITEM_DESIGN_RULES.md).
-		&"trackArrow":return "[추적 표식]\n타겟팅 공격에 맞은 적은 %d초 동안 받는 피해 +%s (쿨타임 %d초)"%[int(ItemTuning.TRACK_MARK_TIME),p.call(ItemTuning.TRACK_MARK_TAKEN),int(ItemTuning.TRACK_MARK_COOLDOWN)]
-		&"trackerBrand":return "[놓치지 않는 시선]\n타겟팅 공격은 회피되지 않음"
-		&"spinBlade":return "[칼날 바람]\n소용돌이 공격에 맞은 적에게 출혈 %d (적마다 쿨타임 %d초)"%[ItemTuning.BLADE_WIND_BLEED,int(ItemTuning.BLADE_WIND_COOLDOWN)]
-		&"packLeash":return "[무리의 결속]\n소환수가 나올 때 소환수 최대 HP %s만큼 보호막 (%d초)"%[p.call(ItemTuning.PACK_SHIELD),int(ItemTuning.PACK_SHIELD_TIME)]
-		&"luckyHorseshoe":return "[행운의 일격]\n행운 10당 치명타 확률 +%s%%p"%_num(ItemTuning.HORSESHOE_CRIT*100)
-		&"shadowStep":return "[반격 태세]\n공격을 회피하면 다음 공격 피해 +%s (쿨타임 %d초)"%[p.call(ItemTuning.SHADOW_STEP_DEALT),int(ItemTuning.SHADOW_STEP_COOLDOWN)]
-		&"guardCharm":return "[수호의 가호]\n전투 시작 시, 그리고 처음 HP %s 아래가 될 때 최대 HP %s만큼 보호막 (%d초)"%[p.call(ItemTuning.GUARD_CHARM_HP),p.call(ItemTuning.GUARD_CHARM_SHIELD),int(ItemTuning.GUARD_CHARM_TIME)]
-		&"brawlerGauntlet":return "[세 번째 주먹]\n근접공격 기본공격 %d번째마다 피해 +%s"%[ItemTuning.THIRD_FIST_EVERY,p.call(ItemTuning.THIRD_FIST_DEALT)]
-		&"shardMirror":return "[파편 반사]\n보호막이 깨질 때 주변 적에게 마법 피해 %d + 최대 HP %s (쿨타임 %d초)"%[int(ItemTuning.SHARD_DAMAGE),p.call(ItemTuning.SHARD_HP),int(ItemTuning.SHARD_COOLDOWN)]
-		&"hawkEye":return "[매의 공격]\n최대 HP가 가장 높은 적에게 주는 피해 +%s"%p.call(ItemTuning.HAWK_DEALT)
-		&"summonScepter":return "[지휘 신호]\n소환수가 적을 처치하면 궁극기 게이지 %d%% 회복 (쿨타임 %d초)"%[int(ItemTuning.SCEPTER_GAUGE),int(ItemTuning.SCEPTER_COOLDOWN)]
-		&"stormCore":return "[폭풍의 잔해]\n소용돌이 공격이 맞힌 자리에 %d초 동안 폭풍이 남아 %s초마다 바람 피해 5 + 주 피해 10%% (쿨타임 %d초)"%[int(ItemTuning.CORE_STORM_TIME),_num(ItemTuning.CORE_STORM_EVERY),int(ItemTuning.CORE_STORM_COOLDOWN)]
-		&"bladeTop":return "[휘감는 칼날]\n소용돌이 공격이 적에게 %d초간 둔화 %s를 부여 (쿨타임 %d초)"%[int(ItemTuning.TOP_SLOW_TIME),p.call(1-ElementEffects.SLOW_MOVE),int(ItemTuning.TOP_COOLDOWN)]
-		&"pitchCloak":return "[어둠 속으로]\n처음 HP %s 아래가 되면 %d초 동안 회피 +%d, 주는 피해 +%s"%[p.call(ItemTuning.PITCH_HP),int(ItemTuning.PITCH_TIME),int(ItemTuning.PITCH_EVASION),p.call(ItemTuning.PITCH_DEALT)]
-		&"goldenHorseshoe":return "[행운의 리듬]\n행운 10당 공격속도 +%s"%p.call(ItemTuning.GOLD_SHOE_SPEED)
-		&"crystalShield":return "[수정 결계]\n보호막이 있는 동안 받는 피해 -%s. 보호막이 깨지면 %d초 동안 공격속도 +%s (쿨타임 %d초)"%[p.call(1-ItemTuning.CRYSTAL_TAKEN),int(ItemTuning.CRYSTAL_TIME),p.call(ItemTuning.CRYSTAL_SPEED),int(ItemTuning.CRYSTAL_COOLDOWN)]
-		&"shieldCapacitor":return "[축전]\n%d초마다 최대 HP %s만큼 보호막 (%d초). 보호막을 얻으면 궁극기 게이지 %d%% 회복 (쿨타임 %d초)"%[int(ItemTuning.CAPACITOR_EVERY),p.call(ItemTuning.CAPACITOR_SHIELD),int(ItemTuning.CAPACITOR_TIME),int(ItemTuning.CAPACITOR_GAUGE),int(ItemTuning.CAPACITOR_COOLDOWN)]
-		&"berserkerChain":return "[끓는 피]\n근접공격이 맞을 때마다 공격속도 +%s (최대 %d번, 공격 한 번에 1번)"%[p.call(ItemTuning.CHAIN_SPEED),ItemTuning.CHAIN_STACKS]
-		&"gasolineCan":return "[인화]\n화상 걸린 적을 처치하면 그 자리가 폭발해 주변 적에게 화염 피해 30 + 화상 %d (폭발 · 범위) (쿨타임 %d초)"%[ItemTuning.GASOLINE_BURN,int(ItemTuning.GASOLINE_COOLDOWN)]
-		&"executionerScope":return "[처형 선고]\n타겟팅 공격이 HP %s 이하인 적을 맞히면 바로 처치하고 궁극기 게이지 %d%% 회복. 엘리트·보스에게는 대신 피해 +%s"%[p.call(ItemTuning.EXECUTE_HP),int(ItemTuning.EXECUTE_GAUGE),p.call(ItemTuning.EXECUTE_ELITE)]
-		&"soulBondRing":return "[끝나지 않는 계약]\n소환수가 죽으면 %d초 뒤 다시 나오고 주는 피해 +%s (소환수마다 1번)"%[int(ItemTuning.SOUL_BOND_DELAY),p.call(ItemTuning.SOUL_BOND_DEALT)]
-		&"tidalTrident":return "[해일]\n소용돌이 공격이 %d번 맞을 때마다 주변 적에게 마법 피해 60 + 마법 피해 100%%, 넉백 (쿨타임 %d초)"%[ItemTuning.TIDE_HITS,int(ItemTuning.TIDE_COOLDOWN)]
-		&"ghostCloak":return "[유령 걸음]\n회피할 때마다 궁극기 게이지 %d%% 회복, 다음 공격은 반드시 치명타 (쿨타임 %d초)"%[int(ItemTuning.GHOST_GAUGE),int(ItemTuning.GHOST_COOLDOWN)]
-		&"sevenClover":return "[행운의 여신]\n치명타 · 회피 · 속성 스택 확률을 2번 굴려 좋은 쪽을 씀"
-		&"immortalBulwark":return "[불멸]\n%d초마다 최대 HP %s만큼 보호막 (사라지지 않음, 최대 HP %s까지). 보호막이 있는 동안 기절 면역"%[int(ItemTuning.BULWARK_EVERY),p.call(ItemTuning.BULWARK_SHIELD),p.call(ItemTuning.BULWARK_CAP)]
-		&"warGodArmor":return "[투신]\n근접공격 피해의 %s만큼 회복 (쿨타임 %d초). HP %s 이하에서는 근접공격 피해 +%s"%[p.call(ItemTuning.WAR_GOD_LEECH),int(ItemTuning.WAR_GOD_COOLDOWN),p.call(ItemTuning.WAR_GOD_HP),p.call(ItemTuning.WAR_GOD_DEALT)]
-		&"duplicator":return "[복제 탄]\n투사체 기본공격이 맞으면 %s초 뒤 같은 대상에게 한 번 더 (피해 %s, 효과·태그·디버프 그대로)"%[_num(ItemTuning.DUPLICATE_DELAY),p.call(ItemTuning.DUPLICATE_SHARE)]
-		&"starCandle":return "[별빛 낙하]\n범위 공격이 적 %d명 이상을 맞히면 그 중심에 별빛: 빛 마법 피해 40 + 마법 피해 80%% (쿨타임 %d초)"%[ItemTuning.CANDLE_TARGETS,int(ItemTuning.CANDLE_COOLDOWN)]
-		&"chainBomb":return "[연쇄 폭발]\n폭발 공격으로 적을 처치하면 그 자리에서 다시 폭발 (처치한 공격 피해의 %s)"%p.call(ItemTuning.CHAIN_BOMB_SHARE)
-		&"cursedTarget":return "[저주의 과녁]\n모든 공격에 타겟팅 수치가 더해짐. 대신 범위 공격 피해 -%s"%p.call(1-ItemTuning.CURSED_TARGET_AREA)
-		&"summonGate":return "[두 번째 문]\n소환할 때 소환수가 1마리 더 나옴 (추가 소환수 능력치 %s)"%p.call(ItemTuning.GATE_SHARE)
-		&"voidCore":return "[공허 폭풍]\n적을 처치하면 그 자리에 %d초 동안 폭풍이 남아 %s초마다 어둠 마법 피해 8 + 마법 피해 15%% (동시에 최대 %d개)"%[int(ItemTuning.VOID_STORM_TIME),_num(ItemTuning.VOID_STORM_EVERY),ItemTuning.VOID_STORM_MAX]
-		&"shadowTwin":return "[그림자 반격]\n공격을 회피하면 그림자가 그 적에게 기본공격 (피해 %s, 효과·태그 그대로) (쿨타임 %d초)"%[p.call(ItemTuning.SHADOW_TWIN_SHARE),int(ItemTuning.SHADOW_TWIN_COOLDOWN)]
-		&"fateCoin":return "[운명 역전]\n행운이 회피에 %d배, 전투 보상 등급에 %d배로 적용"%[int(ItemTuning.FATE_EVASION),int(ItemTuning.FATE_REWARD)]
-		&"crystalHeart":return "[수정화]\n받는 치유가 모두 보호막이 되고 양 +%s (사라지지 않음, 최대 HP %s까지)"%[p.call(ItemTuning.CRYSTAL_HEART_SHIELD-1),p.call(ItemTuning.CRYSTAL_HEART_CAP)]
-		&"bareOath":return "[분쇄]\n근접공격이 맞힌 적에게 분쇄 1 (최대 %d, %d초): 분쇄 1당 받는 근접공격 피해 +%s. 분쇄 %d에서 다음 근접공격 피해 %d배, 분쇄가 사라짐"%[ItemTuning.CRUSH_MAX,int(ItemTuning.CRUSH_TIME),p.call(ItemTuning.CRUSH_TAKEN),ItemTuning.CRUSH_MAX,int(ItemTuning.CRUSH_BURST)]
-		&"fusionStone":return "[융합]\n가장 높은 속성 수치가 다른 모든 속성에도 적용"
-		&"shieldConverter":return "[변환]\n얻는 보호막 %d배, 보호막이 사라지지 않음"%int(ItemTuning.CONVERTER_SHIELD)
-		&"infiniteMag":return "[과부하 사격]\n궁극기를 쓰면 %d초 동안 기본공격이 같은 대상에게 한 번 더 (피해 %s, 효과·태그 그대로)"%[int(ItemTuning.OVERLOAD_TIME),p.call(ItemTuning.OVERLOAD_SHARE)]
-		&"luckyCharm":return "[구사일생]\n죽을 피해를 받으면 HP 1로 버티고 %d초 동안 무적 (전투당 1번)"%int(ItemTuning.LUCKY_CHARM_INVINCIBLE)
-		&"berserkerHelm":return "HP %s 이하일 때 공격속도 +%s"%[p.call(ItemTuning.BERSERK_HP),p.call(ItemTuning.BERSERK_ATTACK_SPEED)]
-		&"sniperScope":return "멀리 있는 적(%d 이상)에게 피해 +%s"%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]
-		&"vampireFang":return "준 피해의 %s만큼 회복"%p.call(ItemTuning.VAMPIRE_LEECH)
-		&"hunterShuriken":return "처치하면 %d초간 공격속도 +%s"%[int(ItemTuning.HUNTER_TIME),p.call(ItemTuning.HUNTER_ATTACK_SPEED)]
-		&"thornArmor":return "근접공격을 받으면 피해의 %s를 되돌려 줌"%p.call(ItemTuning.THORN_REFLECT)
-		&"bleedBlade":return "치명타를 맞은 적은 %d초간 상처(그 피해의 %s 추가)"%[int(ItemTuning.BLEED_TIME),p.call(ItemTuning.BLEED_SHARE)]
-		&"lifeChalice":return "넘치는 치유는 대상의 보호막이 됨(최대 HP %s까지)"%p.call(ItemTuning.CHALICE_SHIELD_CAP)
-		&"firstStrikeRing":return "%d초마다 다음 기본공격 피해 +%s"%[int(ItemTuning.FIRST_STRIKE_EVERY),p.call(ItemTuning.FIRST_STRIKE)]
-		&"guardFeather":return "HP가 %s 아래로 떨어지면 보호막(최대 HP %s), 전투당 1회"%[p.call(ItemTuning.GUARD_FEATHER_HP),p.call(ItemTuning.GUARD_FEATHER_SHIELD)]
-		&"poisonDagger":return "기본공격 시 %s 확률로 맹독 1스택"%p.call(ItemTuning.POISON_DAGGER_CHANCE)
-		&"echoStaff":return "마법 공격 시 %s 확률로 절반 피해가 한 번 더"%p.call(ItemTuning.ECHO_CHANCE)
-		&"steelGreatsword":return "기본공격 %d번째마다 %s 강타 + 넉백"%[ItemTuning.GREATSWORD_EVERY,p.call(ItemTuning.GREATSWORD_DEALT)]
-		&"counterShield":return "패링·회피에 성공하면 다음 공격이 반드시 치명타"
-		&"executionScythe":return "HP %s 이하인 적을 공격하면 즉시 처치. 엘리트·보스에게는 대신 피해 +%s"%[p.call(ItemTuning.SCYTHE_HP),p.call(ItemTuning.SCYTHE_ELITE)]
-		&"rageHorn":return "처치하면 HP %s 회복. 저돌적 성향이면 받는 피해 증가가 사라짐"%p.call(ItemTuning.HORN_HEAL)
-		&"piercingAwl":return "장착자의 공격은 적 방어의 %s를 무시"%p.call(ItemTuning.PIERCE_DEFENSE)
-		&"guardChain":return "가장 가까운 아군이 받는 피해의 %s를 대신 받고, 그 피해는 절반으로 줄어듦"%p.call(ItemTuning.GUARD_CHAIN_SHARE)
-		&"weakEye":return "장착자가 공격한 적은 %d초간 받는 피해 +%s (아군 전체가 이득)"%[int(ItemTuning.WEAK_TIME),p.call(ItemTuning.WEAK_TAKEN-1)]
-		&"elementStone":return "화상·맹독·빙결·감전 중인 적을 처치하면 폭발해 주변 적에게 피해 + 같은 속성 %d스택"%ItemTuning.STONE_STACKS
-		&"swiftCloak":return "받는 투사체 피해 -%s"%p.call(1-ItemTuning.SWIFT_PROJECTILE_TAKEN)
-		&"stormCrown":return "궁극기를 쓸 때마다 주변 모든 적에게 낙뢰 + 감전 %d스택"%ItemTuning.STORM_SHOCK
-		&"infinityEdge":return "치명타는 적 방어의 %s를 무시"%p.call(ItemTuning.PIERCE_DEFENSE)
-		&"skyBowstring":return "투사체가 적을 %d명까지 꿰뚫고, 꿰뚫을 때마다 피해 +%s"%[ItemTuning.BOWSTRING_PIERCE,p.call(ItemTuning.BOWSTRING_STEP)]
-		&"eternalArmor":return "한 번에 최대 HP의 %s 넘는 피해를 받지 않음"%p.call(ItemTuning.ETERNAL_CAP)
-		&"oblivionVeil":return "전투 시작 시와 처치할 때마다 %d초 은신, 은신 중 공격은 피해 %d배"%[int(ItemTuning.VEIL_TIME),int(ItemTuning.VEIL_STRIKE)]
-		&"elderHeart":return "매초 최대 HP의 %s%% 회복"%_num(ItemTuning.ELDER_REGEN*100)
-		&"lifeResonance":return "궁극기를 쓰면 자신과 주변 아군 HP %s 회복 + %d초간 받는 피해 -%s"%[p.call(ItemTuning.RESONANCE_HEAL),int(ItemTuning.REGEN_TIME),p.call(1-ItemTuning.REGEN_TAKEN)]
-		&"warDrum":return "출정한 아군 전원 공격속도 +%s, 전투 시작 후 %d초간은 +%s"%[p.call(ItemTuning.DRUM_SPEED),int(ItemTuning.DRUM_OPENING_TIME),p.call(ItemTuning.DRUM_OPENING)]
-		&"bloodChalice":return "아군 전원이 준 피해의 %s만큼 회복(장착자는 %s)"%[p.call(ItemTuning.BLOOD_LEECH),p.call(ItemTuning.BLOOD_LEECH_SELF)]
-		&"frostCrown":return "장착자의 속성 스택은 확률 없이 항상 걸리고 %d스택 더 붙음"%ItemTuning.ELEMENT_CROWN_EXTRA
-		&"twinMirror":return "전투 시작 시 분신이 함께 싸움(HP·피해 %s). 분신이 쓰러져도 손실 없음"%p.call(ItemTuning.MIRROR_HP)
-		&"mangoSeed":return "전투 시작 시 아군 전원 보호막(최대 HP %s), %d초마다 아군 전원 HP %s 회복"%[p.call(ItemTuning.MANGO_SHIELD),int(ItemTuning.MANGO_EVERY),p.call(ItemTuning.MANGO_HEAL)]
-		&"cursedCrown":return "장착자가 살아 있는 동안 아군 전원 모든 스탯 +%s"%p.call(ItemTuning.KING_AURA)
-		&"rewindClock":return "쓰러질 피해를 받으면 %d초 전의 HP와 위치로 되돌아감(전투당 1회)"%int(ItemTuning.REWIND_BACK)
-		&"invertedHourglass":return "터닝포인트마다 궁극기가 가득 참"
-		&"greedPouch":return "처치할 때마다 %d G. 가진 골드 %d당 공격력 +%s (최대 +%s)"%[ItemTuning.GREED_KILL_GOLD,ItemTuning.GREED_PER,p.call(ItemTuning.GREED_STEP),p.call(ItemTuning.GREED_MAX)]
-		&"overdriveEngine":return "전투 중 매초 공격속도 +%s (최대 +%s)"%[p.call(ItemTuning.OVERDRIVE_STEP),p.call(ItemTuning.OVERDRIVE_MAX)]
-		&"gamblerDice":return "전투가 시작될 때마다 주사위를 굴려 스탯 하나가 +%s~%s"%[_num(ItemTuning.DICE_MIN*100),p.call(ItemTuning.DICE_MAX)]
-		&"commanderScepter":return "장착자는 출정 인원에 세지 않음(한 명 더 출정)"
-		&"mimicMask":return "궁극기를 쓰면 같은 궁극기가 절반 위력으로 한 번 더 나감"
-		&"soulReaper":return "전장에서 누군가 쓰러질 때마다 HP %s 회복, 최대 HP와 공격력 +%s (전투 동안)"%[p.call(ItemTuning.SOUL_HEAL),p.call(ItemTuning.SOUL_GROW)]
-		&"starShard":return "%d초마다 무작위 적 %d명에게 유성이 떨어져 범위 피해"%[int(ItemTuning.STAR_EVERY),ItemTuning.STAR_TARGETS]
+		&"trackArrow":return "[추적 표식]\n타겟팅 공격에 맞은 적은 %d초간 받는 피해가 %s 증가한다. (쿨타임 %d초)"%[int(ItemTuning.TRACK_MARK_TIME),p.call(ItemTuning.TRACK_MARK_TAKEN),int(ItemTuning.TRACK_MARK_COOLDOWN)]
+		&"trackerBrand":return "[놓치지 않는 시선]\n타겟팅 공격은 회피되지 않는다."
+		&"spinBlade":return "[칼날 바람]\n소용돌이 공격에 맞은 적에게 출혈 %d를 건다. (적마다 쿨타임 %d초)"%[ItemTuning.BLADE_WIND_BLEED,int(ItemTuning.BLADE_WIND_COOLDOWN)]
+		&"packLeash":return "[무리의 결속]\n소환수가 나올 때 %d초간 소환수 최대 HP의 %s만큼 보호막을 부여한다."%[int(ItemTuning.PACK_SHIELD_TIME),p.call(ItemTuning.PACK_SHIELD)]
+		&"luckyHorseshoe":return "[행운의 일격]\n행운 10당 치명타 확률 +%s%%p를 얻는다."%_num(ItemTuning.HORSESHOE_CRIT*100)
+		&"shadowStep":return "[반격 태세]\n공격을 회피하면 다음 공격의 피해가 %s 증가한다. (쿨타임 %d초)"%[p.call(ItemTuning.SHADOW_STEP_DEALT),int(ItemTuning.SHADOW_STEP_COOLDOWN)]
+		&"guardCharm":return "[수호의 가호]\n전투가 시작될 때와 처음 HP %s 아래가 될 때 %d초간 최대 HP의 %s만큼 보호막을 얻는다."%[p.call(ItemTuning.GUARD_CHARM_HP),int(ItemTuning.GUARD_CHARM_TIME),p.call(ItemTuning.GUARD_CHARM_SHIELD)]
+		&"brawlerGauntlet":return "[세 번째 주먹]\n근접공격 기본공격 %d번째마다 피해가 %s 증가한다."%[ItemTuning.THIRD_FIST_EVERY,p.call(ItemTuning.THIRD_FIST_DEALT)]
+		&"shardMirror":return "[파편 반사]\n보호막이 깨지면 주변 적에게 마법 피해 %d + 대상 최대 HP의 %s를 준다. (쿨타임 %d초)"%[int(ItemTuning.SHARD_DAMAGE),p.call(ItemTuning.SHARD_HP),int(ItemTuning.SHARD_COOLDOWN)]
+		&"hawkEye":return "[매의 공격]\n최대 HP가 가장 높은 적에게 주는 피해가 %s 증가한다."%p.call(ItemTuning.HAWK_DEALT)
+		&"summonScepter":return "[지휘 신호]\n소환수가 적을 처치하면 궁극기 게이지 %d%%를 회복한다. (쿨타임 %d초)"%[int(ItemTuning.SCEPTER_GAUGE),int(ItemTuning.SCEPTER_COOLDOWN)]
+		&"stormCore":return "[폭풍의 잔해]\n소용돌이 공격이 맞힌 자리에 %d초간 폭풍이 남는다. 폭풍은 %s초마다 바람 피해 5 + 주 피해의 10%%를 준다. (쿨타임 %d초)"%[int(ItemTuning.CORE_STORM_TIME),_num(ItemTuning.CORE_STORM_EVERY),int(ItemTuning.CORE_STORM_COOLDOWN)]
+		&"bladeTop":return "[휘감는 칼날]\n소용돌이 공격에 맞은 적에게 %d초간 둔화 %s를 건다. (쿨타임 %d초)"%[int(ItemTuning.TOP_SLOW_TIME),p.call(1-ElementEffects.SLOW_MOVE),int(ItemTuning.TOP_COOLDOWN)]
+		&"pitchCloak":return "[어둠 속으로]\n처음 HP %s 아래가 되면 %d초간 회피 +%d, 주는 피해 +%s를 얻는다."%[p.call(ItemTuning.PITCH_HP),int(ItemTuning.PITCH_TIME),int(ItemTuning.PITCH_EVASION),p.call(ItemTuning.PITCH_DEALT)]
+		&"goldenHorseshoe":return "[행운의 리듬]\n행운 10당 공격속도 +%s를 얻는다."%p.call(ItemTuning.GOLD_SHOE_SPEED)
+		&"crystalShield":return "[수정 결계]\n보호막이 있는 동안 받는 피해가 %s 줄어든다. 보호막이 깨지면 %d초간 공격속도 +%s를 얻는다. (쿨타임 %d초)"%[p.call(1-ItemTuning.CRYSTAL_TAKEN),int(ItemTuning.CRYSTAL_TIME),p.call(ItemTuning.CRYSTAL_SPEED),int(ItemTuning.CRYSTAL_COOLDOWN)]
+		&"shieldCapacitor":return "[축전]\n%d초마다 %d초간 최대 HP의 %s만큼 보호막을 얻는다. 보호막을 얻으면 궁극기 게이지 %d%%를 회복한다. (쿨타임 %d초)"%[int(ItemTuning.CAPACITOR_EVERY),int(ItemTuning.CAPACITOR_TIME),p.call(ItemTuning.CAPACITOR_SHIELD),int(ItemTuning.CAPACITOR_GAUGE),int(ItemTuning.CAPACITOR_COOLDOWN)]
+		&"berserkerChain":return "[끓는 피]\n근접공격이 맞을 때마다 공격속도 +%s를 얻는다. (최대 %d번, 공격 한 번에 1번)"%[p.call(ItemTuning.CHAIN_SPEED),ItemTuning.CHAIN_STACKS]
+		&"gasolineCan":return "[인화]\n화상 걸린 적을 처치하면 그 자리가 폭발해 주변 적에게 화염 피해 30과 화상 %d를 준다. (폭발 · 범위) (쿨타임 %d초)"%[ItemTuning.GASOLINE_BURN,int(ItemTuning.GASOLINE_COOLDOWN)]
+		&"executionerScope":return "[처형 선고]\n타겟팅 공격이 HP %s 이하인 적을 맞히면 바로 처치하고 궁극기 게이지 %d%%를 회복한다. 엘리트 · 보스에게는 대신 피해가 %s 증가한다."%[p.call(ItemTuning.EXECUTE_HP),int(ItemTuning.EXECUTE_GAUGE),p.call(ItemTuning.EXECUTE_ELITE)]
+		&"soulBondRing":return "[끝나지 않는 계약]\n소환수가 죽으면 %d초 뒤 다시 나오고, 주는 피해가 %s 증가한다. (소환수마다 1번)"%[int(ItemTuning.SOUL_BOND_DELAY),p.call(ItemTuning.SOUL_BOND_DEALT)]
+		&"tidalTrident":return "[해일]\n소용돌이 공격이 %d번 맞을 때마다 주변 적에게 마법 피해 60 + 마법 피해 100%%를 주고 넉백시킨다. (쿨타임 %d초)"%[ItemTuning.TIDE_HITS,int(ItemTuning.TIDE_COOLDOWN)]
+		&"ghostCloak":return "[유령 걸음]\n회피할 때마다 궁극기 게이지 %d%%를 회복하고, 다음 공격은 반드시 치명타가 된다. (쿨타임 %d초)"%[int(ItemTuning.GHOST_GAUGE),int(ItemTuning.GHOST_COOLDOWN)]
+		&"sevenClover":return "[행운의 여신]\n치명타 · 회피 · 속성 스택 확률을 2번 굴려 좋은 쪽을 쓴다."
+		&"immortalBulwark":return "[불멸]\n%d초마다 최대 HP의 %s만큼 사라지지 않는 보호막을 얻는다. (최대 HP %s까지) 보호막이 있는 동안 기절에 걸리지 않는다."%[int(ItemTuning.BULWARK_EVERY),p.call(ItemTuning.BULWARK_SHIELD),p.call(ItemTuning.BULWARK_CAP)]
+		&"warGodArmor":return "[투신]\nHP %s 이하에서는 근접공격 피해가 %s 증가한다. 근접공격 피해의 %s만큼 회복한다. (쿨타임 %d초)"%[p.call(ItemTuning.WAR_GOD_HP),p.call(ItemTuning.WAR_GOD_DEALT),p.call(ItemTuning.WAR_GOD_LEECH),int(ItemTuning.WAR_GOD_COOLDOWN)]
+		&"duplicator":return "[복제 탄]\n투사체 기본공격이 맞으면 %s초 뒤 같은 대상을 한 번 더 맞힌다. (피해 %s, 효과 · 태그 · 디버프 그대로)"%[_num(ItemTuning.DUPLICATE_DELAY),p.call(ItemTuning.DUPLICATE_SHARE)]
+		&"starCandle":return "[별빛 낙하]\n범위 공격이 적 %d명 이상을 맞히면 그 중심에 별빛이 떨어져 빛 마법 피해 40 + 마법 피해 80%%를 준다. (쿨타임 %d초)"%[ItemTuning.CANDLE_TARGETS,int(ItemTuning.CANDLE_COOLDOWN)]
+		&"chainBomb":return "[연쇄 폭발]\n폭발 공격으로 적을 처치하면 그 자리에서 다시 폭발한다. (처치한 공격 피해의 %s)"%p.call(ItemTuning.CHAIN_BOMB_SHARE)
+		&"cursedTarget":return "[저주의 과녁]\n모든 공격에 타겟팅 수치가 더해진다. 대신 범위 공격 피해가 %s 줄어든다."%p.call(1-ItemTuning.CURSED_TARGET_AREA)
+		&"summonGate":return "[두 번째 문]\n소환할 때 소환수가 1마리 더 나온다. (추가 소환수 능력치 %s)"%p.call(ItemTuning.GATE_SHARE)
+		&"voidCore":return "[공허 폭풍]\n적을 처치하면 그 자리에 %d초간 폭풍이 남는다. 폭풍은 %s초마다 어둠 마법 피해 8 + 마법 피해 15%%를 준다. (동시에 최대 %d개)"%[int(ItemTuning.VOID_STORM_TIME),_num(ItemTuning.VOID_STORM_EVERY),ItemTuning.VOID_STORM_MAX]
+		&"shadowTwin":return "[그림자 반격]\n공격을 회피하면 그림자가 그 적을 기본공격한다. (피해 %s, 효과 · 태그 그대로) (쿨타임 %d초)"%[p.call(ItemTuning.SHADOW_TWIN_SHARE),int(ItemTuning.SHADOW_TWIN_COOLDOWN)]
+		&"fateCoin":return "[운명 역전]\n행운이 회피에는 %d배, 전투 보상 등급에는 %d배로 적용된다."%[int(ItemTuning.FATE_EVASION),int(ItemTuning.FATE_REWARD)]
+		&"crystalHeart":return "[수정화]\n받는 치유가 모두 사라지지 않는 보호막이 되고, 그 양이 %s 늘어난다. (최대 HP %s까지)"%[p.call(ItemTuning.CRYSTAL_HEART_SHIELD-1),p.call(ItemTuning.CRYSTAL_HEART_CAP)]
+		&"bareOath":return "[분쇄]\n근접공격에 맞은 적에게 %d초간 분쇄 1스택을 건다. (최대 %d스택) 분쇄 1스택당 받는 근접공격 피해가 %s 증가한다. 분쇄 %d스택에서 다음 근접공격은 피해가 %d배가 되고 분쇄가 사라진다."%[int(ItemTuning.CRUSH_TIME),ItemTuning.CRUSH_MAX,p.call(ItemTuning.CRUSH_TAKEN),ItemTuning.CRUSH_MAX,int(ItemTuning.CRUSH_BURST)]
+		&"fusionStone":return "[융합]\n가장 높은 속성 수치가 다른 모든 속성에도 적용된다."
+		&"shieldConverter":return "[변환]\n얻는 보호막이 %d배가 되고, 보호막이 사라지지 않는다."%int(ItemTuning.CONVERTER_SHIELD)
+		&"infiniteMag":return "[과부하 사격]\n궁극기를 쓰면 %d초간 기본공격이 같은 대상을 한 번 더 맞힌다. (피해 %s, 효과 · 태그 그대로)"%[int(ItemTuning.OVERLOAD_TIME),p.call(ItemTuning.OVERLOAD_SHARE)]
+		&"luckyCharm":return "[구사일생]\n죽을 피해를 받으면 HP 1로 버티고 %d초간 무적이 된다. (전투당 1번)"%int(ItemTuning.LUCKY_CHARM_INVINCIBLE)
+		&"berserkerHelm":return "[광전]\nHP %s 이하일 때 공격속도 +%s를 얻는다."%[p.call(ItemTuning.BERSERK_HP),p.call(ItemTuning.BERSERK_ATTACK_SPEED)]
+		&"sniperScope":return "[원거리 저격]\n%d 이상 떨어진 적에게 주는 피해가 %s 증가한다."%[int(ItemTuning.SCOPE_DISTANCE),p.call(ItemTuning.SCOPE_DEALT)]
+		&"vampireFang":return "[흡혈]\n준 피해의 %s만큼 회복한다."%p.call(ItemTuning.VAMPIRE_LEECH)
+		&"hunterShuriken":return "[사냥 본능]\n적을 처치하면 %d초간 공격속도 +%s를 얻는다."%[int(ItemTuning.HUNTER_TIME),p.call(ItemTuning.HUNTER_ATTACK_SPEED)]
+		&"thornArmor":return "[가시]\n근접공격을 받으면 받은 피해의 %s를 되돌려 준다."%p.call(ItemTuning.THORN_REFLECT)
+		&"bleedBlade":return "[상처]\n치명타에 맞은 적은 %d초간 상처를 입어 그 피해의 %s를 더 받는다."%[int(ItemTuning.BLEED_TIME),p.call(ItemTuning.BLEED_SHARE)]
+		&"lifeChalice":return "[넘치는 생명]\n넘치는 치유는 대상의 보호막이 된다. (최대 HP %s까지)"%p.call(ItemTuning.CHALICE_SHIELD_CAP)
+		&"firstStrikeRing":return "[첫 일격]\n%d초마다 다음 기본공격의 피해가 %s 증가한다."%[int(ItemTuning.FIRST_STRIKE_EVERY),p.call(ItemTuning.FIRST_STRIKE)]
+		&"guardFeather":return "[수호의 깃]\nHP가 %s 아래로 떨어지면 최대 HP의 %s만큼 보호막을 얻는다. (전투당 1번)"%[p.call(ItemTuning.GUARD_FEATHER_HP),p.call(ItemTuning.GUARD_FEATHER_SHIELD)]
+		&"poisonDagger":return "[독 바르기]\n기본공격 시 %s 확률로 맹독 1스택을 건다."%p.call(ItemTuning.POISON_DAGGER_CHANCE)
+		&"echoStaff":return "[메아리]\n마법 공격 시 %s 확률로 절반 피해가 한 번 더 들어간다."%p.call(ItemTuning.ECHO_CHANCE)
+		&"steelGreatsword":return "[강타]\n기본공격 %d번째마다 %s 피해의 강타를 날리고 넉백시킨다."%[ItemTuning.GREATSWORD_EVERY,p.call(ItemTuning.GREATSWORD_DEALT)]
+		&"counterShield":return "[치명 반격]\n패링이나 회피에 성공하면 다음 공격이 반드시 치명타가 된다."
+		&"executionScythe":return "[처형]\nHP %s 이하인 적을 공격하면 즉시 처치한다. 엘리트 · 보스에게는 대신 피해가 %s 증가한다."%[p.call(ItemTuning.SCYTHE_HP),p.call(ItemTuning.SCYTHE_ELITE)]
+		&"rageHorn":return "[광폭]\n적을 처치하면 HP %s를 회복한다. 저돌적 성향이면 받는 피해 증가가 사라진다."%p.call(ItemTuning.HORN_HEAL)
+		&"piercingAwl":return "[관통]\n장착자의 공격은 적 방어의 %s를 무시한다."%p.call(ItemTuning.PIERCE_DEFENSE)
+		&"guardChain":return "[수호의 사슬]\n가장 가까운 아군이 받는 피해의 %s를 대신 받고, 그 피해는 절반으로 줄어든다."%p.call(ItemTuning.GUARD_CHAIN_SHARE)
+		&"weakEye":return "[약점 노출]\n장착자가 공격한 적은 %d초간 받는 피해가 %s 증가한다. (아군 모두에게 적용)"%[int(ItemTuning.WEAK_TIME),p.call(ItemTuning.WEAK_TAKEN-1)]
+		&"elementStone":return "[원소 폭발]\n화상 · 맹독 · 빙결 · 감전 중인 적을 처치하면 폭발해 주변 적에게 피해를 주고 같은 속성 %d스택을 건다."%ItemTuning.STONE_STACKS
+		&"swiftCloak":return "[신속]\n받는 투사체 피해가 %s 줄어든다."%p.call(1-ItemTuning.SWIFT_PROJECTILE_TAKEN)
+		&"stormCrown":return "[낙뢰]\n궁극기를 쓸 때마다 주변 모든 적에게 낙뢰를 떨어뜨리고 감전 %d스택을 건다."%ItemTuning.STORM_SHOCK
+		&"infinityEdge":return "[무한]\n치명타는 적 방어의 %s를 무시한다."%p.call(ItemTuning.PIERCE_DEFENSE)
+		&"skyBowstring":return "[꿰뚫는 화살]\n투사체가 적을 %d명까지 꿰뚫고, 꿰뚫을 때마다 피해가 %s 증가한다."%[ItemTuning.BOWSTRING_PIERCE,p.call(ItemTuning.BOWSTRING_STEP)]
+		&"eternalArmor":return "[영겁]\n한 번에 최대 HP의 %s가 넘는 피해를 받지 않는다."%p.call(ItemTuning.ETERNAL_CAP)
+		&"oblivionVeil":return "[암살]\n전투가 시작될 때와 적을 처치할 때마다 %d초간 은신한다. 은신 중 공격은 피해가 %d배가 된다."%[int(ItemTuning.VEIL_TIME),int(ItemTuning.VEIL_STRIKE)]
+		&"elderHeart":return "[거목의 생명력]\n매초 최대 HP의 %s%%를 회복한다."%_num(ItemTuning.ELDER_REGEN*100)
+		&"lifeResonance":return "[재생 장벽]\n궁극기를 쓰면 자신과 주변 아군의 HP를 %s 회복하고, %d초간 받는 피해가 %s 줄어든다."%[p.call(ItemTuning.RESONANCE_HEAL),int(ItemTuning.REGEN_TIME),p.call(1-ItemTuning.REGEN_TAKEN)]
+		&"warDrum":return "[전쟁의 북]\n출정한 아군 전원이 공격속도 +%s를 얻는다. (전투 시작 후 %d초간은 +%s)"%[p.call(ItemTuning.DRUM_SPEED),int(ItemTuning.DRUM_OPENING_TIME),p.call(ItemTuning.DRUM_OPENING)]
+		&"bloodChalice":return "[피의 가호]\n아군 전원이 준 피해의 %s만큼 회복한다. (장착자는 %s)"%[p.call(ItemTuning.BLOOD_LEECH),p.call(ItemTuning.BLOOD_LEECH_SELF)]
+		&"frostCrown":return "[원소의 왕]\n장착자의 속성 스택은 확률 없이 항상 걸리고, %d스택 더 붙는다."%ItemTuning.ELEMENT_CROWN_EXTRA
+		&"twinMirror":return "[거울 분신]\n전투가 시작되면 분신이 함께 싸운다. (HP · 피해 %s) 분신이 쓰러져도 손실이 없다."%p.call(ItemTuning.MIRROR_HP)
+		&"mangoSeed":return "[황금 망고]\n전투가 시작되면 아군 전원에게 최대 HP의 %s만큼 보호막을 부여하고, %d초마다 아군 전원의 HP를 %s 회복한다."%[p.call(ItemTuning.MANGO_SHIELD),int(ItemTuning.MANGO_EVERY),p.call(ItemTuning.MANGO_HEAL)]
+		&"cursedCrown":return "[왕의 가호]\n장착자가 살아 있는 동안 아군 전원이 모든 스탯 +%s를 얻는다."%p.call(ItemTuning.KING_AURA)
+		&"rewindClock":return "[되감기]\n쓰러질 피해를 받으면 %d초 전의 HP와 위치로 되돌아간다. (전투당 1번)"%int(ItemTuning.REWIND_BACK)
+		&"invertedHourglass":return "[끝없는 시간]\n터닝포인트마다 궁극기 게이지가 가득 찬다."
+		&"greedPouch":return "[탐욕]\n적을 처치할 때마다 %d G를 얻는다. 가진 골드 %d당 공격력 +%s를 얻는다. (최대 +%s)"%[ItemTuning.GREED_KILL_GOLD,ItemTuning.GREED_PER,p.call(ItemTuning.GREED_STEP),p.call(ItemTuning.GREED_MAX)]
+		&"overdriveEngine":return "[폭주]\n전투 중 매초 공격속도 +%s를 얻는다. (최대 +%s)"%[p.call(ItemTuning.OVERDRIVE_STEP),p.call(ItemTuning.OVERDRIVE_MAX)]
+		&"gamblerDice":return "[주사위]\n전투가 시작될 때마다 주사위를 굴려 스탯 하나가 +%s~%s 오른다."%[_num(ItemTuning.DICE_MIN*100),p.call(ItemTuning.DICE_MAX)]
+		&"commanderScepter":return "[지휘관]\n장착자는 출정 인원에 세지 않는다. (한 명 더 출정)"
+		&"mimicMask":return "[흉내]\n궁극기를 쓰면 같은 궁극기가 절반 위력으로 한 번 더 나간다."
+		&"soulReaper":return "[영혼 수확]\n전장에서 누군가 쓰러질 때마다 HP %s를 회복하고 최대 HP와 공격력 +%s를 얻는다. (전투 동안)"%[p.call(ItemTuning.SOUL_HEAL),p.call(ItemTuning.SOUL_GROW)]
+		&"starShard":return "[유성]\n%d초마다 무작위 적 %d명에게 유성이 떨어져 범위 피해를 준다."%[int(ItemTuning.STAR_EVERY),ItemTuning.STAR_TARGETS]
 		# 0.97 빌드 지원 아이템
-		&"emberFlint":return "장착자가 붙인 화상은 피해가 %s 더 큼"%p.call(ItemTuning.EMBER_BURN-1)
-		&"fangNecklace":return "맹독이 %d스택 이상인 적에게 주는 피해 +%s"%[ItemTuning.FANG_POISON_STACKS,p.call(ItemTuning.FANG_DEALT)]
-		&"frostOrb":return "빙결·동상 중인 적에게 주는 피해 +%s"%p.call(ItemTuning.FROST_ORB_DEALT)
-		&"lightningRod":return "연쇄충격이 %d번 더 튐 (%d → %d회)"%[ItemTuning.ROD_HOPS,ElementEffects.CHAIN_HOPS,ElementEffects.CHAIN_HOPS+ItemTuning.ROD_HOPS]
-		&"tailwindFan":return "맞아도 기류를 절반만 잃음"
-		&"radiantLamp":return "빛 피해의 순환 회복량이 2배 (%s → %s)"%[p.call(ElementEffects.LIGHT_HEAL),p.call(ItemTuning.LAMP_LIGHT_HEAL)]
-		&"shadowClaw":return "장착자가 건 침식은 2배 오래 감 (%d → %d초)"%[int(ElementEffects.EROSION_TIME),int(ItemTuning.CLAW_EROSION_TIME)]
-		&"practiceSword":return "패링에 성공하면 HP %s 회복"%p.call(ItemTuning.PRACTICE_PARRY_HEAL)
-		&"wallGlove":return "장착자가 밀친 적이 벽이나 유닛에 부딪히면 %s초 기절 + 추가 피해"%_num(ItemTuning.WALL_STUN)
-		&"shieldHammer":return "보호막이 있는 동안 공격력 +%s"%p.call(ItemTuning.SHIELD_HAMMER_ATTACK)
-		&"victoryCup":return "전투에 이기면 장착자 HP %s 회복"%p.call(ItemTuning.CUP_HEAL)
-		&"pioneerMap":return "장착자가 살아 있으면 처음 들어가는 방마다 +%d G"%ItemTuning.PIONEER_GOLD
-		&"reserveBadge":return "출정하지 않고 쉰 전투마다 다음 출정 때 공격력 +%s (최대 +%s)"%[p.call(ItemTuning.RESERVE_STEP),p.call(ItemTuning.RESERVE_STEP*ItemTuning.RESERVE_MAX)]
-		&"rookieBadge":return "살아서 이기면 장착자 경험치 +%d"%ItemTuning.ROOKIE_EXP
-		&"twinCrossbow":return "기본공격 투사체가 한 발 더 나감(둘째 발은 피해 %s)"%p.call(ItemTuning.TWIN_SHARE)
-		&"powderKeg":return "장착자의 폭발은 범위가 %s 넓어지고 맞은 적을 밀쳐 냄"%p.call(ItemTuning.KEG_RADIUS-1)
-		&"plagueCenser":return "장착자가 처치한 적의 화상·맹독·상처가 가까운 적에게 옮겨 감"
-		&"giantSpear":return "기본공격이 대상 최대 HP의 %s만큼 추가 피해(엘리트·보스는 %s)"%[p.call(ItemTuning.SPEAR_HP),p.call(ItemTuning.SPEAR_ELITE_HP)]
-		&"duelCape":return "회피 확률 +%s, 회피할 때마다 %d초간 공격속도 +%s (%d번 겹침)"%[p.call(ItemTuning.CAPE_DODGE),int(ItemTuning.CAPE_TIME),p.call(ItemTuning.CAPE_ATTACK_SPEED),ItemTuning.CAPE_STACKS]
-		&"chargeHorn":return "전투 시작 시 가장 가까운 적에게 돌진하고, 첫 공격이 %d초 기절"%int(ItemTuning.HORN_STUN)
-		&"knightCrest":return "%d초마다 가까운 적 %d명이 %d초간 장착자만 공격함"%[int(ItemTuning.CREST_EVERY),ItemTuning.CREST_TARGETS,int(ItemTuning.CREST_TIME)]
-		&"ultScore":return "장착자가 궁극기를 쓰면 다른 아군 전원 궁극기 +%d"%int(ItemTuning.SCORE_GAUGE)
-		&"spiritLantern":return "작은 정령이 따라다니며 %d초마다 가까운 적에게 장착자 속성의 탄을 쏨"%int(ItemTuning.SPIRIT_EVERY)
-		&"vengeanceMask":return "아군이 쓰러질 때마다 공격력·공격속도 +%s (전투 동안)"%p.call(ItemTuning.VENGEANCE_STEP)
-		&"streakBelt":return "후퇴·패배 없이 이길 때마다 공격력 +%s (최대 +%s). 후퇴하거나 지면 처음부터"%[p.call(ItemTuning.STREAK_STEP),p.call(ItemTuning.STREAK_STEP*ItemTuning.STREAK_MAX)]
-		&"tacticianQuill":return "장착자에게 쓴 전략카드는 효과가 %s 더 큼"%p.call(ItemTuning.QUILL_POWER-1)
-		&"guardianOath":return "장착자가 쓰러져도 플레이어 HP가 깎이지 않음"
-		&"volcanoHeart":return "화염 스택이 %d까지 쌓이고, 불붙은 적이 쓰러지면 폭발해 주변을 태움"%ItemTuning.VOLCANO_BURN_MAX
-		&"plagueChalice":return "맹독 피해가 2배가 되고, 중독된 적이 쓰러지면 스택이 가까운 적에게 전부 옮겨 감"
-		&"permafrostScepter":return "%d스택만 쌓여도 빙결되고, 빙결된 적은 받는 피해 +%s"%[ItemTuning.PERMAFROST_STACKS,p.call(ItemTuning.PERMAFROST_TAKEN-1)]
-		&"thunderHammer":return "기본공격 %d번째마다 벼락이 떨어져 범위 피해 + 감전 %d스택"%[ItemTuning.THUNDER_EVERY,ItemTuning.THUNDER_SHOCK]
-		&"stormWings":return "맞아도 기류를 잃지 않고, 기류 스택마다 이동속도 +%s"%p.call(ItemTuning.WINGS_MOVE)
-		&"dawnSword":return "장착자가 준 모든 피해의 %s만큼 HP가 가장 낮은 아군을 회복"%p.call(ItemTuning.DAWN_HEAL)
-		&"abyssScythe":return "침식 중인 적에게는 반드시 치명타"
-		&"overlordGauntlet":return "패링 성공률 +%s, 패링에 성공하면 충격파로 주변 적에게 피해 + 넉백"%p.call(ItemTuning.GAUNTLET_PARRY)
-		&"legionBanner":return "전투 시작 자리에 깃발을 꽂아, 깃발 근처 아군 공격력 +%s·받는 피해 -%s"%[p.call(ItemTuning.BANNER_ATTACK),p.call(1-ItemTuning.BANNER_TAKEN)]
-		&"gunnerSight":return "기본공격 %d번째마다 대형 포탄을 쏴 범위 폭발(피해 %s)"%[ItemTuning.GUNNER_EVERY,p.call(ItemTuning.GUNNER_DEALT)]
-		&"victoryGrail":return "전투에 이기면 출정한 아군 전원 HP %s 회복"%p.call(ItemTuning.GRAIL_HEAL)
-		&"heroBadge":return "미니보스·보스 방에서 모든 스탯 +%s, 엘리트·보스에게 주는 피해 +%s"%[p.call(ItemTuning.HERO_STATS),p.call(ItemTuning.HERO_ELITE_DEALT)]
-		&"conquerorCrown":return "층을 정복할 때마다(그 층의 모든 방 완료) 모든 스탯 +%s, 런 동안 유지"%p.call(ItemTuning.CONQUEROR_STEP)
-		&"rainbowStone":return "장착자의 공격에 7속성이 차례로 돌아가며 붙음"
-		&"dragonEgg":return "새끼 용이 따라다니며 불을 뿜고, 전투에 이길 때마다 조금씩 자람(최대 %d단계)"%ItemTuning.DRAGON_STAGES
-		&"giantRing":return "몸집이 %s배가 되고 기본공격이 주변 적까지 함께 때림"%_num(ItemTuning.GIANT_RING_SCALE)
-		&"thiefWatch":return "%d초마다 %d초간 적 전원의 시간이 멈춤(보스는 %d초)"%[int(ItemTuning.WATCH_EVERY),int(ItemTuning.WATCH_STOP),int(ItemTuning.WATCH_BOSS_STOP)]
-		&"soulLantern":return "장착자가 살아 있으면, 쓰러진 아군이 영혼이 되어 %d초간 더 싸움"%int(ItemTuning.SOUL_TIME)
-		&"goldenGoose":return "장착자가 살아서 이기면 보상 아이템 선택지가 하나 늘고 +%d G"%ItemTuning.GOOSE_GOLD
-		&"mirrorShield":return "적 투사체의 절반을 튕겨 쏜 적에게 되돌려 보냄"
-		&"ultScepter":return "장착자가 궁극기를 쓰면 가장 가까운 아군도 게이지 소모 없이 궁극기를 씀"
-		&"blackHoleOrb":return "%d초마다 적이 가장 많은 곳에 작은 블랙홀이 생겨 %d초간 끌어모음"%[int(ItemTuning.BLACKHOLE_EVERY),int(ItemTuning.BLACKHOLE_TIME)]
-		&"beastHide":return "HP가 절반 아래로 떨어지면 %d초간 야수로 변신: 몸집·공격속도·이동속도 +%s, 준 피해의 %s 회복(전투당 1회)"%[int(ItemTuning.BEAST_TIME),p.call(ItemTuning.BEAST_BOOST),p.call(ItemTuning.BEAST_LEECH)]
-		&"lonelyKingSword":return "비어 있는 출정 칸마다 모든 스탯 +%s (적게 내보낼수록 강함)"%p.call(ItemTuning.LONELY_STEP)
-		&"mangoRosary":return "망고 신앙 1마다 모든 스탯 +%s. 전투에 %d번 이길 때마다 신앙 +1"%[p.call(ItemTuning.ROSARY_STEP),ItemTuning.ROSARY_WINS]
-		&"commanderCompass":return "터닝포인트마다 적이 준비한 특수전략 하나를 무작위로 취소"
-		&"shadowDoll":return "받는 모든 피해의 %s를 공격한 적에게 되돌려 줌"%p.call(ItemTuning.DOLL_REFLECT)
+		&"emberFlint":return "[불씨]\n장착자가 붙인 화상은 피해가 %s 더 크다."%p.call(ItemTuning.EMBER_BURN-1)
+		&"fangNecklace":return "[독니]\n맹독 %d스택 이상인 적에게 주는 피해가 %s 증가한다."%[ItemTuning.FANG_POISON_STACKS,p.call(ItemTuning.FANG_DEALT)]
+		&"frostOrb":return "[서리]\n빙결 · 동상 중인 적에게 주는 피해가 %s 증가한다."%p.call(ItemTuning.FROST_ORB_DEALT)
+		&"lightningRod":return "[피뢰]\n연쇄충격이 %d번 더 튄다. (%d → %d회)"%[ItemTuning.ROD_HOPS,ElementEffects.CHAIN_HOPS,ElementEffects.CHAIN_HOPS+ItemTuning.ROD_HOPS]
+		&"tailwindFan":return "[순풍]\n맞아도 기류를 절반만 잃는다."
+		&"radiantLamp":return "[광휘]\n빛 피해의 순환 회복량이 2배가 된다. (%s → %s)"%[p.call(ElementEffects.LIGHT_HEAL),p.call(ItemTuning.LAMP_LIGHT_HEAL)]
+		&"shadowClaw":return "[그림자]\n장착자가 건 침식이 2배 오래 간다. (%d → %d초)"%[int(ElementEffects.EROSION_TIME),int(ItemTuning.CLAW_EROSION_TIME)]
+		&"practiceSword":return "[수련]\n패링에 성공하면 HP %s를 회복한다."%p.call(ItemTuning.PRACTICE_PARRY_HEAL)
+		&"wallGlove":return "[벽치기]\n장착자가 밀친 적이 벽이나 유닛에 부딪히면 기절 %s초와 추가 피해를 준다."%_num(ItemTuning.WALL_STUN)
+		&"shieldHammer":return "[방패 망치]\n보호막이 있는 동안 공격력 +%s를 얻는다."%p.call(ItemTuning.SHIELD_HAMMER_ATTACK)
+		&"victoryCup":return "[승전]\n전투에 이기면 장착자의 HP를 %s 회복한다."%p.call(ItemTuning.CUP_HEAL)
+		&"pioneerMap":return "[개척]\n장착자가 살아 있으면 처음 들어가는 방마다 %d G를 얻는다."%ItemTuning.PIONEER_GOLD
+		&"reserveBadge":return "[예비대]\n출정하지 않고 쉰 전투마다 다음 출정 때 공격력 +%s를 얻는다. (최대 +%s)"%[p.call(ItemTuning.RESERVE_STEP),p.call(ItemTuning.RESERVE_STEP*ItemTuning.RESERVE_MAX)]
+		&"rookieBadge":return "[신참]\n살아서 이기면 장착자가 경험치 +%d를 얻는다."%ItemTuning.ROOKIE_EXP
+		&"twinCrossbow":return "[쌍발]\n기본공격 투사체가 한 발 더 나간다. (둘째 발 피해 %s)"%p.call(ItemTuning.TWIN_SHARE)
+		&"powderKeg":return "[화약통]\n장착자의 폭발은 범위가 %s 넓어지고, 맞은 적을 밀쳐 낸다."%p.call(ItemTuning.KEG_RADIUS-1)
+		&"plagueCenser":return "[역병]\n장착자가 처치한 적의 화상 · 맹독 · 상처가 가까운 적에게 옮겨 간다."
+		&"giantSpear":return "[거인 사냥]\n기본공격이 대상 최대 HP의 %s만큼 피해를 더 준다. (엘리트 · 보스 %s)"%[p.call(ItemTuning.SPEAR_HP),p.call(ItemTuning.SPEAR_ELITE_HP)]
+		&"duelCape":return "[결투가의 몸놀림]\n회피 확률 +%s를 얻는다. 회피할 때마다 %d초간 공격속도 +%s를 얻는다. (%d번 겹침)"%[p.call(ItemTuning.CAPE_DODGE),int(ItemTuning.CAPE_TIME),p.call(ItemTuning.CAPE_ATTACK_SPEED),ItemTuning.CAPE_STACKS]
+		&"chargeHorn":return "[돌격]\n전투가 시작되면 가장 가까운 적에게 돌진하고, 첫 공격이 기절 %d초를 건다."%int(ItemTuning.HORN_STUN)
+		&"knightCrest":return "[기사의 도전]\n%d초마다 가까운 적 %d명이 %d초간 장착자만 공격한다."%[int(ItemTuning.CREST_EVERY),ItemTuning.CREST_TARGETS,int(ItemTuning.CREST_TIME)]
+		&"ultScore":return "[궁극의 선율]\n장착자가 궁극기를 쓰면 다른 아군 전원이 궁극기 게이지 +%d%%를 얻는다."%int(ItemTuning.SCORE_GAUGE)
+		&"spiritLantern":return "[정령]\n작은 정령이 따라다니며 %d초마다 가까운 적에게 장착자 속성의 탄을 쏜다."%int(ItemTuning.SPIRIT_EVERY)
+		&"vengeanceMask":return "[복수심]\n아군이 쓰러질 때마다 공격력 · 공격속도 +%s를 얻는다. (전투 동안)"%p.call(ItemTuning.VENGEANCE_STEP)
+		&"streakBelt":return "[연승]\n후퇴 · 패배 없이 이길 때마다 공격력 +%s를 얻는다. (최대 +%s) 후퇴하거나 지면 처음부터 다시 쌓는다."%[p.call(ItemTuning.STREAK_STEP),p.call(ItemTuning.STREAK_STEP*ItemTuning.STREAK_MAX)]
+		&"tacticianQuill":return "[전술]\n장착자에게 쓴 전략카드는 효과가 %s 더 크다."%p.call(ItemTuning.QUILL_POWER-1)
+		&"guardianOath":return "[수호 서약]\n장착자가 쓰러져도 플레이어 HP가 깎이지 않는다."
+		&"volcanoHeart":return "[화산]\n화염 스택이 %d까지 쌓이고, 불붙은 적이 쓰러지면 폭발해 주변을 태운다."%ItemTuning.VOLCANO_BURN_MAX
+		&"plagueChalice":return "[역병 군주]\n맹독 피해가 2배가 되고, 중독된 적이 쓰러지면 스택이 가까운 적에게 전부 옮겨 간다."
+		&"permafrostScepter":return "[영구 동토]\n빙결 스택이 %d만 쌓여도 빙결되고, 빙결된 적은 받는 피해가 %s 증가한다."%[ItemTuning.PERMAFROST_STACKS,p.call(ItemTuning.PERMAFROST_TAKEN-1)]
+		&"thunderHammer":return "[뇌신]\n기본공격 %d번째마다 벼락이 떨어져 범위 피해를 주고 감전 %d스택을 건다."%[ItemTuning.THUNDER_EVERY,ItemTuning.THUNDER_SHOCK]
+		&"stormWings":return "[폭풍의 날개]\n맞아도 기류를 잃지 않고, 기류 1스택마다 이동속도 +%s를 얻는다."%p.call(ItemTuning.WINGS_MOVE)
+		&"dawnSword":return "[여명]\n장착자가 준 모든 피해의 %s만큼 HP가 가장 낮은 아군을 회복한다."%p.call(ItemTuning.DAWN_HEAL)
+		&"abyssScythe":return "[심연]\n침식 중인 적에게는 반드시 치명타가 된다."
+		&"overlordGauntlet":return "[패왕]\n패링 성공률 +%s를 얻는다. 패링에 성공하면 충격파로 주변 적에게 피해를 주고 넉백시킨다."%p.call(ItemTuning.GAUNTLET_PARRY)
+		&"legionBanner":return "[군단의 깃발]\n전투 시작 자리에 깃발을 꽂는다. 깃발 근처 아군은 공격력 +%s, 받는 피해 -%s를 얻는다."%[p.call(ItemTuning.BANNER_ATTACK),p.call(1-ItemTuning.BANNER_TAKEN)]
+		&"gunnerSight":return "[대형 포탄]\n기본공격 %d번째마다 대형 포탄을 쏴 범위 폭발을 일으킨다. (피해 %s)"%[ItemTuning.GUNNER_EVERY,p.call(ItemTuning.GUNNER_DEALT)]
+		&"victoryGrail":return "[승리의 축배]\n전투에 이기면 출정한 아군 전원의 HP를 %s 회복한다."%p.call(ItemTuning.GRAIL_HEAL)
+		&"heroBadge":return "[용사]\n미니보스 · 보스 방에서 모든 스탯 +%s를 얻고, 엘리트 · 보스에게 주는 피해가 %s 증가한다."%[p.call(ItemTuning.HERO_STATS),p.call(ItemTuning.HERO_ELITE_DEALT)]
+		&"conquerorCrown":return "[정복]\n층을 정복할 때마다 모든 스탯 +%s를 얻는다. (그 층의 모든 방 완료, 런 동안 유지)"%p.call(ItemTuning.CONQUEROR_STEP)
+		&"rainbowStone":return "[일곱 빛깔]\n장착자의 공격에 7속성이 차례로 돌아가며 붙는다."
+		&"dragonEgg":return "[새끼 용]\n새끼 용이 따라다니며 불을 뿜고, 전투에 이길 때마다 조금씩 자란다. (최대 %d단계)"%ItemTuning.DRAGON_STAGES
+		&"giantRing":return "[거인화]\n몸집이 %s배가 되고, 기본공격이 주변 적까지 함께 때린다."%_num(ItemTuning.GIANT_RING_SCALE)
+		&"thiefWatch":return "[시간 정지]\n%d초마다 %d초간 적 전원의 시간을 멈춘다. (보스는 %d초)"%[int(ItemTuning.WATCH_EVERY),int(ItemTuning.WATCH_STOP),int(ItemTuning.WATCH_BOSS_STOP)]
+		&"soulLantern":return "[영혼]\n장착자가 살아 있으면 쓰러진 아군이 영혼이 되어 %d초간 더 싸운다."%int(ItemTuning.SOUL_TIME)
+		&"goldenGoose":return "[황금알]\n장착자가 살아서 이기면 보상 아이템 선택지가 하나 늘고 %d G를 얻는다."%ItemTuning.GOOSE_GOLD
+		&"mirrorShield":return "[반사]\n적 투사체의 절반을 튕겨 쏜 적에게 되돌려 보낸다."
+		&"ultScepter":return "[궁극의 지휘]\n장착자가 궁극기를 쓰면 가장 가까운 아군도 게이지 소모 없이 궁극기를 쓴다."
+		&"blackHoleOrb":return "[블랙홀]\n%d초마다 적이 가장 많은 곳에 작은 블랙홀이 생겨 %d초간 적을 끌어모은다."%[int(ItemTuning.BLACKHOLE_EVERY),int(ItemTuning.BLACKHOLE_TIME)]
+		&"beastHide":return "[야수 변신]\nHP가 절반 아래로 떨어지면 %d초간 야수로 변신한다. 몸집 · 공격속도 · 이동속도 +%s를 얻고, 준 피해의 %s만큼 회복한다. (전투당 1번)"%[int(ItemTuning.BEAST_TIME),p.call(ItemTuning.BEAST_BOOST),p.call(ItemTuning.BEAST_LEECH)]
+		&"lonelyKingSword":return "[고독한 왕]\n비어 있는 출정 칸마다 모든 스탯 +%s를 얻는다. (적게 내보낼수록 강해진다)"%p.call(ItemTuning.LONELY_STEP)
+		&"mangoRosary":return "[망고 신앙]\n망고 신앙 1마다 모든 스탯 +%s를 얻는다. 전투에 %d번 이길 때마다 신앙이 1 오른다."%[p.call(ItemTuning.ROSARY_STEP),ItemTuning.ROSARY_WINS]
+		&"commanderCompass":return "[작전 방해]\n터닝포인트마다 적이 준비한 특수전략 하나를 무작위로 취소한다."
+		&"shadowDoll":return "[저주 인형]\n받는 모든 피해의 %s를 공격한 적에게 되돌려 준다."%p.call(ItemTuning.DOLL_REFLECT)
 	return ""
 ## The price of a 대가 item (사냥 허가증 · 배수진의 인장 · 계약의 인장), shown in red apart from the
 ## effect when the item is won and when it is equipped; "" for every other item.
@@ -686,17 +696,17 @@ static func cost_text(kind: StringName) -> String:
 	var item: ItemData=get_item(kind);return _cost(item.effect) if item!=null else ""
 static func _cost(effect: StringName) -> String:
 	match effect:
-		&"huntLicense":return "대가: 장착자는 챕터 보스 방에 출정할 수 없음(미니보스 방은 가능)"
-		&"lastStandSeal":return "대가: 장착자가 출정한 전투에서 후퇴하면 장착자는 사망"
-		&"pactSeal":return "대가: 장착자가 출정할 때마다 %d G를 냄. 골드가 없으면 스탯 보너스가 꺼짐"%ItemTuning.PACT_GOLD
-		&"redGrimoire":return "대가: 장착 유닛은 궁극기를 쓸 수 없음"
-		&"cursedBlade":return "대가: 장착 유닛은 전략카드 효과를 받을 수 없음"
+		&"huntLicense":return "대가: 장착자는 챕터 보스 방에 출정할 수 없다. (미니보스 방은 가능)"
+		&"lastStandSeal":return "대가: 장착자가 출정한 전투에서 후퇴하면 장착자가 사망한다."
+		&"pactSeal":return "대가: 장착자가 출정할 때마다 %d G를 낸다. 골드가 없으면 스탯 보너스가 꺼진다."%ItemTuning.PACT_GOLD
+		&"redGrimoire":return "대가: 장착자는 궁극기를 쓸 수 없다."
+		&"cursedBlade":return "대가: 장착자는 전략카드 효과를 받을 수 없다."
 		&"shieldConverter":return "대가: 최대 HP -%s%%"%_num((1-ItemTuning.CONVERTER_HP)*100)
-		&"cardCollector":return "대가: 장착 유닛은 패시브 전략카드 효과를 받을 수 없음"
-		&"bloodThrone":return "대가: 장착 유닛은 회복을 받을 수 없음"
+		&"cardCollector":return "대가: 장착자는 패시브 전략카드 효과를 받을 수 없다."
+		&"bloodThrone":return "대가: 장착자는 회복을 받을 수 없다."
 		&"barrageHeart":return "대가: 사거리 -%s%%"%_num(ItemTuning.BARRAGE_RANGE_COST*100)
 		&"tyrantArmor":return "대가: 받는 치유 -%s%%"%_num(ItemTuning.TYRANT_HEAL_COST*100)
-		&"voidBow":return "대가: 장착 유닛의 HP가 %s%% 이하가 되면 즉시 사망"%_num(ItemTuning.VOID_BOW_HP*100)
+		&"voidBow":return "대가: 장착자의 HP가 %s%% 이하가 되면 즉시 사망한다."%_num(ItemTuning.VOID_BOW_HP*100)
 	return ""
 ## 15 -> "15", 12.5 -> "12.5".
 static func _num(v: float) -> String:

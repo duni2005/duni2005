@@ -22,7 +22,7 @@ const TERMS = [
 	["궁극기", "stat/ult_dmg", Color("c49dff")], ["근접공격", "stat/melee", Color("ff9f68")],
 	["투사체", "stat/projectile", Color("c8d4ec")], ["소용돌이", "stat/vortex", Color("7fc8ff")],
 	["타겟팅", "stat/targeting", Color("ff7f8a")], ["소환수 피해", "stat/summon", Color("e0a0ff")], ["소환수 HP", "stat/summon", Color("e0a0ff")], ["소환수", "stat/summon", Color("e0a0ff")],
-	["폭발", "stat/explosion", Color("ffa04a")], ["범위", "stat/area", Color("7fd0ff")],
+	["폭발", "stat/explosion", Color("ffa04a")], ["범위", "stat/area", Color("7fd0ff")], ["지속", "stat/dot", Color("c59bff")],
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
@@ -42,7 +42,7 @@ const TERMS = [
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.
-const NOT_TERMS = ["빛깔", "빛나", "빛난", "빛의 투지", "빛의 검", "빛의 시련", "어둠의 폭풍", "출혈의 칼날"]
+const NOT_TERMS = ["지속되", "지속 시간", "지속시간", "지속적", "빛깔", "빛나", "빛난", "빛의 투지", "빛의 검", "빛의 시련", "어둠의 폭풍", "출혈의 칼날"]
 ## A term glued to the syllable before it is part of another word ("별빛", "녹빛"); glued to the
 ## one after it, it is a term only when that syllable is a particle or verb ending ("회복시킨다",
 ## "궁극기의"), not another word ("화염방사기", "폭발석").
@@ -98,20 +98,80 @@ static func draw_icon(c: CanvasItem, at: Vector2, term: int, size: float, alpha:
 	var key: String = TERMS[term][1]
 	if key.begins_with("stat/"):StatGlyph.draw(c, at, StringName(key.substr(5)), size, Color(color(term), alpha))
 	else:ArenaIcon.draw(c, at, key, size, Color(color(term), alpha))
+## 도움말 "(…)"과 쿨타임은 연한 회색, 용어에 붙지 않은 수치("2배", "+30%", "3번")는 연보라
+## (docs/rules/DESCRIPTION_RULES.md 5-7). A cooldown "(쿨타임 6초)" / "(적마다 쿨타임 3초)" is
+## shown as the hourglass and "6초" / "적마다 3초".
+const FAINT := Color("9aa3b6")
+const NUMBER := Color("c9a8ff")
+const COOLDOWN = "\\(((?:적마다|소환수마다)[ \u00a0])?쿨타임[ \u00a0]([0-9]+(?:\\.[0-9]+)?초)\\)"
+const NUMBER_RE = "[+\\-−×]?[0-9]+(?:\\.[0-9]+)?(?:%p|%|초|배|발|번|명|개|스택|회|G|마리|장|단계|층)?"
+static var _cool: RegEx
+static var _number: RegEx
+## `text` as pieces {text, kind ("term", "num", "plain", "cool"), term, aside (inside "(…)")}.
+## depth: how many "(" are open before the text (a wrapped line goes on inside them).
+static func pieces(text: String, depth: int = 0) -> Array:
+	if _cool == null:_cool = RegEx.create_from_string(COOLDOWN);_number = RegEx.create_from_string(NUMBER_RE)
+	var out: Array = [];var at: int = 0
+	for m in _cool.search_all(text):
+		depth = _plain_pieces(text.substr(at, m.get_start() - at), depth, out)
+		out.append({"text": m.get_string(1) + m.get_string(2), "kind": "cool", "term": -1, "aside": true});at = m.get_end()
+	_plain_pieces(text.substr(at), depth, out)
+	return out
+## How many "(" are still open after `text` (from `depth`).
+static func depth_after(text: String, depth: int = 0) -> int:
+	for ch in text:
+		if ch == "(":depth += 1
+		elif ch == ")":depth = maxi(0, depth - 1)
+	return depth
+static func _plain_pieces(text: String, depth: int, out: Array) -> int:
+	if text.is_empty():return depth
+	for s in spans(text):
+		if int(s.term) >= 0:out.append({"text": s.text, "kind": "term", "term": int(s.term), "aside": depth > 0});continue
+		var buf: String = ""
+		for ch in str(s.text):
+			if ch == "(":_numbers(buf, depth > 0, out);buf = "(";depth += 1
+			elif ch == ")":buf += ")";_numbers(buf, true, out);buf = "";depth = maxi(0, depth - 1)
+			else:buf += ch
+		_numbers(buf, depth > 0, out)
+	return depth
+static func _numbers(text: String, aside: bool, out: Array) -> void:
+	if text.is_empty():return
+	var at: int = 0
+	for m in _number.search_all(text):
+		# A digit glued to a word before it ("7속성" stays a number; "x2" too) is still a number.
+		if m.get_start() > at:out.append({"text": text.substr(at, m.get_start() - at), "kind": "plain", "term": -1, "aside": aside})
+		out.append({"text": m.get_string(), "kind": "num", "term": -1, "aside": aside});at = m.get_end()
+	if at < text.length():out.append({"text": text.substr(at), "kind": "plain", "term": -1, "aside": aside})
+## A piece's colour (plain text: `base`).
+static func piece_color(p: Dictionary, base: Color) -> Color:
+	match str(p.kind):
+		"term":return color(int(p.term))
+		"num":return NUMBER.lerp(FAINT, .45) if p.aside else NUMBER
+		"cool":return FAINT
+	return FAINT if p.aside else base
+static func cooldown_icon() -> Texture2D:return ArenaIcon.texture("cooldown")
 ## The text as RichTextLabel BBCode: each term with its icon image in front, in its colour.
 static func bbcode(text: String, icon_px: int = 14) -> String:
 	var out: String = ""
-	for s in spans(text):
-		var t: String = str(s.text).replace("[", "[lb]")
-		if int(s.term) < 0:out += t;continue
-		# A term never breaks over two lines: no-break spaces and word joiners inside it.
-		t = "\u2060".join(t.replace(" ", "\u00a0").split(""))
-		var tex: Texture2D = icon(int(s.term));var hex: String = color(int(s.term)).to_html(false)
-		# A painted stat icon keeps its own colours; a one-colour one takes the term's colour.
-		var icon_key: String = TERMS[int(s.term)][1]
-		var tint: String = "ffffff" if icon_key.begins_with("status/") or (icon_key.begins_with("stat/") and StatGlyph.painted(StringName(icon_key.substr(5)))) else hex
-		if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, tint, tex.resource_path]
-		out += "[color=#%s]%s[/color]" % [hex, t]
+	for p in pieces(text):
+		var t: String = str(p.text).replace("[", "[lb]")
+		match str(p.kind):
+			"plain":
+				out += "[color=#%s]%s[/color]" % [FAINT.to_html(false), t] if p.aside else t
+			"num":
+				out += "[color=#%s]%s[/color]" % [piece_color(p, FAINT).to_html(false), t]
+			"cool":
+				var hex: String = FAINT.to_html(false)
+				out += "[color=#%s][img width=%d height=%d color=#%s]%s[/img]\u2060%s[/color]" % [hex, icon_px, icon_px, hex, cooldown_icon().resource_path, "\u2060".join(t.replace(" ", "\u00a0").split(""))]
+			"term":
+				# A term never breaks over two lines: no-break spaces and word joiners inside it.
+				t = "\u2060".join(t.replace(" ", "\u00a0").split(""))
+				var tex: Texture2D = icon(int(p.term));var hex: String = color(int(p.term)).to_html(false)
+				# A painted stat icon keeps its own colours; a one-colour one takes the term's colour.
+				var icon_key: String = TERMS[int(p.term)][1]
+				var tint: String = "ffffff" if icon_key.begins_with("status/") or (icon_key.begins_with("stat/") and StatGlyph.painted(StringName(icon_key.substr(5)))) else hex
+				if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, tint, tex.resource_path]
+				out += "[color=#%s]%s[/color]" % [hex, t]
 	return out
 ## A RichTextLabel that shows `text` with the terms marked, wrapped, as tall as its text.
 static func label(text: String, font_size: int, base: Color) -> RichTextLabel:

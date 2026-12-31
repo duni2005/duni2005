@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"meteor"
 display_name = "유성 낙하"
-description = "2초 뒤 지정한 위치에 유성이 떨어진다. 범위 안의 적에게 최대 HP 20% 피해(보스·미니보스 7%)와 기절 1초."
+description = "2초 뒤 지정한 위치에 유성이 떨어진다. 범위 안의 적에게 최대 HP 20% 피해와 기절 1초를 준다. (보스 · 미니보스 7%)"
 amount = 0.2
 duration = 2
 gold_price = 700

@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"empty_hand"
 display_name = "빈손의 지휘관"
-description = "비어 있는 카드 슬롯 1개당 아군 공격력 +6%."
+description = "비어 있는 카드 슬롯 1개당 아군이 공격력 +6%를 얻는다."
 amount = 0.06
 duration = 0
 gold_price = 700

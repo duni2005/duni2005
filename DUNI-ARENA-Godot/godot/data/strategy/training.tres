@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"training"
 display_name = "훈련 교본"
-description = "이 전투에서 이기면 출정한 아군 전원 경험치 +80."
+description = "이 전투에서 이기면 출정한 아군 전원이 경험치 +80을 얻는다."
 amount = 80
 duration = 0
 gold_price = 250

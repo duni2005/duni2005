@@ -251,7 +251,7 @@ func _select(node_name: String) -> void:
 			var kind := StringName(key);var data: ItemData = ItemCatalog.get_item(kind);icon_kind = key
 			detail_title.text = data.display_name;detail_title.add_theme_color_override("font_color", ItemCatalog.grade_color(kind))
 			detail_sub.text = "%s 등급" % ItemCatalog.grade_name(kind)
-			detail_text.text = "\n".join(ItemCatalog.body_text(data).split(" · ", false))
+			detail_text.text = "";detail_steps.add_child(ItemCardArt.details(data, 13, ItemCatalog.grade_color(kind)))
 			detail_cost.text = ItemCatalog.cost_text(kind)
 			detail_meta.text = _item_source(kind, data)
 		"card":
