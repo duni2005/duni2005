@@ -35,6 +35,14 @@ static func paint(c: CanvasItem, rect: Rect2, k: String, ic: String, col: Color,
 		var ts: Vector2 = tex.get_size();var s: float = minf(rect.size.x / ts.x, rect.size.y / ts.y) * grow
 		c.draw_texture_rect(tex, Rect2(mid - ts * s * .5, ts * s), false, Color(1, 1, 1, pop))
 		return
-	var r: float = side * .36 * grow
-	c.draw_circle(mid, r, Color("0d1424", .9 * pop));c.draw_arc(mid, r, 0, TAU, 64, Color(col, .9 * pop), 3, true)
-	ArenaIcon.draw(c, mid, ic, r * 1.1, Color(1, 1, 1, pop))
+	# No ring: the icon large, on a soft pulsing light of its colour, with motes rising round it.
+	var r: float = side * .5 * grow;var beat: float = .5 + .5 * sin(t * 2.4)
+	VfxArt.glow(c, mid, r * 1.2, col, (.42 + .12 * beat) * pop)
+	VfxArt.glow(c, mid, r * .65, col.lightened(.35), (.3 + .1 * beat) * pop)
+	for i in range(20):
+		var life: float = fposmod(t * .45 + i * .618, 1.0);var spin: float = i * 2.39996
+		var at: Vector2 = mid + Vector2(cos(spin), sin(spin) * .55) * r * (.55 + .4 * fposmod(i * .37, 1.0)) + Vector2(0, r * (.35 - life * .9))
+		var fade: float = sin(life * PI) * pop
+		if i % 3 == 0:VfxArt.star(c, at, r * .06 * (.6 + .4 * fade), col.lightened(.4), fade, t + i)
+		else:c.draw_circle(at, r * (.018 + .012 * fposmod(i * .53, 1.0)), Color(col.lightened(.3), .85 * fade))
+	ArenaIcon.draw(c, mid, ic, r * 1.25, Color(1, 1, 1, pop))

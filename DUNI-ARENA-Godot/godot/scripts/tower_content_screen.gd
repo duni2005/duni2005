@@ -589,7 +589,7 @@ func render_abandoned(node: RoomState) -> void:
 ## then its result page.
 const MUSHROOM_RESULTS: Dictionary = {
 	&"hurt20": ["엄청난 쓴맛!", "skull", "ff8a8a"], &"hurt30": ["독버섯!", "skull", "ff8a8a"], &"lose20": ["몽롱한 맛...", "skull", "ff8a8a"],
-	&"heal50": ["상쾌한 맛!", "heart", "7fe0a0"], &"gold1000": ["금화 버섯!", "gold", "f0d490"], &"gold2000": ["고급진 단맛!", "gold", "f0d490"],
+	&"heal50": ["상쾌한 맛!", "stat/hp", "7fe0a0"], &"gold1000": ["금화 버섯!", "gold", "f0d490"], &"gold2000": ["고급진 단맛!", "gold", "f0d490"],
 	&"tokens6": ["반짝이는 맛!", "gem", "9fd0ff"], &"itemPack_epic": ["숨겨진 꾸러미!", "itemPack_epic", "c59bff"]}
 func render_mushroom(node: RoomState) -> void:
 	if not node.event.resolved:
