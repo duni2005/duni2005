@@ -569,6 +569,10 @@ func _skill_page(skill: Array) -> VBoxContainer:
 	var title: String = skill[1]
 	if key == &"passive" and lines.size() > 1:title = lines[0];lines = lines.slice(1)
 	elif not instances.is_empty() and not str(instances[0].label).is_empty():title = RegEx.create_from_string(" ?\\(.*\\)").sub(str(instances[0].label), "").replace(" · ", " ")
+	# A basic attack written "이름: 요약" shows the name as the title, not twice.
+	if key == &"basic" and lines[0].find(": ") in range(1, 13):title = lines[0].get_slice(": ", 0);lines[0] = lines[0].substr(lines[0].find(": ") + 2)
+	# An ultimate whose first line is just its name already shown as the title.
+	elif lines.size() > 1 and lines[0].strip_edges() == title:lines = lines.slice(1)
 	var page := VBoxContainer.new();page.add_theme_constant_override("separation", 6)
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 10);page.add_child(head)
 	var emblem := SkillTile.new(skill, 44);emblem.custom_minimum_size = Vector2(44, 44);emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER

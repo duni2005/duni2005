@@ -11,7 +11,7 @@ const TERMS = [
 	["물리·마법 피해", "stat/physical", Color("ffb38a")],
 	["물리 방어력", "stat/armor", Color("e0b07a")], ["마법 방어력", "stat/magic_def", Color("a59bff")],
 	["물리 피해", "stat/physical", Color("ff9f68")], ["마법 피해", "stat/magic", Color("8fb8ff")],
-	["치명타 확률", "stat/crit", Color("ff7f8a")], ["치명타 피해량", "stat/crit_dmg", Color("ff6b9a")], ["치명타 피해", "stat/crit_dmg", Color("ff6b9a")],
+	["치명타 확률", "stat/crit", Color("ff7f8a")], ["치명타 피해량", "stat/crit_dmg", Color("ff6b9a")], ["치명타 피해", "stat/crit_dmg", Color("ff6b9a")], ["치명타", "stat/crit", Color("ff7f8a")],
 	["받는 치유량", "stat/heal_in", Color("b6e8a0")], ["주는 치유량", "stat/heal_out", Color("7fe0a0")],
 	["받는 치유", "stat/heal_in", Color("b6e8a0")], ["주는 치유", "stat/heal_out", Color("7fe0a0")],
 	["궁극기 충전률", "stat/ult_charge", Color("d7b6ff")], ["궁극기 충전", "stat/ult_charge", Color("d7b6ff")], ["궁극기 게이지", "stat/ult_charge", Color("d7b6ff")],
@@ -26,7 +26,7 @@ const TERMS = [
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
-	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")],
+	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "parry", Color("ffc874")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
@@ -70,7 +70,7 @@ static func _spans(text: String) -> Array:
 		if probe[i] == "[" and probe.find("]", i) > i and not "\n" in probe.substr(i, probe.find("]", i) - i):
 			var close: int = probe.find("]", i) + 1;plain += text.substr(i, close - i);i = close;continue
 		var skip: int = 0
-		for w in NOT_TERMS:
+		for w in _names().get(probe[i], []):
 			if probe.substr(i, w.length()) == w:skip = w.length();break
 		if skip > 0:plain += text.substr(i, skip);i += skip;continue
 		if i > 0 and _syllable(probe[i - 1]):plain += text[i];i += 1;continue
@@ -88,6 +88,33 @@ static func _spans(text: String) -> Array:
 		out.append({"text": text.substr(i, n), "term": hit});i += n
 	if not plain.is_empty():out.append({"text": plain, "term": -1})
 	return out
+## Names never marked, by first letter (longest first): NOT_TERMS and every skill, item,
+## strategy card, status, synergy and unit name that holds a term ("칼날 부메랑", "화염 구체") but
+## is not one itself.
+static var _name_index: Dictionary = {}
+static func _names() -> Dictionary:
+	if not _name_index.is_empty():return _name_index
+	var names: Array = NOT_TERMS.duplicate()
+	for text in UnitLore.ATTACK:
+		var at: int = str(text).find(": ")
+		if at > 0 and at <= 12:names.append(str(text).substr(0, at))
+	for text in UnitLore.PASSIVE + UnitLore.ULTIMATE:
+		if "\n" in str(text):names.append(str(text).get_slice("\n", 0))
+	for k in ItemCatalog.current() + ItemCatalog.SPECIAL:names.append(ItemCatalog.get_item(k).display_name)
+	for k in StrategyCardCatalog.DEFINITIONS:names.append(StrategyCardCatalog.get_card(k).display_name)
+	for e in StatusCatalog.ENTRIES.values():
+		if not str(e[0]).ends_with(" 스택"):names.append(str(e[0]))
+	for d in SynergyCatalog.DEFS.values():names.append(str(d.name))
+	for d in CharacterCatalog.all().values():names.append(str(d.display_name))
+	var words: Array = TERMS.map(func(t):return t[0])
+	for w in names:
+		w = str(w).strip_edges()
+		# A summary sentence ("얼음 폭풍을 일으킨다.") is not a name.
+		if w.length() < 2 or w.ends_with(".") or w in words or not TERMS.any(func(t):return str(t[0]) in w):continue
+		if not _name_index.has(w[0]):_name_index[w[0]] = []
+		if not w in _name_index[w[0]]:_name_index[w[0]].append(w)
+	for k in _name_index:_name_index[k].sort_custom(func(a, b):return a.length() > b.length())
+	return _name_index
 static func _syllable(c: String) -> bool:return not c.is_empty() and c.unicode_at(0) >= 0xAC00 and c.unicode_at(0) <= 0xD7A3
 static func color(term: int) -> Color:return TERMS[term][2]
 static func icon(term: int) -> Texture2D:
