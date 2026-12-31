@@ -565,6 +565,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==TowerController.BLACKSMITH:render_blacksmith(node);return
 	if node.event_type==&"mangoSapling":render_mango(node);return
 	if node.event_type==&"gambler":render_gambler(node);return
+	if node.event_type==&"abandonedShop" and not node.event.resolved:render_abandoned(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -577,6 +578,19 @@ func render_event(node: RoomState) -> void:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
 		c.disabled=choice==&"lottery" and controller.guild.state.gold<TowerContentService.HOT_SPRING_COST
+## 버려진 상점: its two offers (gold or 꾸러미).
+func render_abandoned(node: RoomState) -> void:
+	var grid: GridContainer=_event_choices(2)
+	for choice in node.event.choices:
+		var data: Array=_abandoned_text(choice)
+		_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}))
+## [title, detail, icon] of a 버려진 상점 offer.
+static func _abandoned_text(choice: StringName) -> Array:
+	var offer: Dictionary=TowerContentService.abandoned_offer(choice)
+	if offer.gold>0:return ["%s G"%ArenaUI.grouped(offer.gold),"골드 획득","gold"]
+	var unit: bool=PackRules.is_unit(offer.kind)
+	var detail: String="유닛 %d명 중 1명"%PackRules.UNIT_CHOICES if unit else "아이템 %d개 중 1개"%PackRules.ITEM_CHOICES
+	return [ItemCatalog.get_item(offer.kind).display_name+(" ×%d"%offer.count if offer.count>1 else ""),detail,String(offer.kind)]
 ## The lottery's reward: item names when it gave items.
 func _lottery_text(outcome: Dictionary) -> String:
 	return _event_reward_text(outcome) if outcome.has("items") else LotteryShow.reward_name(outcome.get("reward",""))
@@ -720,6 +734,8 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"dismiss":
 		var returned: int=outcome.get("returned",[]).size()
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
+	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
+		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)

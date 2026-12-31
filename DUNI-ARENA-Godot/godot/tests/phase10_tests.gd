@@ -408,6 +408,27 @@ func packs() -> void:
 	var before: int=t.guild.state.inventory.size();var got: Dictionary=t.content_action(&"pack_take",{"item_id":items.item_id,"index":3})
 	verify(got.ok and items.consumed and t.guild.state.inventory.size()==before+1 and got.outcome.item_kind==shown[3],"the picked item goes to the bag")
 	verify(not t.content_action(&"equip",{"item_id":t.content.inventory.give(&"itemPack_rare").item_id,"member_id":t.guild.all_members()[0].member_id}).ok,"a pack is not equipped")
+## 버려진 상점: one of seven pairs on entry, the same pair for every player of a 대전.
+func abandoned_shop() -> void:
+	groups+=1
+	for pair in TowerContentService.ABANDONED_OFFERS:
+		for choice in pair:
+			var o: Dictionary=TowerContentService.abandoned_offer(choice)
+			verify(o.gold>0 or ItemCatalog.get_item(o.kind)!=null and PackRules.is_pack(o.kind) and o.count>=1,"abandoned offer parses "+String(choice))
+	var seen: Dictionary={}
+	for seed in range(40):
+		var t:=TowerController.new();t.new_run(seed,73);enter_event(t,&"abandonedShop");var e: EventState=t.current_room().event
+		verify(e!=null and TowerContentService.ABANDONED_OFFERS.has(Array(e.choices)),"two offers of one pair");seen[str(e.choices)]=true
+		if seed==0:
+			var gold: int=t.guild.state.gold;var bag: int=t.guild.state.inventory.size();var pick: StringName=e.choices[1]
+			var r: Dictionary=t.content_action(&"event",{"choice":pick});var o: Dictionary=TowerContentService.abandoned_offer(pick)
+			verify(r.ok and (t.guild.state.gold==gold+o.gold if o.gold>0 else t.guild.state.inventory.size()==bag+o.count),"the taken offer is given")
+	verify(seen.size()>=5,"different pairs come up")
+	# 대전: the pair comes from the shared match id and the room.
+	var pairs: Array=[]
+	for i in range(2):
+		var t:=TowerController.new();t.new_run(11+i*7,73);t.guild.state.run_id="pvp_4242";enter_event(t,&"abandonedShop");pairs.append(t.current_room().event.choices)
+	verify(pairs[0]==pairs[1],"대전: every player gets the same pair")
 func blacksmith() -> void:
 	groups+=1
 	verify(ItemCatalog.POOLS[&"common"].all(func(k):return ItemCatalog.get_item(k).consumable or ItemCatalog.get_item(k).gold_price==100),"일반 items 100")
@@ -628,6 +649,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

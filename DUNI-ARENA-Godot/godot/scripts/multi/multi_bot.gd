@@ -107,6 +107,11 @@ func _event(c: TowerController, event: EventState) -> void:
 	match event.event_type:
 		&"supply":
 			c.content_action(&"event", {"choice": &"loot" if event.treasure_kind == &"item" else &"gold"})
+		# 버려진 상점: the first offer; packs it gets are opened at once (the first choice).
+		&"abandonedShop":
+			var result: Dictionary = c.content_action(&"event", {"choice": event.choices[0]})
+			for id in result.get("outcome", {}).get("items", []):
+				if c.content_action(&"open_pack", {"item_id": id}).ok:c.content_action(&"pack_take", {"item_id": id, "index": 0})
 		&"hotSpring":
 			c.content_action(&"event", {"choice": &"lottery" if state.gold - TowerContentService.HOT_SPRING_COST >= GOLD_RESERVE else &"bathe"})
 		_:

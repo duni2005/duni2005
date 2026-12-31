@@ -146,6 +146,15 @@ func _stock(node: RoomState) -> void:
 		for copy in range(quantity):
 			var offer:=ShopOffer.new();offer.category=&"card";offer.kind=kind;offer.offer_id="%s:%s:card:%s:%d"%[node.room_id,tag,kind,copy]
 			offer.gold_price=StrategyCardCatalog.get_card(kind).gold_price;node.shop.offers.append(offer)
+## 버려진 상점: one pair of ABANDONED_OFFERS on entry (in a 대전 the same pair for every player:
+## it comes from the shared match id and the room); one of the two is taken. An offer is
+## "gold:N" or a 꾸러미 kind, "*N" for N of it.
+const ABANDONED_OFFERS = [[&"gold:1200",&"unitPack4"],[&"gold:3000",&"unitPack5"],[&"unitPack2",&"itemPack_rare"],[&"unitPack1",&"itemPack_common"],[&"itemPack_common*2",&"unitPack3"],[&"itemPack_legendary",&"itemPack_rare*3"],[&"itemPack_epic",&"unitPack2*2"]]
+static func abandoned_offer(choice: StringName) -> Dictionary:
+	var s: String=String(choice)
+	if s.begins_with("gold:"):return {"gold":int(s.substr(5)),"kind":&"","count":0}
+	var parts: PackedStringArray=s.split("*")
+	return {"gold":0,"kind":StringName(parts[0]),"count":int(parts[1]) if parts.size()>1 else 1}
 func ensure_event(node: RoomState) -> void:
 	if node.event!=null:return
 	var event:=EventState.new();event.event_type=node.event_type;node.event=event
@@ -169,6 +178,9 @@ func ensure_event(node: RoomState) -> void:
 			event.choices.append(&"reengrave")
 		# The blessing is offered only to a party that arrives with faith.
 		&"gambler":event.choices=[&"leave"]
+		&"abandonedShop":
+			var pick: int=posmod(hash("%s/%s"%[guild.state.run_id,node.room_id]),ABANDONED_OFFERS.size()) if pvp() else rng.randi_range(0,ABANDONED_OFFERS.size()-1)
+			event.choices.assign(ABANDONED_OFFERS[pick])
 		&"mangoSapling":
 			event.choices=[&"leave"]
 			if guild.state.mango_faith>0:event.choices.append(&"bless")
@@ -541,6 +553,14 @@ func event(choice: StringName) -> Dictionary:
 		# Open events end only by leaving; their offers have their own actions.
 		if choice!=&"leave":return failure(&"invalid_choice")
 		outcome["purchases"]=e.purchases.duplicate()
+	elif e.event_type==&"abandonedShop":
+		var offer: Dictionary=abandoned_offer(choice)
+		if offer.gold>0:guild.state.gold+=offer.gold;outcome["gold"]=offer.gold
+		else:
+			if not inventory.valid():return failure(&"invalid_inventory")
+			var ids: Array=[]
+			for i in range(offer.count):ids.append(inventory.give(offer.kind,"abandoned:%s:%d"%[room().room_id,i]).item_id)
+			outcome["items"]=ids
 	elif e.event_type==&"supply":
 		match choice:
 			&"heal":guild.state.player_hp+=10
