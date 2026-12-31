@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"gravity_orb"
 display_name = "중력 구슬"
-description = "3초 동안 주변 적을 끌어모으고 둔화를 건다. 매초 최대 HP 8% 피해를 준다. (보스 · 미니보스 3%)"
+description = "3초간 주변 적을 끌어모으고 둔화를 건다. 매초 최대 HP 8% 피해를 준다. (보스 · 미니보스 3%)"
 amount = 0.08
 duration = 3
 gold_price = 700

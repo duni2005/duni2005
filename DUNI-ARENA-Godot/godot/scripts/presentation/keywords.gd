@@ -26,7 +26,7 @@ const TERMS = [
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
-	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "parry", Color("ffc874")],
+	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "parry", Color("ffc874")], ["무적", "invincible", Color("ffe28a")], ["치유불가", "skull", Color("c77d8f")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
@@ -194,9 +194,9 @@ static func bbcode(text: String, icon_px: int = 14) -> String:
 				# A term never breaks over two lines: no-break spaces and word joiners inside it.
 				t = "\u2060".join(t.replace(" ", "\u00a0").split(""))
 				var tex: Texture2D = icon(int(p.term));var hex: String = color(int(p.term)).to_html(false)
-				# A painted stat icon keeps its own colours; a one-colour one takes the term's colour.
+				# A painted icon keeps its own colours (as ArenaIcon.draw shows it); a one-colour stat icon takes the term's colour.
 				var icon_key: String = TERMS[int(p.term)][1]
-				var tint: String = "ffffff" if icon_key.begins_with("status/") or (icon_key.begins_with("stat/") and StatGlyph.painted(StringName(icon_key.substr(5)))) else hex
+				var tint: String = hex if icon_key.begins_with("stat/") and not StatGlyph.painted(StringName(icon_key.substr(5))) else "ffffff"
 				if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, tint, tex.resource_path]
 				out += "[color=#%s]%s[/color]" % [hex, t]
 	return out

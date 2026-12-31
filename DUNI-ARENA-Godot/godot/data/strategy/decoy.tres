@@ -4,7 +4,7 @@
 script = ExtResource("1")
 kind = &"decoy"
 display_name = "미끼 인형"
-description = "지정한 위치에 미끼 인형을 세운다. 인형의 HP는 최대 HP가 가장 높은 아군의 50%이며, 주변 적은 5초 동안 인형만 공격한다."
+description = "지정한 위치에 미끼 인형을 세운다. 인형의 HP는 최대 HP가 가장 높은 아군의 50%이며, 주변 적은 5초간 인형만 공격한다."
 amount = 0.5
 duration = 5
 gold_price = 300
