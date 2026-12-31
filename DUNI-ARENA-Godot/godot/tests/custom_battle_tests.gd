@@ -3830,6 +3830,15 @@ class DoomLordAbilityProbe:
 
 ## 태그 아이템 희귀 10: named effects, 행운 → 치명타, 구사일생, 추적 표식, 파편 반사, 무리의 결속.
 func tag_rares(tree: SceneTree) -> void:
+	# 설명 규칙: one stat per line, every effect named, effect sentences end in -다, a cooldown last.
+	var desc_ok:=true
+	for k in ItemCatalog.current()+ItemCatalog.SPECIAL:
+		var d: ItemData=ItemCatalog.get_item(k);var parts: Dictionary=ItemCatalog.sections(d)
+		if d.description.contains("주는 · 받는") or d.description.contains("물리·마법 피해"):desc_ok=false;push_error("two stats on a line: "+String(k))
+		for e in parts.effects:
+			var t: String=e[1];var cool: RegExMatch=RegEx.create_from_string(Keywords.COOLDOWN).search(t)
+			if not (e[0].length()>2 and (t.ends_with("다.") or t.ends_with(")"))) or (cool!=null and cool.get_end()!=t.length()):desc_ok=false;push_error("effect text: "+String(k))
+	verify(desc_ok,"설명 규칙: one stat per line, named effects, -다 sentences, cooldown last")
 	verify(ItemCatalog.get_item(&"trackArrow").description.contains("타겟팅 +25 · [추적 표식]\n타겟팅 공격에 맞은 적은 4초간 받는 피해가 12% 증가한다. (쿨타임 6초)"),"rare: stat line, then [effect name] and its text")
 	var b: BattleManager=duel(tree,[[57,0,Vector2(200,400)],[0,1,Vector2(260,400)],[0,1,Vector2(300,420)]])
 	var me: BattleUnit=b.units[0];var foe: BattleUnit=b.units[1]

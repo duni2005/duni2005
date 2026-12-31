@@ -444,10 +444,9 @@ static func describe(item: ItemData) -> String:
 	if item.all_stats>0:lines.append("모든 스탯 "+pct.call(item.all_stats))
 	if item.max_hp_multiplier>1:lines.append("최대 HP "+pct.call(item.max_hp_multiplier-1))
 	if item.hp_bonus>0:lines.append("최대 HP +%d"%roundi(item.hp_bonus))
-	if item.physical_bonus>0 and is_equal_approx(item.physical_bonus,item.magic_bonus):lines.append("물리·마법 피해 "+dmg.call(item.physical_bonus))
-	else:
-		if item.physical_bonus>0:lines.append("물리 피해 "+dmg.call(item.physical_bonus))
-		if item.magic_bonus>0:lines.append("마법 피해 "+dmg.call(item.magic_bonus))
+	# One stat per line: 물리 피해 and 마법 피해 apart even when equal.
+	if item.physical_bonus>0:lines.append("물리 피해 "+dmg.call(item.physical_bonus))
+	if item.magic_bonus>0:lines.append("마법 피해 "+dmg.call(item.magic_bonus))
 	if item.element_bonus>0:lines.append("모든 속성 "+pts.call(item.element_bonus))
 	if item.attack_multiplier>1:lines.append("공격력 "+pct.call(item.attack_multiplier-1))
 	if item.armor_bonus>0:lines.append("방어력 +%s"%_num(item.armor_bonus))
