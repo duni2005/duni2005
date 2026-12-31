@@ -60,3 +60,6 @@
 - 경험치 아이콘: `exp` (assets/ui/symbols/exp.png, 반지 두른 별). EXP 바 왼쪽 등 경험치를 나타내는 곳에 쓴다.
 - 장비칸 아이콘: `equip_slot` (assets/ui/symbols/equip_slot.png, 배낭).
 - 유닛 HP는 `stat/hp`를 쓴다 (플레이어 HP는 `player_hp`).
+
+## 그림 크기
+- 아이템 · 꾸러미 그림은 칸, 배지, 그림틀 밖으로 나가지 않게 그 칸의 아이콘 크기 그대로 그린다 (크게 키우지 않는다).
