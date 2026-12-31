@@ -585,7 +585,7 @@ func render_abandoned(node: RoomState) -> void:
 	for choice in node.event.choices:
 		var data: Array=_abandoned_text(choice)
 		_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}))
-## 수상한 버섯: 먹기 or 떠나기; once eaten, what it did is told over the good or the bad picture,
+## 버섯 동굴: 수상한 버섯 먹기 or 떠나기; once eaten, what it did is told over the good or the bad picture,
 ## then its result page.
 const MUSHROOM_RESULTS: Dictionary = {
 	&"hurt20": ["엄청난 쓴맛!", "skull", "ff8a8a"], &"hurt30": ["독버섯!", "skull", "ff8a8a"], &"lose20": ["몽롱한 맛...", "skull", "ff8a8a"],
@@ -595,7 +595,7 @@ func render_mushroom(node: RoomState) -> void:
 	if not node.event.resolved:
 		var grid: GridContainer=_event_choices(2)
 		_choice(grid,"eat","수상한 버섯 먹기","무슨 일이 일어날지 모른다","mushroom",_action.bind(&"event",{"choice":&"eat"}))
-		_choice(grid,"leave","떠나기","방을 나간다 (다시 올 수 없음)","boots",_action.bind(&"event",{"choice":&"leave"}))
+		_choice(grid,"leave","떠나기","다시 올 수 없다","boots",_action.bind(&"event",{"choice":&"leave"}))
 		return
 	var o: Dictionary=node.event.outcome;var pick: StringName=StringName(o.get("mushroom",&""))
 	if not MUSHROOM_RESULTS.has(pick):_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
@@ -768,7 +768,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
 		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
-	# 수상한 버섯 tells its own outcome (or the room is simply left): no toast.
+	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
 	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type==&"mushroom":return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})

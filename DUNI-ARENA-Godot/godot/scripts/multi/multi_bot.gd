@@ -107,7 +107,7 @@ func _event(c: TowerController, event: EventState) -> void:
 	match event.event_type:
 		&"supply":
 			c.content_action(&"event", {"choice": &"loot" if event.treasure_kind == &"item" else &"gold"})
-		# 버려진 상점: the first offer; 수상한 버섯: it eats. Packs it gets are opened at once (the first choice).
+		# 버려진 상점: the first offer; 버섯 동굴: it eats. Packs it gets are opened at once (the first choice).
 		&"abandonedShop", &"mushroom":
 			var result: Dictionary = c.content_action(&"event", {"choice": event.choices[0]})
 			for id in result.get("outcome", {}).get("items", []):

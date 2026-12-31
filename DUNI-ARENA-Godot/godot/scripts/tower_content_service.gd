@@ -155,7 +155,7 @@ static func abandoned_offer(choice: StringName) -> Dictionary:
 	if s.begins_with("gold:"):return {"gold":int(s.substr(5)),"kind":&"","count":0}
 	var parts: PackedStringArray=s.split("*")
 	return {"gold":0,"kind":StringName(parts[0]),"count":int(parts[1]) if parts.size()>1 else 1}
-## 수상한 버섯: eating it gives one of these, each as likely (bad ones first).
+## 버섯 동굴: eating its 수상한 버섯 gives one of these, each as likely (bad ones first).
 const MUSHROOM_OUTCOMES = [&"hurt20",&"hurt30",&"lose20",&"heal50",&"gold1000",&"gold2000",&"tokens6",&"itemPack_epic"]
 const MUSHROOM_BAD = [&"hurt20",&"hurt30",&"lose20"]
 ## Eats the mushroom: one outcome, applied. The damage never takes a unit below 1 HP.

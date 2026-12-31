@@ -408,7 +408,7 @@ func packs() -> void:
 	var before: int=t.guild.state.inventory.size();var got: Dictionary=t.content_action(&"pack_take",{"item_id":items.item_id,"index":3})
 	verify(got.ok and items.consumed and t.guild.state.inventory.size()==before+1 and got.outcome.item_kind==shown[3],"the picked item goes to the bag")
 	verify(not t.content_action(&"equip",{"item_id":t.content.inventory.give(&"itemPack_rare").item_id,"member_id":t.guild.all_members()[0].member_id}).ok,"a pack is not equipped")
-## 수상한 버섯: 먹기 gives one of eight outcomes and stays for its result; 떠나기 leaves at once.
+## 버섯 동굴: 먹기 gives one of eight outcomes and stays for its result; 떠나기 leaves at once.
 func mushroom() -> void:
 	groups+=1
 	var seen: Dictionary={}
