@@ -109,7 +109,7 @@ func _build_detail(wide: bool) -> void:
 	detail_icon = Control.new();detail_icon.custom_minimum_size = Vector2(52, 52);detail_icon.draw.connect(_draw_detail_icon);top.add_child(detail_icon)
 	var names := VBoxContainer.new();names.size_flags_horizontal = Control.SIZE_EXPAND_FILL;names.alignment = BoxContainer.ALIGNMENT_CENTER;top.add_child(names)
 	detail_title = Label.new();detail_title.add_theme_font_override("font", ArenaUI.heading_font());detail_title.add_theme_font_size_override("font_size", 18);names.add_child(detail_title)
-	detail_sub = Label.new();detail_sub.add_theme_font_size_override("font_size", 11);detail_sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(detail_sub)
+	detail_sub = Label.new();detail_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_sub.add_theme_font_size_override("font_size", 11);detail_sub.add_theme_color_override("font_color", ArenaUI.MUTED);names.add_child(detail_sub)
 	detail_action = Button.new();detail_action.text = "상세 정보";detail_action.custom_minimum_size = Vector2(96, 40);ArenaUI.secondary(detail_action);top.add_child(detail_action)
 	ArenaUI.bind(detail_action, func():if detail_open.is_valid():detail_open.call())
 	detail_text = Label.new();detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;detail_text.add_theme_font_size_override("font_size", 13);detail_text.add_theme_constant_override("line_spacing", 2);detail_text.add_theme_color_override("font_color", Color("dfe6f6"));box.add_child(detail_text)
