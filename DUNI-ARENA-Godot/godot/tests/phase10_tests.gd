@@ -408,6 +408,34 @@ func packs() -> void:
 	var before: int=t.guild.state.inventory.size();var got: Dictionary=t.content_action(&"pack_take",{"item_id":items.item_id,"index":3})
 	verify(got.ok and items.consumed and t.guild.state.inventory.size()==before+1 and got.outcome.item_kind==shown[3],"the picked item goes to the bag")
 	verify(not t.content_action(&"equip",{"item_id":t.content.inventory.give(&"itemPack_rare").item_id,"member_id":t.guild.all_members()[0].member_id}).ok,"a pack is not equipped")
+## 수상한 버섯: 먹기 gives one of eight outcomes and stays for its result; 떠나기 leaves at once.
+func mushroom() -> void:
+	groups+=1
+	var seen: Dictionary={}
+	for seed in range(80):
+		var t:=TowerController.new();t.new_run(seed,73);enter_event(t,&"mushroom");var e: EventState=t.current_room().event
+		verify(e!=null and Array(e.choices)==[&"eat",&"leave"],"eat or leave")
+		t.guild.state.gold=1000;t.guild.state.tokens=10
+		var hp: Dictionary={}
+		for m in t.guild.living_members():hp[m.member_id]=m.current_hp
+		var bag: int=t.guild.state.inventory.size()
+		var r: Dictionary=t.content_action(&"event",{"choice":&"eat"});var pick: StringName=StringName(r.get("outcome",{}).get("mushroom",&""))
+		verify(r.ok and pick in TowerContentService.MUSHROOM_OUTCOMES,"eating gives an outcome");seen[pick]=true
+		verify(t.guild.state.tower.phase==&"content_result" and t.current_room().cleared,"stays for the result")
+		var st: RunState=t.guild.state
+		match pick:
+			&"gold1000":verify(st.gold==2000,"gold +1000")
+			&"gold2000":verify(st.gold==3000,"gold +2000")
+			&"tokens6":verify(st.tokens==16,"tokens +6")
+			&"lose20":verify(st.gold==800 and st.tokens==8,"20% gold and tokens lost")
+			&"itemPack_epic":verify(st.inventory.size()==bag+1,"epic item pack given")
+			&"hurt20",&"hurt30":
+				for m in t.guild.living_members():verify(m.current_hp>=1 and m.current_hp<hp[m.member_id],"hurt, never below 1 HP")
+	verify(seen.size()==TowerContentService.MUSHROOM_OUTCOMES.size(),"every outcome comes up")
+	var t:=TowerController.new();t.new_run(3,73);enter_event(t,&"mushroom")
+	var gold: int=t.guild.state.gold
+	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.guild.state.tower.phase==&"route" and t.current_room().cleared and t.guild.state.gold==gold,"leaving goes to the map with nothing")
+	verify(t.select_room(t.current_room().room_id)!=TowerNavigationPolicy.Code.OK or t.guild.state.tower.phase==&"cleared","the room cannot be played again")
 ## 버려진 상점: one of seven pairs on entry, the same pair for every player of a 대전.
 func abandoned_shop() -> void:
 	groups+=1
@@ -649,6 +677,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

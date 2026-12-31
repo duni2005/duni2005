@@ -155,6 +155,25 @@ static func abandoned_offer(choice: StringName) -> Dictionary:
 	if s.begins_with("gold:"):return {"gold":int(s.substr(5)),"kind":&"","count":0}
 	var parts: PackedStringArray=s.split("*")
 	return {"gold":0,"kind":StringName(parts[0]),"count":int(parts[1]) if parts.size()>1 else 1}
+## 수상한 버섯: eating it gives one of these, each as likely (bad ones first).
+const MUSHROOM_OUTCOMES = [&"hurt20",&"hurt30",&"lose20",&"heal50",&"gold1000",&"gold2000",&"tokens6",&"itemPack_epic"]
+const MUSHROOM_BAD = [&"hurt20",&"hurt30",&"lose20"]
+## Eats the mushroom: one outcome, applied. The damage never takes a unit below 1 HP.
+func mushroom_eat() -> Dictionary:
+	var pick: StringName=MUSHROOM_OUTCOMES[rng.randi_range(0,MUSHROOM_OUTCOMES.size()-1)];var out: Dictionary={"mushroom":pick}
+	match pick:
+		&"hurt20",&"hurt30":
+			var share: float=.2 if pick==&"hurt20" else .3
+			for member in guild.living_members():member.current_hp=maxf(1,member.current_hp-floorf(guild.member_stats(member).max_hp*share))
+		&"heal50":
+			for member in guild.living_members():GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*.5)
+		&"lose20":
+			var gold: int=int(guild.state.gold*.2);var tokens: int=int(guild.state.tokens*.2)
+			guild.state.gold-=gold;guild.state.tokens-=tokens;out["gold_lost"]=gold;out["tokens_lost"]=tokens
+		&"gold1000",&"gold2000":var gold: int=int(String(pick).trim_prefix("gold"));guild.state.gold+=gold;out["gold"]=gold
+		&"tokens6":guild.state.tokens+=6;out["tokens"]=6
+		_:out["items"]=[inventory.give(pick,"mushroom:"+room().room_id).item_id]
+	return out
 func ensure_event(node: RoomState) -> void:
 	if node.event!=null:return
 	var event:=EventState.new();event.event_type=node.event_type;node.event=event
@@ -178,6 +197,7 @@ func ensure_event(node: RoomState) -> void:
 			event.choices.append(&"reengrave")
 		# The blessing is offered only to a party that arrives with faith.
 		&"gambler":event.choices=[&"leave"]
+		&"mushroom":event.choices=[&"eat",&"leave"]
 		&"abandonedShop":
 			var pick: int=posmod(hash("%s/%s"%[guild.state.run_id,node.room_id]),ABANDONED_OFFERS.size()) if pvp() else rng.randi_range(0,ABANDONED_OFFERS.size()-1)
 			event.choices.assign(ABANDONED_OFFERS[pick])
@@ -561,6 +581,10 @@ func event(choice: StringName) -> Dictionary:
 			var ids: Array=[]
 			for i in range(offer.count):ids.append(inventory.give(offer.kind,"abandoned:%s:%d"%[room().room_id,i]).item_id)
 			outcome["items"]=ids
+	elif e.event_type==&"mushroom":
+		if choice==&"eat":
+			if not inventory.valid():return failure(&"invalid_inventory")
+			outcome.merge(mushroom_eat(),true)
 	elif e.event_type==&"supply":
 		match choice:
 			&"heal":guild.state.player_hp+=10
@@ -573,7 +597,8 @@ func event(choice: StringName) -> Dictionary:
 				else:outcome["card_id"]=guild.state.give_strategy_card(e.treasure_reward).card_id
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
-	return completion(choice,outcome,e.event_type==&"hotSpring")
+	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
+	return completion(choice,outcome,e.event_type==&"hotSpring" or choice==&"eat")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:

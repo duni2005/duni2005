@@ -44,7 +44,7 @@ func _ready() -> void:
 	retreat_scene=end_overlay
 	var title: Label=status.get_parent().get_child(0);title.text="";title.custom_minimum_size.y=44
 	navigation_row=HBoxContainer.new();title.add_child(navigation_row);navigation_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);navigation_row.offset_top=0;navigation_row.offset_bottom=44
-	navigation_title=Label.new();navigation_title.text=ArenaUI.room_title(room);navigation_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;navigation_title.add_theme_font_override("font",ArenaUI.heading_font());navigation_title.add_theme_font_size_override("font_size",19);navigation_title.clip_text=true;navigation_row.add_child(navigation_title);TitleFx.attach(navigation_title,TypeArt.word(&"battle")).play()
+	navigation_title=Label.new();navigation_title.text=ArenaUI.room_title(room);navigation_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;navigation_title.add_theme_font_override("font",ArenaUI.heading_font());navigation_title.add_theme_font_size_override("font_size",19);navigation_title.clip_text=true;navigation_row.add_child(navigation_title);ArenaUI.fit_label(navigation_title,19);TitleFx.attach(navigation_title,TypeArt.word(&"battle")).play()
 	next_button.pressed.disconnect(next_button.get_meta("bound_action"))
 	ArenaUI.bind(next_button,_return_map)
 	next_button.text="탐험 지도로"
@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 	if menu_button!=null:menu_button.visible=board.editing or TutorialManager.active!=null
 	if header_editing!=board.editing:
 		header_editing=board.editing
-		navigation_title.add_theme_font_size_override("font_size",19 if board.editing else 14);navigation_title.text=ArenaUI.room_title(room)
+		navigation_title.text=ArenaUI.room_title(room);ArenaUI.fit_label(navigation_title,19 if board.editing else 14)
 	# A height-bound (landscape) arena grows when the fight slims the wallet;
 	# tall phones are width-bound and keep the full wallet.
 	var viewport: Vector2=get_viewport_rect().size;var slim: bool=not board.editing and viewport.x>viewport.y*.8

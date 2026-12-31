@@ -38,11 +38,29 @@ const STORIES: Dictionary = {
 		"무너진 계단을 돌아 내려가자, 먼지가 수북이 쌓인 작은 상점이 나타났습니다.",
 		"주인은 오래전에 떠난 듯 아무도 없었지만, 진열대에는 아직 꾸러미 몇 개가 남아 있었습니다.",
 		"\"하나쯤은 가져가도 괜찮겠지?\""]},
+	&"mushroom": {"color": "4a3a6e", "pages": [
+		"축축한 이끼로 뒤덮인 통로를 지나던 중, 어둠 속에서 희미하게 빛나는 무언가를 발견했습니다.",
+		"가까이 다가가 보니, 처음 보는 색깔의 커다란 버섯 하나가 바위틈에 자라나 있었습니다.",
+		"\"냄새는... 꽤 좋은데? 한 입 정도는 괜찮지 않을까?\""]},
+	# The eaten mushroom: one picture for the good outcomes, one for the bad; the pages are MUSHROOM.
+	&"mushroom_good": {"color": "3e6e4a", "pages": []},
+	&"mushroom_bad": {"color": "6e2f3a", "pages": []},
 	&"supply": {"color": "7e6a1e", "pages": [
 		"탑의 중심부에 자리한 거대한 구조물을 탐험하던 중, 벽 한쪽에서 작은 균열을 발견했습니다.",
 		"수상함을 느껴 벽을 뜯어내자, 그 뒤로 숨겨진 작은 공간이 모습을 드러냈습니다.",
 		"그 안에는 눈부신 황금빛을 내뿜는 보물상자 하나가 놓여 있었습니다!"]},
 }
+## What eating the mushroom tells, by outcome (TowerContentService.MUSHROOM_OUTCOMES).
+const MUSHROOM_BITE: String = "당신은 버섯을 한입 크게 베어 물어봅니다..."
+const MUSHROOM: Dictionary = {
+	&"hurt20": "엄청나게 쓴맛이 밀려옵니다!\n모든 유닛이 큰 피해를 받았습니다.",
+	&"hurt30": "속이 뒤집히는 듯한 고통이 몰려옵니다!\n모든 유닛이 매우 큰 피해를 받았습니다.",
+	&"lose20": "갑자기 정신이 몽롱해집니다... 정신을 차려 보니 주머니가 가벼워져 있었습니다!\n골드와 토큰을 20% 잃었습니다.",
+	&"heal50": "상쾌한 기운이 온몸에 퍼져 나갑니다!\n모든 유닛의 HP가 회복되었습니다.",
+	&"gold1000": "버섯 속에서 딱딱한 것이 씹힙니다. 금화 뭉치였습니다!\n1000 골드를 획득했습니다.",
+	&"gold2000": "매우 고급진 단맛이 느껴집니다!\n2000 골드를 획득했습니다.",
+	&"tokens6": "입안에서 반짝이는 결정이 굴러 나옵니다!\n토큰 6개를 획득했습니다.",
+	&"itemPack_epic": "버섯 뿌리 아래에 낡은 꾸러미 하나가 묻혀 있었습니다!\n영웅 아이템 꾸러미를 획득했습니다."}
 const TYPE_TIME: float = .028
 ## Breaks lines only between words (a Korean word is never split across two lines).
 func _wrap(line: String) -> String:
@@ -74,11 +92,14 @@ var skip: Button
 var page: int = -1
 var typing: Tween
 var done: bool = false
+## Pages told instead of the room's own (the eaten mushroom).
+var lines: Array = []
 ## Leave with the illustration too (the blacksmith's dialogue gives way to its whole shop).
 var art_leaves: bool = false
 
 static func has(k: StringName) -> bool:return STORIES.has(k)
 static func pages_of(k: StringName) -> Array:return STORIES[k].pages
+func _pages() -> Array:return lines if not lines.is_empty() else pages_of(key)
 
 ## `story` false: the illustration alone (the room after its story was seen).
 func setup(k: StringName, square: float, story: bool, max_width: float = 520) -> EventStory:
@@ -161,14 +182,14 @@ func advance() -> void:
 		typing.kill();text.visible_ratio = 1;_mark();return
 	_next()
 func _next() -> void:
-	var all: Array = pages_of(key)
+	var all: Array = _pages()
 	page += 1
 	if page >= all.size():close();return
 	text.text = _wrap(String(all[page]));text.visible_ratio = 0;more.text = ""
 	typing = create_tween();typing.tween_property(text, "visible_ratio", 1.0, TYPE_TIME * String(all[page]).length())
 	typing.finished.connect(_mark)
 func _mark() -> void:
-	if is_instance_valid(more):more.text = "▼ 눌러서 계속" if page < pages_of(key).size() - 1 else "▼ 눌러서 닫기"
+	if is_instance_valid(more):more.text = "▼ 눌러서 계속" if page < _pages().size() - 1 else "▼ 눌러서 닫기"
 ## The box (and, for the blacksmith, the picture) leaves; then `finished`.
 func close() -> void:
 	if done:return

@@ -31,7 +31,7 @@ const DANGER=Color("ff8088")
 const HP=Color("86e3a4")
 ## 플레이어 HP (the wallet's number and bar, its heart icon "player_hp").
 const PLAYER_HP=Color("ff5a72")
-const EVENT_NAMES={&"hotSpring":"온천",&"supply":"보물상자",&"prediction":"전투 예측",&"tokenShop":"토큰 상점",&"blacksmith":"대장장이",&"mangoSapling":"망고나무 묘목",&"gambler":"도박꾼의 방",&"abandonedShop":"버려진 상점"}
+const EVENT_NAMES={&"hotSpring":"온천",&"supply":"보물상자",&"prediction":"전투 예측",&"tokenShop":"토큰 상점",&"blacksmith":"대장장이",&"mangoSapling":"망고나무 묘목",&"gambler":"도박꾼의 방",&"abandonedShop":"버려진 상점",&"mushroom":"수상한 버섯"}
 const STANCE_NAMES={&"normal":"기본",&"cautious":"신중함",&"rush":"저돌적",&"cover":"엄호"}
 const STANCE_HELP={&"normal":"균형 잡힌 기본 전투 성향",&"cautious":"거리를 유지하며 적의 공격이 빠질 때를 노리고, 패링을 더 잘 씁니다.",&"rush":"적에게 다가가 빠르게 공격합니다. 패링 성공률은 낮아집니다.",&"cover":"아군을 엄호하는 위치를 선택합니다."}
 ## Game font: Bithumb Gothic Original (Korean and Latin); numbers use Barlow Condensed.
@@ -364,6 +364,17 @@ static func nav_button(kind: String,callback: Callable) -> ArenaCard:
 ## pressed; anything else runs `callback`.
 static func on_back(target: Control,callback: Callable=Callable()) -> void:
 	target.set_meta("on_back",callback);target.add_to_group(&"back_target")
+## A one-line title that shrinks its font (largest down to smallest) until its text fits its width,
+## again whenever it is resized; call it again after changing the text.
+static func fit_label(label: Label,largest: int,smallest: int=12) -> void:
+	label.set_meta("fit_sizes",[largest,smallest])
+	if not label.has_meta("fit_hooked"):label.set_meta("fit_hooked",true);label.resized.connect(_refit.bind(label))
+	_refit(label)
+static func _refit(label: Label) -> void:
+	var sizes: Array=label.get_meta("fit_sizes");var font: Font=label.get_theme_font("font");var size: int=sizes[0]
+	if label.size.x>0:
+		while size>sizes[1] and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>label.size.x:size-=1
+	label.add_theme_font_size_override("font_size",size)
 static func room_title(room: RoomState) -> String:
 	var label: String=EVENT_NAMES.get(room.event_type,RoomType.LABELS[room.room_type])
 	return "%d층 · %d번 방 · %s"%[room.floor_index+1,room.lane+1,label]

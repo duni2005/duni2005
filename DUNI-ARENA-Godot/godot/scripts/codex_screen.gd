@@ -23,7 +23,8 @@ const EVENTS = [
 	["blacksmith","blacksmith","대장장이","아이템을 +5까지 강화하고(일반 ~ 전설), 아이템 2종과 재각인을 팔며, 아이템을 상점 가격의 절반에 사 간다."],
 	["mangoSapling","mango","망고나무 묘목","무료 부활 1회. 200 G 재물로 망고 신앙을 쌓고, 신앙이 있으면 축복으로 모두 바꿔 큰 골드를 받는다."],
 	["gambler","dice","도박꾼의 방","200 G씩 룰렛(꽝 ~ 1,000 G)과 주사위(3개 합 대결, 이기면 400 G)를 한 번씩."],
-	["abandonedShop","shop","버려진 상점","둘 중 하나: 골드 또는 유닛 · 아이템 꾸러미 (7가지 중 하나가 나옴)."]]
+	["abandonedShop","shop","버려진 상점","둘 중 하나: 골드 또는 유닛 · 아이템 꾸러미 (7가지 중 하나가 나옴)."],
+	["mushroom","mushroom","수상한 버섯","먹으면 8가지 중 하나: 유닛 피해 · 회복, 골드 · 토큰 획득 또는 손실, 영웅 아이템 꾸러미. 그냥 떠나도 된다."]]
 ## Damage tags: [key, icon, description].
 const TAGS = [
 	[&"physical","stat/physical","물리 피해량으로 계산하고 방어력 · 물리 방어력으로 줄어든다."],
@@ -70,7 +71,7 @@ var icon_synergy: StringName = &""
 ## What the detail panel's 상세 정보 button opens (unit sheet, synergy sheet); empty: hidden.
 var detail_open: Callable = Callable()
 ## Event rooms the 체험하기 button opens in a test run.
-const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop"]
+const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom"]
 var trial_screen: TowerContentScreen
 
 func _ready() -> void:

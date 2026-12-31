@@ -149,7 +149,7 @@ func clear(node: Node) -> void:
 	for child in node.get_children():node.remove_child(child);child.queue_free()
 func refresh_wallet() -> void:
 	var run: RunState=controller.guild.state;var room: RoomState=controller.current_room()
-	heading.text=ArenaUI.room_title(room)
+	heading.text=ArenaUI.room_title(room);ArenaUI.fit_label(heading,19)
 func _open_guild() -> void:
 	if _watch_running():return
 	guild_panel.show_tab("guild");guild_dialog.popup(ArenaUI.page_rect(self))
@@ -189,7 +189,7 @@ func _action(action: StringName,options: Dictionary={}) -> void:
 	else:call_deferred("render")
 static func outcome_text(outcome: Dictionary) -> String:
 	var parts: Array[String]=[]
-	for pair in [["gold","GOLD +"],["tokens","TOKEN +"],["gold_spent","GOLD -"],["tokens_spent","TOKEN -"],["hp_gained","HP +"],["player_hp_gained","플레이어 HP +"],["payout","GOLD +"]]:
+	for pair in [["gold","GOLD +"],["tokens","TOKEN +"],["gold_spent","GOLD -"],["tokens_spent","TOKEN -"],["gold_lost","GOLD -"],["tokens_lost","TOKEN -"],["hp_gained","HP +"],["player_hp_gained","플레이어 HP +"],["payout","GOLD +"]]:
 		if outcome.has(pair[0]):parts.append(pair[1]+ArenaUI.number(float(outcome[pair[0]])))
 	if outcome.has("reward"):parts.append("보상: "+String(outcome.reward))
 	if outcome.has("result"):parts.append("예측: "+String(outcome.result))
@@ -566,6 +566,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"mangoSapling":render_mango(node);return
 	if node.event_type==&"gambler":render_gambler(node);return
 	if node.event_type==&"abandonedShop" and not node.event.resolved:render_abandoned(node);return
+	if node.event_type==&"mushroom":render_mushroom(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -584,6 +585,37 @@ func render_abandoned(node: RoomState) -> void:
 	for choice in node.event.choices:
 		var data: Array=_abandoned_text(choice)
 		_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}))
+## 수상한 버섯: 먹기 or 떠나기; once eaten, what it did is told over the good or the bad picture,
+## then its result page.
+const MUSHROOM_RESULTS: Dictionary = {
+	&"hurt20": ["엄청난 쓴맛!", "skull", "ff8a8a"], &"hurt30": ["독버섯!", "skull", "ff8a8a"], &"lose20": ["몽롱한 맛...", "skull", "ff8a8a"],
+	&"heal50": ["상쾌한 맛!", "heart", "7fe0a0"], &"gold1000": ["금화 버섯!", "gold", "f0d490"], &"gold2000": ["고급진 단맛!", "gold", "f0d490"],
+	&"tokens6": ["반짝이는 맛!", "gem", "9fd0ff"], &"itemPack_epic": ["숨겨진 꾸러미!", "itemPack_epic", "c59bff"]}
+func render_mushroom(node: RoomState) -> void:
+	if not node.event.resolved:
+		var grid: GridContainer=_event_choices(2)
+		_choice(grid,"eat","수상한 버섯 먹기","무슨 일이 일어날지 모른다","mushroom",_action.bind(&"event",{"choice":&"eat"}))
+		_choice(grid,"leave","떠나기","방을 나간다 (다시 올 수 없음)","boots",_action.bind(&"event",{"choice":&"leave"}))
+		return
+	var o: Dictionary=node.event.outcome;var pick: StringName=StringName(o.get("mushroom",&""))
+	if not MUSHROOM_RESULTS.has(pick):_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
+	var seen: String=node.room_id+":mushroom"
+	# 멀티 대전 tells no story: the result at once.
+	if not controller.story_seen.has(seen) and not controller.guild.state.run_id.begins_with("pvp_"):
+		map_button.visible=false;map_footer.visible=false;footer_gap.visible=false
+		var stage: EventStory=EventStory.new().setup(&"mushroom_bad" if pick in TowerContentService.MUSHROOM_BAD else &"mushroom_good",_art_side(node,true),true,get_viewport_rect().size.x-72)
+		stage.lines=[EventStory.MUSHROOM_BITE,EventStory.MUSHROOM[pick]];stage.name="EventStory";stage_art=stage
+		content_box.add_child(stage);stage.finished.connect(func():controller.story_seen[seen]=true;render())
+		_play_story(stage);_fit_art();return
+	var data: Array=MUSHROOM_RESULTS[pick];var chips: Array=[]
+	match pick:
+		&"hurt20",&"hurt30":chips=["모든 유닛 HP -%d%%"%(20 if pick==&"hurt20" else 30)]
+		&"heal50":chips=["모든 유닛 HP +50%"]
+		&"lose20":chips=["골드 -%s"%ArenaUI.grouped(int(o.get("gold_lost",0))),"토큰 -%d"%int(o.get("tokens_lost",0))]
+		&"tokens6":chips=["토큰 +6"]
+		&"itemPack_epic":chips=[_event_reward_text(o)]
+		_:chips=["골드 +%s"%ArenaUI.grouped(int(o.get("gold",0)))]
+	_result(data[1],data[0],String(EventStory.MUSHROOM[pick]).get_slice("\n",1),Color(data[2]),chips)
 ## [title, detail, icon] of a 버려진 상점 offer.
 static func _abandoned_text(choice: StringName) -> Array:
 	var offer: Dictionary=TowerContentService.abandoned_offer(choice)
@@ -736,6 +768,8 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
 		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
+	# 수상한 버섯 tells its own outcome (or the room is simply left): no toast.
+	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type==&"mushroom":return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)
