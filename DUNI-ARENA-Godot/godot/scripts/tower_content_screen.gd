@@ -461,7 +461,7 @@ func _option_count(node: RoomState) -> int:
 	if node.room_type==RoomType.REST:return 3 if controller.content.pvp() else 4
 	match node.event_type:
 		&"gambler":return 2
-		&"tokenShop":return 5
+		&"tokenShop":return 7
 		&"mangoSapling":return 3 if &"bless" in node.event.choices else 2
 	return maxi(1,node.event.choices.size())
 func _event_choices(count: int=2) -> GridContainer:
@@ -513,18 +513,19 @@ func _toggle_revive(id: String) -> void:
 	call_deferred("_refresh_revive")
 ## Token shop: five offers bought with tokens, each up to its limit; 상점 나가기 ends the event.
 func render_token_shop(node: RoomState) -> void:
-	var grid: GridContainer=_event_choices(5);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
-	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"revive"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"]]
+	var grid: GridContainer=_event_choices(7);var guild: GuildManager=controller.guild;var tokens: int=guild.state.tokens
+	var offers: Array=[[&"revive","유닛 부활","1명 · HP %d%%"%roundi(controller.content.token_revive_hp()*100),"revive"],[&"heal","전체 회복","전원 HP +%d%%"%roundi(controller.content.token_heal()*100),"rest"],[&"item","무작위 아이템","아이템 1개","supply"],[&"card","전략카드","무작위 1장","event"],[&"restore","완전 회복","1명 HP 전부","heart"],[&"goldBuy","골드 구매","골드 +%s"%ArenaUI.grouped(int(controller.content.token_offer(&"goldBuy").gold)),"gold"],[&"tokenBuy","토큰 구매","토큰 +1","gem"]]
 	for row in offers:
 		var choice: StringName=row[0];var offer: Dictionary=controller.content.token_offer(choice);var bought: int=int(node.event.purchases.get(String(choice),0));var limit: int=int(offer.limit)
 		var left: String="%d/%d"%[limit-bought,limit] if limit>0 else "무제한"
 		var callback: Callable=_show_revive.bind(choice) if choice in [&"revive",&"restore"] else _action.bind(&"token_shop",{"choice":choice})
-		var card: ArenaCard=_choice(grid,"Token_"+String(choice),row[1],"%s\n%s"%[row[2],left],row[3],callback,"토큰 %d"%int(offer.tokens))
+		var gold_cost: int=int(offer.get("gold_cost",0))
+		var card: ArenaCard=_choice(grid,"Token_"+String(choice),row[1],"%s\n%s"%[row[2],left],row[3],callback,"%s G"%ArenaUI.grouped(gold_cost) if gold_cost>0 else "토큰 %d"%int(offer.tokens))
 		var target: bool=true
 		if choice==&"revive":target=guild.all_members().any(func(m):return not m.is_alive())
 		elif choice==&"restore":target=guild.living_members().any(func(m):return m.current_hp<guild.member_max_hp(m))
 		elif choice==&"heal":target=not guild.living_members().is_empty()
-		card.disabled=(limit>0 and bought>=limit) or tokens<int(offer.tokens) or not target
+		card.disabled=(limit>0 and bought>=limit) or tokens<int(offer.tokens) or guild.state.gold<gold_cost or not target
 ## Mango sapling: a free revive, and either an offering for one faith stack or (when the party
 ## arrived with faith) the blessing that turns all of it into gold. 지도로 ends the event.
 func render_mango(node: RoomState) -> void:
@@ -843,4 +844,6 @@ func _token_detail(outcome: Dictionary) -> String:
 		&"revive":return "유닛 부활"
 		&"heal":return "모든 유닛 HP +5%"
 		&"restore":return "HP 전부 회복"
+		&"goldBuy":return "골드 +%s"%ArenaUI.grouped(int(outcome.get("gold",0)))
+		&"tokenBuy":return "토큰 +1"
 	return _event_reward_text(outcome)

@@ -371,6 +371,15 @@ func token_shop() -> void:
 	t=tower();t.guild.state.tokens=30;enter_event(t,&"tokenShop")
 	for i in range(10):t.content_action(&"token_shop",{"choice":&"heal"})
 	verify(not t.content_action(&"token_shop",{"choice":&"heal"}).ok and t.guild.state.tokens==20,"heal ten times max")
+	# 골드 구매 (토큰 1 → 골드 200) and 토큰 구매 (골드 400 → 토큰 1), ten each.
+	var g0: int=t.guild.state.gold
+	verify(t.content_action(&"token_shop",{"choice":&"goldBuy"}).ok and t.guild.state.tokens==19 and t.guild.state.gold==g0+200,"골드 구매: 토큰 1 → 골드 200")
+	t.guild.state.gold=5000
+	verify(t.content_action(&"token_shop",{"choice":&"tokenBuy"}).ok and t.guild.state.tokens==20 and t.guild.state.gold==4600,"토큰 구매: 골드 400 → 토큰 1")
+	for i in range(9):t.content_action(&"token_shop",{"choice":&"tokenBuy"})
+	verify(not t.content_action(&"token_shop",{"choice":&"tokenBuy"}).ok and t.guild.state.tokens==29 and t.guild.state.gold==1000,"토큰 구매: ten a visit")
+	var t2:=tower();enter_event(t2,&"tokenShop");t2.guild.state.tokens=5;t2.guild.state.gold=100
+	verify(not t2.content_action(&"token_shop",{"choice":&"tokenBuy"}).ok and t2.guild.state.gold==100 and t2.guild.state.tokens==5,"토큰 구매 needs 400 gold")
 func blacksmith() -> void:
 	groups+=1
 	verify(ItemCatalog.POOLS[&"common"].all(func(k):return ItemCatalog.get_item(k).consumable or ItemCatalog.get_item(k).gold_price==100),"일반 items 100")

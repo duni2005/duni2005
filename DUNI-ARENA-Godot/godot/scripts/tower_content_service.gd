@@ -60,6 +60,9 @@ const TOKEN_SHOP = {
 	&"item":{"tokens":2,"limit":3},
 	&"card":{"tokens":2,"limit":0},
 	&"restore":{"tokens":4,"limit":2},
+	# 골드 구매: tokens for gold; 토큰 구매: gold for a token (dearer, so trading back pays nothing).
+	&"goldBuy":{"tokens":1,"gold":200,"limit":10},
+	&"tokenBuy":{"tokens":0,"gold_cost":400,"limit":10},
 }
 var guild: GuildManager
 var rng: RandomNumberGenerator
@@ -299,7 +302,7 @@ func level_up(member_id: String) -> Dictionary:
 const PVP_REST_REVIVE_LIMIT = 5
 const PVP_REST_REVIVE_HP = .5
 const PVP_REST_HEAL = .6
-const PVP_TOKEN_SHOP = {&"revive":{"tokens":2,"limit":3},&"heal":{"tokens":3,"limit":10}}
+const PVP_TOKEN_SHOP = {&"revive":{"tokens":2,"limit":3},&"heal":{"tokens":3,"limit":10},&"goldBuy":{"tokens":1,"gold":500,"limit":10},&"tokenBuy":{"tokens":0,"gold_cost":1000,"limit":10}}
 const PVP_TOKEN_REVIVE_HP = .6
 const PVP_TOKEN_HEAL = .4
 func pvp() -> bool:return guild.state.run_id.begins_with("pvp_")
@@ -381,9 +384,10 @@ func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 		_:
 			if not inventory.valid():return failure(&"invalid_inventory")
 	var receipt: String="%s:token:%s:%d"%[room().room_id,choice,bought]
-	if not ResourceTransaction.can_spend(guild.state,0,int(offer.tokens),receipt):return failure(&"insufficient_tokens")
-	ResourceTransaction.spend(guild.state,0,int(offer.tokens),receipt)
-	var outcome: Dictionary={"choice":choice,"tokens_spent":int(offer.tokens)}
+	var gold_cost: int=int(offer.get("gold_cost",0))
+	if not ResourceTransaction.can_spend(guild.state,gold_cost,int(offer.tokens),receipt):return failure(&"funds" if gold_cost>0 else &"insufficient_tokens")
+	ResourceTransaction.spend(guild.state,gold_cost,int(offer.tokens),receipt)
+	var outcome: Dictionary={"choice":choice,"tokens_spent":int(offer.tokens),"gold_spent":gold_cost}
 	match choice:
 		&"revive":
 			GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*token_revive_hp(),true);GuildMemberCombatStats.reset_bomber(member);outcome["revived"]=[member.member_id]
@@ -391,6 +395,8 @@ func token_shop(choice: StringName,member_id: String="") -> Dictionary:
 			outcome["hp_gained"]=GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp);outcome["member_id"]=member.member_id
 		&"heal":
 			for living in guild.living_members():GuildMemberCombatStats.heal(guild,living,guild.member_stats(living).max_hp*token_heal())
+		&"goldBuy":guild.state.gold+=int(offer.gold);outcome["gold"]=int(offer.gold)
+		&"tokenBuy":guild.state.tokens+=1;outcome["tokens"]=1
 		&"item":outcome["item_id"]=inventory.give(ItemRewards.one(rng,guild.state,room().floor_index)).item_id
 		&"card":
 			outcome["card_id"]=guild.state.give_strategy_card(StrategyCardCatalog.roll(rng,StrategyCardCatalog.banned(guild.state))).card_id
