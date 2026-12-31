@@ -322,6 +322,8 @@ static func _load() -> void:
 			else:_definitions[kind]=_make(kind,NEW_COMMON_DEFS[kind][0],&"common",NEW_COMMON_DEFS[kind][1],ItemTuning.GRADE_PRICES[&"common"])
 		for pair in [[RARE_DEFS,&"rare"],[EPIC_DEFS,&"epic"],[LEGENDARY_DEFS,&"legendary"],[ANCIENT_DEFS,&"ancient"],[SPECIAL_DEFS,&"special"]]:
 			for kind in pair[0]:_definitions[kind]=_make(kind,pair[0][kind][0],pair[1],pair[0][kind][1],ItemTuning.GRADE_PRICES.get(pair[1],0))
+		# 꾸러미 (PackRules): consumables, in no pool.
+		for kind in PackRules.kinds():_definitions[kind]=PackRules.make(kind)
 static func get_item(kind: StringName) -> ItemData:
 	_load();return _definitions.get(kind)
 ## Items that can be equipped or offered (no legacy), lowest grade first.

@@ -400,7 +400,8 @@ func ai_health(tree: SceneTree) -> void:
 func items(tree: SceneTree) -> void:
 	# Grades (0.94): 일반 12 + 재각인, 희귀 8, 영웅 3, 전설 6, 고대 3; nothing combines.
 	var all: Dictionary=ItemCatalog.all();var count: Dictionary={}
-	for k in all:count[all[k].grade]=int(count.get(all[k].grade,0))+1
+	for k in all:
+		if not PackRules.is_pack(k):count[all[k].grade]=int(count.get(all[k].grade,0))+1
 	verify(count.get(&"common")==43 and count.get(&"rare")==51 and count.get(&"epic")==50 and count.get(&"legendary")==50 and count.get(&"ancient")==42,"item grades 43 / 51 / 50 / 50 / 42 / 30 / 27 (+10 태그 일반)")
 	var tagged:=UnitCombatStats.from_table(CharacterCatalog.all()[0])
 	for kind in [&"summonBell",&"fourLeafClover",&"breezeCloak",&"aimMark"]:tagged.apply_item(ItemCatalog.get_item(kind))

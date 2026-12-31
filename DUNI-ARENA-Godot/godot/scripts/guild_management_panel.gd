@@ -356,7 +356,7 @@ func render() -> void:
    var key: String="item_%d"%instance.item_id;var button: ArenaCard=pool.get(key);pool.erase(key)
    if button==null:button=ArenaCard.new();button.name=key;ArenaUI.bind(button,_inspect.bind(instance.item_id))
    var data: ItemData=ItemCatalog.of(instance);button.kind=String(instance.kind);button.title=data.display_name;button.description=data.description;button.text="%s %s · 설명 / %s"%[data.emoji,data.display_name,"사용" if data.consumable else "장착"]
-   button.status_text="아이템";button.card_type="slot";button.slot_kind=group[1];button.rarity=ItemCatalog.instance_color(instance) if not data.consumable else Color(0,0,0,0);button.custom_minimum_size=Vector2(60,72);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description;button.item_grade=data.grade if not data.consumable else &""
+   button.status_text="아이템";button.card_type="slot";button.slot_kind=group[1];button.rarity=ItemCatalog.instance_color(instance) if not data.consumable else PackRules.color(instance.kind) if PackRules.is_pack(instance.kind) else Color(0,0,0,0);button.custom_minimum_size=Vector2(60,72);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=data.description;button.item_grade=data.grade if not data.consumable else &""
    if group[1]=="equipped":
     var owner: GuildMemberState=guild.get_member(instance.equipped_to_member_id)
     button.owner_type=owner.unit_type_id if owner!=null else -1;button.price=ArenaUI.member_label(instance.equipped_to_member_id)+" 장착" if owner!=null else "장착 중"
@@ -485,6 +485,9 @@ func _inspect(id: int) -> void:
   pending_item_id=0
   var owner: GuildMemberState=controller.guild.get_member(item.equipped_to_member_id)
   card_detail.open_item(id,item.kind,data,color,"장착 중",false,0,owner.unit_type_id if owner!=null else -1);return
+ # 꾸러미: used from the bag (no unit needed).
+ if PackRules.is_pack(item.kind):
+  pending_item_id=id;card_detail.open_item(id,item.kind,data,PackRules.color(item.kind),"사용하기",controller.content.can_manage());return
  pending_item_id=id;pending_member_id=selected_member_id
  var member: GuildMemberState=controller.guild.get_member(selected_member_id)
  if member==null:card_detail.open_item(id,item.kind,data,color);return
@@ -500,6 +503,12 @@ func _inspect_card(data: StrategyCardData,on_hold: bool=false,wins_left: int=0) 
  card_detail.open(0,data.kind,"",true,wins_left if on_hold else 0)
 func _confirm_item() -> void:
  if pending_item_id==0:return
+ var pack: ItemInstance=controller.content.inventory.get_item(pending_item_id)
+ if pack!=null and PackRules.is_pack(pack.kind):
+  var opened: Dictionary=controller.content_action(&"open_pack",{"item_id":pending_item_id});pending_item_id=0
+  if not opened.ok:ArenaToast.show_text(get_tree(),"길드 인원이 가득 찼습니다" if opened.code==&"guild_full" else "지금은 사용할 수 없습니다");return
+  PackOpening.open(self,controller,opened.outcome.item_id).finished.connect(func(_outcome):modified.emit();render())
+  return
  var result: Dictionary=controller.content_action(&"equip",{"item_id":pending_item_id,"member_id":pending_member_id});status.text="장비 적용" if result.ok else "장비 적용 불가 · "+String(result.code)
  if result.ok:_landed_fx(pending_member_id)
  pending_item_id=0;modified.emit();call_deferred("render")

@@ -68,6 +68,11 @@ func invalid_saves() -> void:
 	bad=original.duplicate(true);bad.run.guild_members[0].current_hp=INF;verify(not SaveValidator.validate(bad).ok(),"Infinity rejected")
 	bad=original.duplicate(true);bad.run.guild_members[0].current_hp=NAN;verify(not SaveValidator.validate(bad).ok(),"NaN rejected")
 	bad=original.duplicate(true);bad.run.inventory[0].equipped_to_member_id="missing";verify(not SaveValidator.validate(bad).ok(),"broken equipment")
+	# An opened 꾸러미 keeps its choices in the save; other choices are refused.
+	var packed: TowerController=Phase11Fixture.make();var pack: ItemInstance=packed.content.inventory.give(&"itemPack_rare");PackRules.store(pack,PackRules.roll(packed.content_rng,packed.guild.state,pack.kind))
+	var pack_doc: Dictionary=make_save().snapshot(packed).document;var pack_index: int=packed.guild.state.inventory.find(pack)
+	verify(SaveValidator.validate(pack_doc).ok() and SaveSnapshotLoader.restore(pack_doc).run.inventory[pack_index].variant==pack.variant,"opened pack saved with its choices")
+	bad=pack_doc.duplicate(true);bad.run.inventory[pack_index].variant="woodSword";verify(not SaveValidator.validate(bad).ok(),"pack with a wrong-grade choice")
 	bad=original.duplicate(true);bad.run.inventory.append(bad.run.inventory[0].duplicate(true));verify(not SaveValidator.validate(bad).ok(),"duplicate item")
 	bad=original.duplicate(true);bad.run.strategy_cards.append(bad.run.strategy_cards[0].duplicate(true));verify(not SaveValidator.validate(bad).ok(),"duplicate card")
 	bad=original.duplicate(true);bad.run.tower.unlocked_floor=15;verify(not SaveValidator.validate(bad).ok(),"impossible floor")

@@ -610,6 +610,46 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 	lead.current_hp=guild.member_stats(lead).max_hp
 	TutorialEvents.emit("unit_promoted",{"unit_type":lead.unit_type_id})
 	return success({"member_id":lead.member_id,"stars":lead.stars,"level":lead.level,"equipped":placed,"returned":returned})
+## 꾸러미 (PackRules): 사용하기 opens it (the choices are kept on the pack), 새로고침 rolls new ones
+## for gold, a pick takes one and uses the pack up. A unit pack does not open (or give) while the
+## guild is full.
+func _pack(item_id: int) -> ItemInstance:
+	var instance: ItemInstance=inventory.get_item(item_id)
+	return instance if instance!=null and not instance.consumed and PackRules.is_pack(instance.kind) else null
+func open_pack(item_id: int) -> Dictionary:
+	if not can_manage():return failure(&"management_locked")
+	var pack: ItemInstance=_pack(item_id)
+	if pack==null:return failure(&"invalid_target")
+	if PackRules.is_unit(pack.kind) and guild_full():return failure(&"guild_full")
+	if not PackRules.opened(pack):
+		var picks: Array=PackRules.roll(rng,guild.state,pack.kind)
+		if picks.is_empty():return failure(&"empty_pack")
+		PackRules.store(pack,picks)
+	return success({"item_id":item_id,"choices":PackRules.choices(pack)})
+func reroll_pack(item_id: int) -> Dictionary:
+	if not can_manage():return failure(&"management_locked")
+	var pack: ItemInstance=_pack(item_id)
+	if pack==null or not PackRules.opened(pack):return failure(&"invalid_target")
+	var cost: int=PackRules.reroll_cost(pack)
+	if cost<0:return failure(&"reroll_used")
+	var receipt: String="pack:%d:%d"%[item_id,pack.growth]
+	if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
+	var picks: Array=PackRules.roll(rng,guild.state,pack.kind)
+	if picks.is_empty():return failure(&"empty_pack")
+	ResourceTransaction.spend(guild.state,cost,0,receipt);PackRules.store(pack,picks);pack.growth+=1
+	return success({"item_id":item_id,"choices":picks,"gold_spent":cost})
+func take_pack(item_id: int,index: int) -> Dictionary:
+	if not can_manage():return failure(&"management_locked")
+	var pack: ItemInstance=_pack(item_id)
+	if pack==null or not PackRules.opened(pack):return failure(&"invalid_target")
+	var picks: Array=PackRules.choices(pack)
+	if index<0 or index>=picks.size():return failure(&"invalid_offer")
+	if PackRules.is_unit(pack.kind):
+		if guild_full():return failure(&"guild_full")
+		var member: GuildMemberState=guild.create_member(int(picks[index]));pack.consumed=true
+		return success({"member_id":member.member_id,"unit_type":int(picks[index])})
+	var item: ItemInstance=inventory.give(picks[index]);pack.consumed=true
+	return success({"item_id":item.item_id,"item_kind":picks[index]})
 func execute(action: StringName,options: Dictionary={}) -> Dictionary:
 	var result: Dictionary=_execute(action,options)
 	if result.get("ok",false):guild.clamp_member_hp()
@@ -622,6 +662,9 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 		&"shop_reroll":return shop_reroll()
 		&"buy":return buy(options.get("offer_id",""))
 		&"equip":return equip(options.get("item_id",0),options.get("member_id",""))
+		&"open_pack":return open_pack(options.get("item_id",0))
+		&"pack_reroll":return reroll_pack(options.get("item_id",0))
+		&"pack_take":return take_pack(options.get("item_id",0),int(options.get("index",-1)))
 		&"upgrade":return buy_exp(options.get("member_id",""),1)
 		&"level_up":return level_up(options.get("member_id",""))
 		&"finish":return finish()

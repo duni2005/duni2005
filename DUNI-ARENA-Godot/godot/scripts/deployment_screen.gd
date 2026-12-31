@@ -314,6 +314,9 @@ func _selection_changed(member_id: String) -> void:
 
 func _placement_changed(error: DeploymentRules.Code) -> void:
 	status.text = "배치가 변경되었습니다." if error == DeploymentRules.Code.OK else ArenaUI.reason(DeploymentRules.Code.keys()[error])
+	# More than the sortie limit: a warning pops up too (the status line is easy to miss).
+	if error == DeploymentRules.Code.SORTIE_FULL:
+		ArenaToast.show_text(get_tree(), "출정 가능 수는 %d명입니다" % _sortie_limit())
 	var placed: int=plan.entries().size()
 	if error==DeploymentRules.Code.OK and placed!=tutorial_placed:TutorialEvents.emit("unit_placed",{"count":placed})
 	elif error!=DeploymentRules.Code.OK:TutorialEvents.emit("placement_rejected",{"reason":"deploy_limit" if error==DeploymentRules.Code.SORTIE_FULL else String(DeploymentRules.Code.keys()[error]).to_lower()})

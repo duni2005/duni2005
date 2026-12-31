@@ -31,6 +31,7 @@ static func _combined(a: String,b: String) -> Texture2D:
 		out.blend_rect(part,Rect2i(0,0,86,86),pair[1])
 	return ImageTexture.create_from_image(out)
 static func draw(canvas: CanvasItem,at: Vector2,kind: String,size: float,color: Color) -> void:
+	if PackRules.is_pack(StringName(kind)):PackOpening.draw_pack(canvas,at,size*1.3,StringName(kind),color.a);return
 	var image: Texture2D=texture(kind)
 	if image!=null:
 		canvas.draw_texture_rect(image,Rect2(at-Vector2.ONE*size*.5,Vector2.ONE*size),false,Color(1,1,1,color.a));return

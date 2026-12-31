@@ -380,6 +380,34 @@ func token_shop() -> void:
 	verify(not t.content_action(&"token_shop",{"choice":&"tokenBuy"}).ok and t.guild.state.tokens==29 and t.guild.state.gold==1000,"토큰 구매: ten a visit")
 	var t2:=tower();enter_event(t2,&"tokenShop");t2.guild.state.tokens=5;t2.guild.state.gold=100
 	verify(not t2.content_action(&"token_shop",{"choice":&"tokenBuy"}).ok and t2.guild.state.gold==100 and t2.guild.state.tokens==5,"토큰 구매 needs 400 gold")
+## 꾸러미: 3 units / 4 items of the pack's grade, 새로고침 500 then 1000 gold, one pick uses it up;
+## a unit pack does not open while the guild is full.
+func packs() -> void:
+	groups+=1
+	for kind in PackRules.kinds():verify(ItemCatalog.get_item(kind)!=null and ItemCatalog.get_item(kind).consumable and not kind in ItemCatalog.current(),"pack is a consumable in no pool "+String(kind))
+	var t:=tower();t.guild.state.gold=2000
+	var pack: ItemInstance=t.content.inventory.give(&"unitPack3")
+	var opened: Dictionary=t.content_action(&"open_pack",{"item_id":pack.item_id});var picks: Array=opened.outcome.get("choices",[])
+	verify(opened.ok and picks.size()==3 and picks.all(func(p):return UnitRarity.tier(p)==3) and picks.size()==Dictionary(Array(picks).reduce(func(d,p):d[p]=1;return d,{})).size(),"unit pack: 3 different 희귀 units")
+	verify(t.content_action(&"open_pack",{"item_id":pack.item_id}).outcome.choices==picks,"opening again shows the same choices")
+	verify(t.content_action(&"pack_reroll",{"item_id":pack.item_id}).ok and t.guild.state.gold==1500,"first 새로고침 costs 500")
+	verify(t.content_action(&"pack_reroll",{"item_id":pack.item_id}).ok and t.guild.state.gold==500,"second 새로고침 costs 1000")
+	verify(t.content_action(&"pack_reroll",{"item_id":pack.item_id}).code==&"reroll_used" and t.guild.state.gold==500,"no third 새로고침")
+	var count: int=t.guild.roster_count();var want: int=PackRules.choices(pack)[1]
+	var took: Dictionary=t.content_action(&"pack_take",{"item_id":pack.item_id,"index":1})
+	verify(took.ok and pack.consumed and t.guild.roster_count()==count+1 and t.guild.get_member(took.outcome.member_id).unit_type_id==want,"the picked unit joins and the pack is used")
+	verify(not t.content_action(&"pack_take",{"item_id":pack.item_id,"index":0}).ok,"a used pack gives nothing more")
+	# Guild full: the pack stays closed.
+	var full: ItemInstance=t.content.inventory.give(&"unitPack1")
+	while not t.content.guild_full():t.guild.create_member(CharacterCatalog.playable()[0])
+	verify(t.content_action(&"open_pack",{"item_id":full.item_id}).code==&"guild_full" and not PackRules.opened(full) and not full.consumed,"full guild: the unit pack is not used")
+	# Item pack: 4 different items of its grade.
+	var items: ItemInstance=t.content.inventory.give(&"itemPack_epic")
+	var shown: Array=t.content_action(&"open_pack",{"item_id":items.item_id}).outcome.choices
+	verify(shown.size()==4 and shown.all(func(k):return ItemCatalog.grade_of(k)==&"epic"),"item pack: 4 영웅 items")
+	var before: int=t.guild.state.inventory.size();var got: Dictionary=t.content_action(&"pack_take",{"item_id":items.item_id,"index":3})
+	verify(got.ok and items.consumed and t.guild.state.inventory.size()==before+1 and got.outcome.item_kind==shown[3],"the picked item goes to the bag")
+	verify(not t.content_action(&"equip",{"item_id":t.content.inventory.give(&"itemPack_rare").item_id,"member_id":t.guild.all_members()[0].member_id}).ok,"a pack is not equipped")
 func blacksmith() -> void:
 	groups+=1
 	verify(ItemCatalog.POOLS[&"common"].all(func(k):return ItemCatalog.get_item(k).consumable or ItemCatalog.get_item(k).gold_price==100),"일반 items 100")
@@ -600,6 +628,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")
