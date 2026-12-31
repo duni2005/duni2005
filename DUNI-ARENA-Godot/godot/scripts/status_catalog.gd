@@ -140,6 +140,8 @@ const ENTRIES = {
 	&"tank_flame":["화염 포탄 준비", &"unique", "dragonHeart", "다음 포탄이 화염 포탄이 된다."],
 	&"vigor_totem":["활력 토템", &"item", "vigorTotem", "5초마다 주변 아군 HP를 회복시킨다."],
 	&"charge_totem":["충전 토템", &"item", "chargeTotem", "4초마다 주변 아군의 궁극기를 충전한다."],
+	&"potion_green":["초록 약물", &"debuff", "potion_green", "마녀 오두막에서 마신 약물이다. 최대 HP +500을 얻고 공격력 -30%가 된다. (영구 · 승급해도 남는다)"],
+	&"potion_red":["붉은 약물", &"debuff", "potion_red", "마녀 오두막에서 마신 약물이다. 공격력 +25%를 얻고 받는 피해 +30%가 된다. (영구 · 승급해도 남는다)"],
 	&"kill_growth":["처치 성장", &"item", "fang", "처치할 때마다 공격력이 영구히 오른다."],
 	&"opening_awl":["개전 송곳", &"item", "thickAwl", "전투 시작 시 송곳을 던져 맞은 적을 기절시킨다."],
 	&"phoenix":["불사조의 깃털", &"item", "phoenixFeather", "전투당 1회, 쓰러지면 HP 40%로 부활하고 2초 무적."],
@@ -370,6 +372,11 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 				&"command_flag":add.call(&"card_command_flag", "HP +%d%%" % roundi(StrategyCardCatalog.get_card(&"command_flag").amount * 100))
 				&"lunchbox":add.call(&"card_lunchbox", "승리 시")
 				&"rally":add.call(&"card_rally")
+	# 마녀 오두막 약물 (영구)
+	if stats != null:
+		for key in ["green", "red"]:
+			var n: int = int(stats.potions.get(key, 0))
+			if n > 0:add.call(StringName("potion_" + key), "×%d" % n if n > 1 else "영구")
 	# 아이템
 	if stats != null:
 		if stats.vigor_totem_count > 0:add.call(&"vigor_totem", "×%d" % stats.vigor_totem_count)

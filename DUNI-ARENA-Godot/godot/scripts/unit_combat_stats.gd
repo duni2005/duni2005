@@ -16,6 +16,10 @@ var crit_damage: float = UnitStatTable.CRIT_DAMAGE
 ## Special stats: healing received, ultimate damage %, and bonuses per element / damage tag
 ## (UnitStatTable.ELEMENTS, DAMAGE_TAGS); healing_power is healing given.
 var healing_received: float = 1
+## 받는 피해 multiplier (붉은 약물).
+var damage_taken: float = 1
+## 마녀 오두막 약물 the member drank ("green" / "red" -> count), for its status rows.
+var potions: Dictionary = {}
 var ult_damage: float = 1
 ## 소환수: its summons' damage and HP scale with these (CharacterCombat.summon_stats).
 var summon_damage: float = 1

@@ -28,10 +28,19 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	stats.max_hp+=SynergyCatalog.mana_hp(inventory.run,member.member_id) if inventory.run!=null else 0.0
 	# 무시무시한 괴물 (몬스터): max HP from this run's kills.
 	stats.max_hp+=SynergyCatalog.monster_hp(inventory.run,member.member_id) if inventory.run!=null else 0.0
+	# 마녀 오두막: 초록 약물 (최대 HP +500, 공격력 -30%) and 붉은 약물 (공격력 +25%, 받는 피해 +30%).
+	var green: int=int(member.potions.get("green",0));var red: int=int(member.potions.get("red",0))
+	stats.max_hp+=GREEN_HP*green
 	stats.max_hp=floorf(stats.max_hp+.5)
 	stats.equipment_attack_without_growth=stats.attack
 	stats.attack*=1+member.fang_kills*stats.fang_rate()
+	stats.attack*=pow(1-GREEN_ATTACK,green)*pow(1+RED_ATTACK,red)
+	stats.damage_taken*=pow(1+RED_TAKEN,red);stats.potions=member.potions.duplicate()
 	return stats
+const GREEN_HP: float = 500
+const GREEN_ATTACK: float = .3
+const RED_ATTACK: float = .25
+const RED_TAKEN: float = .3
 static func equipment_limit(member: GuildMemberState) -> int:return 2+clampi(member.stars,0,GrowthRules.MAX_STARS)+level_slots(member.level)
 ## Item slots a level adds (0.99.8 balance layer): +1 at Lv.10 and +1 more at Lv.20.
 const SLOT_LEVELS: Array[int] = [10, 20]

@@ -198,6 +198,7 @@ func ensure_event(node: RoomState) -> void:
 		# The blessing is offered only to a party that arrives with faith.
 		&"gambler":event.choices=[&"leave"]
 		&"mushroom":event.choices=[&"eat",&"leave"]
+		&"witchHut":event.choices=[&"green",&"red"]
 		&"abandonedShop":
 			var pick: int=posmod(hash("%s/%s"%[guild.state.run_id,node.room_id]),ABANDONED_OFFERS.size()) if pvp() else rng.randi_range(0,ABANDONED_OFFERS.size()-1)
 			event.choices.assign(ABANDONED_OFFERS[pick])
@@ -554,7 +555,8 @@ func gamble(choice: StringName) -> Dictionary:
 		if payout>0:outcome["gold"]=payout
 	e.outcome[String(choice)]=outcome.duplicate(true);e.outcome["last"]=String(choice);e.purchases[String(choice)]=played+1
 	return success(outcome)
-func event(choice: StringName) -> Dictionary:
+## `member_id`: the unit that drinks a 마녀 오두막 약물.
+func event(choice: StringName,member_id: String="") -> Dictionary:
 	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().cleared or room().event==null or room().event.resolved:return failure(&"wrong_event")
 	var e: EventState=room().event;var outcome: Dictionary={"choice":choice}
 	if not choice in e.choices:return failure(&"invalid_choice")
@@ -585,6 +587,15 @@ func event(choice: StringName) -> Dictionary:
 		if choice==&"eat":
 			if not inventory.valid():return failure(&"invalid_inventory")
 			outcome.merge(mushroom_eat(),true)
+	elif e.event_type==&"witchHut":
+		var member: GuildMemberState=guild.get_member(member_id)
+		if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")
+		var before: float=guild.member_max_hp(member)
+		var potions: Dictionary=member.potions.duplicate();potions[String(choice)]=int(potions.get(String(choice),0))+1;member.potions=potions
+		# 초록 약물's 최대 HP comes with as much HP; a fallen unit stays down.
+		var after: float=guild.member_max_hp(member)
+		if member.is_alive():member.current_hp=clampf(member.current_hp+maxf(0,after-before),1,after)
+		outcome["member_id"]=member_id;outcome["unit_type"]=member.unit_type_id
 	elif e.event_type==&"supply":
 		match choice:
 			&"heal":guild.state.player_hp+=10
@@ -598,7 +609,7 @@ func event(choice: StringName) -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
-	return completion(choice,outcome,e.event_type==&"hotSpring" or choice==&"eat")
+	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:
@@ -641,6 +652,8 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 	var gear: Array=[]
 	for other in members.slice(1):
 		for item in inventory.equipped(other.member_id):item.equipped_to_member_id="";gear.append(item)
+		# 마녀 오두막 약물 stay through 승급: a material's pass to the promoted unit.
+		for key in other.potions:lead.potions[key]=int(lead.potions.get(key,0))+int(other.potions[key])
 		guild.state.guild_members.erase(other.member_id)
 		guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=other.member_id)
 	lead.stars+=1;lead.total_exp=total_exp
@@ -714,7 +727,7 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 		&"level_up":return level_up(options.get("member_id",""))
 		&"finish":return finish()
 		&"rest":return rest(options.get("choice",&""),options.get("members",[]))
-		&"event":return event(options.get("choice",&""))
+		&"event":return event(options.get("choice",&""),options.get("member_id",""))
 		&"token_shop":return token_shop(options.get("choice",&""),options.get("member_id",""))
 		&"enhance":return blacksmith_enhance(options.get("item_id",0))
 		&"pick_reward":return pick_reward(options.get("kind",&""))

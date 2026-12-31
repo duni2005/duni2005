@@ -436,6 +436,36 @@ func mushroom() -> void:
 	var gold: int=t.guild.state.gold
 	verify(t.content_action(&"event",{"choice":&"leave"}).ok and t.guild.state.tower.phase==&"route" and t.current_room().cleared and t.guild.state.gold==gold,"leaving goes to the map with nothing")
 	verify(t.select_room(t.current_room().room_id)!=TowerNavigationPolicy.Code.OK or t.guild.state.tower.phase==&"cleared","the room cannot be played again")
+## 마녀 오두막: a 약물 for one picked unit, permanent and kept through 승급 and saves.
+func witch_hut() -> void:
+	groups+=1
+	for choice in [&"green",&"red"]:
+		var t:=TowerController.new();t.new_run(5,73);enter_event(t,&"witchHut");var e: EventState=t.current_room().event
+		verify(e!=null and Array(e.choices)==[&"green",&"red"],"two potions")
+		var m: GuildMemberState=t.guild.living_members()[0];var before: UnitCombatStats=t.guild.member_stats(m);var hp: float=m.current_hp
+		verify(not t.content_action(&"event",{"choice":choice}).ok,"a potion needs a unit")
+		var r: Dictionary=t.content_action(&"event",{"choice":choice,"member_id":m.member_id});var after: UnitCombatStats=t.guild.member_stats(m)
+		verify(r.ok and t.guild.state.tower.phase==&"content_result" and t.current_room().cleared and int(m.potions.get(String(choice),0))==1,"the unit drinks it, the room shows its result")
+		if choice==&"green":
+			verify(after.max_hp==before.max_hp+500 and is_equal_approx(after.attack,before.attack*.7) and m.current_hp==hp+500,"초록 약물: 최대 HP +500 (with the HP), 공격력 -30%")
+		else:
+			verify(after.max_hp==before.max_hp and is_equal_approx(after.attack,before.attack*1.25) and is_equal_approx(after.damage_taken,1.3),"붉은 약물: 공격력 +25%, 받는 피해 +30%")
+		verify(StatusCatalog.collect(m,after).any(func(row):return row.key==StringName("potion_"+String(choice))),"shown as a status")
+		var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"witch",1).document))
+		var back: SaveLoadResult=SaveSnapshotLoader.restore(doc)
+		verify(back.ok() and int(back.run.guild_members[m.member_id].potions.get(String(choice),0))==1,"saved and loaded")
+		doc.schema_version=20
+		for member in doc.run.guild_members:member.erase("potions")
+		verify(SaveSnapshotLoader.restore(doc).ok(),"a v20 save loads without potions")
+	# 승급: the lead keeps its potion and gets the materials'.
+	var t:=tower();t.guild.state.gold=10000
+	var members: Array=[t.guild.all_members()[0],t.guild.create_member(t.guild.all_members()[0].unit_type_id),t.guild.create_member(t.guild.all_members()[0].unit_type_id)]
+	members[0].potions={"green":1};members[2].potions={"red":1}
+	var r: Dictionary=t.content_action(&"promote",{"member_id":members[0].member_id,"materials":[members[1].member_id,members[2].member_id]})
+	verify(r.ok and members[0].potions=={"green":1,"red":1},"promotion keeps every potion")
+	# 붉은 약물 in battle: the unit takes 30% more.
+	var stats: UnitCombatStats=t.guild.member_stats(members[0])
+	verify(is_equal_approx(stats.damage_taken,1.3),"받는 피해 on the battle stats")
 ## 버려진 상점: one of seven pairs on entry, the same pair for every player of a 대전.
 func abandoned_shop() -> void:
 	groups+=1
@@ -677,6 +707,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

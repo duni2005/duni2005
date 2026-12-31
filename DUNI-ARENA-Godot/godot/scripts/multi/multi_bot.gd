@@ -112,6 +112,12 @@ func _event(c: TowerController, event: EventState) -> void:
 			var result: Dictionary = c.content_action(&"event", {"choice": event.choices[0]})
 			for id in result.get("outcome", {}).get("items", []):
 				if c.content_action(&"open_pack", {"item_id": id}).ok:c.content_action(&"pack_take", {"item_id": id, "index": 0})
+		# 마녀 오두막: 초록 약물 for its sturdiest unit.
+		&"witchHut":
+			var members: Array = c.guild.living_members().filter(func(m):return not GuildManager.is_tower(m))
+			if members.is_empty():members = c.guild.all_members().filter(func(m):return not GuildManager.is_tower(m))
+			members.sort_custom(func(a, b):return c.guild.member_max_hp(a) > c.guild.member_max_hp(b))
+			if not members.is_empty():c.content_action(&"event", {"choice": &"green", "member_id": members[0].member_id})
 		&"hotSpring":
 			c.content_action(&"event", {"choice": &"lottery" if state.gold - TowerContentService.HOT_SPRING_COST >= GOLD_RESERVE else &"bathe"})
 		_:

@@ -46,3 +46,5 @@ func is_alive() -> bool:
 	return is_finite(current_hp) and current_hp > 0.0
 
 var fang_kills: int = 0 # web fangKills, permanent run-local equipment growth
+## 마녀 오두막 약물 this unit drank, "green" / "red" -> count. Permanent; kept through 승급.
+var potions: Dictionary = {}
