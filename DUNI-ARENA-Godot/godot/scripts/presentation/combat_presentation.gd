@@ -564,6 +564,10 @@ func advance(delta: float) -> void:
 				if trail.is_empty() or Vector2(trail[-1]).distance_to(projectile.position)>1:trail.append(projectile.position)
 				if trail.size()>10:trail.pop_front()
 				if projectile.metadata.get("ultimate",false) and is_instance_valid(projectile.source):particles.burst(projectile.position,AttackVisuals.ink(projectile.source.data.type_id),1,90,projectile.velocity.angle()+PI,"spark")
+				# 파우더: its feathers shed little stars as they fly (the golden ones most).
+				if projectile.kind in ["powFeather","powReturn","powGold"]:
+					var star_tint: Color=Color("fff2c0") if projectile.kind=="powGold" else Color("dfe8ff")
+					if randf()<(.35 if projectile.kind=="powFeather" else .8):particles.burst(projectile.position+Vector2(randf_range(-12,12),randf_range(-12,12)),star_tint,1,50,projectile.velocity.angle()+PI+randf_range(-.6,.6),"mote")
 				projectile_trails[projectile.projectile_id]=trail
 			for id in projectile_trails.keys():
 				if not live_ids.has(id):projectile_trails.erase(id);projectile_origins.erase(id)
@@ -1400,6 +1404,19 @@ func advance(delta: float) -> void:
 						var br: float=float(e.metadata.get("radius",120))
 						add_effect("hero_shock",e.point,Color("ffe08a"),br*1.1,.5);add_effect("slime_ring",e.point,Color("fff4d1"),br*.9,.4)
 						particles.burst(e.point,Color("fff0a8"),18,br*3,0,"spark",true);camera.impact(9,e.point)
+				"powder_drop":
+					# A feather settles on the ground with a soft puff.
+					particles.burst(e.point,Color("e8e0f4"),4,70,-PI*.5,"mote",true)
+				"powder_lift":
+					particles.burst(e.point,Color("cfe0ff"),10,120,-PI*.5,"mote",true);add_effect("heal",e.point,Color("cfe0ff"),50,.6)
+				"powder_catch":
+					# A feather comes home: a burst of moonlight.
+					particles.burst(e.point,Color("cfe0ff"),6,140,0,"spark",true);add_effect("slime_ring",e.point,Color("dfe8ff"),40,.25)
+				"powder_gather":
+					add_effect("heal",e.point,Color("cfe0ff"),80,.9);particles.burst(e.point,Color("fff2c0"),12,90,-PI*.5,"mote",true)
+					if use_shader_fx:shader_fx.shock(e.point,110,.35,Color("cfe0ff"))
+				"powder_volley":
+					particles.burst(e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*30,Color("ffd55a"),5,220,float(e.metadata.get("angle",0)),"spark",true)
 				"moo_dig":
 					# 파고들기: it burrows in, throwing up earth and dust.
 					particles.burst(e.point,Color("6a4a32"),16,260,-PI*.5,"shard",true);particles.burst(e.point,Color("8a7260"),10,160,-PI*.5,"smoke",true)
@@ -1943,6 +1960,8 @@ func _draw_battle() -> void:
 	if not battle.finished:ChansolFx.draw(self,battle,parent_transform)
 	# 파고들기 · 광합성 (무): the running mound and the column of sunlight.
 	if not battle.finished:RadishFx.draw(self,battle,parent_transform)
+	# 수리 깃 · 월광 폭풍 (파우더): the feathers on the ground, the rise, the moonlight.
+	if not battle.finished:PowderFx.draw(self,battle,parent_transform)
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)

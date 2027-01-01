@@ -39,6 +39,6 @@ func blade(origin: Vector2, offset: float = 0) -> Array[Vector2]:
 func options(origin: Vector2) -> Dictionary:
 	var out: Dictionary = {"attack_token": attack_id, "angle": angle, "impulse": impulse, "hidden_launch": hidden_launch, "attack_origin": origin}
 	# The damage instance (UnitStatTable) this attack carries.
-	for key in ["dmg", "dmg_type"]:
+	for key in ["dmg", "dmg_type", "shield_factor"]:
 		if metadata.has(key):out[key] = metadata[key]
 	return out

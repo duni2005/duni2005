@@ -183,8 +183,10 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 		executed=threshold>0 and amount>target.shield_hp and target.current_hp-maxf(0,amount-target.shield_hp)<=target.max_hp*threshold+1e-7
 		if CharacterLifecycle.intercept_lethal(target,maxf(0,amount-target.shield_hp),executed):out.avoided=true;return complete(source,target,out)
 	out.resolved_damage = amount
-	out.shield_absorbed = StrategyEffects.absorb(target, amount)
-	out.hp_damage = target.receive_damage(target.current_hp if executed else amount-out.shield_absorbed,source,true)
+	# shield_factor (파우더's 수리 깃): the part that lands on a shield counts that many times.
+	var shield_x: float = maxf(1.0, float(options.get("shield_factor", 1.0)))
+	out.shield_absorbed = StrategyEffects.absorb(target, amount*shield_x)
+	out.hp_damage = target.receive_damage(target.current_hp if executed else maxf(0.0, amount-out.shield_absorbed/shield_x),source,true)
 	# 공허의 활 (금단의 장비): at or under VOID_BOW_HP of its HP the bearer dies at once.
 	if target.alive and out.hp_damage>0 and battle.full_characters_enabled and target.current_hp<=target.max_hp*ItemTuning.VOID_BOW_HP and ItemEffects.has(target,&"voidBow"):
 		ItemEffects.proc(target,&"voidBow");out.hp_damage+=target.receive_damage(target.current_hp,source,true)

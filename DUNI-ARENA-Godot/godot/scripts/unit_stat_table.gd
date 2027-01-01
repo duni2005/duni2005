@@ -130,6 +130,7 @@ const STATS = {
 	"watch_tower":[&"magic", 34, 10, 10, 40, 40],
 	"chansol":[&"physical", 70, 12, 8, 34, 10],
 	"radish":[&"physical", 80, 10, 5, 26, 10],
+	"powder":[&"magic", 30, 0, 15, 10, 40],
 }
 
 const DAMAGE = {
@@ -436,6 +437,10 @@ const DAMAGE = {
 	"watch_tower":{
 		&"basic":[&"basic", &"physical", 0, 1.8, [&"dark", &"projectile"], "감시 포탄 (후열)"],
 		&"beam":[&"basic", &"magic", 0, 0.14, [&"dot", &"light"], "감시 광선 (앞열 · 0.25초마다)"]},
+	"powder":{
+		&"basic":[&"basic", &"magic", 8, 0.7, [&"wind", &"projectile"], "수리 깃 (보호막에 2배)"],
+		&"recall":[&"ultimate", &"magic", 3, 0.15, [&"projectile"], "월광 폭풍 (돌아오는 깃털)"],
+		&"storm":[&"ultimate", &"magic", 6, 0.35, [&"projectile"], "월광 폭풍 (황금 깃털, 5 + 월광 1당 2발)"]},
 	"radish":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"area"], "파고들기 (맞은 적 도발 3초)"]},
 	"chansol":{

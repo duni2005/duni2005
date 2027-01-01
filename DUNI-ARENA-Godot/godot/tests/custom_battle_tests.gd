@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==98 and CharacterCatalog.playable().size()==83,"98 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==99 and CharacterCatalog.playable().size()==84,"99 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==98,"all 98 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==99,"all 99 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==83,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==84,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3046,6 +3046,47 @@ func synergy_more(tree: SceneTree) -> void:
 	KnockbackController.apply(mz,Vector2(600,0),ma)
 	verify(mz.knockback_velocity.length()<1,"무 takes no knockback")
 	m2.queue_free()
+	# 파우더 (0.116.250): 수리 깃 pierces, hits shields twice as hard and stays on the ground;
+	# 월광 폭풍 calls the feathers back (1 월광 each), then sprays 5 + 2 per 월광 golden feathers.
+	var pb:=duel(tree,[[CharacterCatalog.POWDER,0,Vector2(200,400)],[0,1,Vector2(420,400)],[0,1,Vector2(500,400)]]);pb.started=true
+	var pow: BattleUnit=pb.units[0];var powf: Array=pb.units.slice(1)
+	for f in powf:f.defense_cooldown=99;f.parry_cooldown=99;f.evade_remaining=0
+	var pshield: BattleUnit=powf[0];pshield.shield_hp=500;pshield.shield_remaining=9
+	var pout: DamageOutcome=pb.damage_resolver.resolve(pow,pshield,40,{"dmg":&"basic","critical":false,"impulse":0,"shield_factor":2.0})
+	verify(is_equal_approx(pout.shield_absorbed,pout.resolved_damage*2) and pout.hp_damage==0,"수리 깃: a shield takes twice the damage")
+	pshield.shield_hp=10;pout=pb.damage_resolver.resolve(pow,pshield,40,{"dmg":&"basic","critical":false,"impulse":0,"shield_factor":2.0})
+	verify(is_equal_approx(pout.shield_absorbed,10) and is_equal_approx(pout.hp_damage,pout.resolved_damage-5),"…a small shield breaks for half as much of the hit")
+	pshield.shield_hp=0;pshield.shield_remaining=0
+	for f in powf:f.max_hp=9999;f.current_hp=9999
+	# It only does what the test asks (no attacks or ultimates of its own), and lives through it.
+	pow.max_hp=9999;pow.current_hp=9999;pow.stun_remaining=99;pow.ultimate_gauge=0
+	pow.combat.aim_angle=0;var pc0: int=pb.projectiles.size();pow.ability.release_basic(pow)
+	var pfeather: BattleProjectile=pb.projectiles[pc0]
+	verify(pfeather.kind=="powFeather" and pfeather.piercing and float(pfeather.metadata.get("shield_factor",1))==2.0,"수리 깃: a piercing feather")
+	for i in range(90):
+		if not pfeather.live:break
+		pb.simulate(1.0/60)
+	var pland: Array=PowderAbility.feathers(pow)
+	verify(powf[0].current_hp<9999 and powf[1].current_hp<9999 and pland.size()==1 and absf(float(pland[0][0])-(200+PowderAbility.FLIGHT))<60,"…pierces both enemies in a line and lies on the ground at the end of its flight")
+	var pfs: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"basic");var prs: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"recall");var pss: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"storm")
+	verify(pfs.kind==&"magic" and [&"projectile",&"wind"].all(func(x):return x in pfs.tags) and prs.skill==&"ultimate" and &"projectile" in prs.tags and pss.skill==&"ultimate" and pss.kind==&"magic","수리 깃 projectile · magic · wind; 월광 폭풍 projectile · magic (ultimate)")
+	pow.character_specific_state["powFeathers"]=[[700.0,300.0,0.0],[700.0,500.0,0.0],[760.0,400.0,0.0]]
+	for i in range(12):PowderAbility.new()._drop(pow,Vector2(900,600),0)
+	verify(PowderAbility.feathers(pow).size()==PowderAbility.MAX_FEATHERS and float(PowderAbility.feathers(pow)[0][0])==900.0,"…at most 10 feathers lie on the ground (the oldest go first)")
+	pow.character_specific_state["powFeathers"]=[[700.0,300.0,0.0],[700.0,500.0,0.0],[760.0,400.0,0.0]]
+	var pcast: Dictionary={"angle":0.0};var pgold0: int=-1;var pdone: bool=false;var pmoon: int=0
+	for i in range(60*8):
+		pb.ultimate_actor=pow;pdone=pow.ability.release_ultimate(pow,pcast,1.0/60);pb.ultimate_actor=null
+		if str(pcast.get("phase",""))=="gather":pmoon=PowderAbility.moon(pow)
+		if pgold0<0 and str(pcast.get("phase",""))=="storm":pgold0=pb.projectiles.filter(func(p):return p.source==pow and p.kind=="powGold").size()
+		if pdone:break
+		pb.simulate(1.0/60)
+	var pgold: int=int(pcast.get("fired",0))
+	verify(pmoon==3 and PowderAbility.feathers(pow).is_empty(),"월광 폭풍: the 3 feathers fly home (3 월광)")
+	verify(pdone and pgold==PowderAbility.BASE+PowderAbility.PER_MOON*3 and PowderAbility.moon(pow)==0,"…then 5 + 2 per 월광 = 11 golden feathers, and the 월광 is spent")
+	verify(UnitRarity.label(CharacterCatalog.POWDER)=="전설" and UnitRole.of(CharacterCatalog.POWDER)==UnitRole.MD and [SynergyCatalog.WATCHER,SynergyCatalog.COMPANION,SynergyCatalog.ULTIMATE].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.POWDER)),"파우더: 전설 · 감시자 · 동료 · 궁극의 힘, 마법 딜러")
+	verify(not CharacterCatalog.POWDER in WeaponDrop.HOLDERS and not CharacterCatalog.POWDER in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/98.png"),"파우더 holds no weapon; its icon is in place")
+	pb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -3145,7 +3186,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var ud: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.ULTIMATE]
 	var saved_tiers: Dictionary=g.synergy_tiers[0].duplicate()
 	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:1};var mage: BattleUnit=g.units[0];var bolt_type: int=mage.data.type_id
-	verify(ud.units==[20] and ud.steps==[2,4,6] and SynergyCatalog.ULTIMATE in SynergyCatalog.of(20),"궁극의 힘: 번개 마법사, steps 2 / 4 / 6")
+	verify(ud.units==[20,98] and ud.steps==[2,4,6] and SynergyCatalog.ULTIMATE in SynergyCatalog.of(20),"궁극의 힘: 번개 마법사 · 파우더, steps 2 / 4 / 6")
 	var ult_spec: Dictionary={"tags":[],"kind":&"magic","skill":&"ultimate"}
 	verify(SynergyCatalog.flat_points(mage,ult_spec).x==15 and SynergyCatalog.flat_points(mage,{"tags":[],"kind":&"magic","skill":&"basic"}).x==0,"궁극의 힘 2: every ally's ultimate +15, not its basic attack")
 	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:3}
