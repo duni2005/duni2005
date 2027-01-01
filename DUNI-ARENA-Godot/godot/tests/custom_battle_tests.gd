@@ -3110,6 +3110,15 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(SynergyCatalog.flat_points(mage,ult_spec).x==15 and SynergyCatalog.flat_points(mage,{"tags":[],"kind":&"magic","skill":&"basic"}).x==0,"궁극의 힘 2: every ally's ultimate +15, not its basic attack")
 	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:3}
 	verify(SynergyCatalog.flat_points(mage,ult_spec).x==130 and bolt_type!=20,"궁극의 힘 6: ultimate +130 for other allies")
+	# 수호: 5 s shields (50 / 70 at 2), and 신성한 수호 +5% damage while a shield holds.
+	var gd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.GUARD]
+	verify(gd.units==[55] and gd.ally==[50,90,190] and gd.own==[70,130,290] and SynergyCatalog.GUARD in SynergyCatalog.of(55),"수호: 승려, shields 50 / 90 / 190, 수호 units 70 / 130 / 290")
+	g.synergy_tiers[0]={SynergyCatalog.GUARD:1};var before_shield: float=mage.shield_hp;mage.shield_hp=0
+	var unshielded: float=SynergyCatalog.damage_factor(mage,{"tags":[],"skill":&"basic"})
+	SynergyCatalog.guard_shields(g,0)
+	verify(is_equal_approx(mage.shield_hp,50) and mage.shield_remaining>=5.0,"수호 2: every ally gets shield 50 for 5 s")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(mage,{"tags":[],"skill":&"basic"}),unshielded*1.05),"신성한 수호: +5% while shielded")
+	mage.shield_hp=before_shield
 	g.synergy_tiers[0]=saved_tiers
 	var md: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MONSTER]
 	verify(md.steps==[2,4,7,10] and md.attack==[.15,.35,.80,1.55] and md.leap_stun==[.5,.8,1.5,3.0] and is_equal_approx(float(md.lost[3])*200,2.5),"몬스터: 2 / 4 / 7 / 10, 공격력 15 / 35 / 80 / 155%, 2%당 0.3 / 0.6 / 1.2 / 2.5%, 기절 0.5 / 0.8 / 1.5 / 3초")
@@ -3779,7 +3788,7 @@ func red_hunter(tree: SceneTree) -> void:
 ## 0.99.63: 승려; 타겟팅 attacks home in and cannot be dodged.
 func monk(tree: SceneTree) -> void:
 	var k: int=CharacterCatalog.MONK
-	verify(CharacterCatalog.all()[k].display_name=="승려" and UnitRarity.tier(k)==2 and SynergyCatalog.of(k)==[SynergyCatalog.JET,SynergyCatalog.BLAZE] and TacticalMind.guards(CharacterCatalog.all()[k]),"승려: 고급, 신도 · 타오르는 힘, 엄호형")
+	verify(CharacterCatalog.all()[k].display_name=="승려" and UnitRarity.tier(k)==2 and SynergyCatalog.of(k)==[SynergyCatalog.JET,SynergyCatalog.BLAZE,SynergyCatalog.GUARD] and TacticalMind.guards(CharacterCatalog.all()[k]),"승려: 고급, 신도 · 타오르는 힘 · 수호, 엄호형")
 	var tags: Array=UnitStatTable.spec(k,&"basic").tags
 	verify(tags.has(&"projectile") and tags.has(&"fire") and tags.has(&"targeting") and UnitStatTable.spec(k,&"basic").kind==&"physical" and UnitStatTable.spec(k,&"ult").tags.has(&"area"),"불의 구: 물리 · 투사체 · 화염 · 타겟팅; 업화의 가호 범위")
 	# 타겟팅: no dodge, even with an evade window open.

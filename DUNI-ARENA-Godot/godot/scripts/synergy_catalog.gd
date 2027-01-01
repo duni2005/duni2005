@@ -45,6 +45,7 @@ const SQUAD: StringName = &"squad"
 const FROST: StringName = &"frost"
 const MONSTER: StringName = &"monster"
 const ULTIMATE: StringName = &"ultimate"
+const GUARD: StringName = &"guard"
 const RESOLVE: StringName = &"resolve"
 const MARKSMAN: StringName = &"marksman"
 const SPARK: StringName = &"spark"
@@ -159,6 +160,8 @@ const DEFS = {
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
 	ULTIMATE: {"name": "궁극의 힘", "glyph": "궁", "color": Color("b07cff"), "units": [20], "steps": [2, 4, 6], "effect": &"tag", "tag": &"ultimate", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "모든 아군의 궁극기 피해가 증가합니다. 궁극의 힘 유닛은 더 많이 증가합니다.", "later": ""},
+	GUARD: {"name": "수호", "glyph": "수", "color": Color("ffe08a"), "units": [55], "steps": [2, 4, 6], "effect": &"guard", "ally": [50, 90, 190], "own": [70, 130, 290], "holy": [.05, .10, .30],
+		"text": "모든 아군이 전투 시작 시(후퇴했던 전투 제외)와 터닝포인트가 끝날 때마다 5초 동안 보호막을 얻습니다. 수호 유닛은 더 많이 얻습니다.\n신성한 수호: 보호막이 있는 아군은 공격력이 증가합니다.", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29, 90, 96], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
@@ -195,7 +198,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ULTIMATE, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ULTIMATE, GUARD, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -281,6 +284,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
+		&"guard":return "보호막 %d / %s 보호막 %d · 신성한 수호 공격력 +%d%%" % [int(d.ally[i]), d.name, int(d.own[i]), roundi(d.holy[i] * 100)]
 		&"flare":
 			var text: String = "%s 물리 · 마법 +%d" % [d.name, int(d.stat[i])]
 			if float(d.blast[i]) > 1:text += " · 화려한 퇴장 피해 +%d%% · 범위 +%d%%" % [roundi((float(d.blast[i]) - 1) * 100), roundi((float(d.radius[i]) / float(d.radius[0]) - 1) * 100)]
@@ -324,6 +328,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 				if u.data.type_id == CharacterCatalog.CHANSOL:u.set_state("solStart", 1.0)
 		if active.has(MARKSMAN) and first:battle.synergy_counts["suppress_%d" % team] = SUPPRESS_DELAY
 		if active.has(MONSTER) and first:battle.synergy_counts["monster_start_%d" % team] = SUPPRESS_DELAY
+		if active.has(GUARD) and first:battle.synergy_counts["guard_start_%d" % team] = SUPPRESS_DELAY
 		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0
 		if active.has(GLADIATOR) and g != null and first:_crown_king(battle, units, int(active[GLADIATOR]), team)
 		if active.has(BOOM):
@@ -440,6 +445,8 @@ static func damage_factor(source, spec: Dictionary) -> float:
 	var factor: float = 1
 	# 도시의 영웅 시민들의 응원: its own units, per guild unit left waiting.
 	if active.has(CITY) and CITY in of(source.data.type_id):factor *= 1 + CITY_CHEER * int(source.battle.synergy_waiting.get(source.team, 0))
+	# 수호 신성한 수호: every ally while it holds a shield.
+	if active.has(GUARD) and source.shield_hp > 0:factor *= 1 + float(DEFS[GUARD].holy[int(active[GUARD]) - 1])
 	# 몬스터: its own units, by the HP they have lost.
 	if active.has(MONSTER) and MONSTER in of(source.data.type_id):
 		var d: Dictionary = DEFS[MONSTER];var i: int = int(active[MONSTER]) - 1
@@ -837,9 +844,24 @@ static func _suppressions(battle, delta: float) -> void:
 		battle.synergy_counts.erase(key);var team: int = int(String(key).trim_prefix("suppress_"))
 		_suppress(battle, team, int(battle.synergy_tiers.get(team, {}).get(MARKSMAN, 1)))
 	for key in battle.synergy_counts.keys():
+		if not String(key).begins_with("guard_start_"):continue
+		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
+		if float(battle.synergy_counts[key]) <= 0:battle.synergy_counts.erase(key);guard_shields(battle, int(String(key).trim_prefix("guard_start_")))
+	for key in battle.synergy_counts.keys():
 		if not String(key).begins_with("monster_start_"):continue
 		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
 		if float(battle.synergy_counts[key]) <= 0:battle.synergy_counts.erase(key);monster_leap(battle, int(String(key).trim_prefix("monster_start_")))
+## 수호: every ally on `team` gets a GUARD_TIME s shield (수호 units more), at the start and when a
+## 터닝포인트 ends.
+const GUARD_TIME: float = 5.0
+static func guard_shields(battle, team: int) -> void:
+	var step: int = int(battle.synergy_tiers.get(team, {}).get(GUARD, 0))
+	if step <= 0:return
+	var actors: Array = []
+	for u in battle.units:
+		if u.team != team or not u.alive or u.unavailable():continue
+		u.shield_hp += float(_share(GUARD, step, u));u.shield_remaining = maxf(u.shield_remaining, GUARD_TIME);actors.append(u.actor_id())
+	if not actors.is_empty():battle.emit_combat_event(&"guard_shield", Vector2.ZERO, {"team": team, "actors": actors})
 static func _suppress(battle, team: int, step: int) -> void:
 	var best = null;var best_score: float = -1
 	for e in battle.units:

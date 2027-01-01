@@ -1083,6 +1083,13 @@ func advance(delta: float) -> void:
 					# 괴수 도약: dust and a roar ring as the beast springs.
 					add_effect("slime_ring",e.point,Color("c98a4a"),60,.35)
 					particles.burst(e.point,Color("b89a7a"),14,240,-PI*.5,"smoke",true);particles.burst(e.point,Color("e0b080"),8,300,0,"spark",false)
+				"guard_shield":
+					# 수호: a golden shield ring and rising motes on every ally it shields.
+					for id in e.metadata.get("actors",[]):
+						var gs: BattleUnit=battle.find_actor(String(id))
+						if gs==null:continue
+						add_effect("shield_hit",gs.position,Color("ffe08a"),42,.6);add_effect("heal",gs.position,Color("fff0b8"),34,.6)
+						particles.burst(gs.position,Color("ffe6a0"),8,130,-PI*.5,"mote",true)
 				"monster_land":
 					# The beast crashes down: shock rings, cracked ground, flying rock and dust.
 					var ml_r: float=float(e.metadata.get("radius",110))
