@@ -26,14 +26,14 @@ const TERMS = [
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
-	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "parry", Color("ffc874")], ["무적", "invincible", Color("ffe28a")], ["치유불가", "skull", Color("c77d8f")],
+	["출혈", "stat/bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["응시", "status/blind", Color("ffe6a0")], ["파수꾼의 보호", "status/shield", Color("fff0b0")], ["울려퍼지는 메아리", "status/shield", Color("8ad6c8")], ["요동치는 격류", "status/blind", Color("9fe6d8")], ["울림", "status/shield", Color("8ad6c8")], ["별의 잔향", "status/heal", Color("ffd451")], ["징조", "status/erosion", Color("ff4a55")], ["격류", "status/blind", Color("9fe6d8")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "term_parry", Color("ffc874")], ["무적", "term_invincible", Color("ffe28a")], ["기본공격", "term_basic", Color("ffd9a0")], ["기본 공격", "term_basic", Color("ffd9a0")], ["치유불가", "skull", Color("c77d8f")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
 	["화상", "status/burn", Color("ff8a4c")], ["빙결", "status/frozen", Color("9fe4ff")],
 	["동상", "status/frostbite", Color("9fe4ff")], ["감전", "status/shock", Color("ffd94a")],
 	["침식", "status/erosion", Color("b08cff")], ["기절", "status/stun", Color("ffb05e")],
-	["고정 피해", "stat/pierce", Color("ffffff")], ["제단의 저주", "altarCurse", Color("c77dff")], ["초록 약물", "potion_green", Color("8fe36b")], ["붉은 약물", "potion_red", Color("ff6b6b")], ["은신", "ghostCloak", Color("b8c4ff")],
+	["고정 피해", "stat/pierce", Color("ffffff")], ["제단의 저주", "altarCurse", Color("c77dff")], ["초록 약물", "potion_green", Color("8fe36b")], ["붉은 약물", "potion_red", Color("ff6b6b")], ["은신", "term_stealth", Color("b8c4ff")],
 	["둔화", "status/slow", Color("ffb05e")], ["속박", "status/rooted", Color("ffb05e")],
 	["실명", "status/blind", Color("ff7f8a")], ["매혹", "status/charm", Color("ff8fc8")],
 	["도발", "status/taunt", Color("ffb05e")], ["넉백", "status/knockback", Color("ffb05e")], ["놓침", "status/disarmed", Color("ffb05e")], ["피로", "status/slow", Color("c8a8a0")],
@@ -50,6 +50,10 @@ const AFTER_OK = "가를의이을한시에하해할과은와되로된는으만�
 ## A value written right after a term: "+5", " 20", "-15%", " 1.5초", " ×1.3", "3스택".
 const VALUE = "^ ?(?:[+\\-−×x]\\s?)?[0-9]+(?:\\.[0-9]+)?(?:%p|%|초|스택|명|회|번|G)?"
 static var _value: RegEx
+## A sum of gold written "500 G": marked as 골드 (its colour and icon).
+const GOLD_SUM = "^[0-9][0-9,]*(?:\\.[0-9]+)? ?G(?![A-Za-z])"
+static var _gold: RegEx
+static var _gold_term: int = -1
 static var _cache: Dictionary = {}
 
 ## `text` cut into pieces: {text, term (index into TERMS, -1 for plain text)}. A term piece holds
@@ -61,6 +65,10 @@ static func spans(text: String) -> Array:
 	return _cache[text]
 static func _spans(text: String) -> Array:
 	if _value == null:_value = RegEx.create_from_string(VALUE)
+	if _gold == null:
+		_gold = RegEx.create_from_string(GOLD_SUM)
+		for k in range(TERMS.size()):
+			if TERMS[k][0] == "골드":_gold_term = k
 	# No-break spaces (CardFace keeps a term on one line with them) match as spaces.
 	var probe: String = text.replace("\u00a0", " ")
 	var out: Array = [];var plain: String = "";var i: int = 0
@@ -74,6 +82,11 @@ static func _spans(text: String) -> Array:
 			if probe.substr(i, w.length()) == w:skip = w.length();break
 		if skip > 0:plain += text.substr(i, skip);i += skip;continue
 		if i > 0 and _syllable(probe[i - 1]):plain += text[i];i += 1;continue
+		if probe[i] >= "0" and probe[i] <= "9" and (i == 0 or not (probe[i - 1] >= "0" and probe[i - 1] <= "9") and probe[i - 1] != "."):
+			var g: RegExMatch = _gold.search(probe.substr(i))
+			if g != null:
+				if not plain.is_empty():out.append({"text": plain, "term": -1});plain = ""
+				out.append({"text": text.substr(i, g.get_end()), "term": _gold_term});i += g.get_end();continue
 		for k in range(TERMS.size()):
 			var w: String = TERMS[k][0]
 			if probe.substr(i, w.length()) == w:hit = k;break
