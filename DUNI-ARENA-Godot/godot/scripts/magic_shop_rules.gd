@@ -10,9 +10,9 @@ extends RefCounted
 
 const MAX_LEVEL: int = 4
 ## Tokens to go from level n to n + 1 (index n - 1).
-const UPGRADE_COSTS: Array[int] = [20, 45, 90]
+const UPGRADE_COSTS: Array[int] = [25, 55, 110]
 ## 대전 earns fewer tokens (one battle a round): its upgrades cost less.
-const PVP_UPGRADE_COSTS: Array[int] = [10, 25, 50]
+const PVP_UPGRADE_COSTS: Array[int] = [12, 30, 60]
 const STAT_SLOTS: Array[int] = [2, 2, 3, 4]
 const RANDOM_SLOTS: Array[int] = [2, 2, 3, 4]
 const UNIT_SLOTS: Array[int] = [2, 2, 3, 4]
@@ -26,7 +26,7 @@ const STATS = {
 	"atk_speed": ["공격속도", [2, 3, 5, 7], true],
 	"element": ["모든 속성", [5, 8, 12, 18], false],
 }
-const STAT_PRICES: Array[int] = [6, 9, 14, 20]
+const STAT_PRICES: Array[int] = [8, 12, 18, 26]
 
 ## 무작위 상품: kind -> weights by level (0 = not in that level's stock).
 const RANDOM_WEIGHTS = {
@@ -41,12 +41,12 @@ const RANDOM_WEIGHTS = {
 }
 ## HP 회복: share of max HP for every living unit; 경험치: EXP for every unit; 부활: HP share.
 const HEAL = [.3, .45, .6, .8]
-const HEAL_PRICES: Array[int] = [4, 5, 6, 8]
+const HEAL_PRICES: Array[int] = [5, 7, 9, 12]
 const EXP = [60, 120, 200, 320]
-const EXP_PRICES: Array[int] = [5, 8, 12, 17]
+const EXP_PRICES: Array[int] = [6, 10, 15, 22]
 const REVIVE_HP: float = .5
-const REVIVE_PRICE: int = 6
-const PACK_PRICES = {"pack_rare": 9, "pack_epic": 20, "pack_legendary": 42}
+const REVIVE_PRICE: int = 10
+const PACK_PRICES = {"pack_rare": 15, "pack_epic": 30, "pack_legendary": 60}
 ## 무작위 아이템 grade odds (%) by level.
 const ITEM_ODDS = [
 	{&"common": 70.0, &"rare": 30.0},
@@ -57,8 +57,10 @@ const ITEM_ODDS = [
 ## 학회 유닛 grade odds (%) by level, tiers 일반 · 고급 · 희귀 · 영웅 · 전설. A tier 학회 has no
 ## unit of falls to the nearest lower tier it has (else the nearest higher one).
 const UNIT_ODDS = [[70.0, 30.0, 0.0, 0.0, 0.0], [40.0, 40.0, 20.0, 0.0, 0.0], [10.0, 25.0, 30.0, 25.0, 10.0], [0.0, 5.0, 10.0, 35.0, 50.0]]
-## 학회 units cost this share of their recruit price (in 마법 토큰).
-const UNIT_DISCOUNT: float = .8
+## 학회 units cost their full recruit price (in 마법 토큰: 마법사 10, 희귀 25, 영웅 35, 전설 75).
+const UNIT_RATE: float = 1.0
+## Items and strategy cards: 1 마법 토큰 per this much of their gold price.
+const GOODS_GOLD: float = 40.0
 
 static func level(run: RunState) -> int:return clampi(int(run.synergy_state.get("magic_level", 1)), 1, MAX_LEVEL)
 ## Tokens for the next level, -1 at the top.
@@ -144,7 +146,7 @@ static func _magic_unit(rng: RandomNumberGenerator, lv: int) -> int:
 ## The shop's own 아티팩트 a shop of level `lv` can offer.
 static func artifacts(lv: int) -> Array:
 	return ArtifactCatalog.DEFS.keys().filter(func(id):return ArtifactCatalog.DEFS[id].get("shop", false) and int(ArtifactCatalog.DEFS[id].level) <= lv)
-## An offer's price in 마법 토큰 (items and cards follow today's gold price / MAGIC_GOLD).
+## An offer's price in 마법 토큰 (items and cards follow today's gold price / GOODS_GOLD).
 static func price(o: Dictionary) -> int:
 	var lv: int = clampi(int(o.get("level", 1)), 1, MAX_LEVEL)
 	match String(o.category):
@@ -153,12 +155,12 @@ static func price(o: Dictionary) -> int:
 		"exp":return EXP_PRICES[lv - 1] if o.has("amount") else int(o.get("price", 8))
 		"revive":return REVIVE_PRICE
 		"pack":return int(PACK_PRICES.get(String(o.get("pack", "")), 9))
-		"item":return maxi(1, ceili(ItemCatalog.price(StringName(o.kind)) / SynergyCatalog.MAGIC_GOLD))
+		"item":return maxi(1, ceili(ItemCatalog.price(StringName(o.kind)) / GOODS_GOLD))
 		"card":
 			var card: StrategyCardData = StrategyCardCatalog.get_card(StringName(o.kind))
-			return maxi(1, ceili(card.gold_price / SynergyCatalog.MAGIC_GOLD)) if card != null else int(o.get("price", 1))
+			return maxi(1, ceili(card.gold_price / GOODS_GOLD)) if card != null else int(o.get("price", 1))
 		"artifact":return int(ArtifactCatalog.DEFS[StringName(o.kind)].price) if ArtifactCatalog.DEFS.has(StringName(o.kind)) else 0
-		"unit":return maxi(1, roundi(UnitRarity.price(int(o.kind)) * SynergyCatalog.MAGIC_PER_TOKEN * (UNIT_DISCOUNT if o.has("level") else 1.0)))
+		"unit":return maxi(1, roundi(UnitRarity.price(int(o.kind)) * SynergyCatalog.MAGIC_PER_TOKEN * (UNIT_RATE if o.has("level") else 1.0)))
 	return int(o.get("price", 0))
 
 ## Raises the shop one level and restocks it at the new level. Returns {ok, code}.

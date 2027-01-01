@@ -3314,7 +3314,7 @@ func magic_shop_window(tree: SceneTree) -> void:
 	shop.shelf.get_child(0).get_node("Card").pressed.emit();await tree.process_frame
 	verify(is_instance_valid(shop.info) and shop.info.find_child("Text",true,false)!=null,"a stat card opens its window")
 	shop._upgrade();await tree.process_frame;await tree.process_frame
-	verify(MagicShopRules.level(run)==2 and SynergyCatalog.magic_tokens(run)==180,"상점 강화 from the window: Lv.2, 20 tokens")
+	verify(MagicShopRules.level(run)==2 and SynergyCatalog.magic_tokens(run)==175,"상점 강화 from the window: Lv.2, 25 tokens")
 	var dead: GuildMemberState=t.guild.all_members()[1];dead.current_hp=0
 	run.synergy_state["magic_shop"]={"open":true,"offers":[{"id":"r1","category":"revive","kind":"revive","amount":.5,"level":3,"bought":false}]}
 	shop.render();shop._buy("r1");await tree.process_frame
@@ -3330,7 +3330,7 @@ func magic_shop_levels(rng: RandomNumberGenerator) -> void:
 	run.synergy_state["magic_tokens"]=500
 	run.synergy_state["magic_shop"]={"open":true,"offers":MagicShopRules.stock(run,rng,g)}
 	var unit_offer: Dictionary=SynergyCatalog.magic_shop(run).offers.filter(func(o):return o.category=="unit")[0]
-	verify(MagicShopRules.is_magic_unit(int(unit_offer.kind)) and SynergyCatalog.magic_buy(g,unit_offer.id,t.content).ok and SynergyCatalog.magic_tokens(run)==500-int(unit_offer.price) and int(unit_offer.price)==8,"buying a 학회 unit (마법사) costs 8 마법 토큰")
+	verify(MagicShopRules.is_magic_unit(int(unit_offer.kind)) and SynergyCatalog.magic_buy(g,unit_offer.id,t.content).ok and SynergyCatalog.magic_tokens(run)==500-int(unit_offer.price) and int(unit_offer.price)==10,"buying a 학회 unit (마법사) costs 10 마법 토큰")
 	verify(not SynergyCatalog.magic_buy(g,unit_offer.id,t.content).ok,"…once")
 	run.synergy_state["magic_tokens"]=500
 	var sizes: Array=[];var costs: Array=[]
@@ -3340,19 +3340,19 @@ func magic_shop_levels(rng: RandomNumberGenerator) -> void:
 		costs.append(MagicShopRules.upgrade_cost(run))
 		if lv<4:verify(MagicShopRules.upgrade(g,rng).ok and MagicShopRules.level(run)==lv+1,"상점 강화 %d → %d"%[lv,lv+1])
 	verify(sizes==[[2,2,2],[2,2,2],[3,3,3],[4,4,4]],"stock by level: stats 2/2/3/4, random 2/2/3/4, units 2/2/3/4 (%s)"%[sizes])
-	verify(costs==[20,45,90,-1] and not MagicShopRules.upgrade(g,rng).ok,"상점 강화 costs 20 · 45 · 90, none past level 4")
+	verify(costs==[25,55,110,-1] and not MagicShopRules.upgrade(g,rng).ok,"상점 강화 costs 25 · 55 · 110, none past level 4")
 	var pvp:=RunState.new();pvp.run_id="pvp_1"
 	var pvp_costs: Array=[]
 	for lv in range(1,5):pvp.synergy_state["magic_level"]=lv;pvp_costs.append(MagicShopRules.upgrade_cost(pvp))
-	verify(pvp_costs==[10,25,50,-1],"대전: 상점 강화 costs 10 · 25 · 50")
-	verify(SynergyCatalog.magic_tokens(run)==500-155,"the upgrades spent their tokens")
+	verify(pvp_costs==[12,30,60,-1],"대전: 상점 강화 costs 12 · 30 · 60")
+	verify(SynergyCatalog.magic_tokens(run)==500-190,"the upgrades spent their tokens")
 	# 학회 스탯 강화: every 학회 unit, owned now or recruited later; others untouched.
 	var mage: GuildMemberState=g.create_member(2);var warrior: GuildMemberState=g.all_members().filter(func(m):return m.unit_type_id==0)[0]
 	var before_mage: UnitCombatStats=g.member_stats(mage);var before_warrior: UnitCombatStats=g.member_stats(warrior)
 	var offer: Dictionary={"id":"s1","category":"stat","kind":"hp","amount":MagicShopRules.stat_amount("hp",4),"level":4,"bought":false}
 	var offer2: Dictionary={"id":"s2","category":"stat","kind":"magic","amount":MagicShopRules.stat_amount("magic",4),"level":4,"bought":false}
 	run.synergy_state["magic_shop"]={"open":true,"offers":[offer,offer2]}
-	verify(MagicShopRules.price(offer)==20 and SynergyCatalog.magic_buy(g,"s1",t.content).ok and SynergyCatalog.magic_buy(g,"s2",t.content).ok,"학회 스탯 강화 at level 4 costs 20")
+	verify(MagicShopRules.price(offer)==26 and SynergyCatalog.magic_buy(g,"s1",t.content).ok and SynergyCatalog.magic_buy(g,"s2",t.content).ok,"학회 스탯 강화 at level 4 costs 26")
 	var after_mage: UnitCombatStats=g.member_stats(mage)
 	verify(is_equal_approx(after_mage.max_hp-before_mage.max_hp,80) and after_mage.magic_damage>before_mage.magic_damage and is_equal_approx(g.member_stats(warrior).max_hp,before_warrior.max_hp),"HP +80 and 마법 피해 on the 학회 unit only")
 	var later: GuildMemberState=g.create_member(31)
