@@ -2721,8 +2721,8 @@ func synergy(tree: SceneTree) -> void:
 	verify(is_equal_approx(SynergyCatalog.flat_points(archer,{"tags":[&"projectile"],"kind":&"physical"}).x,0) and is_equal_approx(SynergyCatalog.flat_points(foe,melee).x,0),"…other hits and the enemies unchanged")
 	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.25*1.3) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 공격력 ×1.25 · 메아리 ×1.3 on their units (%s)"%warrior.synergy_attack)
 	b.free()
-	# 활력 2 (힐러 + 슬라임): healing received +12% on them, +8% on the others.
-	var w:=duel(tree,[[5,0,Vector2(200,300)],[35,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
+	# 활력 2 (힐러 + 저주받은 자): healing received +12% on them, +8% on the others.
+	var w:=duel(tree,[[5,0,Vector2(200,300)],[67,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
 	for u in w.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	var before: Array=w.units.map(func(u):return u.healing_received)
 	SynergyCatalog.apply(w)
@@ -4931,7 +4931,8 @@ func echo_synergy(tree: SceneTree) -> void:
 ## 산화 (화려한 퇴장!): 폭탄 · 광신도 · 홀리우드; a fallen one blows up 1.5 s later and charges allies.
 func flare_synergy(tree: SceneTree) -> void:
 	var F: StringName=SynergyCatalog.FLARE
-	verify([13,19].all(func(t):return F in SynergyCatalog.of(t)) and not F in SynergyCatalog.of(53) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3],"산화: sub synergy of 폭탄 · 광신도 (2 / 3 / 6)")
+	verify(SynergyCatalog.MIST in SynergyCatalog.of(35) and not SynergyCatalog.VITALITY in SynergyCatalog.of(35),"슬라임: 녹빛 안개 (no longer 활력)")
+	verify([13,19,28].all(func(t):return F in SynergyCatalog.of(t)) and not F in SynergyCatalog.of(53) and not SynergyCatalog.is_main(F) and SynergyCatalog.steps(F)==[2,3],"산화: sub synergy of 폭탄 · 광신도 (2 / 3 / 6)")
 	verify(SynergyCatalog.of(53).has(SynergyCatalog.RED) and SynergyCatalog.of(53).has(SynergyCatalog.FORBIDDEN) and SynergyCatalog.of(53).has(SynergyCatalog.CHRISTMAS),"홀리우드: 금단의 기술 · 크리스마스 · 붉은 힘")
 	var b: BattleManager=duel(tree,[[19,0,Vector2(300,400)],[0,0,Vector2(120,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
 	var u: BattleUnit=b.units[0];var ally: BattleUnit=b.units[1];var foe: BattleUnit=b.units[2];var far: BattleUnit=b.units[3]
