@@ -17,7 +17,7 @@ const STEP_GROWTH = {
 	&"atk_speed": [.004, .006, .008, .01],
 }
 ## Stat names as Keywords.TERMS writes them.
-const STAT_NAMES = {&"hp": "최대 HP", &"attack": "공격력", &"physical": "물리 피해", &"magic": "마법 피해", &"defense": "방어력", &"heal_out": "주는 치유량", &"pierce": "방어력 관통", &"atk_speed": "공격속도"}
+const STAT_NAMES = {&"hp": "최대 HP", &"attack": "공격력", &"physical": "물리 피해", &"magic": "마법 피해", &"defense": "방어력", &"heal_out": "주는 보호막 및 회복량", &"pierce": "방어력 관통", &"atk_speed": "공격속도"}
 ## [name, icon, colour, steps].
 const ROLES = {
 	&"physical_warrior": ["물리 전사", &"melee", Color("ff9f68"), {&"hp": 2, &"attack": 2, &"physical": 2}],

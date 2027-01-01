@@ -63,7 +63,7 @@ static func on_battle_start(battle) -> void:
 		if stats.has(&"mangoSeed"):
 			u.set_state("mangoClock",ItemTuning.MANGO_EVERY)
 			for a in _allies(u):
-				a.shield_hp+=a.max_hp*ItemTuning.MANGO_SHIELD;a.shield_remaining=maxf(a.shield_remaining,ItemTuning.MANGO_SHIELD_TIME)
+				a.shield_hp+=CharacterAbility.shield_gain(a,a.max_hp*ItemTuning.MANGO_SHIELD,u);a.shield_remaining=maxf(a.shield_remaining,ItemTuning.MANGO_SHIELD_TIME)
 			proc(u,&"mangoSeed");fx(u,&"mangoSeed",u.position,{"to":_allies(u).map(func(a):return CharacterPersistence.point(a.position)),"shield":true})
 		if stats.has(&"invertedHourglass") and battle.turning==null:u.set_state("hourglassAt",ItemTuning.HOURGLASS_FIRST)
 		if stats.has(&"starShard"):u.set_state("starClock",ItemTuning.STAR_EVERY)
@@ -307,7 +307,7 @@ static func _was_struck(target,source,out: DamageOutcome,spec: Dictionary,option
 		fx(target,&"shadowDoll",source.position,{"from":CharacterPersistence.point(target.position)})
 	if stats.has(&"guardFeather") and target.state_value("guardFeatherReady")>0 and target.current_hp<target.max_hp*ItemTuning.GUARD_FEATHER_HP:
 		target.set_state("guardFeatherReady",0.0)
-		target.shield_hp+=target.max_hp*ItemTuning.GUARD_FEATHER_SHIELD;target.shield_remaining=maxf(target.shield_remaining,ItemTuning.GUARD_FEATHER_TIME)
+		target.shield_hp+=CharacterAbility.shield_gain(target,target.max_hp*ItemTuning.GUARD_FEATHER_SHIELD,target);target.shield_remaining=maxf(target.shield_remaining,ItemTuning.GUARD_FEATHER_TIME)
 		proc(target,&"guardFeather");fx(target,&"guardFeather",target.position)
 
 ## 상처: every BLEED_EVERY a tick of physical damage over time.

@@ -463,10 +463,10 @@ static func describe(item: ItemData) -> String:
 	if item.defense_pen_bonus>0:lines.append("방어력 관통 "+pct.call(item.defense_pen_bonus))
 	if item.ultimate_bonus>0:lines.append("궁극기 충전 "+pct.call(item.ultimate_bonus))
 	if item.ult_damage_bonus>0:lines.append("궁극기 "+pts.call(item.ult_damage_bonus))
-	# 주는 치유 and 받는 치유 are two stats: one line each.
-	if item.healing_multiplier>1:lines.append("주는 치유 "+pct.call(item.healing_multiplier-1));lines.append("받는 치유 "+pct.call(item.healing_multiplier-1))
-	if item.heal_power_bonus>0:lines.append("주는 치유 "+pct.call(item.heal_power_bonus))
-	if item.heal_taken_bonus>0:lines.append("받는 치유 "+pct.call(item.heal_taken_bonus))
+	# 주는 · 받는 보호막 및 회복량 are two stats: one line each.
+	if item.healing_multiplier>1:lines.append("주는 보호막 및 회복량 "+pct.call(item.healing_multiplier-1));lines.append("받는 보호막 및 회복량 "+pct.call(item.healing_multiplier-1))
+	if item.heal_power_bonus>0:lines.append("주는 보호막 및 회복량 "+pct.call(item.heal_power_bonus))
+	if item.heal_taken_bonus>0:lines.append("받는 보호막 및 회복량 "+pct.call(item.heal_taken_bonus))
 	if item.evasion_bonus>0:lines.append("회피 +%s"%_num(item.evasion_bonus))
 	if item.luck_bonus>0:lines.append("행운 +%s"%_num(item.luck_bonus))
 	for tag in item.tag_bonuses:lines.append("%s %s"%[UnitStatTable.TAG_NAMES.get(tag,String(tag)),pts.call(float(item.tag_bonuses[tag]))])
@@ -704,7 +704,7 @@ static func _cost(effect: StringName) -> String:
 		&"cardCollector":return "대가: 장착자는 패시브 전략카드 효과를 받을 수 없다."
 		&"bloodThrone":return "대가: 장착자는 회복을 받을 수 없다."
 		&"barrageHeart":return "대가: 사거리 -%s%%"%_num(ItemTuning.BARRAGE_RANGE_COST*100)
-		&"tyrantArmor":return "대가: 받는 치유 -%s%%"%_num(ItemTuning.TYRANT_HEAL_COST*100)
+		&"tyrantArmor":return "대가: 받는 보호막 및 회복량 -%s%%"%_num(ItemTuning.TYRANT_HEAL_COST*100)
 		&"voidBow":return "대가: 장착자의 HP가 %s%% 이하가 되면 즉시 사망한다."%_num(ItemTuning.VOID_BOW_HP*100)
 	return ""
 ## 15 -> "15", 12.5 -> "12.5".

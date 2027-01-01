@@ -31,7 +31,7 @@ func release_ultimate(u,_a: Dictionary,_dt: float) -> bool:
 	if t!=null:
 		to=t.position-u.position;var reach: float=minf(DASH,maxf(0,to.length()-60*u.combat_scale()))
 		if reach>8:u.strategy_dash={"direction":to.normalized(),"remaining":reach,"speed":DASH_SPEED}
-	u.shield_hp=maxf(u.shield_hp if u.shield_remaining>0 else 0.0,u.max_hp*SHIELD);u.shield_remaining=maxf(u.shield_remaining,SHIELD_TIME)
+	u.shield_hp=maxf(u.shield_hp if u.shield_remaining>0 else 0.0,shield_gain(u,u.max_hp*SHIELD,u));u.shield_remaining=maxf(u.shield_remaining,SHIELD_TIME)
 	u.battle.emit_combat_event(&"master_reload",u.position,{"actor_id":u.battle_id,"angle":to.angle()})
 	return true
 func defensive_ultimate() -> bool:return true

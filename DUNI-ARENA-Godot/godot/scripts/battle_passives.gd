@@ -31,7 +31,7 @@ static func start(manager: TurningPointManager) -> void:
 		match kind:
 			&"rally":
 				for u in allies(battle, team):
-					u.shield_hp = maxf(u.shield_hp, u.max_hp * data.amount);u.shield_remaining = maxf(u.shield_remaining, data.duration)
+					u.shield_hp = maxf(u.shield_hp, CharacterAbility.shield_gain(u, u.max_hp * data.amount));u.shield_remaining = maxf(u.shield_remaining, data.duration)
 					battle.emit_combat_event(&"passive_rally", u.position, {"actor_id": u.battle_id})
 				fire(battle, kind, team)
 			&"resonance":

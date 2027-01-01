@@ -36,7 +36,7 @@ func release_basic(u) -> void:
 	shoot(u,aim,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"suppressVial","speed":VIAL_SPEED,"radius":16,"offset":26,"life":1.0,"impulse":60})
 func apply_boost(u,ally) -> void:
 	restore_hp(ally,boost_heal(u),u)
-	ally.shield_hp=maxf(ally.shield_hp,boost_shield(u));ally.shield_remaining=maxf(ally.shield_remaining,BOOST_TIME)
+	ally.shield_hp=maxf(ally.shield_hp,shield_gain(ally,boost_shield(u),u));ally.shield_remaining=maxf(ally.shield_remaining,BOOST_TIME)
 	u.battle.emit_combat_event(&"boost_drug",ally.position,{"actor_id":ally.battle_id})
 func dealt_damage(u,t,_actual: float,options: Dictionary) -> void:
 	if options.get("dmg",&"")!=&"basic" or not t.alive:return

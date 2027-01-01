@@ -105,7 +105,7 @@ static func was_struck(target,out: DamageOutcome,spec: Dictionary) -> void:
 	var taken: float=out.hp_damage+out.shield_absorbed
 	if taken>0 and StringName(spec.get("kind",&"physical"))==&"magic" and has(target,&"runeCloak") and _ready(target,"runeReady") and target.alive:
 		target.set_state("runeReady",_now(target)+ItemTuning.RUNE_COOLDOWN)
-		target.shield_hp+=taken*ItemTuning.RUNE_SHIELD;target.shield_remaining=maxf(target.shield_remaining,ItemTuning.RUNE_SHIELD_TIME);ItemEffects.proc(target,&"runeCloak")
+		target.shield_hp+=CharacterAbility.shield_gain(target,taken*ItemTuning.RUNE_SHIELD,target);target.shield_remaining=maxf(target.shield_remaining,ItemTuning.RUNE_SHIELD_TIME);ItemEffects.proc(target,&"runeCloak")
 ## An ultimate starts: 응축 sets its bonus from how long the gauge has stayed full.
 static func on_cast(u) -> void:
 	var bonus: float=0.0

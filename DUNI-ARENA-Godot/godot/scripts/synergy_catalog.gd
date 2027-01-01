@@ -178,7 +178,7 @@ const DEFS = {
 	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [61, 72, 79], "steps": [2, 4, 7], "effect": &"summon", "ally": [.25, .55, 1.4], "own": [.35, .75, 2.0],
 		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
 	VITALITY: {"name": "활력", "glyph": "활", "color": Color("a8e88a"), "units": [5, 67, 91], "steps": [2, 4, 6], "effect": &"heal", "ally": [.25, .55, 1.2], "own": [.35, .75, 1.6],
-		"text": "아군이 받는 치유량이 증가합니다. 활력 유닛은 더 많이 증가합니다.", "later": ""},
+		"text": "아군이 받는 보호막 및 회복량이 증가합니다. 활력 유닛은 더 많이 증가합니다.", "later": ""},
 	FLASH: {"name": "섬광", "glyph": "섬", "color": Color("fff0a8"), "units": [16, 28, 95], "steps": [2, 4, 7], "effect": &"tag", "tag": &"light", "ally": TIERED_ALLY, "own": TIERED_OWN,
 		"text": "아군이 빛 속성 피해 증가를 얻습니다. 섬광 유닛은 더 많이 얻습니다.", "later": ""},
 	ARCHER: {"name": "사수", "glyph": "사", "color": Color("e8c890"), "units": [23, 34, 71, 87], "steps": [2, 4, 7], "effect": &"tag", "tag": &"projectile", "ally": TIERED_ALLY, "own": TIERED_OWN,
@@ -277,7 +277,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"area":return "범위 +%d" % roundi(d.area[i] * 100)
 		&"pressure":return "지속 +%d" % roundi(d.dot[i] * 100)
 		&"resolve":return "최대 HP +%d%% / %s +%d%% · 승리 시 경험치 +%d" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100), int(d.exp[i])]
-		&"heal":return "받는 치유량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
+		&"heal":return "받는 보호막 및 회복량 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"gear":
 			var g: Array = GEAR_PER_ITEM[i]
 			return "아이템당 공격력 · 일반·희귀 +%d%% · 영웅·전설 +%d%% · 고대 +%d%% · 강화 +%d%%" % [roundi(g[0] * 100), roundi(g[1] * 100), roundi(g[2] * 100), roundi(g[3] * 100)]
@@ -881,7 +881,7 @@ static func guard_shields(battle, team: int) -> void:
 	var actors: Array = []
 	for u in battle.units:
 		if u.team != team or not u.alive or u.unavailable():continue
-		u.shield_hp += float(_share(GUARD, step, u));u.shield_remaining = maxf(u.shield_remaining, GUARD_TIME);actors.append(u.actor_id())
+		u.shield_hp += CharacterAbility.shield_gain(u, float(_share(GUARD, step, u)));u.shield_remaining = maxf(u.shield_remaining, GUARD_TIME);actors.append(u.actor_id())
 	if not actors.is_empty():battle.emit_combat_event(&"guard_shield", Vector2.ZERO, {"team": team, "actors": actors})
 static func _suppress(battle, team: int, step: int) -> void:
 	var best = null;var best_score: float = -1

@@ -54,7 +54,7 @@ func _deliver(u,to) -> void:
 		"heal":restore_hp(to,to.max_hp*.3,u)
 		"power":to.strategy_special_until=maxf(to.strategy_special_until,u.battle.clock.elapsed+8)
 		"charge":to.ultimate.gain(to,45)
-		"shield":to.shield_hp=maxf(to.shield_hp,to.max_hp*.25);to.shield_remaining=maxf(to.shield_remaining,8)
+		"shield":to.shield_hp=maxf(to.shield_hp,shield_gain(to,to.max_hp*.25,u));to.shield_remaining=maxf(to.shield_remaining,8)
 	to.set_state("deliveryFx",1.2);to.character_specific_state["deliveryKind"]=kind
 	u.character_specific_state.erase("parcel");u.set_state("parcelRespawn",RESPAWN)
 func after_damage(u,_source,actual: float,_options: Dictionary) -> void:

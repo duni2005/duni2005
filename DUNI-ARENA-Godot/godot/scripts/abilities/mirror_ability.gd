@@ -24,7 +24,7 @@ func after_damage(u,_source,actual: float,_options: Dictionary) -> void:
 	var ally=nearest(u,u.friends())
 	var amount: float=CombatRules.js_round(actual*BEYOND_SHARE)
 	if ally==null or amount<=0:return
-	ally.shield_hp+=amount;ally.shield_remaining=maxf(ally.shield_remaining,BEYOND_TIME)
+	ally.shield_hp+=shield_gain(ally,amount,u);ally.shield_remaining=maxf(ally.shield_remaining,BEYOND_TIME)
 	u.battle.emit_combat_event(&"mirror_beyond",ally.position,{"actor_id":ally.battle_id,"from":CharacterPersistence.point(u.position),"amount":amount})
 func can_ultimate(u,t) -> bool:return t!=null and u.state_value("mirrorReflectTime")<=0 and (not u.threat_response.projectile_threat(u).is_empty() or u.enemies().any(func(e):return e.combat_state==CombatController.State.WINDUP and e.combat.attack_target==u) or u.current_hp/u.max_hp<.55 and u.position.distance_to(t.position)<260 or u.state_value("ultReadyAge")>4)
 func release_ultimate(u,_a,_dt: float) -> bool:

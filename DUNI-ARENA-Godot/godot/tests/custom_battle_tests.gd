@@ -1723,7 +1723,7 @@ func items_0960(tree: SceneTree) -> void:
 		if foe.state_value("poisonStacks")>0:poisoned=true;break
 	verify(poisoned,"독 바른 단검: basic attacks poison sometimes")
 	feather.current_hp=feather.max_hp*.25;feather.shield_hp=0;ItemEffects.after_hit(foe,feather,_out(10),basic,{})
-	verify(is_equal_approx(feather.shield_hp,feather.max_hp*.25),"수호의 깃털: under 30% HP, a 25% shield")
+	verify(is_equal_approx(feather.shield_hp,feather.max_hp*.25*feather.healing_power*feather.healing_received),"수호의 깃털: under 30% HP, a 25% shield")
 	feather.shield_hp=0;ItemEffects.after_hit(foe,feather,_out(10),basic,{});verify(feather.shield_hp==0,"수호의 깃털: once per battle")
 	ring.shield_hp=0;ring.current_hp=ring.max_hp;CharacterAbility.restore_hp(ring,ring.max_hp,feather)
 	verify(is_equal_approx(ring.shield_hp,ring.max_hp*.2),"생명의 성배: overhealing becomes a shield up to 20%")
@@ -3118,6 +3118,12 @@ func synergy_more(tree: SceneTree) -> void:
 	SynergyCatalog.guard_shields(g,0)
 	verify(is_equal_approx(mage.shield_hp,50) and mage.shield_remaining>=5.0,"수호 2: every ally gets shield 50 for 5 s")
 	verify(is_equal_approx(SynergyCatalog.damage_factor(mage,{"tags":[],"skill":&"basic"}),unshielded*1.05),"신성한 수호: +5% while shielded")
+	# 주는 · 받는 보호막 및 회복량 scale shields too.
+	var keep_in: float=mage.healing_received;mage.healing_received=1.5;mage.shield_hp=0;SynergyCatalog.guard_shields(g,0)
+	var giver: BattleUnit=g.units.filter(func(v):return v.team==mage.team and v!=mage)[0] if g.units.any(func(v):return v.team==mage.team and v!=mage) else mage
+	var keep_out: float=giver.healing_power;giver.healing_power=2.0
+	verify(is_equal_approx(mage.shield_hp,75) and is_equal_approx(CharacterAbility.shield_gain(mage,10,giver),30),"받는 보호막 및 회복량 ×1.5 → 수호 shield 75; 주는 ×2 doubles a shield given")
+	mage.healing_received=keep_in;giver.healing_power=keep_out
 	mage.shield_hp=before_shield
 	# 사선 장악: range +15 (melee half), 저격수 +0% near up to +30% at 500.
 	var sd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.SIGHTLINE]
@@ -4273,7 +4279,7 @@ func description_rules() -> void:
 	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
 	var marked:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return p.text)
 	var icon_of:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return Keywords.TERMS[p.term][1])
-	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"] and icon_of.call("터닝포인트 · 전략카드 · 엘리트 · 상처")==["term_turning","term_card","term_elite","term_wound"] and icon_of.call("받는 치유 -40% · 치유 감소 · 광란 · 출혈 · 맹독 · 매혹")==["stat/heal_in","term_heal_cut","term_frenzy","term_bleed","stat/poison","status/charm"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
+	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"] and icon_of.call("터닝포인트 · 전략카드 · 엘리트 · 상처")==["term_turning","term_card","term_elite","term_wound"] and icon_of.call("받는 보호막 및 회복량 -40% · 치유 감소 · 광란 · 출혈 · 맹독 · 매혹")==["stat/heal_in","term_heal_cut","term_frenzy","term_bleed","stat/poison","status/charm"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
 	verify(marked.call("3초간 상처를 입고 기류 2스택을 얻는다. 재장전 · 분열")==["상처","기류 2스택","재장전","분열"] and marked.call("전선을 버틴다. 현상금 · 법진 · 과부하 · 영혼")==[],"statuses shared with the same effect are terms; ones only sharing a name are not")
 	verify(marked.call("이기면 500 G를 얻는다.")==["500 G"] and icon_of.call("이기면 500 G를 얻는다.")==["gold"],"a gold sum \"500 G\" is marked as 골드 (gold icon and colour)")
 	verify(icon_of.call("기본공격 · 무적 2초 · 패링 · 은신 3초 · 동상")==["term_basic","term_invincible","term_parry","term_stealth","status/frostbite"] and ["term_basic","term_invincible","term_parry","term_stealth"].all(func(k):return ArenaIcon.painted(k)),"기본공격 · 무적 · 패링 · 은신 use the painted term icons; 동상 its status icon")
@@ -4904,7 +4910,7 @@ func growth_items_1(tree: SceneTree) -> void:
 func growth_items_2(tree: SceneTree) -> void:
 	for k in [&"swordSaint",&"windGod",&"giantFist",&"legionStaff"]:verify(k in ItemCatalog.LEGENDARY and ArenaIcon.texture(String(k))!=null,"growth legendary %s"%k)
 	for k in [&"barrageHeart",&"growthCrystal",&"tyrantArmor"]:verify(k in ItemCatalog.ANCIENT and ArenaIcon.texture(String(k))!=null,"growth ancient %s"%k)
-	verify(ItemCatalog.cost_text(&"barrageHeart").contains("사거리 -20%") and ItemCatalog.cost_text(&"tyrantArmor").contains("받는 치유 -50%"),"대가 lines")
+	verify(ItemCatalog.cost_text(&"barrageHeart").contains("사거리 -20%") and ItemCatalog.cost_text(&"tyrantArmor").contains("받는 보호막 및 회복량 -50%"),"대가 lines")
 	var b: BattleManager=duel(tree,[[0,0,Vector2(200,200)],[1,0,Vector2(200,400)],[0,0,Vector2(200,600)],[0,1,Vector2(600,200)],[0,1,Vector2(600,420)]])
 	var u: Array=b.units.duplicate();var foe: BattleUnit=u[3];foe.position=Vector2(260,200)
 	var gear:=func(who,kinds: Array):

@@ -8,7 +8,7 @@ static func has(u,effect: StringName) -> bool:return ItemEffects.has(u,effect)
 static func _now(u) -> float:return u.battle.clock.elapsed
 static func _ready(u,key: String) -> bool:return _now(u)>=u.state_value(key)
 static func _shield(u,amount: float,time: float) -> void:
-	u.shield_hp+=amount;u.shield_remaining=maxf(u.shield_remaining,time)
+	u.shield_hp+=CharacterAbility.shield_gain(u,amount,u);u.shield_remaining=maxf(u.shield_remaining,time)
 
 ## Battle start: 수호의 부적 shields at once and arms its second shield.
 static func on_battle_start(u,stats: UnitCombatStats) -> void:
@@ -279,6 +279,6 @@ static func _advance_legend(u,stats: UnitCombatStats,dt: float) -> void:
 		if u.state_value("bulwarkClock")>=ItemTuning.BULWARK_EVERY:
 			u.set_state("bulwarkClock",0.0)
 			var cap: float=u.max_hp*ItemTuning.BULWARK_CAP
-			if u.shield_hp<cap:u.shield_hp=minf(cap,u.shield_hp+u.max_hp*ItemTuning.BULWARK_SHIELD);ItemEffects.proc(u,&"immortalBulwark")
+			if u.shield_hp<cap:u.shield_hp=minf(cap,u.shield_hp+CharacterAbility.shield_gain(u,u.max_hp*ItemTuning.BULWARK_SHIELD,u));ItemEffects.proc(u,&"immortalBulwark")
 		# Its shield does not fade: it is topped up before it runs out.
 		if u.shield_hp>0:u.shield_remaining=maxf(u.shield_remaining,ItemTuning.BULWARK_EVERY+1)

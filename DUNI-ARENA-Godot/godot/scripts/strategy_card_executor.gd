@@ -218,7 +218,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			if manager.rival.current != null and manager.rival.current.has_meta("first_card"): manager.mimic_take(manager.rival.current.get_meta("first_card"))
 		&"full_heal":
 			unit.current_hp = unit.max_hp
-			unit.shield_hp = maxf(unit.shield_hp if unit.shield_remaining > 0 else 0.0, unit.max_hp * data.amount * k);unit.shield_remaining = maxf(unit.shield_remaining, data.duration)
+			unit.shield_hp = maxf(unit.shield_hp if unit.shield_remaining > 0 else 0.0, CharacterAbility.shield_gain(unit, unit.max_hp * data.amount * k));unit.shield_remaining = maxf(unit.shield_remaining, data.duration)
 			StrategyEffects.cleanse(unit);unit.queue_redraw()
 			manager.battle.emit_combat_event(&"card_full_heal", unit.position, {"actor_id": unit.battle_id})
 		&"revive":
@@ -244,7 +244,7 @@ static func apply(manager: TurningPointManager, card_id: int, target_id: String,
 			for v in allies:
 				for face in picks:
 					match face:
-						0: v.shield_hp = maxf(v.shield_hp if v.shield_remaining > 0 else 0.0, data.amount * k);v.shield_remaining = maxf(v.shield_remaining, data.duration)
+						0: v.shield_hp = maxf(v.shield_hp if v.shield_remaining > 0 else 0.0, CharacterAbility.shield_gain(v, data.amount * k));v.shield_remaining = maxf(v.shield_remaining, data.duration)
 						1:
 							if manager.battle.full_characters_enabled: v.ultimate.gain(v, 30 * k)
 							else: v.ultimate_gauge = minf(100, v.ultimate_gauge + 30 * k)

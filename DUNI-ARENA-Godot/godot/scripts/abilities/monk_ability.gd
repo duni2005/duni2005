@@ -31,7 +31,7 @@ func release_ultimate(u,_a: Dictionary,_dt: float) -> bool:
 	var shield: float=shield_amount(u);var guarded: Array=[]
 	for a in u.battle.units:
 		if not a.alive or a.team!=u.team or a.unavailable() or a.position.distance_to(u.position)>r+20*a.combat_scale():continue
-		a.shield_hp+=shield;a.shield_remaining=maxf(a.shield_remaining,SHIELD_TIME);guarded.append(a.battle_id)
+		a.shield_hp+=shield_gain(a,shield,u);a.shield_remaining=maxf(a.shield_remaining,SHIELD_TIME);guarded.append(a.battle_id)
 	u.battle.emit_combat_event(&"monk_blessing",u.position,{"actor_id":u.battle_id,"radius":r,"allies":guarded})
 	return true
 func ultimate_danger(_u,_observer,_a: Dictionary) -> bool:return false

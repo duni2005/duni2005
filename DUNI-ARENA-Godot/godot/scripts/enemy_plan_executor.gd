@@ -47,7 +47,7 @@ static func run(plan: EnemyTurningPlan, enemy: BattleUnit, battle: BattleManager
 			if target != null and target.alive and target.team == enemy.team:StrategyEffects.heal(target, target.max_hp * float(m.amount))
 		EnemyTurningPlan.UNITE:
 			for ally in battle.units.filter(func(u): return u.alive and u.team == enemy.team):
-				ally.shield_hp = maxf(ally.shield_hp if ally.shield_remaining > 0 else 0.0, ally.max_hp * float(m.shield))
+				ally.shield_hp = maxf(ally.shield_hp if ally.shield_remaining > 0 else 0.0, CharacterAbility.shield_gain(ally, ally.max_hp * float(m.shield)))
 				ally.shield_remaining = maxf(ally.shield_remaining, float(m.time))
 		EnemyTurningPlan.BLESSING:
 			enemy.set_state("royalBlessing", maxf(enemy.state_value("royalBlessing"), float(m.time)))

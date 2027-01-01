@@ -50,6 +50,9 @@ static func nearest(u,list: Array):
 		var d: float=u.position.distance_to(v.position)
 		if d<best_d:best_d=d;best=v
 	return best
+## 주는 · 받는 보호막 및 회복량: a shield of `amount` from `source` (null: a card, synergy or plan) on `target`.
+static func shield_gain(target, amount: float, source=null) -> float:
+	return amount*(source.healing_power if is_instance_valid(source) else 1.0)*target.healing_received
 static func restore_hp(target, base: float, source=null) -> float:
 	if target==null or not target.alive or base<=0 or ElementEffects.heal_blocked(target):return 0
 	var want: float=base*(source.healing_power*ElementEffects.healing(source) if source!=null else 1)*target.healing_received*ElementEffects.healing(target)*ElementEffects.healing_received(target)
