@@ -3035,6 +3035,17 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.RADISH)=="일반" and UnitRole.of(CharacterCatalog.RADISH)==UnitRole.PT and [SynergyCatalog.MONSTER,SynergyCatalog.COMPANION,SynergyCatalog.VITALITY].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.RADISH)),"무: 일반 · 몬스터 · 동료 · 활력, 물리 탱커")
 	verify(not CharacterCatalog.RADISH in WeaponDrop.HOLDERS and not CharacterCatalog.RADISH in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/97.png"),"무 holds no weapon; its icon is in place")
 	mb.queue_free()
+	# Two 무 never stand on top of each other; 무 shrugs off knockback.
+	var m2:=duel(tree,[[CharacterCatalog.RADISH,0,Vector2(150,400)],[CharacterCatalog.RADISH,1,Vector2(600,400)]]);m2.started=true
+	var ma: BattleUnit=m2.units[0];var mz: BattleUnit=m2.units[1];mz.max_hp=9999;mz.current_hp=9999
+	ma.set_state("mooCd",0.0);ma.ability.passive_tick(ma,.01)
+	for i in range(80):
+		if not RadishAbility.under(ma):break
+		ma.ability.passive_tick(ma,.05)
+	verify(not RadishAbility.under(ma) and ma.position.distance_to(mz.position)>=24*(ma.combat_scale()+mz.combat_scale())-.01 and mz.current_hp<9999,"파고들기 onto an enemy 무: it bursts out beside it, not on top")
+	KnockbackController.apply(mz,Vector2(600,0),ma)
+	verify(mz.knockback_velocity.length()<1,"무 takes no knockback")
+	m2.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
