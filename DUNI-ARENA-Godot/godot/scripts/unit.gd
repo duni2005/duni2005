@@ -274,7 +274,7 @@ func enemies(perceived: bool=true) -> Array:
 func unavailable() -> bool:
 	if not frog_carrier.is_empty() or frog_flight!=0:return true
 	var s: Dictionary=character_specific_state
-	return (s.has("santaAway") and state_value("santaAway")>0) or (s.has("parasiteOn") and state_value("parasiteOn")>0) or (s.has("steelDown") and state_value("steelDown")>0) or (s.has("steelHidden") and state_value("steelHidden")>0)
+	return (s.has("santaAway") and state_value("santaAway")>0) or (s.has("parasiteOn") and state_value("parasiteOn")>0) or (s.has("steelDown") and state_value("steelDown")>0) or (s.has("steelHidden") and state_value("steelHidden")>0) or (s.has("solAway") and state_value("solAway")>0)
 func is_dashing() -> bool:return not hero_rescue.is_empty() or ultimate.cast.get("dashing",false)
 func combat_scale() -> float:
 	var permanent: float=maxf(.4,pow(.94,state_value("dolphinStacks"))) if data.type_id==11 else minf(2.4,1+state_value("predatorStacks")*.04) if data.type_id==12 else 1

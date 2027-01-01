@@ -128,6 +128,7 @@ const STATS = {
 	"void_nova":[&"magic", 25, 0, 10, 0, 36],
 	"artillery":[&"physical", 26, 0, 0, 40, 10],
 	"watch_tower":[&"magic", 34, 10, 10, 40, 40],
+	"chansol":[&"physical", 70, 12, 8, 34, 10],
 }
 
 const DAMAGE = {
@@ -434,6 +435,10 @@ const DAMAGE = {
 	"watch_tower":{
 		&"basic":[&"basic", &"physical", 0, 1.8, [&"dark", &"projectile"], "감시 포탄 (후열)"],
 		&"beam":[&"basic", &"magic", 0, 0.14, [&"dot", &"light"], "감시 광선 (앞열 · 0.25초마다)"]},
+	"chansol":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"fire"], "할퀴기"],
+		&"descent":[&"passive", &"physical", 30, 2.2, [&"fire", &"area"], "강림 (맞은 적 도발 4초)"],
+		&"fireball":[&"ultimate", &"physical", 20, 1.8, [&"projectile", &"area", &"fire"], "화염구"]},
 	"artillery":{
 		&"basic":[&"basic", &"physical", 0, 1.2, [&"explosion", &"projectile"], "포탄 (치명타 시 폭발 크기 1.6배)"]},
 	"void_nova":{

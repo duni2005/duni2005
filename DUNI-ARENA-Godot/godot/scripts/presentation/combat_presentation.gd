@@ -177,7 +177,7 @@ func cleanup() -> void:
 	if is_instance_valid(shader_fx):shader_fx.clear()
 	trial_fx.clear()
 ## Effects that bring their own particles (no default burst where they are added).
-const QUIET_EFFECTS: Array = ["santa_sleigh","santa_snowfall","gift_fall","gift_text","gift_mark","frost_patch","snow_gather"]
+const QUIET_EFFECTS: Array = ["santa_sleigh","santa_snowfall","gift_fall","gift_text","gift_mark","frost_patch","snow_gather","sol_bloom"]
 const SANTA_AWAY: float = 3.2 # SantaAbility.AWAY_TIME
 const GIFT_LABELS: Dictionary = {"mid":"얼음 피해","high":"큰 얼음 피해!","stun":"기절 6초","drain":"궁극기 초기화","root":"속박 10초","weak":"받는 피해 +50%","heal20":"HP +20%","heal30":"HP +30%","ult_full":"궁극기 충전","ult_half":"궁극기 +50%","power":"공격력 +50%"}
 ## Where the sleigh is at progress t (0..1) of Santa's absence: a long arc across the sky.
@@ -1386,6 +1386,26 @@ func advance(delta: float) -> void:
 						var br: float=float(e.metadata.get("radius",120))
 						add_effect("hero_shock",e.point,Color("ffe08a"),br*1.1,.5);add_effect("slime_ring",e.point,Color("fff4d1"),br*.9,.4)
 						particles.burst(e.point,Color("fff0a8"),18,br*3,0,"spark",true);camera.impact(9,e.point)
+				"sol_rise":
+					# 강림: it springs up in a burst of flame and dust.
+					particles.burst(e.point,Color("6a5a4a"),12,200,-PI*.5,"smoke",true);particles.burst(e.point,Color("ffb347"),18,320,-PI*.5,"ember",true)
+					add_effect("sol_bloom",e.point,Color("ff8a3d"),70,.5);camera.impact(5,e.point)
+				"sol_land":
+					# 강림's landing: a huge burst of fire that rolls up into smoke, a heat shock, a scorch.
+					var sl: float=float(e.metadata.get("radius",190))
+					add_effect("sol_bloom",e.point,Color("ff7a2a"),sl,.9);add_effect("fireball",e.point,Color("ff7a2a"),sl*.5,1.1,randf()*TAU);add_effect("scorch",e.point,Color("2a1a12"),sl*.6,3.4,randf()*TAU)
+					if use_shader_fx:shader_fx.shock(e.point,sl*1.25,.6,Color("ffb057"))
+					particles.burst(e.point,Color("ffb347"),int(24+sl/8),sl*3.2,0,"ember",true);particles.burst(e.point,Color("fff0c8"),14,sl*2.4,0,"spark",true)
+					particles.burst(e.point,Color("4a3326"),int(10+sl/14),sl*3.0,0,"shard",true);particles.burst(e.point,Color("5a4a42"),10,sl,-PI*.5,"smoke",true)
+					impact_pause(90);camera.impact(14,e.point)
+				"sol_fireball":
+					particles.burst(e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*36,Color("ffb347"),10,220,float(e.metadata.get("angle",0)),"ember",true)
+				"sol_burst":
+					var sb: float=float(e.metadata.get("radius",120))
+					add_effect("sol_bloom",e.point,Color("ff8a3d"),sb,.7);add_effect("fireball",e.point,Color("ff8a3d"),sb*.55,.9,randf()*TAU);add_effect("scorch",e.point,Color("2a1a12"),sb*.55,2.8,randf()*TAU)
+					if use_shader_fx:shader_fx.shock(e.point,sb*1.1,.5,Color("ffb057"))
+					particles.burst(e.point,Color("ffb347"),int(14+sb/10),sb*3.0,0,"ember",true);particles.burst(e.point,Color("5a4a42"),8,sb,-PI*.5,"smoke",true)
+					camera.impact(9,e.point)
 				"artillery_bombard":
 					# 폭격: the gunner digs in; red-gold flare round it.
 					add_effect("hero_shock",e.point,Color("ff7a3d"),120,.6);add_effect("slime_ring",e.point,Color("ffd08a"),95,.5)
@@ -1873,6 +1893,8 @@ func _draw_battle() -> void:
 	for row in bodies:CharacterPainter.draw_ground_marks(self,row[0],row[1])
 	for row in bodies:
 		draw_set_transform_matrix(row[1]);_unit(row[0],row[1]);draw_set_transform_matrix(parent_transform)
+	# 강림 (찬 솔): drawn while it is in the air.
+	if not battle.finished:ChansolFx.draw(self,battle,parent_transform)
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
@@ -2017,6 +2039,12 @@ func _draw_battle() -> void:
 			var front: Vector2=e.point+Vector2.from_angle(float(e.angle))*54;var br: float=8+26*t
 			draw_circle(front+Vector2(0,br*.5),br,Color(0,0,0,.15));draw_circle(front,br,Color("f4fbff"));VfxArt.arc(self,front,br,0,TAU,24,Color("9fc3dc"),2,VfxArt.aa)
 			draw_circle(front+Vector2(-br*.3,-br*.3),br*.45,Color("ffffff"))
+		elif e.kind=="sol_bloom":
+			# 강림 · 화염구: a soft bloom of fire light that opens out and fades (glow only).
+			var bo: float=1-pow(1-clampf(t*2.2,0,1),3);var bf: float=pow(1-t,1.6)
+			VfxArt.glow(self,e.point,e.radius*(.7+.9*bo),Color("ff6a2a"),.6*bf,.7)
+			VfxArt.glow(self,e.point,e.radius*(.45+.6*bo),Color("ffb347"),.75*bf,.7)
+			VfxArt.glow(self,e.point,e.radius*(.2+.3*bo),Color("fff0c8"),.9*bf,.7)
 		elif e.kind=="fireball":
 			# Billowing lobes of fire that swell fast, then cool to dark smoke as they rise.
 			var grow: float=1-pow(1-clampf(t*2.4,0,1),3);var r: float=e.radius*grow;var lift: float=-e.radius*.55*t*t

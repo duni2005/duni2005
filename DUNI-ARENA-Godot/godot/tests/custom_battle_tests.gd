@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==96 and CharacterCatalog.playable().size()==81,"96 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==97 and CharacterCatalog.playable().size()==82,"97 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==96,"all 96 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==97,"all 97 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1535,7 +1535,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==81,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==82,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -2958,6 +2958,38 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(not ArchbishopAbility.drawing(arch) and arch.state_value("drawGap")>1.5,"계시: about 2 s of rest after each 법진")
 	verify(UnitRarity.label(CharacterCatalog.ARCHBISHOP)=="전설" and [SynergyCatalog.JET,SynergyCatalog.PRESSURE,SynergyCatalog.FLASH].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.ARCHBISHOP)),"대주교: 전설 · 신앙 · 압박 · 섬광")
 	ab.queue_free()
+	# 찬 솔 (0.116.225): 강림 at the start (leap, 2 s away untouchable, fall on the biggest group: area
+	# damage and 도발 4 s); 화염구 bursts where it hits; every 4th own cast (울림 not counted) -> 강림 again.
+	var cb:=duel(tree,[[CharacterCatalog.CHANSOL,0,Vector2(150,400)],[0,1,Vector2(600,300)],[0,1,Vector2(660,380)],[0,1,Vector2(300,700)]]);cb.started=true
+	var sol: BattleUnit=cb.units[0];var solf: Array=cb.units.slice(1)
+	for f in solf:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
+	sol.set_state("solStart",1.0);sol.ability.passive_tick(sol,1.0);verify(not ChansolAbility.away(sol),"강림 waits for the opening banner");sol.ability.passive_tick(sol,SynergyCatalog.SUPPRESS_DELAY)
+	verify(ChansolAbility.away(sol) and sol.unavailable() and not AttackVisuals.body_visible(sol),"강림: it leaps up out of the fight")
+	sol.ability.passive_tick(sol,ChansolAbility.AWAY-ChansolAbility.MARK-.05)
+	verify(ChansolAbility.away(sol) and not sol.character_specific_state.has("solX"),"…still in the air before the landing is chosen")
+	sol.ability.passive_tick(sol,.1)
+	verify(sol.position.distance_to(Vector2(630,340))<5,"…it picks the middle of the biggest group of enemies")
+	sol.ability.passive_tick(sol,ChansolAbility.MARK+ChansolAbility.FALL)
+	var snow: float=cb.clock.elapsed
+	verify(not ChansolAbility.away(sol) and solf[0].current_hp<9999 and solf[1].current_hp<9999 and solf[2].current_hp==9999,"…lands at 2 s: the group takes the blast, the far enemy does not")
+	verify(solf[0].taunted_until>=snow+ChansolAbility.TAUNT_TIME-.01 and solf[1].taunted_until>snow and solf[2].taunted_until<=snow and solf[0].target==sol,"…and the enemies it hit are 도발 for 4 s")
+	var sds: Dictionary=UnitStatTable.spec(CharacterCatalog.CHANSOL,&"descent");var sfs: Dictionary=UnitStatTable.spec(CharacterCatalog.CHANSOL,&"fireball");var sbs: Dictionary=UnitStatTable.spec(CharacterCatalog.CHANSOL,&"basic")
+	verify(sds.kind==&"physical" and [&"fire",&"area"].all(func(x):return x in sds.tags) and sfs.skill==&"ultimate" and [&"projectile",&"area",&"fire"].all(func(x):return x in sfs.tags) and [&"melee",&"fire"].all(func(x):return x in sbs.tags),"할퀴기 melee · fire, 강림 area · fire, 화염구 projectile · area · fire (all physical)")
+	for f in solf:f.current_hp=9999
+	var sc0: int=cb.projectiles.size()
+	cb.ultimate_actor=sol;sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position)},0);cb.ultimate_actor=null
+	var sball: BattleProjectile=cb.projectiles[sc0]
+	verify(sball.kind=="solFireball","화염구: a fireball flies at the mark")
+	sball.position=solf[2].position;sol.ability.projectile_hit(sol,sball,solf[2])
+	verify(not sball.live and solf[2].current_hp<9999,"…and bursts where it hits")
+	for k in range(2):sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position)},0)
+	sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position),"echo":true},0)
+	verify(sol.state_value("solPending")<=0 and int(sol.state_value("solCasts"))==3,"…3 casts (and one 울림) do not call 강림")
+	sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position)},0)
+	verify(sol.state_value("solPending")>0,"…the 4th cast of its own does")
+	sol.ability.passive_tick(sol,.01);verify(ChansolAbility.away(sol),"…강림 again once the ultimate is over")
+	verify(UnitRarity.label(CharacterCatalog.CHANSOL)=="전설" and UnitRole.of(CharacterCatalog.CHANSOL)==UnitRole.PT and [SynergyCatalog.ECHO,SynergyCatalog.ENDURE,SynergyCatalog.COMPANION].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CHANSOL)),"찬 솔: 전설 · 메아리 · 인내 · 동료, 물리 탱커")
+	cb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")

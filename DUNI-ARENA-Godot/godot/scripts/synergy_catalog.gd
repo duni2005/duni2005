@@ -138,11 +138,11 @@ const DEFS = {
 		"text": "몬스터 유닛의 공격력이 증가합니다.\n무시무시한 괴물: 몬스터 유닛이 적을 처치할 때마다 몸집이 아주 조금 커지고 최대 HP 10이 영구히 오릅니다. 잃은 HP 2%마다 공격력이 오릅니다.\n괴수 도약: 전투 시작 시(후퇴했던 전투 제외)와 터닝포인트가 끝날 때마다 몬스터 유닛이 가까운 적에게 도약해 범위 피해를 주고 기절시킵니다.", "later": ""},
 	WATCHER: {"name": "감시자", "glyph": "감", "color": Color("dfe6f2"), "kind": &"main", "units": [4, 17, 38, 89], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "towers": [1, 2, 5],
 		"text": "감시자 유닛의 공격력이 증가합니다.\n백색 눈: 감시탑 유닛을 얻습니다. 감시탑은 출정 인원과 길드 인원을 차지하지 않고, 감시자가 켜진 배치 화면에서만 배치할 수 있습니다(단계가 내려가면 넘치는 감시탑은 배치가 취소됩니다). 레벨업과 아이템 장착은 되고 승급은 안 됩니다.\n앞열(배치 영역 오른쪽 절반): 최대 HP +50%. 가장 가까운 적에게 계속 광선을 쏴 지속 피해를 주고 방어력을 40% 낮춥니다.\n후열(왼쪽 절반): 공격력 +20%. 가장 먼 적에게 포탄을 쏘고, 맞은 적의 공격속도를 5초 동안 40% 낮춥니다.", "later": ""},
-	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79, 91], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
+	ECHO: {"name": "메아리", "glyph": "메", "color": Color("8ad6c8"), "kind": &"main", "units": [14, 37, 64, 79, 91, 96], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "echoes": [1, 2, 4],
 		"text": "메아리 유닛의 공격력이 증가합니다.\n울림: 궁극기가 끝나면 아주 잠깐 뒤 준비 동작 없이 궁극기를 추가로 시전합니다. 추가 시전한 궁극기는 피해량이 20% 감소합니다.", "later": ""},
 	RULER: {"name": "꿈의 파편", "glyph": "꿈", "color": Color("9c7bff"), "kind": &"main", "units": [25, 66, 92, 93], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "souls": [2, 4, 6], "soul_time": [10, 15, 25],
 		"text": "꿈의 파편 유닛의 공격력이 증가합니다.\n이끌린 영혼: 쓰러진 적이 잠시 뒤 신자가 되어 아군으로 되살아납니다(전투마다 정해진 횟수까지). 신자는 살아 있을 때의 능력치와 아이템을 그대로 쓰고 궁극기도 씁니다. 유지 시간이 지나면 사라집니다.", "later": ""},
-	COMPANION: {"name": "동료", "glyph": "동", "color": Color("ffa8c8"), "units": [93], "steps": [2, 4, 6], "effect": &"none",
+	COMPANION: {"name": "동료", "glyph": "동", "color": Color("ffa8c8"), "units": [93, 96], "steps": [2, 4, 6], "effect": &"none",
 		"text": "효과 준비 중입니다.", "later": ""},
 	FLARE: {"name": "산화", "glyph": "산", "color": Color("ff7a4a"), "units": [13, 19], "steps": [2, 3], "effect": &"flare", "stat": [10, 15], "blast": [1.0, 1.1], "radius": [190, 260],
 		"text": "화려한 퇴장!: 산화 유닛이 쓰러져도 줄어드는 플레이어 HP가 80% 적습니다.\n산화 유닛이 쓰러지면 적이 가장 많은 쪽으로 뛰어든 뒤, 1.5초 뒤 크게 폭발합니다.\n폭발: 주변 적에게 고정 피해 40 + 물리 피해 50% + 마법 피해 45%, 추가로 적 최대 HP 15%의 물리 피해. 모든 아군의 궁극기 게이지 +10.", "later": ""},
@@ -156,7 +156,7 @@ const DEFS = {
 		"text": "모든 아군의 행운이 증가합니다. 행운 유닛은 더 많이 증가합니다.\n적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 2500당 토큰 1개를 받습니다.", "later": ""},
 	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [17, 27, 36, 70], "steps": [2, 4, 6], "effect": &"focus", "ally": [.15, .35, 1.1], "own": [.22, .50, 1.5],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
-	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29, 90], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
+	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29, 90, 96], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
 		"text": "모든 아군의 공격속도가 증가합니다. 신속 유닛은 더 많이 증가합니다.", "later": ""},
@@ -317,6 +317,8 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		if first:
 			for u in units:
 				if u.data.type_id == CharacterCatalog.GOBLIN:u.character_specific_state["gobRaidWait"] = SUPPRESS_DELAY
+				# 강림 (찬 솔): not in a retried room either.
+				if u.data.type_id == CharacterCatalog.CHANSOL:u.set_state("solStart", 1.0)
 		if active.has(MARKSMAN) and first:battle.synergy_counts["suppress_%d" % team] = SUPPRESS_DELAY
 		if active.has(MONSTER) and first:battle.synergy_counts["monster_start_%d" % team] = SUPPRESS_DELAY
 		if active.has(JET):battle.synergy_counts["offerings_%d" % team] = int(g.state.synergy_state.get("offerings", 0)) if g != null else 0
