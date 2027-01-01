@@ -5041,18 +5041,18 @@ func tutorial_rooms(tree: SceneTree) -> void:
 	b.queue_free()
 ## Recruit rooms roll their candidates on first entry, so the odds upgrade bought before it (and a
 ## 모집 잠금 from the last room) shape the list.
-## 아티펙트: granted once each, kept in saves (older saves start with none); 작은 금 목걸이 pays on
+## 아티팩트: granted once each, kept in saves (older saves start with none); 작은 금 목걸이 pays on
 ## each floor entered, 사파이어 원석 and 저울 lift the side's attack; the window lists them.
 func artifacts(tree: SceneTree) -> void:
 	var A:=ArtifactCatalog;var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
-	verify(A.DEFS.size()==3 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티펙트: 3, each with a grade, effect and story")
-	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티펙트: granted once; unknown ids refused")
+	verify(A.DEFS.size()==3 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 3, each with a grade, effect and story")
+	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티팩트: granted once; unknown ids refused")
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"art",1).document))
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc.duplicate(true))
-	verify(back.ok() and back.run.artifacts==[String(A.NECKLACE)],"아티펙트: kept in the save")
+	verify(back.ok() and back.run.artifacts==[String(A.NECKLACE)],"아티팩트: kept in the save")
 	var old: Dictionary=doc.duplicate(true);old.schema_version=19;old.run.erase("artifacts")
-	back=SaveSnapshotLoader.restore(old);verify(back.ok() and back.run.artifacts.is_empty(),"a v19 save loads with no 아티펙트")
-	var bad: Dictionary=doc.duplicate(true);bad.run.artifacts=["nope"];verify(not SaveSnapshotLoader.restore(bad).ok(),"a save naming an unknown 아티펙트 is rejected")
+	back=SaveSnapshotLoader.restore(old);verify(back.ok() and back.run.artifacts.is_empty(),"a v19 save loads with no 아티팩트")
+	var bad: Dictionary=doc.duplicate(true);bad.run.artifacts=["nope"];verify(not SaveSnapshotLoader.restore(bad).ok(),"a save naming an unknown 아티팩트 is rejected")
 	run.tower.phase=&"route";run.tower.unlocked_floor=1;var gold: int=run.gold
 	verify(t.ascend() and run.gold==gold+150 and A.round_gold(run)==300,"작은 금 목걸이: +150 G on entering a floor (대전: 300 a round)")
 	# 사파이어 원석: +0.5% per token. 저울: 2 out, 2 living waiting.
@@ -5066,7 +5066,7 @@ func artifacts(tree: SceneTree) -> void:
 	b.free()
 	var w:=ArtifactWindow.open(tree,run);await tree.process_frame
 	var cells: Array=w.grid.get_children()
-	verify(cells.size()>=ArtifactWindow.MIN_CELLS and cells[0].id==String(A.NECKLACE) and cells[0].picked and cells.slice(1).all(func(x):return x.id.is_empty()),"아티펙트 창: owned first, then empty cells; the first is shown")
+	verify(cells.size()>=ArtifactWindow.MIN_CELLS and cells[0].id==String(A.NECKLACE) and cells[0].picked and cells.slice(1).all(func(x):return x.id.is_empty()),"아티팩트 창: owned first, then empty cells; the first is shown")
 	w.closed.emit();await tree.process_frame
 ## 도감: scrolling while a tab's cards grow in cuts the entrance short; every card lands at full size.
 func codex_grow_cut(tree: SceneTree) -> void:

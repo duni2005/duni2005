@@ -330,7 +330,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			var lv: float = 0
 			for u in units:lv += maxf(0, u.combat_stats.level if u.combat_stats != null else 0)
 			battle.synergy_counts["boom_level_%d" % team] = lv / maxf(1, units.size())
-		# 아티펙트 (사파이어 원석, 저울) join the side's attack factor.
+		# 아티팩트 (사파이어 원석, 저울) join the side's attack factor.
 		battle.synergy_attack[team] = _team_attack(active, units, g) * ArtifactCatalog.attack_factor(g, units)
 		# 메인 시너지: their own units hit harder.
 		for key in active:

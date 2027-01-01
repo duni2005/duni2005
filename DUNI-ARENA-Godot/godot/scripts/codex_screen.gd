@@ -5,7 +5,7 @@ extends Control
 ## card grid (the only part that scrolls) above a fixed detail panel (beside it on wide screens).
 ## Read-only: built from the same catalogues the game plays with.
 signal closed
-const TABS = [["unit","유닛"],["item","아이템"],["artifact","아티펙트"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"],["synergy","시너지"]]
+const TABS = [["unit","유닛"],["item","아이템"],["artifact","아티팩트"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"],["synergy","시너지"]]
 ## 시련: what each kind does on top of its own description.
 const TRIAL_RULES = {&"counter":"적이 받는 해당 피해 -60%", &"environment":"아군 · 적 모두에게 적용", &"empower":"그 방의 적에게만 적용", &"reward":"방이 어려워지는 대신 보상 증가", &"constraint":"플레이어의 선택지를 줄임", &"structure":"구조물 자리에는 유닛을 놓을 수 없음"}
 ## Rooms and events: [key, icon, name, description].
@@ -272,7 +272,7 @@ func _select(node_name: String) -> void:
 		"artifact":
 			var id := StringName(key);var ad: Dictionary = ArtifactCatalog.DEFS[id];icon_kind = String(ad.icon)
 			detail_title.text = ad.name;detail_title.add_theme_color_override("font_color", ArtifactCatalog.color_of(id))
-			detail_sub.text = "%s 아티펙트" % ArtifactCatalog.GRADE_NAMES[ArtifactCatalog.grade_of(id)]
+			detail_sub.text = "%s 아티팩트" % ArtifactCatalog.GRADE_NAMES[ArtifactCatalog.grade_of(id)]
 			detail_text.text = ad.text;detail_meta.text = "\"%s\"" % ad.flavor
 		"card":
 			var data: StrategyCardData = StrategyCardCatalog.get_card(StringName(key));icon_kind = key

@@ -1,6 +1,6 @@
 class_name ArtifactCatalog
 extends RefCounted
-## 아티펙트: kept for the whole run (RunState.artifacts). Never sold in a shop or offered as a
+## 아티팩트: kept for the whole run (RunState.artifacts). Never sold in a shop or offered as a
 ## reward; gained only in special ways (events, tower progress) through grant().
 ## Each has a name, a grade (일반 · 영웅 · 전설), an effect, a story line and an icon.
 

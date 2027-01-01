@@ -1,7 +1,7 @@
 class_name ArtifactWindow
 extends Control
-## 아티펙트: the run's artifacts as an inventory (owned first, then empty cells), the picked one
-## told in full below (icon, name, grade, effect, story). Opened from the 아티펙트 button beside
+## 아티팩트: the run's artifacts as an inventory (owned first, then empty cells), the picked one
+## told in full below (icon, name, grade, effect, story). Opened from the 아티팩트 button beside
 ## 길드 관리 on the map, room and battle screens.
 
 signal closed
@@ -20,10 +20,10 @@ static func open(tree: SceneTree, state: RunState) -> ArtifactWindow:
 	window.closed.connect(layer.queue_free)
 	return window
 
-## The top bar's 아티펙트 button (round, as 길드 관리 and 메뉴; its icon is a stand-in).
+## The top bar's 아티팩트 button (round, as 길드 관리 and 메뉴; its icon is a stand-in).
 static func button(state_of: Callable) -> ArenaCard:
 	var b: ArenaCard = ArenaUI.nav_button("crown", func():ArtifactWindow.open(Engine.get_main_loop(), state_of.call()))
-	b.name = "Artifacts";b.text = "아티펙트";b.tooltip_text = "아티펙트";return b
+	b.name = "Artifacts";b.text = "아티팩트";b.tooltip_text = "아티팩트";return b
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter = Control.MOUSE_FILTER_STOP;add_to_group(DragScroll.MODAL)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", ArenaUI.frame(style))
 	var column := VBoxContainer.new();column.add_theme_constant_override("separation", 10);panel.add_child(column)
 	var head := HBoxContainer.new();head.add_theme_constant_override("separation", 8);column.add_child(head)
-	var title := Label.new();title.text = "아티펙트";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);head.add_child(title)
+	var title := Label.new();title.text = "아티팩트";title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 18);head.add_child(title)
 	ArenaUI.line_band_behind(title)
 	count_label = Label.new();count_label.add_theme_font_size_override("font_size", 13);count_label.add_theme_color_override("font_color", ArenaUI.MUTED);count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL;count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;head.add_child(count_label)
 	head.add_child(ArenaUI.nav_button("close", func():closed.emit()))
@@ -68,7 +68,7 @@ func size_of_grid() -> float:return minf(get_viewport_rect().size.x - 16, 460) -
 func _show_detail() -> void:
 	for child in detail.get_children():detail.remove_child(child);child.queue_free()
 	if picked.is_empty():
-		var none := Label.new();none.text = "보유한 아티펙트가 없습니다.\n이벤트나 타워 진행 보상으로 얻을 수 있습니다.";none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var none := Label.new();none.text = "보유한 아티팩트가 없습니다.\n이벤트나 타워 진행 보상으로 얻을 수 있습니다.";none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		none.size_flags_vertical = Control.SIZE_EXPAND_FILL;none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;none.add_theme_font_size_override("font_size", 13);none.add_theme_color_override("font_color", ArenaUI.MUTED);detail.add_child(none);return
 	var id := StringName(picked);var d: Dictionary = ArtifactCatalog.DEFS[id];var col: Color = ArtifactCatalog.color_of(id)
 	var top := HBoxContainer.new();top.add_theme_constant_override("separation", 10);detail.add_child(top)

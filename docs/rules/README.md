@@ -17,6 +17,6 @@
 | [DESCRIPTION_RULES.md](DESCRIPTION_RULES.md) | 아이템·카드·유닛·상태 설명 문장 |
 | [BALANCE_RULES.md](BALANCE_RULES.md) | 성장, 적·보스 강화, 패링 같은 전투 공통 규칙 |
 | [MULTI_RULES.md](MULTI_RULES.md) | 멀티 대전 방·매칭·대전 방식 |
-| [ARTIFACT_RULES.md](ARTIFACT_RULES.md) | 아티펙트 추가·수정 |
+| [ARTIFACT_RULES.md](ARTIFACT_RULES.md) | 아티팩트 추가·수정 |
 
 디자인 문서(`docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md`)는 사용자가 요청할 때만 수정합니다.
