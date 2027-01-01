@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==97 and CharacterCatalog.playable().size()==82,"97 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==98 and CharacterCatalog.playable().size()==83,"98 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==97,"all 97 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==98,"all 98 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==82,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==83,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3006,6 +3006,35 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.CHANSOL)=="전설" and UnitRole.of(CharacterCatalog.CHANSOL)==UnitRole.PT and [SynergyCatalog.ECHO,SynergyCatalog.ENDURE,SynergyCatalog.COMPANION].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CHANSOL)),"찬 솔: 전설 · 메아리 · 인내 · 동료, 물리 탱커")
 	verify(not CharacterCatalog.CHANSOL in WeaponDrop.HOLDERS and not CharacterCatalog.CHANSOL in WeaponMotion.LATER_WEAPONS,"찬 솔 holds no weapon (its claws are its own)")
 	cb.queue_free()
+	# 무 (0.116.248): never walks; move speed -> attack; 파고들기 tunnels hidden to the biggest group,
+	# bursts out (physical · area) and 도발 3 s; 광합성 5 s: no digging, damage taken -80%, heals every second.
+	var mb:=duel(tree,[[CharacterCatalog.RADISH,0,Vector2(150,400)],[0,1,Vector2(600,300)],[0,1,Vector2(660,380)],[0,1,Vector2(300,700)]]);mb.started=true
+	var moo: BattleUnit=mb.units[0];var moof: Array=mb.units.slice(1)
+	for f in moof:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
+	verify(moo.move_speed==0 and moo.ability.modify_movement(moo,moof[0],.1) and not moo.ability.can_attack(moo,moof[0]),"신선한 무: it never walks and has no ordinary attack")
+	var moo_stats:=UnitCombatStats.new();moo_stats.speed=50;var keep_stats=moo.combat_stats;moo.combat_stats=moo_stats
+	verify(is_equal_approx(moo.ability.attack_factor(moo),1.3),"…50 move speed gives attack +30%")
+	moo.combat_stats=keep_stats
+	moo.set_state("mooCd",0.0);var moo_at: Vector2=moo.position;moo.ability.passive_tick(moo,.01)
+	verify(RadishAbility.under(moo) and moo.unavailable() and not AttackVisuals.body_visible(moo),"파고들기: it digs in, out of sight and untouchable")
+	for i in range(80):
+		if not RadishAbility.under(moo):break
+		moo.ability.passive_tick(moo,.05)
+	var mnow: float=mb.clock.elapsed
+	verify(not RadishAbility.under(moo) and moo.position.distance_to(Vector2(630,340))<5 and moo_at.distance_to(moo.position)>300,"…tunnels to the middle of the biggest group and bursts out")
+	verify(moof[0].current_hp<9999 and moof[1].current_hp<9999 and moof[2].current_hp==9999 and moof[0].taunted_until>=mnow+RadishAbility.TAUNT_TIME-.01 and moof[0].target==moo,"…area damage to the group (not the far foe) and 도발 3 s")
+	verify(moo.state_value("mooCd")>2,"…then a slow wait to the next dig")
+	var mbs: Dictionary=UnitStatTable.spec(CharacterCatalog.RADISH,&"basic")
+	verify(mbs.kind==&"physical" and &"area" in mbs.tags,"파고들기: physical · area")
+	moo.current_hp=100;moo.set_state("mooCd",0.0);moo.ability.release_ultimate(moo,{},0)
+	verify(RadishAbility.sunning(moo) and is_equal_approx(moo.ability.incoming_factor(moo,moof[0],{}),.2),"광합성: damage taken -80%")
+	moo.ability.passive_tick(moo,.5);verify(not RadishAbility.under(moo),"…no digging while it basks")
+	var hp_before: float=moo.current_hp;moo.ability.passive_tick(moo,.55)
+	verify(moo.current_hp>hp_before and is_equal_approx(RadishAbility.heal_per_second(moo),5+5*maxf(1,moo.combat_stats.level if moo.combat_stats!=null else 1.0)+UnitStatTable.damage_stat(moo,&"magic")*.05),"…heals 5 + 5 per level + 5% magic damage every second")
+	moo.ability.passive_tick(moo,5.0);verify(not RadishAbility.sunning(moo) and is_equal_approx(moo.ability.incoming_factor(moo,moof[0],{}),1.0),"…and ends after 5 s")
+	verify(UnitRarity.label(CharacterCatalog.RADISH)=="일반" and UnitRole.of(CharacterCatalog.RADISH)==UnitRole.PT and [SynergyCatalog.MONSTER,SynergyCatalog.COMPANION,SynergyCatalog.VITALITY].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.RADISH)),"무: 일반 · 몬스터 · 동료 · 활력, 물리 탱커")
+	verify(not CharacterCatalog.RADISH in WeaponDrop.HOLDERS and not CharacterCatalog.RADISH in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/97.png"),"무 holds no weapon; its icon is in place")
+	mb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -4700,6 +4729,12 @@ func multi_turning(tree: SceneTree) -> void:
 	verify(not hb.clock.is_turning_paused() and not gb.clock.is_turning_paused() and g_unit.shield_hp>0 and gb.find_actor(h_unit.actor_id()).shield_hp>0,"both resume with both cards applied")
 	# The guest resumed a frame later (the host's log came after that frame): each runs to its end.
 	step(hb,120);step(gb,120)
+	# A long fight (two 무 tanks) reaches the next turning point: both resume it and run on.
+	for k in range(4):
+		if hb.finished and gb.finished:break
+		both.call(60*60,func():return hb.turning.is_paused() and gb.turning.is_paused())
+		gb.turning.press_resume();hb.turning.press_resume();both.call(3,func():return false)
+		both.call(60*120,func():return (hb.finished and gb.finished) or (hb.turning.is_paused() and gb.turning.is_paused()))
 	var same: bool=hb.finished and gb.finished and hb.units.size()==gb.units.size()
 	for i in range(mini(hb.units.size(),gb.units.size())):same=same and is_equal_approx(hb.units[i].current_hp,gb.units[i].current_hp)
 	verify(same and hb.clock.elapsed==gb.clock.elapsed,"the two phones' battles stay the same")

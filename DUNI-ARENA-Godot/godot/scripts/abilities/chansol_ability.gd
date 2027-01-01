@@ -55,10 +55,12 @@ func _fly(u,dt: float) -> void:
 	if clock>=total():_land(u)
 
 ## The spot with the most enemies: the middle of the biggest group that fits in the blast.
-static func landing(u) -> Vector2:
+static func landing(u) -> Vector2:return group_spot(u,BLAST_RADIUS)
+## The middle of the biggest group of enemies that fits in `radius` (무's 파고들기 too).
+static func group_spot(u,radius: float) -> Vector2:
 	var foes: Array=u.enemies(false).filter(func(e):return e.alive and not e.unavailable())
 	if foes.is_empty():return u.position
-	var reach: float=BLAST_RADIUS*u.combat_scale();var best: Array=[];var best_score: float=-1
+	var reach: float=radius*u.combat_scale();var best: Array=[];var best_score: float=-1
 	for e in foes:
 		var group: Array=foes.filter(func(f):return f.position.distance_to(e.position)<=reach*.9)
 		var score: float=group.size()-e.position.distance_to(u.position)*.0005

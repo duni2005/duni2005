@@ -64,7 +64,7 @@ func create(placement: Dictionary, battle_id: int, battle, rng: RandomNumberGene
 	if placement.get("combat_stats") is UnitCombatStats:
 		unit.combat_stats = placement.combat_stats
 		ItemEffects.on_spawn(unit)
-		unit.move_speed *= unit.combat_stats.speed / unit.data.move_speed
+		if unit.data.move_speed > 0:unit.move_speed *= unit.combat_stats.speed / unit.data.move_speed
 		unit.current_hp = unit.max_hp
 		unit.healing_power=unit.combat_stats.healing_power;unit.healing_received=unit.combat_stats.healing_received
 		unit.vigor_totem_count=unit.combat_stats.vigor_totem_count

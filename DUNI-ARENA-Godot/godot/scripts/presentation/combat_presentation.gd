@@ -1400,6 +1400,28 @@ func advance(delta: float) -> void:
 						var br: float=float(e.metadata.get("radius",120))
 						add_effect("hero_shock",e.point,Color("ffe08a"),br*1.1,.5);add_effect("slime_ring",e.point,Color("fff4d1"),br*.9,.4)
 						particles.burst(e.point,Color("fff0a8"),18,br*3,0,"spark",true);camera.impact(9,e.point)
+				"moo_dig":
+					# 파고들기: it burrows in, throwing up earth and dust.
+					particles.burst(e.point,Color("6a4a32"),16,260,-PI*.5,"shard",true);particles.burst(e.point,Color("8a7260"),10,160,-PI*.5,"smoke",true)
+					add_effect("slime_ring",e.point,Color("a08060"),60,.35);camera.impact(3,e.point)
+				"moo_churn":
+					# Under the spot: the ground shakes and cracks before it bursts out.
+					add_effect("slime_ring",e.point,Color("8a6040"),70,.3);particles.burst(e.point,Color("9a8470"),8,120,0,"smoke",true);camera.impact(4,e.point)
+				"moo_pop":
+					# It bursts out of the ground: clods big and small thrown up unevenly, dust, a shock ring.
+					var mp: float=float(e.metadata.get("radius",120))
+					add_effect("monster_crater",e.point,Color("5a3a24"),mp*.8,.8)
+					add_effect("slime_ring",e.point,Color("8a6a4a"),mp*1.1,.4);add_effect("slime_ring",e.point,Color("c8b090"),mp*.6,.3)
+					particles.burst(e.point,Color("5a3a24"),int(14+mp/10),mp*3.4,-PI*.5,"shard",true);particles.burst(e.point,Color("8a6a4a"),10,mp*2.2,-PI*.5,"shard",true)
+					particles.burst(e.point,Color("9a8470"),12,mp*1.4,0,"smoke",true);particles.burst(e.point,Color("b8e070"),8,220,-PI*.5,"mote",true)
+					if use_shader_fx:shader_fx.shock(e.point,mp*1.1,.4,Color("7a5a3a"))
+					camera.impact(7,e.point)
+				"moo_sun":
+					# 광합성: sunlight breaks over it, warm motes and a few leaves of light.
+					add_effect("heal",e.point,Color("ffd873"),64,1.0);particles.burst(e.point,Color("fff2c0"),14,140,-PI*.5,"mote",true)
+					particles.burst(e.point,Color("a6d65a"),8,120,-PI*.5,"spark",true)
+				"moo_heal":
+					particles.burst(e.point,Color("a6e870"),5,90,-PI*.5,"mote",true)
 				"sol_rise":
 					# 강림: it springs up in a burst of flame and dust.
 					particles.burst(e.point,Color("6a5a4a"),12,200,-PI*.5,"smoke",true);particles.burst(e.point,Color("ffb347"),18,320,-PI*.5,"ember",true)
@@ -1919,6 +1941,8 @@ func _draw_battle() -> void:
 		draw_set_transform_matrix(row[1]);_unit(row[0],row[1]);draw_set_transform_matrix(parent_transform)
 	# 강림 (찬 솔): drawn while it is in the air.
 	if not battle.finished:ChansolFx.draw(self,battle,parent_transform)
+	# 파고들기 · 광합성 (무): the running mound and the column of sunlight.
+	if not battle.finished:RadishFx.draw(self,battle,parent_transform)
 	for u in ([] if battle.finished else battle.units):
 		if u.data.type_id==27 and u.state_value("trainFx")>0 and u.ultimate.cast.has("track"):_draw_train(u)
 		if u.alive and u.character_specific_state.has("snowball"):_draw_snowball(u)
@@ -3125,6 +3149,20 @@ func _status_emitters(dt: float) -> void:
 				particles.burst(bp+bdir.orthogonal()*(VisualParticles.noise(real_age*53+spray)-.5)*50*s,Color("ffffff"),1,120,bdir.angle()+PI,"smoke",false)
 				particles.burst(bp,Color("eaf6ff"),1,180,bdir.angle()+PI+(VisualParticles.noise(real_age*31)-.5),"shard",false)
 			clock["snow"]=spray
+		if u.data.type_id==CharacterCatalog.RADISH and RadishAbility.under(u):
+			# 파고들기: earth thrown up as it digs in, clods flung aside as it runs along like a mole,
+			# a fast fountain as it churns under the spot before it bursts out.
+			var mc: float=u.state_value("mooClock");var churn: bool=u.state_value("mooArrive")>0
+			var run: float=(Vector2(u.state_value("mooX"),u.state_value("mooY"))-Vector2(u.state_value("mooFromX"),u.state_value("mooFromY"))).angle()
+			var every: float=.02 if churn else (.03 if mc<RadishAbility.SINK else .04)
+			var clod: float=float(clock.get("moo",0.0))+dt
+			while clod>=every:
+				clod-=every;var nz: float=VisualParticles.noise(real_age*37+clod*11);var side: float=1.0 if VisualParticles.noise(real_age*53+clod*7)>.5 else -1.0
+				var col: Color=Color("5a3a24") if nz>.5 else Color("8a6a4a")
+				if churn:particles.burst(p,col,2,260+120*nz,-PI*.5+(nz-.5)*2.2,"shard",false)
+				elif mc<RadishAbility.SINK:particles.burst(p,col,1,200,-PI*.5+(nz-.5)*2.6,"shard",false)
+				else:particles.burst(p-Vector2.from_angle(run)*12*s,col,1,150+80*nz,run+PI+side*(.9+nz*.6),"shard",false)
+			clock["moo"]=clod
 		if u.data.type_id==42:
 			var dust: float=float(clock.get("santa",0.0))+dt
 			var away: float=u.state_value("santaAway")

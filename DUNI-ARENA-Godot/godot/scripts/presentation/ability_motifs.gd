@@ -1,7 +1,7 @@
 class_name AbilityMotifs
 extends RefCounted
 ## One motif per real ability identity. Exact gameplay telegraphs are rendered separately.
-const MOTIFS=["blade","arrow","vortex","veil","aegis","lotus","reticle","pellets","duel","fists","greatsword","ripples","jaws","fuse","issen","orbit","cross","comet","tracks","halo","storm","shards","spiral","tracers","tongue","threads","stake","rails","prism","parcel","magnet","frost","flame","gust","crosshair","slime","feathers","heart","miasma","glacier","flameblade","snowball","gift","spin","bounty","flask","fists","pellets","blade","jaws","jaws","comet","comet","threads","tracers","flame","aegis","halo","jaws","veil","blade","vortex","blade","veil","duel","orbit","vortex","fists","comet","storm","gust","blade","blade","jaws","comet","fuse","halo","slime","duel","orbit","orbit","greatsword","greatsword","greatsword","comet","blade","lotus","shards","frost","reticle","shield","star","storm","star","lotus","sigil","flame"]
+const MOTIFS=["blade","arrow","vortex","veil","aegis","lotus","reticle","pellets","duel","fists","greatsword","ripples","jaws","fuse","issen","orbit","cross","comet","tracks","halo","storm","shards","spiral","tracers","tongue","threads","stake","rails","prism","parcel","magnet","frost","flame","gust","crosshair","slime","feathers","heart","miasma","glacier","flameblade","snowball","gift","spin","bounty","flask","fists","pellets","blade","jaws","jaws","comet","comet","threads","tracers","flame","aegis","halo","jaws","veil","blade","vortex","blade","veil","duel","orbit","vortex","fists","comet","storm","gust","blade","blade","jaws","comet","fuse","halo","slime","duel","orbit","orbit","greatsword","greatsword","greatsword","comet","blade","lotus","shards","frost","reticle","shield","star","storm","star","lotus","sigil","flame","sprout"]
 static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: float=0) -> void:
 	var c: Color=CharacterVisuals.PROJECTILE_COLORS.get("star",Color("e8c78e"))
 	c=Color(AttackVisuals.ink(u.data.type_id),1-fade)
@@ -17,7 +17,7 @@ static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: f
 				var angle: float=i*2.399+time;var point: Vector2=p+Vector2.from_angle(angle)*(r*(.4+fmod(i*.17,1)))
 				canvas.draw_circle(point,2+(i%3),c)
 		"aegis","halo","veil":VisualShapes.barrier(canvas,p,r,c,time)
-		"lotus","cross":
+		"lotus","cross","sprout":
 			for i in range(5):ArenaIcon.draw(canvas,p+Vector2.from_angle(i*TAU/5-time)*r,"heal",15,c)
 		"reticle":
 			canvas.draw_arc(p,r,0,TAU,40,c,2)

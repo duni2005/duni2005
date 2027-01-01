@@ -129,6 +129,7 @@ const STATS = {
 	"artillery":[&"physical", 26, 0, 0, 40, 10],
 	"watch_tower":[&"magic", 34, 10, 10, 40, 40],
 	"chansol":[&"physical", 70, 12, 8, 34, 10],
+	"radish":[&"physical", 80, 10, 5, 26, 10],
 }
 
 const DAMAGE = {
@@ -435,6 +436,8 @@ const DAMAGE = {
 	"watch_tower":{
 		&"basic":[&"basic", &"physical", 0, 1.8, [&"dark", &"projectile"], "감시 포탄 (후열)"],
 		&"beam":[&"basic", &"magic", 0, 0.14, [&"dot", &"light"], "감시 광선 (앞열 · 0.25초마다)"]},
+	"radish":{
+		&"basic":[&"basic", &"physical", 0, 1.3, [&"area"], "파고들기 (맞은 적 도발 3초)"]},
 	"chansol":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"fire"], "할퀴기"],
 		&"descent":[&"passive", &"physical", 30, 2.2, [&"fire", &"area"], "강림 (맞은 적 도발 4초)"],
