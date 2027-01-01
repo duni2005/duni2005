@@ -895,6 +895,11 @@ func status_sheet(tree: SceneTree) -> void:
 	var keys: Array=StatusCatalog.collect(predator).map(func(r):return r.key)
 	verify(keys.has(&"predator") and keys.has(&"burn") and keys.has(&"dark_mark") and keys.has(&"stun") and keys.has(&"shield"),"collect lists growth, debuffs, marks, control and buffs")
 	verify(StatusCatalog.collect(gunner).any(func(r):return r.key==&"ammo"),"unit resources such as ammo are listed")
+	verify(not StatusCatalog.collect(gunner).any(func(r):return r.key==&"surge_cut"),"치유 감소: not shown without a healing cut")
+	gunner.set_state("poisonStacks",3)
+	var cut: Array=StatusCatalog.collect(gunner).filter(func(r):return r.key==&"surge_cut")
+	verify(cut.size()==1 and cut[0].value=="-%d%%"%roundi((1-ElementEffects.POISON_HEAL)*100),"치유 감소: a poisoned unit shows its received-healing cut (%s)"%[cut])
+	gunner.set_state("poisonStacks",0)
 	for row in StatusCatalog.collect(predator):verify(StatusCatalog.ENTRIES.has(row.key),"every collected status is described in the codex")
 	var t:=TowerController.new();t.new_run(5,9);var m: GuildMemberState=t.guild.all_members()[0]
 	m.character_specific_state={"predatorStacks":2,"shieldHp":30.0,"shieldTime":4.0}
@@ -4122,7 +4127,7 @@ func description_rules() -> void:
 	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
 	var marked:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return p.text)
 	var icon_of:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return Keywords.TERMS[p.term][1])
-	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"] and icon_of.call("터닝포인트 · 전략카드 · 엘리트 · 상처")==["term_turning","term_card","term_elite","term_wound"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
+	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"] and icon_of.call("터닝포인트 · 전략카드 · 엘리트 · 상처")==["term_turning","term_card","term_elite","term_wound"] and icon_of.call("받는 치유 -40% · 치유 감소 · 광란 · 출혈 · 맹독 · 매혹")==["stat/heal_in","term_heal_cut","term_frenzy","term_bleed","stat/poison","status/charm"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
 	verify(marked.call("3초간 상처를 입고 기류 2스택을 얻는다. 재장전 · 분열")==["상처","기류 2스택","재장전","분열"] and marked.call("전선을 버틴다. 현상금 · 법진 · 과부하 · 영혼")==[],"statuses shared with the same effect are terms; ones only sharing a name are not")
 	verify(marked.call("이기면 500 G를 얻는다.")==["500 G"] and icon_of.call("이기면 500 G를 얻는다.")==["gold"],"a gold sum \"500 G\" is marked as 골드 (gold icon and colour)")
 	verify(icon_of.call("기본공격 · 무적 2초 · 패링 · 은신 3초 · 동상")==["term_basic","term_invincible","term_parry","term_stealth","status/frostbite"] and ["term_basic","term_invincible","term_parry","term_stealth"].all(func(k):return ArenaIcon.painted(k)),"기본공격 · 무적 · 패링 · 은신 use the painted term icons; 동상 its status icon")
@@ -5092,7 +5097,7 @@ func codex_common_status(tree: SceneTree) -> void:
 	c.show_tab("status");await tree.process_frame
 	var count: int=c.grid.get_child_count()
 	verify(count==StatusCatalog.COMMON.size() and StatusCatalog.COMMON.all(func(k):return StatusCatalog.ENTRIES.has(k)),"도감: 상태이상 tab shows only the %d shared statuses (%d)"%[StatusCatalog.COMMON.size(),count])
-	verify(not (&"reload" in StatusCatalog.COMMON) and not (&"bleed" in StatusCatalog.COMMON) and &"burn" in StatusCatalog.COMMON,"도감: item or unit statuses are left out, 화상 stays")
+	verify(not (&"reload" in StatusCatalog.COMMON) and [&"burn",&"bleed",&"surge_cut",&"drug_frenzy",&"charm"].all(func(k):return k in StatusCatalog.COMMON),"도감: unit-only statuses are left out; 화상 · 상처 · 치유 감소 · 광란 · 매혹 stay")
 	c.queue_free();await tree.process_frame
 ## 신앙 재물 in a real tower battle: the 사도 wins after every member fell and the room still settles;
 ## the offered unit leaves the guild at no player HP; 대전 settles each guild's offered unit.

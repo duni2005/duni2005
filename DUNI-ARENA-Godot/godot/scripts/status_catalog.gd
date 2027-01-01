@@ -19,7 +19,7 @@ const KINDS = {
 }
 const KIND_ORDER = [&"control", &"debuff", &"mark", &"buff", &"growth", &"unique", &"item", &"card", &"trial"]
 ## Statuses every unit can get or give (도감 상태이상 tab). One unit's, item's, card's or trial's own status is left out.
-const COMMON = [&"stun", &"frozen", &"rooted", &"taunt", &"charm", &"disarmed", &"burn", &"poison", &"frost", &"frostbite", &"shock", &"headwind", &"slow", &"erosion", &"bleed_stack", &"no_heal", &"blind", &"altar_curse", &"potion_green", &"potion_red", &"shield", &"iron", &"invincible", &"shadow", &"gust", &"counter", &"synergy"]
+const COMMON = [&"stun", &"frozen", &"rooted", &"taunt", &"charm", &"drug_frenzy", &"disarmed", &"burn", &"poison", &"frost", &"frostbite", &"shock", &"headwind", &"slow", &"erosion", &"bleed_stack", &"bleed", &"surge_cut", &"no_heal", &"blind", &"altar_curse", &"potion_green", &"potion_red", &"shield", &"iron", &"invincible", &"shadow", &"gust", &"counter", &"synergy"]
 ## key -> [name, kind, icon, description]
 const ENTRIES = {
 	# 시련 (TrialCatalog), shown while the battle has them.
@@ -57,7 +57,7 @@ const ENTRIES = {
 	&"echo_ring":["울려퍼지는 메아리", &"buff", "status/heal", "0.5초마다 주위 아군을 치유하고 궁극기 게이지를 채운다."],
 	&"torrent":["격류", &"debuff", "status/blind", "벨라트릭스의 파동. 5가 되면 모두 써서 요동치는 격류가 된다."],
 	&"surge":["요동치는 격류", &"debuff", "status/blind", "0.5초마다 주위의 같은 편 모두가 소용돌이 피해를 받고 받는 치유 -40%."],
-	&"surge_cut":["치유 감소", &"debuff", "status/blind", "요동치는 격류 근처. 받는 치유 -40%."],
+	&"surge_cut":["치유 감소", &"debuff", "term_heal_cut", "받는 치유가 줄어든다. 맹독 · 응시 · 요동치는 격류 등 여러 효과가 걸고, 겹치면 곱으로 줄어든다."],
 	&"gate_ward":["파수꾼의 보호", &"buff", "status/shield", "천국 문지기의 결계. 닿는 적 투사체를 파괴한다."],
 	&"gaze":["응시", &"debuff", "status/blind", "지켜보는자의 응시. 받는 치유 -40%. 2초마다 마법 피해를 받는다(지켜보는자의 공격속도에 비례해 빨라짐)."],
 	&"blade_curse":["칼날의 저주", &"buff", "skull", "몰락한 척후병의 궁극기. 공격속도 +25%. 기본공격이 적의 칼날 5당 마법 피해 10을 더 준다."],
@@ -71,7 +71,7 @@ const ENTRIES = {
 	&"cursed_power":["저주받은 힘", &"buff", "heart", "매초 HP를 회복한다."],
 	&"gale":["거센 바람", &"debuff", "hawkFeather", "폭풍의 기사가 일으킨 바람 때문에 이동속도가 15% 줄었다."],
 	&"wired":["전선", &"debuff", "charge", "피뢰침 골렘의 전선에 묶여 매초 피해를 받는다. 골렘이 받은 피해의 일부도 전선을 타고 들어온다."],
-	&"charm":["매혹", &"control", "status/charm", "속삭이는 자에게 매혹되어 그쪽으로 천천히 걸어가며 공격 · 궁극기를 쓸 수 없다."],
+	&"charm":["매혹", &"control", "status/charm", "매혹한 유닛 쪽으로 천천히 걸어가며 공격 · 궁극기를 쓸 수 없다."],
 	&"duel":["결투", &"control", "battle", "가위바위보 승부 중이다. 다른 유닛의 공격은 크게 줄어든다."],
 	&"swallowed":["삼켜짐", &"control", "event", "개구리에게 삼켜져 있다."],
 	&"retreat":["후퇴 명령", &"control", "flag", "전략 명령에 따라 물러나는 중이다."],
@@ -99,14 +99,14 @@ const ENTRIES = {
 	&"card_bounty":["현상금 카드", &"mark", "gold", "전략카드. 시간 안에 처치되면 골드를 준다."],
 	&"overload":["과부하", &"mark", "charge", "전략카드. 다음 궁극기가 끝나면 기절 3초."],
 	&"decoy":["미끼 인형", &"unique", "taunt", "전략카드. 주변 적이 이 인형만 공격한다. 시간이 다 되면 사라진다."],
-	&"bleed_stack":["출혈", &"debuff", "bleedBlade", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
+	&"bleed_stack":["출혈", &"debuff", "term_bleed", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
 	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 받는 치유 -85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
 	&"no_heal":["치유불가", &"debuff", "skull", "모든 종류의 회복을 받을 수 없다."],
 	&"krampus_sack":["붉은 포대", &"control", "skull", "크람푸스의 포대 안. 행동할 수 없고 매초 피해를 받는다. 크람푸스가 피해를 입으면 풀려난다."],
 	&"bounty":["현상금", &"mark", "gold", "바운티 헌터가 건 현상금. 받는 피해 +5%, 처치되면 헌터가 100 G를 받는다."],
 	&"top_boost":["폭주 회전", &"buff", "event", "팽이가 더 빠르고 강하게 회전한다."],
-	&"drug_frenzy":["광란", &"control", "skull", "금단의 약물로 이성을 잃었다. 저돌적으로 가장 가까운 아군부터 공격한다(아군이 없으면 적). 주는 피해 +5%, 받는 피해 +15%."],
+	&"drug_frenzy":["광란", &"control", "term_frenzy", "이성을 잃었다. 저돌적으로 가장 가까운 아군부터 공격한다(아군이 없으면 적). 주는 피해 +5%, 받는 피해 +15%."],
 	&"suppress":["억제 약물", &"debuff", "event", "억제 약물에 맞았다. 공격속도 -30%, 이동속도 감소."],
 	&"disarmed":["놓침", &"control", "status/disarmed", "무기를 놓쳤다. 무기를 다시 주울 때까지 기본공격과 궁극기를 쓸 수 없고, 무기를 주우러 가는 것을 가장 먼저 한다."],
 	&"shield":["보호막", &"buff", "status/shield", "피해를 먼저 흡수한다."],
@@ -152,7 +152,7 @@ const ENTRIES = {
 	&"dragon_heart":["용의 심장", &"item", "dragonHeart", "주기적으로 주변에 화염 폭발을 일으킨다."],
 	&"victory_gold":["황금 토큰", &"item", "goldToken", "살아서 승리하면 골드를 얻는다."],
 	# Item statuses (ItemEffects; 0.96 아이템 재점검; numbers in ItemTuning).
-	&"bleed":["상처", &"debuff", "bleedBlade", "출혈의 칼날 치명타에 베였다. 0.5초마다 물리 지속 피해를 받는다. 다시 걸리면 시간이 갱신된다."],
+	&"bleed":["상처", &"debuff", "term_wound", "베여 상처를 입었다. 0.5초마다 물리 지속 피해를 받는다. 다시 걸리면 시간이 갱신된다."],
 	&"weak_exposed":["약점 노출", &"debuff", "weakEye", "약점 간파의 눈에 약점을 들켰다. 모든 공격에 받는 피해 +12%."],
 	&"berserk":["광전", &"buff", "berserkerHelm", "광전사의 투구. HP가 절반 이하인 동안 공격속도가 크게 오른다."],
 	&"hunt":["사냥 본능", &"buff", "hunterShuriken", "사냥꾼의 표창. 처치 직후 잠시 공격속도가 크게 오른다."],
@@ -292,7 +292,10 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "torrentStacks") > 0:add.call(&"torrent", "%d" % int(_num(s, "torrentStacks")))
 	if u is BattleUnit and BellatrixAbility.echoing(u):add.call(&"echo_ring", _secs(_num(s, "echoUntil") - now))
 	if u is BattleUnit and BellatrixAbility.surging(u):add.call(&"surge", _secs(_num(s, "surgeUntil") - now))
-	elif u is BattleUnit and BellatrixAbility.heal_cut(u):add.call(&"surge_cut")
+	# 치유 감소: every received-healing cut at once (맹독, 응시, 요동치는 격류, 기생, 시련 ...).
+	if u is BattleUnit and is_instance_valid(u.battle) and not ElementEffects.heal_blocked(u):
+		var cut: float = 1.0 - ElementEffects.healing(u) * ElementEffects.healing_received(u)
+		if cut > .001:add.call(&"surge_cut", "-%d%%" % roundi(cut * 100))
 	if u is BattleUnit and HeavenGateAbility.warded(u):add.call(&"gate_ward", _secs(_num(s, "wardUntil") - now))
 	if s.has("gazedBy") and u is BattleUnit and WatcherAbility.gazed(u):add.call(&"gaze")
 	if _num(s, "bladeCurseTime") > 0:add.call(&"blade_curse", _secs(_num(s, "bladeCurseTime")))

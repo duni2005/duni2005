@@ -20,7 +20,7 @@
 15. 골드 금액 "500 G"는 골드 아이콘과 황금색으로 강조한다(`Keywords.GOLD_SUM`). "골드 500"도 같다.
 16. 기본공격 · 무적 · 패링 · 은신은 고유명사로 강조하고 사용자 아이콘(`assets/ui/symbols/term_basic · term_invincible · term_parry · term_stealth.png`)을 붙인다. 동상은 동상 아이콘(`status/frostbite`)을 쓴다.
 17. 게임 시스템(터닝포인트 · 출정 · 부활 · HP), 적 등급(보스 · 미니보스 · 엘리트), 여러 유닛 · 아이템이 같은 기능으로 함께 쓰는 상태(기류 · 상처 · 재장전 · 분열)도 고유명사로 강조한다. 한 유닛만 쓰는 상태, 이름만 같고 기능이 다른 말(현상금 카드 ↔ 바운티 헌터, 탱크의 "전선" ↔ 피뢰침 골렘의 전선, 영혼의 등불 ↔ 이끌린 영혼)은 강조하지 않는다.
-18. 아이콘: 보스 · 미니보스는 방 아이콘(`room_boss`, `room_miniboss`). 그냥 "HP"는 유닛 최대 HP 아이콘(`stat/hp`), 플레이어 HP는 "플레이어 HP"로 써서 플레이어 HP 아이콘. 기류는 바람 스탯 아이콘(`stat/wind`), 화상은 화염 스탯 아이콘(`stat/fire`). 터닝포인트 · 전략카드 · 엘리트 · 상처는 전용 아이콘(`term_turning`, `term_card`, `term_elite`, `term_wound`).
+18. 아이콘: 보스 · 미니보스는 방 아이콘(`room_boss`, `room_miniboss`). 그냥 "HP"는 유닛 최대 HP 아이콘(`stat/hp`), 플레이어 HP는 "플레이어 HP"로 써서 플레이어 HP 아이콘. 기류는 바람 스탯 아이콘(`stat/wind`), 화상은 화염 스탯 아이콘(`stat/fire`). 터닝포인트 · 전략카드 · 엘리트 · 상처는 전용 아이콘(`term_turning`, `term_card`, `term_elite`, `term_wound`). 치유 감소 · 광란 · 출혈도 전용 아이콘(`term_heal_cut`, `term_frenzy`, `term_bleed`), 맹독은 맹독 스탯 아이콘(`stat/poison`). 상처 · 치유 감소 · 광란 · 매혹은 공용 효과라 설명에 한 유닛 · 아이템 이름을 넣지 않는다.
 
 ## 1. 고유명사는 색으로 강조한다
 - 스텟, 속성, 태그, 상태, 자원 이름은 각자 정해진 색으로 그립니다.
