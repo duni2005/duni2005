@@ -3101,6 +3101,16 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.flat_points(g.units[0],{"tags":[&"area"],"kind":&"physical"}).x,15),"몬스터 2: no bonus at full HP; area +10")
 	g.units[0].current_hp=g.units[0].max_hp*.5
 	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[],"kind":&"physical"}),1.075) and is_equal_approx(SynergyCatalog.damage_factor(g.units[2],{"tags":[],"kind":&"physical"}),1.0),"몬스터: half HP lost → +7.5% (0.3% per 2%); not on other allies")
+	# 궁극의 힘: ultimate hits only; 궁극의 힘 units more (15 / 22 at 2, 130 / 200 at 6).
+	var ud: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.ULTIMATE]
+	var saved_tiers: Dictionary=g.synergy_tiers[0].duplicate()
+	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:1};var mage: BattleUnit=g.units[0];var bolt_type: int=mage.data.type_id
+	verify(ud.units==[20] and ud.steps==[2,4,6] and SynergyCatalog.ULTIMATE in SynergyCatalog.of(20),"궁극의 힘: 번개 마법사, steps 2 / 4 / 6")
+	var ult_spec: Dictionary={"tags":[],"kind":&"magic","skill":&"ultimate"}
+	verify(SynergyCatalog.flat_points(mage,ult_spec).x==15 and SynergyCatalog.flat_points(mage,{"tags":[],"kind":&"magic","skill":&"basic"}).x==0,"궁극의 힘 2: every ally's ultimate +15, not its basic attack")
+	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:3}
+	verify(SynergyCatalog.flat_points(mage,ult_spec).x==130 and bolt_type!=20,"궁극의 힘 6: ultimate +130 for other allies")
+	g.synergy_tiers[0]=saved_tiers
 	var md: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MONSTER]
 	verify(md.steps==[2,4,7,10] and md.attack==[.15,.35,.80,1.55] and md.leap_stun==[.5,.8,1.5,3.0] and is_equal_approx(float(md.lost[3])*200,2.5),"몬스터: 2 / 4 / 7 / 10, 공격력 15 / 35 / 80 / 155%, 2%당 0.3 / 0.6 / 1.2 / 2.5%, 기절 0.5 / 0.8 / 1.5 / 3초")
 	var beast: BattleUnit=g.units[1];var hp0: float=beast.max_hp;var size0: float=beast.combat_scale()

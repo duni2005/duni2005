@@ -44,6 +44,7 @@ const PRESSURE: StringName = &"pressure"
 const SQUAD: StringName = &"squad"
 const FROST: StringName = &"frost"
 const MONSTER: StringName = &"monster"
+const ULTIMATE: StringName = &"ultimate"
 const RESOLVE: StringName = &"resolve"
 const MARKSMAN: StringName = &"marksman"
 const SPARK: StringName = &"spark"
@@ -156,6 +157,8 @@ const DEFS = {
 		"text": "모든 아군의 행운이 증가합니다. 행운 유닛은 더 많이 증가합니다.\n적을 처치할 때마다 얻는 골드가 증가합니다.\n전투에서 이기면 보유 골드 2500당 토큰 1개를 받습니다.", "later": ""},
 	FOCUS: {"name": "집중", "glyph": "집", "color": Color("ff8fc8"), "units": [17, 27, 36, 70], "steps": [2, 4, 6], "effect": &"focus", "ally": [.15, .35, 1.1], "own": [.22, .50, 1.5],
 		"text": "모든 아군의 궁극기 충전 효율이 증가합니다. 집중 유닛은 더 많이 증가합니다.", "later": ""},
+	ULTIMATE: {"name": "궁극의 힘", "glyph": "궁", "color": Color("b07cff"), "units": [20], "steps": [2, 4, 6], "effect": &"tag", "tag": &"ultimate", "ally": TIERED_ALLY, "own": TIERED_OWN,
+		"text": "모든 아군의 궁극기 피해가 증가합니다. 궁극의 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29, 90, 96], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
@@ -192,7 +195,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ULTIMATE, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -257,7 +260,7 @@ static func step_text(key: StringName, step: int) -> String:
 			return text
 		&"tag":
 			# 정수 스텟: tag / element points (1% = 1), physical / magic damage per REF_DAMAGE.
-			var what: String = UnitStatTable.KIND_NAMES[d.tag] + " 피해" if UnitStatTable.KIND_NAMES.has(d.tag) else UnitStatTable.TAG_NAMES.get(d.tag, "피해")
+			var what: String = UnitStatTable.KIND_NAMES[d.tag] + " 피해" if UnitStatTable.KIND_NAMES.has(d.tag) else "궁극기 피해" if d.tag == UnitStatTable.ULTIMATE_STAT else UnitStatTable.TAG_NAMES.get(d.tag, "피해")
 			var scale: float = UnitStatTable.REF_DAMAGE if d.tag in [&"magic", &"physical"] else 100.0
 			var text: String = "%s +%d / %s +%d" % [what, roundi(d.ally[i] * scale), d.name, roundi(d.own[i] * scale)]
 			if d.has("chain"):text += " · 연쇄발화 %d명" % int(d.chain[i])
@@ -456,7 +459,8 @@ static func flat_points(source, spec: Dictionary) -> Vector2:
 			&"tag":
 				if d.tag in [&"magic", &"physical"]:
 					if d.tag == kind:kind_add += roundf(_share(key, int(active[key]), source) * UnitStatTable.REF_DAMAGE)
-				elif d.tag in tags:points += roundf(_share(key, int(active[key]), source) * 100)
+				# 궁극의 힘: every ultimate hit.
+				elif d.tag in tags or d.tag == UnitStatTable.ULTIMATE_STAT and spec.get("skill", &"") == &"ultimate":points += roundf(_share(key, int(active[key]), source) * 100)
 			&"element":
 				if UnitStatTable.has_element(tags):points += roundf(_share(key, int(active[key]), source) * 100)
 			&"pressure":
