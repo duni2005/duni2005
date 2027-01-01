@@ -181,6 +181,7 @@ func _open_round() -> void:
 		if round_no > 1:state.gold += interest(state.gold)
 		# 작은 금 목걸이: gold as the round starts.
 		state.gold += ArtifactCatalog.round_gold(state)
+		if round_no > 1:MagicShopRules.on_floor(state, true)
 		# 모집 강화: every round fills the gauge with 100 x (round x 2) G for free.
 		GrowthRules.fill_odds(state, ROUND_ODDS_GAUGE * round_no * 2)
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true
@@ -659,6 +660,7 @@ func _settle_synergies(i: int, units: Array, side: int = -1, on: BattleManager =
 	if trained > 0:notes.append("훈련 교본 EXP +%d" % trained)
 	notes.append(SynergyCatalog.christmas_gift(guild, on, draw, side).get("text", ""))
 	notes.append(SynergyCatalog.settle_city(guild, on, result.end_reason, null, draw, side, true).get("text", ""))
+	MagicShopRules.on_battle(guild, on, draw, side)
 	notes.append(SynergyCatalog.settle_magic(guild, on, result.end_reason, null, draw, side).get("text", ""))
 	notes.append(SynergyCatalog.settle_luck(guild, on, won, side).get("text", ""))
 	SynergyCatalog.settle_monster(guild, on, side)

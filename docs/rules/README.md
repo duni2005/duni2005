@@ -18,5 +18,6 @@
 | [BALANCE_RULES.md](BALANCE_RULES.md) | 성장, 적·보스 강화, 패링 같은 전투 공통 규칙 |
 | [MULTI_RULES.md](MULTI_RULES.md) | 멀티 대전 방·매칭·대전 방식 |
 | [ARTIFACT_RULES.md](ARTIFACT_RULES.md) | 아티팩트 추가·수정 |
+| [MAGIC_SHOP_RULES.md](MAGIC_SHOP_RULES.md) | 마법 토큰 상점 (학회): 레벨, 상품, 가격, 화면 |
 
 디자인 문서(`docs/DUNI_ARENA_GAME_DESIGN_DOCUMENT.md`)는 사용자가 요청할 때만 수정합니다.

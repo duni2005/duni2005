@@ -14,6 +14,8 @@ var item_data: ItemData
 var item_color: Color = Color(0, 0, 0, 0)
 ## A strategy card's look: "ready", or "waiting" with the wins still to go on its cooldown.
 var state: String = "ready"
+## The price button's currency icon ("gold", or "magic_token" in the 마법 토큰 상점).
+var price_icon: String = "gold"
 var wins: int = 0
 var action: Button
 var t: float = 0
@@ -62,7 +64,7 @@ func _show(action_text: String, enabled: bool, price: int) -> void:
 		var old: Node = action.get_node_or_null(old_name)
 		if old != null:action.remove_child(old);old.queue_free()
 	action.text = action_text;action.icon = null
-	if price > 0:ArenaUI.price_button(action, "", "gold", price)
+	if price > 0:ArenaUI.price_button(action, "", price_icon, price)
 	else:ArenaUI.primary(action)
 	action.visible = not action_text.is_empty();action.disabled = not enabled
 	show();_layout();queue_redraw()

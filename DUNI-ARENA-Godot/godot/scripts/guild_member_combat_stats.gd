@@ -19,6 +19,8 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 		stats.apply_item(item)
 		if instance.growth>0 and item.effect!=&"":stats.growth[item.effect]=instance.growth
 	Growth.grow_crystal(stats,level)
+	# 마법 토큰 상점: the 학회 스탯 강화 bought this run.
+	MagicShopRules.apply_stats(stats,inventory.run,member.unit_type_id)
 	stats.finish_items()
 	# 0.97: 예비대의 휘장, 연승의 띠, 정복자의 왕관, 망고 신자의 염주 grow over the run.
 	BuildItems.run_stats(stats,inventory.run)
@@ -55,9 +57,11 @@ static func level_slots(level: int) -> int:
 	return SLOT_LEVELS.filter(func(l):return level>=l).size() if UnitBalance.enabled else 0
 static func heal(guild: GuildManager,member: GuildMemberState,base: float,revive: bool=false) -> float:
 	if member==null or base<=0 or not is_finite(base) or not member.is_alive() and not revive:return 0
-	var stats: UnitCombatStats=guild.member_stats(member)
+	var stats: UnitCombatStats=guild.member_stats(member);var was_down: bool=not member.is_alive()
 	var gain: float=minf(maxf(0,stats.max_hp-member.current_hp),base*stats.healing_received)
 	member.current_hp+=gain
+	# 귀환 (마법 토큰 상점 아티팩트): a fallen unit brought back.
+	if was_down and member.is_alive():MagicShopRules.on_revive(guild)
 	return gain
 static func reset_bomber(member: GuildMemberState) -> void:
 	var state: Dictionary=member.character_specific_state;state["bomberRush"]=false;state["bomberRushTime"]=0;state["bomberFuse"]=null;member.character_specific_state=state

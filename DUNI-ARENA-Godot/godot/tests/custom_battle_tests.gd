@@ -108,7 +108,7 @@ func run(tree: SceneTree) -> void:
 	breacher(tree)
 	axion_calibur(tree)
 	doom_lord(tree)
-	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);await codex_grow_cut(tree);await codex_common_status(tree);await artifacts(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
+	commander_synergy(tree);tag_rares(tree);tag_ancients(tree);gap_items_1(tree);gap_items_2(tree);growth_items_1(tree);growth_items_2(tree);artillery(tree);enemy_reload_hp();watch_towers(tree);parry_rules(tree);echo_synergy(tree);flare_synergy(tree);ruler_synergy(tree);unit_icon_rims();tutorial_affordable();await tutorial_rooms(tree);recruit_rolls_on_entry();await guild_plan(tree);await item_fit(tree);await loadout_drag_cleared(tree);await growth_level_show(tree);await plan_scroll_taps(tree);jet_settles(tree);await codex_grow_cut(tree);await codex_common_status(tree);await magic_shop_window(tree);await artifacts(tree);multi_recruit_lock();multi_resend();multi_after_battle();custom_turning(tree);giant_slime(tree);black_hunter(tree)
 	wraith(tree)
 	dark_knight(tree)
 	fire_spirit(tree)
@@ -3285,10 +3285,8 @@ func city_jet_magic(tree: SceneTree) -> void:
 	run.synergy_state["magic_tokens"]=40
 	var out: Dictionary=SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,boss,rng)
 	var offers: Array=SynergyCatalog.magic_shop(run).offers
-	verify(out.get("shop",false) and offers.size()==11 and offers.any(func(o):return o.category=="unit") and offers.any(func(o):return o.category=="item"),"a won boss room opens the 마법 토큰 상점 (items, cards, units, heal, EXP)")
-	var item_offer: Dictionary=offers.filter(func(o):return o.category=="item")[0];var have: int=SynergyCatalog.magic_tokens(run)
-	verify(SynergyCatalog.magic_buy(t.guild,item_offer.id,t.content).ok and SynergyCatalog.magic_tokens(run)==have-int(item_offer.price) and int(item_offer.price)==ceili(ItemCatalog.price(StringName(item_offer.kind))/50.0),"buying an item costs its price / 50 in 마법 토큰")
-	verify(not SynergyCatalog.magic_buy(t.guild,item_offer.id,t.content).ok,"…once")
+	verify(out.get("shop",false) and offers.filter(func(o):return o.category=="stat").size()==2 and offers.filter(func(o):return o.category=="unit").size()==2 and offers.filter(func(o):return o.category=="artifact").size()==1 and offers.size()==7,"a won boss room opens the 마법 토큰 상점 (level 1: 2 stats, 2 random, 2 units, 1 아티팩트)")
+	magic_shop_levels(rng)
 	m.free()
 	var next:=duel(tree,[[0,0,Vector2(150,300)],[0,1,Vector2(650,400)]])
 	for u in next.units.filter(func(v):return v.team==0):u.source_member_id=t.guild.all_members()[0].member_id
@@ -3296,6 +3294,113 @@ func city_jet_magic(tree: SceneTree) -> void:
 	verify(not SynergyCatalog.magic_shop(run).get("open",false),"the next battle closes the shop")
 	next.free()
 
+## 마법 토큰 상점 window: four sections of cards with a 구매 button each; a card opens its detail;
+## 상점 강화 restocks at the new level; 부활 asks which fallen unit.
+func magic_shop_window(tree: SceneTree) -> void:
+	var t:=TowerController.new();t.new_run(5,9);var run: RunState=t.guild.state;var rng:=RandomNumberGenerator.new();rng.seed=11
+	run.synergy_state["magic_tokens"]=200;run.synergy_state["magic_shop"]={"open":true,"offers":MagicShopRules.stock(run,rng,t.guild)}
+	var shop:=MagicShop.open(tree.root,t);await tree.process_frame;await tree.process_frame
+	var counts: Array=["Stats","Random","Units","Special"].map(func(k):return shop.sections.get_node(k).find_child("Row",true,false).get_child_count() if shop.sections.has_node(k) else -1)
+	verify(counts==[2,2,2,2],"마법 토큰 상점: stats 2 · random 2 · units 2 · 아티팩트 + 상점 강화 (%s)"%[counts])
+	var stat_cell: Node=shop.sections.get_node("Stats").find_child("Row",true,false).get_child(0)
+	stat_cell.get_node("Card").pressed.emit();await tree.process_frame
+	verify(is_instance_valid(shop.info) and shop.info.find_child("Text",true,false)!=null,"a stat card opens its window")
+	shop._upgrade();await tree.process_frame;await tree.process_frame
+	verify(MagicShopRules.level(run)==2 and SynergyCatalog.magic_tokens(run)==180,"상점 강화 from the window: Lv.2, 20 tokens")
+	var dead: GuildMemberState=t.guild.all_members()[1];dead.current_hp=0
+	run.synergy_state["magic_shop"]={"open":true,"offers":[{"id":"r1","category":"revive","kind":"revive","amount":.5,"level":3,"bought":false}]}
+	shop.render();shop._buy("r1");await tree.process_frame
+	var picks: Array=shop.info.find_children("*","ArenaCard",true,false) if is_instance_valid(shop.info) else []
+	verify(picks.size()==1,"부활 asks which fallen unit (%d)"%picks.size())
+	if picks.size()==1:picks[0].pressed.emit();await tree.process_frame
+	verify(dead.is_alive(),"…and the one tapped comes back")
+	shop.queue_free();await tree.process_frame
+## 마법 토큰 상점 levels: stock sizes, upgrade costs, 학회 스탯 강화 on owned and later units,
+## 무작위 상품 gates, 학회 유닛 odds and 부활.
+func magic_shop_levels(rng: RandomNumberGenerator) -> void:
+	var t:=TowerController.new();t.new_run(5,9);var run: RunState=t.guild.state;var g: GuildManager=t.guild
+	run.synergy_state["magic_tokens"]=500
+	run.synergy_state["magic_shop"]={"open":true,"offers":MagicShopRules.stock(run,rng,g)}
+	var unit_offer: Dictionary=SynergyCatalog.magic_shop(run).offers.filter(func(o):return o.category=="unit")[0]
+	verify(MagicShopRules.is_magic_unit(int(unit_offer.kind)) and SynergyCatalog.magic_buy(g,unit_offer.id,t.content).ok and SynergyCatalog.magic_tokens(run)==500-int(unit_offer.price) and int(unit_offer.price)==8,"buying a 학회 unit (마법사) costs 8 마법 토큰")
+	verify(not SynergyCatalog.magic_buy(g,unit_offer.id,t.content).ok,"…once")
+	run.synergy_state["magic_tokens"]=500
+	var sizes: Array=[];var costs: Array=[]
+	for lv in range(1,5):
+		var offers: Array=SynergyCatalog.magic_shop(run).offers
+		sizes.append([offers.filter(func(o):return o.category=="stat").size(),offers.filter(func(o):return not o.category in ["stat","unit","artifact"]).size(),offers.filter(func(o):return o.category=="unit").size()])
+		costs.append(MagicShopRules.upgrade_cost(run))
+		if lv<4:verify(MagicShopRules.upgrade(g,rng).ok and MagicShopRules.level(run)==lv+1,"상점 강화 %d → %d"%[lv,lv+1])
+	verify(sizes==[[2,2,2],[2,2,2],[3,3,3],[4,4,4]],"stock by level: stats 2/2/3/4, random 2/2/3/4, units 2/2/3/4 (%s)"%[sizes])
+	verify(costs==[20,45,90,-1] and not MagicShopRules.upgrade(g,rng).ok,"상점 강화 costs 20 · 45 · 90, none past level 4")
+	var pvp:=RunState.new();pvp.run_id="pvp_1"
+	var pvp_costs: Array=[]
+	for lv in range(1,5):pvp.synergy_state["magic_level"]=lv;pvp_costs.append(MagicShopRules.upgrade_cost(pvp))
+	verify(pvp_costs==[10,25,50,-1],"대전: 상점 강화 costs 10 · 25 · 50")
+	verify(SynergyCatalog.magic_tokens(run)==500-155,"the upgrades spent their tokens")
+	# 학회 스탯 강화: every 학회 unit, owned now or recruited later; others untouched.
+	var mage: GuildMemberState=g.create_member(2);var warrior: GuildMemberState=g.all_members().filter(func(m):return m.unit_type_id==0)[0]
+	var before_mage: UnitCombatStats=g.member_stats(mage);var before_warrior: UnitCombatStats=g.member_stats(warrior)
+	var offer: Dictionary={"id":"s1","category":"stat","kind":"hp","amount":MagicShopRules.stat_amount("hp",4),"level":4,"bought":false}
+	var offer2: Dictionary={"id":"s2","category":"stat","kind":"magic","amount":MagicShopRules.stat_amount("magic",4),"level":4,"bought":false}
+	run.synergy_state["magic_shop"]={"open":true,"offers":[offer,offer2]}
+	verify(MagicShopRules.price(offer)==20 and SynergyCatalog.magic_buy(g,"s1",t.content).ok and SynergyCatalog.magic_buy(g,"s2",t.content).ok,"학회 스탯 강화 at level 4 costs 20")
+	var after_mage: UnitCombatStats=g.member_stats(mage)
+	verify(is_equal_approx(after_mage.max_hp-before_mage.max_hp,80) and after_mage.magic_damage>before_mage.magic_damage and is_equal_approx(g.member_stats(warrior).max_hp,before_warrior.max_hp),"HP +80 and 마법 피해 on the 학회 unit only")
+	var later: GuildMemberState=g.create_member(31)
+	verify(is_equal_approx(g.member_stats(later).max_hp-GuildMemberCombatStats.assemble(g.definition(31),later,InventoryService.new(RunState.new())).max_hp,80),"…and on a 학회 unit recruited later")
+	# 무작위 상품 gates: packs from level 2, 영웅 · 전설 꾸러미 and 부활 from level 3.
+	var seen: Dictionary={}
+	for lv in range(1,5):
+		run.synergy_state["magic_level"]=lv
+		for i in range(60):
+			for o in MagicShopRules.stock(run,rng,g):seen["%d:%s"%[lv,o.get("pack",o.category)]]=true
+	verify(not seen.has("1:pack_rare") and seen.has("2:pack_rare") and not seen.has("2:pack_epic") and seen.has("3:pack_legendary") and not seen.has("2:revive"),"꾸러미 from level 2, 영웅 · 전설 꾸러미 and 부활 from level 3")
+	# 학회 유닛 odds: level 1 only 일반 (학회 has no 고급), level 4 mostly 영웅 · 전설.
+	var tiers1: Dictionary={};var high: int=0
+	for i in range(200):
+		tiers1[UnitRarity.tier(MagicShopRules._magic_unit(rng,1))]=true
+		if UnitRarity.tier(MagicShopRules._magic_unit(rng,4))>=4:high+=1
+	verify(tiers1.keys()==[1] and high>150,"학회 유닛: level 1 일반 only, level 4 mostly 영웅 · 전설 (%d/200)"%high)
+	# 부활: a fallen unit comes back at 50% HP.
+	mage.current_hp=0
+	run.synergy_state["magic_shop"]={"open":true,"offers":[{"id":"r1","category":"revive","kind":"revive","amount":.5,"level":3,"bought":false}]}
+	var wrong: bool=SynergyCatalog.magic_buy(g,"r1",t.content,warrior.member_id).ok
+	var right: bool=SynergyCatalog.magic_buy(g,"r1",t.content,mage.member_id).ok
+	verify(not wrong and right and mage.is_alive() and absf(mage.current_hp-g.member_max_hp(mage)*.5)<1.01,"부활: only a fallen unit, back at HP 50%% (%.0f/%.0f)"%[mage.current_hp,g.member_max_hp(mage)])
+	# 마법 토큰 수입 강화: one shop-only 아티팩트 a stock, never one owned; 성과 from level 3, 결말 from 4.
+	var arts: Dictionary={}
+	for lv in range(1,5):
+		run.synergy_state["magic_level"]=lv
+		for i in range(80):
+			for o in MagicShopRules.stock(run,rng,g).filter(func(o):return o.category=="artifact"):arts["%d:%s"%[lv,o.kind]]=true
+	verify(arts.has("1:token_mark") and not arts.has("2:achievement") and arts.has("3:achievement") and not arts.has("3:finale") and arts.has("4:finale") and arts.keys().all(func(k):return ArtifactCatalog.DEFS[StringName(k.get_slice(":",1))].get("shop",false)),"아티팩트 slot: shop-only ones, 성과 from level 3, 결말 from level 4")
+	run.synergy_state["magic_level"]=4
+	var all_offers: Array=MagicShopRules.stock(run,rng,g).filter(func(o):return o.category=="artifact")
+	verify(all_offers.size()==1,"one 아티팩트 a stock")
+	run.synergy_state["magic_shop"]={"open":true,"offers":all_offers}
+	verify(SynergyCatalog.magic_buy(g,all_offers[0].id,t.content).ok and ArtifactCatalog.has(run,StringName(all_offers[0].kind)),"buying the 아티팩트 grants it")
+	for id in MagicShopRules.artifacts(4):ArtifactCatalog.grant(run,id)
+	verify(MagicShopRules.stock(run,rng,g).all(func(o):return o.category!="artifact"),"no 아티팩트 slot once all are owned")
+	# Effects.
+	run.synergy_state["magic_tokens"]=0
+	MagicShopRules.on_card(g);verify(SynergyCatalog.magic_tokens(run)==2,"조커: an active card +2")
+	mage.current_hp=0;GuildMemberCombatStats.heal(g,mage,50,true);verify(SynergyCatalog.magic_tokens(run)==4,"귀환: a revive +2")
+	GuildMemberCombatStats.heal(g,mage,50,true);verify(SynergyCatalog.magic_tokens(run)==4,"…not a heal of a living unit")
+	MagicShopRules.on_promote(g);verify(SynergyCatalog.magic_tokens(run)==9,"진화: a promotion +5")
+	run.synergy_state["magic_tokens"]=37
+	verify(MagicShopRules.on_floor(run)==3 and SynergyCatalog.magic_tokens(run)==40 and MagicShopRules.on_floor(run,true)==8,"성과: +1 per 10 held on a floor, +2 per 10 in 대전")
+	var gold: int=run.gold;run.synergy_state["magic_spent"]=7
+	SynergyCatalog.spend_magic_tokens(g,5);SynergyCatalog.spend_magic_tokens(g,20)
+	verify(run.gold-gold==2100,"결말: 700 G for every 10 tokens spent (7 → 32: three tens)")
+	var b:=BattleManager.new();var foes: Array=[]
+	for i in range(100):
+		var u:=BattleUnit.new();u.team=1;u.original_team=1;u.alive=false;u.source_enemy_id="e%d"%i;b.units.append(u);foes.append(u)
+	run.synergy_state["magic_tokens"]=0
+	var got: int=MagicShopRules.on_battle(g,b,rng)
+	verify(got>0 and got<30 and SynergyCatalog.magic_tokens(run)==got,"증표: about 10%% of fallen enemies give a token (%d/100)"%got)
+	for u in foes:u.free()
+	b.free()
 ## Custom battles (0.99.31): every team gets the synergies of its own placed units.
 func custom_synergies(tree: SceneTree) -> void:
 	var b:=duel(tree,[[0,0,Vector2(150,300)],[10,0,Vector2(150,450)],[24,1,Vector2(650,300)],[11,1,Vector2(650,450)],[2,2,Vector2(400,700)]])
@@ -5057,7 +5162,7 @@ func tutorial_rooms(tree: SceneTree) -> void:
 ## each floor entered, 사파이어 원석 and 저울 lift the side's attack; the window lists them.
 func artifacts(tree: SceneTree) -> void:
 	var A:=ArtifactCatalog;var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
-	verify(A.DEFS.size()==3 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 3, each with a grade, effect and story")
+	verify(A.DEFS.size()==9 and A.DEFS.values().filter(func(d):return d.get("shop",false)).size()==6 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 9 (6 from the 마법 토큰 상점), each with a grade, effect and story")
 	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티팩트: granted once; unknown ids refused")
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"art",1).document))
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc.duplicate(true))

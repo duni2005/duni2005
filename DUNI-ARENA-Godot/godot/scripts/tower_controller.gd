@@ -117,6 +117,7 @@ func ascend() -> bool:
 	guild.state.strategy_progress.current_depth+=1
 	# 작은 금 목걸이: gold on entering the floor.
 	guild.state.gold+=ArtifactCatalog.floor_gold(guild.state)
+	MagicShopRules.on_floor(guild.state)
 	guild.state.tower.current_chapter=guild.state.tower.map.floors[current_floor()].chapter_index
 	_autosave();changed.emit();return true
 func start_battle(plan: DeploymentPlan,manager: BattleManager) -> bool:
@@ -174,6 +175,8 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	# 도시 월급 and 마법 토큰.
 	if is_instance_valid(battle):
 		battle.set_meta("city_result",SynergyCatalog.settle_city(guild,battle,result.end_reason,room,generator.rng))
+		# 증표 first: its tokens can open the shop this very battle.
+		MagicShopRules.on_battle(guild,battle,generator.rng)
 		battle.set_meta("magic_result",SynergyCatalog.settle_magic(guild,battle,result.end_reason,room,generator.rng))
 		battle.set_meta("luck_result",SynergyCatalog.settle_luck(guild,battle,result.end_reason==BattleEndReason.Value.VICTORY))
 	# Strategy cards: a won room brings every cooldown one win closer (retreats and defeats do not);

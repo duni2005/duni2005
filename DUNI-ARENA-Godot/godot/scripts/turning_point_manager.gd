@@ -255,6 +255,8 @@ func _played(card_id: int) -> void:
 	var card: StrategyCardInstance = guild.state.get_strategy_card(card_id)
 	if card != null:
 		current.set_meta("cards", int(current.get_meta("cards", 0)) + 1);GapItems.on_card(battle, team)
+		# 조커 (마법 토큰 상점 아티팩트): an active card played.
+		if not sandbox:MagicShopRules.on_card(guild)
 	if card == null or current.has_meta("first_card"):return
 	current.set_meta("first_card", card.kind)
 	if pvp and rival != null and rival.mimic_serial == serial:rival.mimic_take(card.kind)

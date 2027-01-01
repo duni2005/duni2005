@@ -705,6 +705,7 @@ func promote(lead_id: String,material_ids: Array) -> Dictionary:
 		guild.state.guild_members.erase(other.member_id)
 		guild.state.last_formation.entries=guild.state.last_formation.entries.filter(func(entry):return entry.member_id!=other.member_id)
 	lead.stars+=1;lead.total_exp=total_exp
+	MagicShopRules.on_promote(guild)
 	shuffle(gear)
 	gear.sort_custom(func(a,b):return GEAR_PRIORITY.get(ItemCatalog.get_item(a.kind).grade,0)>GEAR_PRIORITY.get(ItemCatalog.get_item(b.kind).grade,0))
 	var placed: Array=[];var returned: Array=[]

@@ -125,7 +125,7 @@ const DEFS = {
 	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55, 95], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.8, 3.5],
 		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5, 대전 3배).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57, 84], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
-		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(아이템 · 전략카드 · 유닛 · 회복 · 경험치).", "later": ""},
+		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(학회 스탯 강화 · 무작위 상품 · 학회 유닛 영입 · 상점 강화).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9, 12], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45, 95], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
@@ -997,6 +997,7 @@ static func mana_hp(run: RunState, member_id: String) -> float:return float(run.
 static func spend_magic_tokens(guild: GuildManager, amount: int) -> void:
 	var run: RunState = guild.state
 	run.synergy_state["magic_tokens"] = magic_tokens(run) - amount
+	MagicShopRules.on_spend(run, amount)
 	var grown: Dictionary = run.synergy_state.get("mana_hp", {})
 	for m in guild.all_members().filter(func(v):return v.unit_type_id == CharacterCatalog.MANA_GUARDIAN):
 		var add: float = amount * MANA_HP_PER_TOKEN
@@ -1014,63 +1015,14 @@ static func settle_magic(guild: GuildManager, battle, end_reason: int, room: Roo
 		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
 		out.text = "마법 토큰 +%d (%d)" % [add, magic_tokens(run)]
 	if step > 0 and magic_tokens(run) > 0:
-		# 멀티 대전 has no room: the round's floor.
-		var floor_index: int = room.floor_index if room != null else run.tower.unlocked_floor
-		run.synergy_state["magic_shop"] = {"open": true, "offers": _magic_offers(run, floor_index, rng)}
+		run.synergy_state["magic_shop"] = {"open": true, "offers": MagicShopRules.stock(run, rng, guild)}
 		out.shop = true
 	return out
-static func _magic_offers(run: RunState, floor_index: int, rng: RandomNumberGenerator) -> Array:
-	var offers: Array = [];var n: int = 0
-	for kind in ItemRewards.roll(rng, ItemRewards.odds(floor_index), 5, ItemRewards.owned_legendaries(run)):
-		n += 1;offers.append({"id": "m%d" % n, "category": "item", "kind": String(kind), "price": maxi(1, ceili(ItemCatalog.price(kind) / MAGIC_GOLD)), "bought": false})
-	for i in range(2):
-		n += 1;var card: StringName = StrategyCardCatalog.roll(rng, StrategyCardCatalog.banned(run))
-		offers.append({"id": "m%d" % n, "category": "card", "kind": String(card), "price": 0, "bought": false})
-	var units: Array = CharacterCatalog.playable()
-	for i in range(2):
-		n += 1;var t: int = units[rng.randi_range(0, units.size() - 1)]
-		offers.append({"id": "m%d" % n, "category": "unit", "kind": str(t), "price": UnitRarity.price(t) * MAGIC_PER_TOKEN, "bought": false})
-	offers.append({"id": "m%d" % (n + 1), "category": "heal", "kind": "heal", "price": 6, "bought": false})
-	offers.append({"id": "m%d" % (n + 2), "category": "exp", "kind": "exp", "price": 8, "bought": false})
-	for o in offers:o.price = magic_price(o)
-	return offers
-## An offer's price in 마법 토큰 from today's prices (a saved shop follows price changes): items and
-## strategy cards their gold price / MAGIC_GOLD, units their recruit tokens × MAGIC_PER_TOKEN.
-static func magic_price(o: Dictionary) -> int:
-	match String(o.category):
-		"item":return maxi(1, ceili(ItemCatalog.price(StringName(o.kind)) / MAGIC_GOLD))
-		"card":
-			var card: StrategyCardData = StrategyCardCatalog.get_card(StringName(o.kind))
-			return maxi(1, ceili(card.gold_price / MAGIC_GOLD)) if card != null else int(o.price)
-		"unit":return UnitRarity.price(int(o.kind)) * MAGIC_PER_TOKEN
-	return int(o.price)
-## Buys one offer of the open shop. Returns {ok, code, text}.
-static func magic_buy(guild: GuildManager, offer_id: String, content: TowerContentService) -> Dictionary:
-	var run: RunState = guild.state;var shop: Dictionary = magic_shop(run)
-	if not shop.get("open", false):return {"ok": false, "code": "closed"}
-	var offer: Dictionary = {}
-	for o in shop.offers:
-		if o.id == offer_id:offer = o
-	if offer.is_empty() or offer.bought:return {"ok": false, "code": "invalid"}
-	offer.price = magic_price(offer)
-	if magic_tokens(run) < int(offer.price):return {"ok": false, "code": "funds"}
-	var text: String = ""
-	match String(offer.category):
-		"item":InventoryService.new(run).give(StringName(offer.kind));text = ItemCatalog.get_item(StringName(offer.kind)).display_name
-		"card":text = StrategyCardCatalog.get_card(run.give_strategy_card(StringName(offer.kind)).kind).display_name
-		"unit":
-			if content != null and content.guild_full():return {"ok": false, "code": "guild_full"}
-			text = guild.definition(int(offer.kind)).display_name;guild.create_member(int(offer.kind))
-		"heal":
-			for m in guild.living_members():GuildMemberCombatStats.heal(guild, m, guild.member_max_hp(m) * .3)
-			text = "모든 생존 유닛 HP +30%"
-		"exp":
-			for m in guild.all_members():
-				var old_max: float = guild.member_max_hp(m);m.add_exp(60)
-				if m.is_alive():GuildMemberCombatStats.heal(guild, m, maxf(0, guild.member_max_hp(m) - old_max))
-			text = "모든 유닛 경험치 +60"
-	spend_magic_tokens(guild, int(offer.price));offer.bought = true
-	return {"ok": true, "text": text}
+## An offer's price in 마법 토큰 (MagicShopRules.price).
+static func magic_price(o: Dictionary) -> int:return MagicShopRules.price(o)
+## Buys one offer of the open shop (MagicShopRules.buy). Returns {ok, code, text}.
+static func magic_buy(guild: GuildManager, offer_id: String, content: TowerContentService, member_id: String = "") -> Dictionary:
+	return MagicShopRules.buy(guild, offer_id, content, member_id)
 ## 크리스마스: a gift after every battle (won, lost or left). [kind, weight %, amount]; at step 2
 ## (4 units) the amounts double, items are a grade higher and the heal is larger.
 const GIFTS = [[&"gold", 41.0, 150], [&"gold", 10.0, 350], [&"tokens", 20.0, 1], [&"tokens", 7.0, 3], [&"item_common", 4.0, 1], [&"item_rare", 1.5, 1], [&"item_epic", 1.0, 1], [&"item_legendary", .5, 1], [&"card", 5.0, 1], [&"heal", 10.0, .3]]

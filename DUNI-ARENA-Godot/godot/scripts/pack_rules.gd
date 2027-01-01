@@ -3,7 +3,7 @@ extends RefCounted
 ## 꾸러미 (consumables): a unit pack per unit grade (UnitRarity tiers 1-5) offers UNIT_CHOICES units of
 ## that grade, an item pack per item grade (ItemTuning.GRADES) ITEM_CHOICES items of it; one is taken.
 ## Opening keeps the choices on the pack (ItemInstance.variant, comma-separated; growth = rerolls
-## used), so leaving mid-way brings back the same choices. Packs are in no shop, reward or enemy pool.
+## used), so leaving mid-way brings back the same choices. Packs are in no reward or enemy pool; the 마법 토큰 상점 sells item packs (MagicShopRules).
 const UNIT_CHOICES: int = 3
 const ITEM_CHOICES: int = 4
 ## 새로고침 gold, in order (two in all).
