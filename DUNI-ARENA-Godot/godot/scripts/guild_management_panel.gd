@@ -213,6 +213,7 @@ func _input(event: InputEvent) -> void:
    for card in inventory_grid.get_children():
     if card is ArenaCard and String(card.name).begins_with("item_") and card.slot_kind != "equipped" and card.get_global_rect().has_point(event.position):
      item_hold = {"item": int(String(card.name).trim_prefix("item_")), "card": card, "origin": event.position, "point": event.position, "held": 0.0, "active": false}
+     item_scroll_lock = {"at": inventory_scroll.scroll_vertical, "until": INF}
   return
  if event is InputEventMouseMotion or event is InputEventScreenDrag:
   item_hold.point = event.position
@@ -226,7 +227,7 @@ func _input(event: InputEvent) -> void:
    var moved: Vector2 = event.position - item_hold.origin
    if moved.y < 0 and -moved.y > absf(moved.x) and _pick_item():
     item_hold.card.set_meta("drag_canceled", true);item_ghost.follow(_item_ghost_point());get_viewport().set_input_as_handled()
-   else:item_hold.clear()
+   else:item_hold.clear();item_scroll_lock.clear()
  elif press and not event.pressed:
   if item_hold.active:
    if is_instance_valid(item_hold.card):item_hold.card.modulate.a = 1
@@ -234,8 +235,16 @@ func _input(event: InputEvent) -> void:
    _clear_fit()
    if over != null and _drop_item(over):item_ghost.land(over.get_global_rect().get_center())
    else:item_ghost.back()
+   # The list stays where it was: no fling left over from the drag.
+   item_scroll_lock.until = Time.get_ticks_msec() + 400;get_viewport().set_input_as_handled()
+  else:item_scroll_lock.clear()
   item_hold.clear()
+## While an item is pressed or carried, the inventory list does not move under it.
+var item_scroll_lock: Dictionary = {}
 func _hold_item(delta: float) -> void:
+ if not item_scroll_lock.is_empty():
+  if Time.get_ticks_msec() > float(item_scroll_lock.until):item_scroll_lock.clear()
+  elif is_instance_valid(inventory_scroll):inventory_scroll.scroll_vertical = int(item_scroll_lock.at)
  if item_hold.is_empty() or item_hold.active:return
  item_hold.held += delta
  if item_hold.held >= ITEM_HOLD:_pick_item()
@@ -260,11 +269,20 @@ func _clear_fit() -> void:
   if badge != null:card.remove_child(badge);badge.queue_free()
 ## The icon floats above the finger so the unit under it stays in sight.
 func _item_ghost_point() -> Vector2:return item_hold.point - Vector2(0, 50)
+## The unit card nearest the point, counting a margin of DROP_MARGIN round each card (and the
+## roster), so a drop just off a card still lands on it.
+const DROP_MARGIN: float = 36
 func _unit_under(at: Vector2) -> ArenaCard:
- if not roster.get_parent().get_global_rect().has_point(at):return null
+ if not roster.get_parent().get_global_rect().grow(DROP_MARGIN).has_point(at):return null
+ var best: ArenaCard = null;var best_d: float = INF
  for card in roster.get_children():
-  if card is ArenaCard and card.is_visible_in_tree() and card.get_global_rect().has_point(at):return card
- return null
+  if not (card is ArenaCard and card.is_visible_in_tree()):continue
+  var rect: Rect2 = card.get_global_rect()
+  # Cards scrolled out of the roster's view do not count.
+  if not rect.grow(DROP_MARGIN).has_point(at) or not roster.get_parent().get_global_rect().intersects(rect):continue
+  var d: float = (at - at.clamp(rect.position, rect.end)).length()
+  if d < best_d:best_d = d;best = card
+ return best
 ## Equips (or uses) the held item on that unit; false when it was refused.
 func _drop_item(card: ArenaCard) -> bool:
  var result: Dictionary = controller.content_action(&"equip", {"item_id": item_hold.item, "member_id": String(card.name)})

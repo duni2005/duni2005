@@ -5,7 +5,7 @@ extends Control
 ## card grid (the only part that scrolls) above a fixed detail panel (beside it on wide screens).
 ## Read-only: built from the same catalogues the game plays with.
 signal closed
-const TABS = [["unit","유닛"],["item","아이템"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"],["synergy","시너지"]]
+const TABS = [["unit","유닛"],["item","아이템"],["artifact","아티펙트"],["card","전략카드"],["event","이벤트"],["tag","피해태그"],["status","상태이상"],["boss","보스"],["plan","특수전략"],["trial","시련"],["synergy","시너지"]]
 ## 시련: what each kind does on top of its own description.
 const TRIAL_RULES = {&"counter":"적이 받는 해당 피해 -60%", &"environment":"아군 · 적 모두에게 적용", &"empower":"그 방의 적에게만 적용", &"reward":"방이 어려워지는 대신 보상 증가", &"constraint":"플레이어의 선택지를 줄임", &"structure":"구조물 자리에는 유닛을 놓을 수 없음"}
 ## Rooms and events: [key, icon, name, description].
@@ -87,11 +87,12 @@ func _ready() -> void:
 	var title := Label.new();title.text = "도감";title.size_flags_horizontal = Control.SIZE_EXPAND_FILL;title.add_theme_font_override("font", ArenaUI.heading_font());title.add_theme_font_size_override("font_size", 22);header.add_child(title)
 	TitleFx.attach(title, "CODEX").play()
 	header.add_child(ArenaUI.nav_button("close", func():closed.emit()))
-	# A phone fits the tabs in two rows.
-	var tabs := GridContainer.new();tabs.name = "Tabs";tabs.columns = TABS.size() if get_viewport_rect().size.x >= 600 else ceili(TABS.size() / 2.0);tabs.add_theme_constant_override("h_separation", 6);tabs.add_theme_constant_override("v_separation", 6);column.add_child(tabs)
+	# The tabs in one row that scrolls sideways (a genuine list), without a bar.
+	var tab_scroll := ScrollContainer.new();tab_scroll.name = "TabScroll";tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;tab_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER;tab_scroll.custom_minimum_size.y = 40;column.add_child(tab_scroll)
+	var tabs := HBoxContainer.new();tabs.name = "Tabs";tabs.add_theme_constant_override("separation", 6);tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL;tab_scroll.add_child(tabs)
 	for pair in TABS:
-		var button := Button.new();button.text = pair[1];button.toggle_mode = true;button.custom_minimum_size.y = 36;button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ArenaUI.tab(button);button.pressed.connect(show_tab.bind(pair[0]));tabs.add_child(button);tab_buttons[pair[0]] = button
+		var button := Button.new();button.text = pair[1];button.toggle_mode = true;button.custom_minimum_size = Vector2(maxf(64, 16 + 14 * pair[1].length()), 36);button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ArenaUI.tab(button);tabs.add_child(button);ArenaUI.bind(button, show_tab.bind(pair[0]));tab_buttons[pair[0]] = button
 		# Narrow phone tabs: thin side margins so the selected (raised) label is not cut.
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var style: StyleBox = button.get_theme_stylebox(state)
@@ -157,10 +158,20 @@ func show_tab(key: String) -> void:
 			for type in TowerMapGenerator.FRONT:_unit_card(type, "miniboss")
 		"item":
 			grid.columns = maxi(4, int(width / 74))
-			# Grade order (일반 → 고대), then catalog order within a grade.
-			for kind in ItemCatalog.current() + ItemCatalog.SPECIAL:
+			# 소모품 (재각인, 꾸러미) first, then grade order (일반 → 고대), catalog order within a grade.
+			var all_items: Array = ItemCatalog.current() + ItemCatalog.SPECIAL
+			var used: Array = all_items.filter(func(k):return ItemCatalog.get_item(k).consumable)
+			for kind in used.filter(func(k):return not PackRules.is_pack(k)) + Array(PackRules.kinds()):
+				var pack: ItemData = ItemCatalog.get_item(kind);var pc: Color = PackRules.color(kind) if PackRules.is_pack(kind) else ItemCatalog.grade_color(kind)
+				var pcard: ArenaCard = _card(String(kind), "slot", String(kind), pack.display_name, "소모품", pc, Vector2(66, 72));pcard.item_grade = pack.grade
+			for kind in all_items.filter(func(k):return not ItemCatalog.get_item(k).consumable):
 				var data: ItemData = ItemCatalog.get_item(kind)
 				var card: ArenaCard = _card(String(kind), "slot", String(kind), data.display_name, ItemCatalog.grade_name(kind), ItemCatalog.grade_color(kind), Vector2(66, 72));card.item_grade = data.grade
+		"artifact":
+			grid.columns = maxi(3, int(width / 96))
+			for grade in ArtifactCatalog.GRADES:
+				for id in ArtifactCatalog.DEFS:
+					if ArtifactCatalog.grade_of(id) == grade:_card(String(id), "slot", String(ArtifactCatalog.DEFS[id].icon), ArtifactCatalog.name_of(id), ArtifactCatalog.GRADE_NAMES[grade], ArtifactCatalog.color_of(id), Vector2(86, 72))
 		"card":
 			grid.columns = maxi(3, int(width / 112))
 			# 액티브 then 패시브; within each, 소모 → 일반 → 쿨타임 (shorter first), then catalog order.
@@ -253,10 +264,16 @@ func _select(node_name: String) -> void:
 		"item":
 			var kind := StringName(key);var data: ItemData = ItemCatalog.get_item(kind);icon_kind = key
 			detail_title.text = data.display_name;detail_title.add_theme_color_override("font_color", ItemCatalog.grade_color(kind))
-			detail_sub.text = "%s 등급" % ItemCatalog.grade_name(kind)
+			detail_sub.text = ("%s · 소모품" % PackRules.grade_name(kind) if PackRules.is_pack(kind) else "소모품") if data.consumable else "%s 등급" % ItemCatalog.grade_name(kind)
+			if PackRules.is_pack(kind):detail_title.add_theme_color_override("font_color", PackRules.color(kind))
 			detail_text.text = "";detail_steps.add_child(ItemCardArt.details(data, 13, ItemCatalog.grade_color(kind)))
 			detail_cost.text = ItemCatalog.cost_text(kind)
 			detail_meta.text = _item_source(kind, data)
+		"artifact":
+			var id := StringName(key);var ad: Dictionary = ArtifactCatalog.DEFS[id];icon_kind = String(ad.icon)
+			detail_title.text = ad.name;detail_title.add_theme_color_override("font_color", ArtifactCatalog.color_of(id))
+			detail_sub.text = "%s 아티펙트" % ArtifactCatalog.GRADE_NAMES[ArtifactCatalog.grade_of(id)]
+			detail_text.text = ad.text;detail_meta.text = "\"%s\"" % ad.flavor
 		"card":
 			var data: StrategyCardData = StrategyCardCatalog.get_card(StringName(key));icon_kind = key
 			detail_title.text = data.display_name;detail_title.add_theme_color_override("font_color", StrategyCardCatalog.color_of(StringName(key)))
@@ -305,7 +322,7 @@ func _select(node_name: String) -> void:
 	detail_steps.visible = detail_steps.get_child_count() > 0
 	detail_rich.text = Keywords.bbcode(detail_text.text);detail_rich.visible = not detail_text.text.is_empty();detail_text.visible = false
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
-	if tab not in ["item", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
+	if tab not in ["item", "artifact", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()
 ## Small unit faces under the detail text.
 func _faces(types: Array) -> void:
@@ -323,6 +340,8 @@ func _boss_line(type: int, rank: String) -> String:
 	return "챕터 보스 후보 (지금은 나오지 않음)" if rank == "boss" else "미니보스 후보 (지금은 나오지 않음)"
 ## Where an item comes from and what it sells for, in one line.
 func _item_source(kind: StringName, data: ItemData) -> String:
+	if PackRules.is_pack(kind):return "보상 · 이벤트 · 열면 사라진다"
+	if data.consumable:return "보상 · 상점 %d G · 쓰면 사라진다" % data.gold_price
 	match data.grade:
 		&"ancient":return "커스텀 전투 전용 · 유닛당 1개"
 		&"special":return "금단의 기술 시너지로만 획득 · 판매 · 강화 불가"

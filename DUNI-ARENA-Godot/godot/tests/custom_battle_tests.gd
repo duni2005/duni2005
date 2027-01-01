@@ -2550,6 +2550,16 @@ func item_drag_equip(tree: SceneTree) -> void:
 	verify(p.item_hold.get("active",false),"sliding an item up picks it at once")
 	p._input(move.call(drop));p._input(mouse.call(drop,false))
 	verify(second.equipped_to_member_id==String(target.name),"…and it equips where it is let go")
+	# Letting go just off a card (within GuildManagementPanel.DROP_MARGIN) still lands on it; the
+	# list under the item does not scroll while it is held.
+	var third: ItemInstance=inv.give(kind);for i in 5:await tree.process_frame
+	slot=p.inventory_grid.get_node("item_%d"%third.item_id);from=slot.get_global_rect().get_center();target=p.roster.get_child(1)
+	var tr: Rect2=target.get_global_rect();drop=Vector2(tr.get_center().x,tr.end.y+20)+Vector2(0,50)
+	var sv: int=p.inventory_scroll.scroll_vertical
+	p._input(mouse.call(from,true));p._hold_item(.35);p.inventory_scroll.scroll_vertical=sv+40;p._hold_item(.016)
+	verify(p.inventory_scroll.scroll_vertical==sv,"…the inventory list stays put while an item is held")
+	p._input(move.call(drop));p._input(mouse.call(drop,false))
+	verify(third.equipped_to_member_id==String(target.name),"…and a drop a little off the unit card still equips it there")
 	s.queue_free();await tree.process_frame
 ## Placing: long-press a unit card and slide it onto the field places that unit where its icon is
 ## let go; a quick swipe does not.
