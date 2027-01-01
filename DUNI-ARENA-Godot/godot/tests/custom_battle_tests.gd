@@ -2758,7 +2758,7 @@ func synergy(tree: SceneTree) -> void:
 
 ## 0.99.28 synergies: 압박, 특수부대, 서리, 몬스터, 강인한 결의, 사수, 짜릿한 힘.
 func synergy_more(tree: SceneTree) -> void:
-	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.RESOLVE,SynergyCatalog.FOCUS] and SynergyCatalog.of(13)==[SynergyCatalog.FLARE,SynergyCatalog.GEAR,SynergyCatalog.BOOM] and SynergyCatalog.of(15).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 · 강인한 결의 · 집중; 폭탄 산화 · 장비 · 폭발!; 소형 위성 특수부대; 놓침 none")
+	verify(SynergyCatalog.of(18)==[SynergyCatalog.SQUAD,SynergyCatalog.DESTROY,SynergyCatalog.SIGHTLINE] and SynergyCatalog.of(7).has(SynergyCatalog.MIGHT) and SynergyCatalog.of(7).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(27)==[SynergyCatalog.CITY,SynergyCatalog.RESOLVE,SynergyCatalog.FOCUS] and SynergyCatalog.of(13)==[SynergyCatalog.FLARE,SynergyCatalog.GEAR,SynergyCatalog.BOOM] and SynergyCatalog.of(15).has(SynergyCatalog.SQUAD) and SynergyCatalog.of(46).is_empty(),"탱크 특수부대 · 파괴; 샷건 무력 + 특수부대; 기관사 도시 · 강인한 결의 · 집중; 폭탄 산화 · 장비 · 폭발!; 소형 위성 특수부대; 놓침 none")
 	var side:=func(b: BattleManager):
 		for u in b.units.filter(func(v):return v.team==0):u.source_member_id="m%d"%u.battle_id
 	# 압박 2 (은하 + 금단의 연구원): damage over time +8%.
@@ -3119,6 +3119,18 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(is_equal_approx(mage.shield_hp,50) and mage.shield_remaining>=5.0,"수호 2: every ally gets shield 50 for 5 s")
 	verify(is_equal_approx(SynergyCatalog.damage_factor(mage,{"tags":[],"skill":&"basic"}),unshielded*1.05),"신성한 수호: +5% while shielded")
 	mage.shield_hp=before_shield
+	# 사선 장악: range +15 (melee half), 저격수 +0% near up to +30% at 500.
+	var sd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.SIGHTLINE]
+	verify(sd.units==[18] and sd.ally==[15,40,130] and sd.own==[20,55,180],"사선 장악: 탱크, range 15 / 40 / 130, 사선 장악 units 20 / 55 / 180")
+	var foe_u: BattleUnit=g.units.filter(func(v):return v.team!=mage.team)[0];var keep_at: Vector2=foe_u.position;var keep_data: UnitData=mage.data
+	var reach_before: float=mage.data.attack_range;SynergyCatalog.add_range(mage,15)
+	verify(is_equal_approx(mage.data.attack_range,reach_before+15) and keep_data.attack_range==reach_before,"사선 장악: +15 range on this unit only")
+	mage.data=keep_data;g.synergy_tiers[0]={SynergyCatalog.SIGHTLINE:1}
+	foe_u.position=mage.position+Vector2(80,0);var near_f: float=SynergyCatalog.sniper_factor(mage,foe_u)
+	foe_u.position=mage.position+Vector2(300,0);var mid_f: float=SynergyCatalog.sniper_factor(mage,foe_u)
+	foe_u.position=mage.position+Vector2(700,0);var far_f: float=SynergyCatalog.sniper_factor(mage,foe_u)
+	verify(is_equal_approx(near_f,1.0) and is_equal_approx(mid_f,1.15) and is_equal_approx(far_f,1.3),"저격수: +0% at 80, +15% at 300, +30% at 700")
+	foe_u.position=keep_at
 	g.synergy_tiers[0]=saved_tiers
 	var md: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MONSTER]
 	verify(md.steps==[2,4,7,10] and md.attack==[.15,.35,.80,1.55] and md.leap_stun==[.5,.8,1.5,3.0] and is_equal_approx(float(md.lost[3])*200,2.5),"몬스터: 2 / 4 / 7 / 10, 공격력 15 / 35 / 80 / 155%, 2%당 0.3 / 0.6 / 1.2 / 2.5%, 기절 0.5 / 0.8 / 1.5 / 3초")

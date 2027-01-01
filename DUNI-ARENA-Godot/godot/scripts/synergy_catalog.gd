@@ -46,6 +46,7 @@ const FROST: StringName = &"frost"
 const MONSTER: StringName = &"monster"
 const ULTIMATE: StringName = &"ultimate"
 const GUARD: StringName = &"guard"
+const SIGHTLINE: StringName = &"sightline"
 const RESOLVE: StringName = &"resolve"
 const MARKSMAN: StringName = &"marksman"
 const SPARK: StringName = &"spark"
@@ -162,6 +163,8 @@ const DEFS = {
 		"text": "모든 아군의 궁극기 피해가 증가합니다. 궁극의 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	GUARD: {"name": "수호", "glyph": "수", "color": Color("ffe08a"), "units": [55], "steps": [2, 4, 6], "effect": &"guard", "ally": [50, 90, 190], "own": [70, 130, 290], "holy": [.05, .10, .30],
 		"text": "모든 아군이 전투 시작 시(후퇴했던 전투 제외)와 터닝포인트가 끝날 때마다 5초 동안 보호막을 얻습니다. 수호 유닛은 더 많이 얻습니다.\n신성한 수호: 보호막이 있는 아군은 공격력이 증가합니다.", "later": ""},
+	SIGHTLINE: {"name": "사선 장악", "glyph": "사", "color": Color("9ad0ff"), "units": [18], "steps": [2, 4, 6], "effect": &"sightline", "ally": [15, 40, 130], "own": [20, 55, 180],
+		"text": "모든 아군의 사거리가 증가합니다(근거리 유닛은 절반). 사선 장악 유닛은 더 많이 증가합니다.\n저격수: 아군의 공격은 먼 적일수록 피해가 증가합니다(거리 100부터 늘어 500에서 최대 30%).", "later": ""},
 	ENDURE: {"name": "인내", "glyph": "인", "color": Color("4fc3b0"), "units": [10, 29, 90, 96], "steps": [2, 4, 6], "effect": &"endure", "ally": [25, 50, 120], "own": [35, 70, 160],
 		"text": "모든 아군의 방어력이 증가합니다. 인내 유닛은 더 많이 증가합니다.", "later": ""},
 	SWIFT: {"name": "신속", "glyph": "속", "color": Color("7ae0ff"), "units": [43, 44, 59, 84, 85], "steps": [2, 4, 7], "effect": &"swift", "ally": [.20, .45, 1.5], "own": [.28, .60, 2.0],
@@ -198,7 +201,7 @@ const DEFS = {
 		"text": "아군의 속성 피해(화염 · 얼음 · 번개 · 바람 · 맹독 · 빛 · 어둠 · 출혈)가 증가합니다. 원소공명 유닛은 더 많이 증가합니다.", "later": ""},
 }
 ## Sheet and tracker order: the 메인 시너지 first.
-const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ULTIMATE, GUARD, ENDURE, SWIFT, RED, COMMANDER]
+const ORDER = [GLADIATOR, WILD, LIGHT, MARKSMAN, MAGIC, CITY, FORBIDDEN, RUIN, SINGULARITY, SQUAD, JET, MONSTER, WATCHER, ECHO, RULER, BLADE, COMPANION, FLARE, VITALITY, FLASH, ARCHER, ARCANE, PRECISION, TEMPEST, EXECUTOR, DARKNESS, DESTROY, STORM, RESONANCE, BLAZE, CHRISTMAS, GEAR, MIST, BOOM, MIGHT, PRESSURE, FROST, RESOLVE, SPARK, LUCK, FOCUS, ULTIMATE, GUARD, SIGHTLINE, ENDURE, SWIFT, RED, COMMANDER]
 
 static var _of: Dictionary = {}
 static func of(type_id: int) -> Array:
@@ -284,6 +287,7 @@ static func step_text(key: StringName, step: int) -> String:
 		&"summon":return "소환수 피해 · HP +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"swift":return "공격속도 +%d%% / %s +%d%%" % [roundi(d.ally[i] * 100), d.name, roundi(d.own[i] * 100)]
 		&"endure":return "방어력 +%d / %s +%d" % [int(d.ally[i]), d.name, int(d.own[i])]
+		&"sightline":return "사거리 +%d / %s +%d (근거리 절반) · 저격수 최대 30%%" % [int(d.ally[i]), d.name, int(d.own[i])]
 		&"guard":return "보호막 %d / %s 보호막 %d · 신성한 수호 공격력 +%d%%" % [int(d.ally[i]), d.name, int(d.own[i]), roundi(d.holy[i] * 100)]
 		&"flare":
 			var text: String = "%s 물리 · 마법 +%d" % [d.name, int(d.stat[i])]
@@ -371,6 +375,9 @@ static func apply(battle, guild: GuildManager = null) -> void:
 		# 행운: luck on every ally for this battle.
 		if active.has(LUCK):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive and v.combat_stats != null):ItemEffects._own(u).luck *= 1 + _share(LUCK, active[LUCK], u)
+		# 사선 장악: flat range on every ally (melee units half).
+		if active.has(SIGHTLINE):
+			for u in battle.units.filter(func(v):return v.team == team and v.alive):add_range(u, _share(SIGHTLINE, active[SIGHTLINE], u) * (.5 if u.data.attack_profile != null and u.data.attack_profile.kind == AttackData.Kind.MELEE else 1.0))
 		# 인내: flat defense on every ally for this battle.
 		if active.has(ENDURE):
 			for u in battle.units.filter(func(v):return v.team == team and v.alive):u.additional_defense += _share(ENDURE, active[ENDURE], u)
@@ -851,6 +858,20 @@ static func _suppressions(battle, delta: float) -> void:
 		if not String(key).begins_with("monster_start_"):continue
 		battle.synergy_counts[key] = float(battle.synergy_counts[key]) - delta
 		if float(battle.synergy_counts[key]) <= 0:battle.synergy_counts.erase(key);monster_leap(battle, int(String(key).trim_prefix("monster_start_")))
+## 사선 장악: `bonus` range for this battle (the reach and projectile flight grow with it, as with items).
+static func add_range(u, bonus: float) -> void:
+	if bonus <= 0 or u.data.attack_range <= 0:return
+	var data: UnitData = u.data.duplicate(true);var k: float = (data.attack_range + bonus) / data.attack_range
+	data.attack_range *= k
+	if data.attack_profile != null:data.attack_profile.reach *= k;data.attack_profile.projectile_lifetime *= k
+	u.data = data
+## 사선 장악 저격수: an ally's hit on a far foe, +0% at SNIPER_NEAR up to SNIPER_MAX at SNIPER_FAR.
+const SNIPER_NEAR: float = 100.0
+const SNIPER_FAR: float = 500.0
+const SNIPER_MAX: float = .30
+static func sniper_factor(source, target) -> float:
+	if not is_instance_valid(source) or not is_instance_valid(target) or not is_instance_valid(source.battle) or not source.battle.synergy_tiers.get(source.team, {}).has(SIGHTLINE):return 1.0
+	return 1 + SNIPER_MAX * clampf((source.position.distance_to(target.position) - SNIPER_NEAR) / (SNIPER_FAR - SNIPER_NEAR), 0, 1)
 ## 수호: every ally on `team` gets a GUARD_TIME s shield (수호 units more), at the start and when a
 ## 터닝포인트 ends.
 const GUARD_TIME: float = 5.0
