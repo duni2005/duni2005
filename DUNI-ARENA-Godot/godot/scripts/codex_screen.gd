@@ -195,7 +195,7 @@ func show_tab(key: String) -> void:
 			for kind in StatusCatalog.KIND_ORDER:
 				for status in StatusCatalog.ENTRIES:
 					var e: Array = StatusCatalog.ENTRIES[status]
-					if e[1] == kind:_card(String(status), "slot", e[2], e[0], StatusCatalog.kind_label(status), StatusCatalog.kind_color(status), Vector2(86, 72))
+					if e[1] == kind and status in StatusCatalog.COMMON:_card(String(status), "slot", e[2], e[0], StatusCatalog.kind_label(status), StatusCatalog.kind_color(status), Vector2(86, 72))
 		"trial":
 			grid.columns = maxi(3, int(width / 96))
 			for kind in TrialCatalog.KINDS:

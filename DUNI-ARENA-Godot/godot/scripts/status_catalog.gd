@@ -18,6 +18,8 @@ const KINDS = {
 	&"trial":["시련", Color("ff8a5a")],
 }
 const KIND_ORDER = [&"control", &"debuff", &"mark", &"buff", &"growth", &"unique", &"item", &"card", &"trial"]
+## Statuses every unit can get or give (도감 상태이상 tab). One unit's, item's, card's or trial's own status is left out.
+const COMMON = [&"stun", &"frozen", &"rooted", &"taunt", &"charm", &"disarmed", &"burn", &"poison", &"frost", &"frostbite", &"shock", &"headwind", &"slow", &"erosion", &"bleed_stack", &"no_heal", &"blind", &"altar_curse", &"potion_green", &"potion_red", &"shield", &"iron", &"invincible", &"shadow", &"gust", &"counter", &"synergy"]
 ## key -> [name, kind, icon, description]
 const ENTRIES = {
 	# 시련 (TrialCatalog), shown while the battle has them.

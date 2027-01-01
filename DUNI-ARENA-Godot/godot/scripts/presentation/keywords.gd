@@ -40,10 +40,10 @@ const TERMS = [
 	# 자원.
 	["플레이어 HP", "player_hp", Color("ff5a72")], ["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["일당", "gold", Color("6ab8ff")], ["토큰", "gem", Color("8fd0ff")],
 	# 게임 시스템 · 적 등급 (미니보스 before 보스).
-	["터닝포인트", "hourglass", Color("c49dff")], ["출정", "sortie", Color("8fd0ff")], ["부활", "revive", Color("ffd36b")], ["HP", "stat/hp", Color("7fe0a0")],
-	["미니보스", "room_miniboss", Color("ff8a5c")], ["보스", "room_boss", Color("ff4d4d")], ["엘리트", "elite_squad", Color("ffb05e")],
+	["터닝포인트", "term_turning", Color("c49dff")], ["전략카드", "term_card", Color("c8a4ff")], ["전략 카드", "term_card", Color("c8a4ff")], ["출정", "sortie", Color("8fd0ff")], ["부활", "revive", Color("ffd36b")], ["HP", "stat/hp", Color("7fe0a0")],
+	["미니보스", "room_miniboss", Color("ff8a5c")], ["보스", "room_boss", Color("ff4d4d")], ["엘리트", "term_elite", Color("ffb05e")],
 	# 여러 유닛 · 아이템이 같은 기능으로 함께 쓰는 상태 (이름만 같은 것은 넣지 않는다).
-	["기류", "stat/wind", Color("8fe8c8")], ["상처", "bleedBlade", Color("ff5f6d")], ["재장전", "supply", Color("c8d4ec")], ["분열", "heart", Color("a6e05a")],
+	["기류", "stat/wind", Color("8fe8c8")], ["상처", "term_wound", Color("ff5f6d")], ["재장전", "supply", Color("c8d4ec")], ["분열", "heart", Color("a6e05a")],
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.
