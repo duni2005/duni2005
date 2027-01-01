@@ -173,8 +173,8 @@ const DEFS = {
 		"text": "모든 아군의 출혈 속성 피해가 증가합니다. 붉은 힘 유닛은 더 많이 증가합니다.", "later": ""},
 	RUIN: {"name": "파멸자", "glyph": "멸", "color": Color("b05acf"), "kind": &"main", "units": [3, 52, 61, 63, 64, 87], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
 		"text": "파멸자 유닛의 공격력이 증가합니다.\n파멸: 파멸자 유닛은 4초마다 가까운 적 위치에 파멸의 손을 소환해 피해를 줍니다(시전한 유닛의 스탯 비례). 물리 피해 45당 1회 더 발동합니다.", "later": ""},
-	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "kind": &"main", "units": [15, 22, 30, 43, 68, 74], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK,
-		"text": "특이점 유닛의 공격력이 증가합니다.\n특이점: 전투 시작 시 블랙홀이 조금씩 적을 향해 떠돌며 범위 안의 적에게 지속 피해(소용돌이)를 줍니다(특이점 유닛 스탯의 15%). HP 8% 이하의 적은 처형합니다. 적을 처치할 때마다 블랙홀이 영구히 조금 커지고 피해가 0.3% 증가합니다.", "later": ""},
+	SINGULARITY: {"name": "특이점", "glyph": "점", "color": Color("6f4bd8"), "kind": &"main", "units": [15, 22, 30, 43, 68, 74], "steps": [2, 4, 7, 10], "effect": &"main", "attack": [.15, .35, .80, 1.55], "hole": [.15, .18, .28, .50],
+		"text": "특이점 유닛의 공격력이 증가합니다.\n사건의 지평선: 전투 시작 시 맵 중앙에 블랙홀이 생겨 적을 향해 느리게 떠돌며 범위 안의 적에게 지속 피해를 줍니다(특이점 유닛 스탯의 15%씩). 범위 안의 HP 8% 이하 적은 처형합니다. 블랙홀에 피해를 받은 적이 3초 안에 쓰러지거나 블랙홀이 적을 처형할 때마다 블랙홀이 영구히 커지고 피해가 0.3% 증가합니다(대전 1%).", "later": ""},
 	COMMANDER: {"name": "지휘자", "glyph": "휘", "color": Color("e6b85c"), "units": [61, 72, 79], "steps": [2, 4, 7], "effect": &"summon", "ally": [.25, .55, 1.4], "own": [.35, .75, 2.0],
 		"text": "모든 아군의 소환수 피해와 소환수 HP가 증가합니다. 지휘자 유닛은 더 많이 증가합니다.", "later": ""},
 	VITALITY: {"name": "활력", "glyph": "활", "color": Color("a8e88a"), "units": [5, 67, 91, 97], "steps": [2, 4, 6], "effect": &"heal", "ally": [.25, .55, 1.2], "own": [.35, .75, 1.6],
@@ -262,6 +262,7 @@ static func step_text(key: StringName, step: int) -> String:
 			if d.has("echoes"):text += " · 궁극기 %d회 추가 시전" % int(d.echoes[i])
 			if d.has("souls"):text += " · 이끌린 영혼 %d회 · 신자 %d초" % [int(d.souls[i]), int(d.soul_time[i])]
 			if d.has("extra") and i > 0:text += " · 일당 +%d씩 더, 처치 일당 (대전 +%d)" % [int(d.extra[i]), int(d.extra_pvp[i])]
+			if d.has("hole") and i > 0:text += " · 블랙홀 스탯 %d%%" % roundi(float(d.hole[i]) * 100)
 			if d.has("leap"):text += " · 잃은 HP 2%%당 공격력 +%s%% · 괴수 도약 기절 %s초" % [ItemCatalog._num(float(d.lost[i]) * 200), ItemCatalog._num(float(d.leap_stun[i]))]
 			return text
 		&"tag":
@@ -349,7 +350,7 @@ static func apply(battle, guild: GuildManager = null) -> void:
 			if is_main(key):
 				for u in units.filter(func(v):return key in of(v.data.type_id)):u.synergy_attack *= 1 + float(DEFS[key].attack[int(active[key]) - 1])
 		battle.black_holes = battle.black_holes.filter(func(h):return int(h.team) != team)
-		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), g)
+		if active.has(SINGULARITY):_open_hole(battle, team, units.filter(func(v):return SINGULARITY in of(v.data.type_id)), g, float(DEFS[SINGULARITY].hole[int(active[SINGULARITY]) - 1]))
 		var shown: int = 0
 		for row in rows:
 			if row.tier <= 0:continue
@@ -603,25 +604,31 @@ static func _ruin(battle, delta: float) -> void:
 		battle.emit_combat_event(&"ruin_hand", target.position, {"actor_id": u.battle_id})
 		battle.damage_resolver.resolve(u, target, UnitStatTable.raw(u, &"ruin_hand"), {"dmg": &"ruin_hand", "critical": true, "impulse": 120, "angle": -PI / 2, "attack_origin": target.position, "attack_token": "%s:ruin%d" % [u.actor_id(), battle.physical_serial]})
 		battle.physical_serial += 1
-## 특이점: one black hole per side wanders the map, hurting enemies inside it every HOLE_TICK s
-## (HOLE_SHARE of the 특이점 units' stats, the black_hole spec) and executing those at HOLE_EXECUTE
-## HP or less. Each kill grows it for good (the player's kills are kept in synergy_state).
+## 특이점 [사건의 지평선]: one black hole per side opens at the middle of the map and wanders towards
+## the enemies, hurting those inside it every HOLE_TICK s (the black_hole spec, scaled to the step's
+## `hole` share of the 특이점 units' stats) and executing those at HOLE_EXECUTE HP or less. An enemy it
+## hurt that falls within HOLE_MARK s (or one it executes) grows it for good: radius +HOLE_GROWTH and
+## damage +HOLE_KILL_DAMAGE (대전 HOLE_KILL_DAMAGE_PVP). The player's count is kept in synergy_state.
 const HOLE_TICK: float = .5
 const HOLE_SPEED: float = 70.0
 const HOLE_RADIUS: float = 85.0
 const HOLE_GROWTH: float = .5
 const HOLE_MAX_RADIUS: float = 160.0
 const HOLE_KILL_DAMAGE: float = .003
+const HOLE_KILL_DAMAGE_PVP: float = .01
+const HOLE_MARK: float = 3.0
+## The black_hole spec's ratio is the first step's share; later steps scale it.
+const HOLE_SPEC_SHARE: float = .15
 const HOLE_EXECUTE: float = .08
 static func hole_radius(kills: int) -> float:return minf(HOLE_MAX_RADIUS, HOLE_RADIUS + HOLE_GROWTH * kills)
-static func _open_hole(battle, team: int, owners: Array, guild: GuildManager) -> void:
+static func _open_hole(battle, team: int, owners: Array, guild: GuildManager, share: float = HOLE_SPEC_SHARE) -> void:
 	if owners.is_empty():return
 	var record: Dictionary = {"kills": 0}
 	if guild != null:
 		if not guild.state.synergy_state.has("singularity"):guild.state.synergy_state["singularity"] = {"kills": 0}
 		record = guild.state.synergy_state["singularity"]
 	var mid: float = MovementController.max_position() * .5
-	battle.black_holes.append({"team": team, "point": Vector2(mid, mid), "dir": Vector2.from_angle(battle.rng.randf() * TAU), "turn": 2.0, "clock": 0.0, "owners": owners, "record": record})
+	battle.black_holes.append({"team": team, "point": Vector2(mid, mid), "dir": Vector2.from_angle(battle.rng.randf() * TAU), "turn": 2.0, "clock": 0.0, "owners": owners, "record": record, "share": share, "marks": {}})
 ## How fast (rad/s) a black hole turns towards the nearest enemy.
 const HOLE_STEER: float = 1.1
 static func _holes(battle, delta: float) -> void:
@@ -640,6 +647,16 @@ static func _holes(battle, delta: float) -> void:
 		if p.x < low or p.x > high:hole.dir.x = -hole.dir.x
 		if p.y < low or p.y > high:hole.dir.y = -hole.dir.y
 		hole.point = p.clamp(Vector2.ONE * low, Vector2.ONE * high)
+		# 사건의 지평선: an enemy it hurt that falls within HOLE_MARK s grows it.
+		var marks: Dictionary = hole.get("marks", {})
+		if not marks.is_empty():
+			var now: float = battle.clock.elapsed
+			for v in battle.units:
+				if not marks.has(v.battle_id):continue
+				if not v.alive:
+					if now - float(marks[v.battle_id]) <= HOLE_MARK:hole.record.kills = int(hole.record.kills) + 1
+					marks.erase(v.battle_id)
+				elif now - float(marks[v.battle_id]) > HOLE_MARK:marks.erase(v.battle_id)
 		hole.clock = float(hole.clock) + delta
 		if hole.clock < HOLE_TICK:continue
 		hole.clock = 0.0
@@ -651,14 +668,15 @@ static func _holes(battle, delta: float) -> void:
 		var kills: int = int(hole.record.kills);var r: float = hole_radius(kills)
 		var damage: float = 0.0
 		for o in hole.owners:damage += UnitStatTable.raw(o, &"black_hole")
-		damage *= 1 + HOLE_KILL_DAMAGE * kills
+		var per_kill: float = HOLE_KILL_DAMAGE_PVP if String(battle.room_id).begins_with("pvp:") else HOLE_KILL_DAMAGE
+		damage *= float(hole.get("share", HOLE_SPEC_SHARE)) / HOLE_SPEC_SHARE * (1 + per_kill * kills)
 		for v in battle.units.duplicate():
 			if not v.alive or v.team == int(hole.team) or v.unavailable() or v.position.distance_to(hole.point) > r + 20 * v.combat_scale():continue
+			hole.marks[v.battle_id] = battle.clock.elapsed
 			if v.current_hp <= v.max_hp * HOLE_EXECUTE:
 				battle.emit_combat_event(&"hole_execute", v.position, {})
 				battle.damage_resolver.resolve(source, v, ceilf(v.current_hp + v.shield_hp), {"dmg": &"black_hole", "fixed": true, "critical": false, "impulse": 0})
 			else:battle.damage_resolver.resolve(source, v, damage, {"dmg": &"black_hole", "critical": false, "impulse": 0})
-			if not v.alive:hole.record.kills = int(hole.record.kills) + 1
 static func tick(battle, delta: float) -> void:
 	_ruin(battle, delta)
 	_gathers(battle, delta)

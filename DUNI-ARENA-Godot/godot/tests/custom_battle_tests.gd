@@ -4073,8 +4073,8 @@ func singularity_synergy(tree: SceneTree) -> void:
 	var b: BattleManager=duel(tree,[[22,0,Vector2(120,200)],[2,0,Vector2(120,600)],[0,0,Vector2(120,400)],[18,1,Vector2(700,400)],[18,1,Vector2(700,700)],[15,0,Vector2(260,750)]])
 	SynergyCatalog.apply(b)
 	var g: BattleUnit=b.units[0];var w: BattleUnit=b.units[2];var foe: BattleUnit=b.units[3];var low: BattleUnit=b.units[4]
-	verify(is_equal_approx(SynergyCatalog.flat_points(g,{"tags":[&"vortex"]}).x,30) and is_equal_approx(SynergyCatalog.flat_points(w,{"tags":[&"vortex"]}).x,22) and is_equal_approx(g.synergy_attack,1.3),"폭풍: 소용돌이 +15% own / +10% ally; 특이점 공격력 +10%")
-	verify(b.black_holes.size()==1 and UnitStatTable.spec(22,&"black_hole").tags==[&"dot",&"vortex"],"one black hole; 지속 · 소용돌이")
+	verify(is_equal_approx(SynergyCatalog.flat_points(g,{"tags":[&"vortex"]}).x,30) and is_equal_approx(SynergyCatalog.flat_points(w,{"tags":[&"vortex"]}).x,22) and is_equal_approx(g.synergy_attack,1.15),"폭풍: 소용돌이 +15% own / +10% ally; 특이점 공격력 +15%")
+	verify(b.black_holes.size()==1 and UnitStatTable.spec(22,&"black_hole").tags==[&"area",&"dot",&"vortex",&"dark"] and UnitStatTable.spec(22,&"black_hole").kind==&"magic" and is_equal_approx(float(b.black_holes[0].share),.15),"one black hole; 범위 · 마법 · 지속 · 소용돌이 · 어둠, 스탯 15%")
 	var hole: Dictionary=b.black_holes[0];b.started=true
 	hole.point=foe.position;hole.dir=Vector2.ZERO;hole.turn=99.0
 	var hp: float=foe.current_hp
@@ -4082,7 +4082,12 @@ func singularity_synergy(tree: SceneTree) -> void:
 	verify(foe.current_hp<hp,"black hole hurts enemies inside it")
 	low.current_hp=low.max_hp*.04;hole.point=low.position
 	for i in range(40):SynergyCatalog.tick(b,1.0/60)
-	verify(not low.alive and int(hole.record.kills)==1 and SynergyCatalog.hole_radius(1)>SynergyCatalog.hole_radius(0),"HP 5% or less executed; the kill grows the hole")
+	verify(not low.alive and int(hole.record.kills)==1 and SynergyCatalog.hole_radius(1)>SynergyCatalog.hole_radius(0),"HP 8% or less executed; the execution grows the hole")
+	# An enemy it hurt that falls (to anything) within 3 s grows it too.
+	hole.point=Vector2(-999,-999);hole.marks[foe.battle_id]=b.clock.elapsed
+	b.damage_resolver.resolve(g,foe,foe.current_hp+foe.shield_hp+999,{"fixed":true,"critical":false,"impulse":0});SynergyCatalog.tick(b,1.0/60)
+	verify(not foe.alive and int(hole.record.kills)==2,"…an enemy it hurt falling within 3 s grows it")
+	verify(SynergyCatalog.DEFS[SynergyCatalog.SINGULARITY].steps==[2,4,7,10] and SynergyCatalog.DEFS[SynergyCatalog.SINGULARITY].attack==[.15,.35,.80,1.55] and SynergyCatalog.DEFS[SynergyCatalog.SINGULARITY].hole==[.15,.18,.28,.50],"특이점 steps 2/4/7/10: 공격력 15/35/80/155%, 블랙홀 15/18/28/50%")
 	hole.dir=Vector2.RIGHT;hole.turn=99.0;var at: Vector2=hole.point
 	for i in range(30):SynergyCatalog.tick(b,1.0/60)
 	verify(hole.point!=at,"the black hole wanders")
