@@ -2999,6 +2999,7 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(sol.state_value("solPending")>0,"…the 4th cast of its own does")
 	sol.ability.passive_tick(sol,.01);verify(ChansolAbility.away(sol),"…강림 again once the ultimate is over")
 	verify(UnitRarity.label(CharacterCatalog.CHANSOL)=="전설" and UnitRole.of(CharacterCatalog.CHANSOL)==UnitRole.PT and [SynergyCatalog.ECHO,SynergyCatalog.ENDURE,SynergyCatalog.COMPANION].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CHANSOL)),"찬 솔: 전설 · 메아리 · 인내 · 동료, 물리 탱커")
+	verify(not CharacterCatalog.CHANSOL in WeaponDrop.HOLDERS and not CharacterCatalog.CHANSOL in WeaponMotion.LATER_WEAPONS,"찬 솔 holds no weapon (its claws are its own)")
 	cb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")

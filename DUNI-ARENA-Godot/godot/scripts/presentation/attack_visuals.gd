@@ -79,6 +79,11 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 			var k: float=float(i+1)/maxi(1,trail.size())
 			VfxArt.glow(canvas,trail[i],30*scale*k,Color("ff6a2a"),.45*k)
 		VfxArt.glow(canvas,at,74*scale,Color("ff5a1a"),.55)
+		# Tongues of flame streaming back off the ball, flickering.
+		var side: Vector2=Vector2(-dir.y,dir.x)
+		for k in range(9):
+			var f: float=float(k+1)/9.0;var wob: float=sin(time*30+k*1.7+p.projectile_id)*12*scale*f
+			VfxArt.glow(canvas,at-dir*(14+62*f)*scale+side*wob,(34-22*f)*scale,Color("ff7a2a").lerp(Color("c42a10"),f),.8*(1-f*.7))
 		for k in range(6):
 			var q: Vector2=at+Vector2.from_angle(time*9+k*TAU/6+p.projectile_id)*12*scale
 			VfxArt.glow(canvas,q,22*scale,Color("ff9a3d"),.7)

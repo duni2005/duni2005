@@ -11,6 +11,8 @@ const CORE := Color("fff0c8")
 
 static func draw(c: CanvasItem, battle, parent: Transform2D) -> void:
 	for u in battle.units:
+		if u.alive and u.data.type_id == CharacterCatalog.CHANSOL and not u.ultimate.cast.is_empty():
+			c.draw_set_transform_matrix(parent);_gather(c, u, battle.clock.elapsed)
 		if not u.alive or u.data.type_id != CharacterCatalog.CHANSOL or u.state_value("solAway") <= 0:continue
 		var clock: float = u.state_value("solClock");var s: float = u.combat_scale()
 		c.draw_set_transform_matrix(parent)
@@ -45,3 +47,16 @@ static func _trail(c: CanvasItem, at: Vector2, length: float, s: float, alpha: f
 		var k: float = float(i) / 8.0
 		VfxArt.glow(c, at + Vector2(0, -length * k), (34 - 18 * k) * s, FIRE, .5 * (1 - k) * alpha, 1.6)
 	VfxArt.glow(c, at, 40 * s, HEAT, .6 * alpha)
+
+## 화염구 being cast: flames swirl in fast to its hand and a burning ball swells there.
+static func _gather(c: CanvasItem, u, now: float) -> void:
+	var cast: Dictionary = u.ultimate.cast;var k: float = clampf(float(cast.t) / maxf(.01, float(cast.duration)), 0, 1)
+	var s: float = u.combat_scale();var p: Vector2 = u.position + Vector2.from_angle(float(cast.angle)) * 36 * s
+	for i in range(14):
+		var ph: float = fmod(k * 2.2 + i * .071, 1.0);var a: float = i * 2.399 + now * 6
+		var q: Vector2 = p + Vector2.from_angle(a + ph * 2.5) * (110 * s * (1 - ph))
+		VfxArt.glow(c, q, (9 + 6 * ph) * s, HEAT if i % 2 == 0 else FIRE, .8 * ph * (.4 + .6 * k))
+	var r: float = (10 + 30 * k) * s * (1 + .12 * sin(now * 40))
+	VfxArt.glow(c, p, r * 2.4, FIRE, .35 + .35 * k)
+	VfxArt.glow(c, p, r * 1.3, Color("ff8a2a"), .7)
+	VfxArt.glow(c, p, r * .7, HEAT, .9);VfxArt.glow(c, p, r * .35, CORE, 1)

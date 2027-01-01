@@ -141,7 +141,7 @@ static func _draw_prop(canvas: CanvasItem,type: int,index: float,alpha: float) -
 			canvas.draw_line(Vector2(28,-8),Vector2(36,-8),Color(Color("e8434f"),alpha),5);canvas.draw_line(Vector2(28,8),Vector2(36,8),Color(Color("e8434f"),alpha),5)
 			canvas.draw_line(Vector2(34,-8),Vector2(37,-8),Color(Color("d9dde2"),alpha),5);canvas.draw_line(Vector2(34,8),Vector2(37,8),Color(Color("d9dde2"),alpha),5)
 ## Weapons of the units added later (all can be knocked away: WeaponDrop.HOLDERS).
-const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82,83,84,85,86,87,96]
+const LATER_WEAPONS: Array[int] = [38,40,50,51,52,55,56,59,60,64,68,70,71,72,79,81,82,83,84,85,86,87]
 ## The attack swing over the whole attack (t: 0 idle → windup → active → recovery → 1): raised
 ## back during the windup, swept through during the active part, then back to rest.
 static func _sweep(t: float) -> float:
@@ -232,15 +232,6 @@ static func _draw_later(canvas: CanvasItem,type: int,t: float,alpha: float) -> v
 				for k in range(3):
 					var x0: float=14+k*14
 					canvas.draw_polyline(PackedVector2Array([xf*Vector2(x0,-W*.6),xf*Vector2(x0+4,-1),xf*Vector2(x0+1,2),xf*Vector2(x0+6,W*.6)]),Color(Color("ff9a4a"),alpha),1.6)
-		96:
-			# 찬 솔의 발톱: three hooked claws on a gauntlet, red-hot at the tips, raked at each attack.
-			var xf:=Transform2D(_sweep(t)*.8,hand)
-			canvas.draw_circle(xf*Vector2(3,0),5,Color(Color("11161c"),alpha));canvas.draw_circle(xf*Vector2(3,0),3.6,Color(Color("6a3a2a"),alpha))
-			for k in [-1,0,1]:
-				var claw:=PackedVector2Array([xf*Vector2(6,k*4-1.6),xf*Vector2(18,k*5.5-1),xf*Vector2(24,k*7+1.5),xf*Vector2(17,k*5.5+1.4),xf*Vector2(6,k*4+1.6)])
-				canvas.draw_colored_polygon(claw,Color(Color("11161c"),alpha))
-				canvas.draw_line(xf*Vector2(7,k*4),xf*Vector2(18,k*5.5),Color(Color("d8dce2"),alpha),1.6)
-				canvas.draw_line(xf*Vector2(18,k*5.5),xf*Vector2(23,k*7+1.2),Color(Color("ff8a3d"),alpha),1.6)
 		87:
 			# 몰락한 척후병의 칼날: a dark throwing blade with a red-violet edge, drawn back to throw.
 			var xf:=Transform2D(_sweep(t)*.9,hand)

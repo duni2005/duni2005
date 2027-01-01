@@ -177,7 +177,7 @@ func cleanup() -> void:
 	if is_instance_valid(shader_fx):shader_fx.clear()
 	trial_fx.clear()
 ## Effects that bring their own particles (no default burst where they are added).
-const QUIET_EFFECTS: Array = ["santa_sleigh","santa_snowfall","gift_fall","gift_text","gift_mark","frost_patch","snow_gather","sol_bloom"]
+const QUIET_EFFECTS: Array = ["santa_sleigh","santa_snowfall","gift_fall","gift_text","gift_mark","frost_patch","snow_gather","sol_bloom","sol_wave","sol_pillar","sol_claw"]
 const SANTA_AWAY: float = 3.2 # SantaAbility.AWAY_TIME
 const GIFT_LABELS: Dictionary = {"mid":"얼음 피해","high":"큰 얼음 피해!","stun":"기절 6초","drain":"궁극기 초기화","root":"속박 10초","weak":"받는 피해 +50%","heal20":"HP +20%","heal30":"HP +30%","ult_full":"궁극기 충전","ult_half":"궁극기 +50%","power":"공격력 +50%"}
 ## Where the sleigh is at progress t (0..1) of Santa's absence: a long arc across the sky.
@@ -268,6 +268,13 @@ func _coin(at: Vector2,r: float,alpha: float) -> void:
 	for i in range(12):pts.append(at+Vector2(cos(i*TAU/12)*r*squash,sin(i*TAU/12)*r))
 	draw_colored_polygon(pts,Color("b07a1a",alpha));draw_circle(at,r*.62,Color("ffd24a",alpha) if squash>.5 else Color("e0a830",alpha))
 	draw_circle(at+Vector2(-r*.25*squash,-r*.3),r*.2,Color("fff6c8",alpha))
+## One tapered claw scratch from a to b (thick in the middle, pointed at both ends).
+func _claw_mark(a: Vector2,b: Vector2,nrm: Vector2,width: float,color: Color,alpha: float) -> void:
+	if alpha<=0 or a.distance_to(b)<1:return
+	var pts:=PackedVector2Array()
+	for i in range(9):pts.append(a.lerp(b,i/8.0)+nrm*width*sin(i/8.0*PI))
+	for i in range(8,-1,-1):pts.append(a.lerp(b,i/8.0)-nrm*width*.35*sin(i/8.0*PI))
+	draw_colored_polygon(pts,Color(color,alpha))
 func add_effect(kind: String,point: Vector2,color: Color=Color.WHITE,radius: float=28,life: float=.45,direction: float=0) -> void:
 	if not point.is_finite():return
 	if effects.size()>=MAX_EFFECTS:effects.pop_front()
@@ -1394,12 +1401,22 @@ func advance(delta: float) -> void:
 					# 강림's landing: a huge burst of fire that rolls up into smoke, a heat shock, a scorch.
 					var sl: float=float(e.metadata.get("radius",190))
 					add_effect("sol_bloom",e.point,Color("ff7a2a"),sl,.9);add_effect("fireball",e.point,Color("ff7a2a"),sl*.5,1.1,randf()*TAU);add_effect("scorch",e.point,Color("2a1a12"),sl*.6,3.4,randf()*TAU)
-					if use_shader_fx:shader_fx.shock(e.point,sl*1.25,.6,Color("ffb057"))
+					# ...a big wave of fire light rolling out over the ground, and a pillar of fire shooting up.
+					add_effect("sol_wave",e.point,Color("ff7a2a"),sl*2.3,.85);add_effect("sol_wave",e.point,Color("ffd27a"),sl*1.5,.6)
+					add_effect("sol_pillar",e.point,Color("ff6a2a"),sl,1.4)
+					particles.burst(e.point,Color("ffb347"),30,sl*4.2,-PI*.5,"ember",true);particles.burst(e.point,Color("fff0c8"),12,sl*3.6,-PI*.5,"spark",true)
+					if use_shader_fx:shader_fx.shock(e.point,sl*2.4,.85,Color("ffb057"));shader_fx.shock(e.point,sl*1.25,.6,Color("ffb057"))
 					particles.burst(e.point,Color("ffb347"),int(24+sl/8),sl*3.2,0,"ember",true);particles.burst(e.point,Color("fff0c8"),14,sl*2.4,0,"spark",true)
 					particles.burst(e.point,Color("4a3326"),int(10+sl/14),sl*3.0,0,"shard",true);particles.burst(e.point,Color("5a4a42"),10,sl,-PI*.5,"smoke",true)
 					impact_pause(90);camera.impact(14,e.point)
 				"sol_fireball":
+					# 화염구 leaves the hand in a flash of flame.
+					add_effect("sol_bloom",e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*36,Color("ff8a3d"),80,.35);camera.impact(4,e.point)
 					particles.burst(e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*36,Color("ffb347"),10,220,float(e.metadata.get("angle",0)),"ember",true)
+				"sol_claw":
+					# 할퀴기: three burning claw marks left on what it hit.
+					add_effect("sol_claw",e.point,Color("ff7a2a"),float(e.metadata.get("size",44)),.7,float(e.metadata.get("angle",0)))
+					particles.burst(e.point,Color("ffb347"),5,160,float(e.metadata.get("angle",0)),"ember",true)
 				"sol_burst":
 					var sb: float=float(e.metadata.get("radius",120))
 					add_effect("sol_bloom",e.point,Color("ff8a3d"),sb,.7);add_effect("fireball",e.point,Color("ff8a3d"),sb*.55,.9,randf()*TAU);add_effect("scorch",e.point,Color("2a1a12"),sb*.55,2.8,randf()*TAU)
@@ -2045,6 +2062,43 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,e.point,e.radius*(.7+.9*bo),Color("ff6a2a"),.6*bf,.7)
 			VfxArt.glow(self,e.point,e.radius*(.45+.6*bo),Color("ffb347"),.75*bf,.7)
 			VfxArt.glow(self,e.point,e.radius*(.2+.3*bo),Color("fff0c8"),.9*bf,.7)
+		elif e.kind=="sol_wave":
+			# 강림: a wave of fire light rolling out over the ground (soft glows along the front, no line).
+			var wo: float=1-pow(1-t,2.4);var wr: float=e.radius*(.12+.88*wo);var wf: float=pow(1-t,1.5)
+			VfxArt.glow(self,e.point,wr*1.1,Color(e.color),.3*wf,.55)
+			var n: int=110
+			for i in range(n):
+				var a: float=i*TAU/n+float(e.spin_at);var q: Vector2=e.point+Vector2(cos(a),sin(a)*.55)*wr
+				VfxArt.glow(self,q,(54-20*t)*(1+.15*sin(i*.37)),Color(e.color),.5*wf,.6)
+				VfxArt.glow(self,q,(24-9*t),Color("fff0c8"),.5*wf*(1-t),.6)
+		elif e.kind=="sol_pillar":
+			# 강림: a pillar of fire shoots up from the landing spot, flickers, then burns out from the top.
+			var rise: float=1-pow(1-clampf(t*5,0,1),3);var h: float=e.radius*2.6*rise;var pf: float=clampf((1-t)*2.2,0,1);var top: float=clampf(1-(t-.45)*1.8,0,1)
+			var w: float=e.radius*.5;var now: float=float(e.age)
+			VfxArt.glow(self,e.point,e.radius*.9,Color("ff5a1a"),.55*pf,.5)
+			for i in range(30):
+				var k: float=float(i)/29.0
+				if k>top:break
+				var fl: float=1+.18*sin(now*34+i*1.9);var sway: float=sin(now*11+i*.8)*w*.18*k
+				var q: Vector2=e.point+Vector2(sway,-h*k)
+				VfxArt.glow(self,q,w*(1.25-.6*k)*fl,Color("ff4a14"),.55*pf,1.2)
+				VfxArt.glow(self,q,w*(.8-.4*k)*fl,Color("ffa23a"),.7*pf,1.2)
+				VfxArt.glow(self,q,w*(.38-.18*k)*fl,Color("fff0c8"),.85*pf*(1-k*.5),1.2)
+			# Tongues of flame licking up the sides.
+			for i in range(10):
+				var ph: float=fmod(now*1.8+i*.173,1.0);var side: float=(1 if i%2==0 else -1)*w*(.5+.3*sin(i*2.3))
+				var q: Vector2=e.point+Vector2(side*(1-ph*.6),-h*top*ph)
+				VfxArt.glow(self,q,w*.32*(1-ph),Color("ffb347"),.8*pf*(1-ph))
+		elif e.kind=="sol_claw":
+			# 할퀴기: three claw marks raked across the target; drawn in fast, white-hot, then they cool and fade.
+			var d: Vector2=Vector2.from_angle(float(e.angle)+PI*.5+.5);var nrm: Vector2=Vector2(-d.y,d.x);var L: float=e.radius
+			var draw_in: float=clampf(t/.18,0,1);var cool: float=clampf((t-.1)/.9,0,1);var cf: float=1-pow(cool,1.6)
+			VfxArt.glow(self,e.point,L*.9,Color("ff6a2a"),.35*cf)
+			for k in [-1,0,1]:
+				var mid: Vector2=e.point+nrm*k*L*.3+d*k*L*.08;var len: float=L*(1-abs(k)*.15)
+				var a0: Vector2=mid-d*len*.5;var a1: Vector2=a0+d*len*draw_in
+				var hot: Color=Color("fff0c8").lerp(Color("ff7a2a"),cool);var rim: Color=Color("ff5a1a").lerp(Color("7a1a0a"),cool)
+				_claw_mark(a0,a1,nrm,L*.13,rim,.85*cf);_claw_mark(a0,a1,nrm,L*.055,hot,cf)
 		elif e.kind=="fireball":
 			# Billowing lobes of fire that swell fast, then cool to dark smoke as they rise.
 			var grow: float=1-pow(1-clampf(t*2.4,0,1),3);var r: float=e.radius*grow;var lift: float=-e.radius*.55*t*t

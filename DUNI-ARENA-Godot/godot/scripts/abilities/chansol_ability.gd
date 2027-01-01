@@ -83,6 +83,10 @@ func _land(u) -> void:
 		e.taunted_member_id=id;e.taunted_until=u.battle.clock.elapsed+TAUNT_TIME;e.target=u
 	u.combat.cooldown=maxf(u.combat.cooldown,.3)
 
+## 할퀴기 leaves claw marks on what it hit (presentation only).
+func melee_hit(u,attack,target,outcome) -> void:
+	if target==null or not is_instance_valid(target) or outcome==null or not outcome.accepted or outcome.avoided:return
+	u.battle.emit_combat_event(&"sol_claw",target.position,{"actor_id":u.battle_id,"angle":float(attack.angle),"size":66*target.combat_scale()})
 func release_ultimate(u,a: Dictionary,_dt: float) -> bool:
 	var aim: Vector2=CharacterPersistence.vector(a.point)
 	var angle: float=(aim-u.position).angle()
