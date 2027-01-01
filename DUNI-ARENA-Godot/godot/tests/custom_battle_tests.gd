@@ -4122,6 +4122,8 @@ func description_rules() -> void:
 	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
 	var marked:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return p.text)
 	var icon_of:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return Keywords.TERMS[p.term][1])
+	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
+	verify(marked.call("3초간 상처를 입고 기류 2스택을 얻는다. 재장전 · 현상금 · 과부하")==["상처","기류 2스택","재장전","현상금","과부하"] and marked.call("[결투가의 몸놀림] 결투장")==[],"shared statuses are terms; names and longer words are not")
 	verify(marked.call("이기면 500 G를 얻는다.")==["500 G"] and icon_of.call("이기면 500 G를 얻는다.")==["gold"],"a gold sum \"500 G\" is marked as 골드 (gold icon and colour)")
 	verify(icon_of.call("기본공격 · 무적 2초 · 패링 · 은신 3초 · 동상")==["term_basic","term_invincible","term_parry","term_stealth","status/frostbite"] and ["term_basic","term_invincible","term_parry","term_stealth"].all(func(k):return ArenaIcon.painted(k)),"기본공격 · 무적 · 패링 · 은신 use the painted term icons; 동상 its status icon")
 	verify(marked.call("별빛: 별빛 투사체를 쏜다")==["투사체"] and marked.call("[행운의 일격] 화염방사기 폭발석")==[] and marked.call("적을 기절시킨다. 빛의 투지")==["기절"],"terms inside other words and names are not marked")

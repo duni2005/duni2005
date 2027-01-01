@@ -30,7 +30,7 @@ const TERMS = [
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
-	["화상", "status/burn", Color("ff8a4c")], ["빙결", "status/frozen", Color("9fe4ff")],
+	["화상", "stat/fire", Color("ff8a4c")], ["빙결", "status/frozen", Color("9fe4ff")],
 	["동상", "status/frostbite", Color("9fe4ff")], ["감전", "status/shock", Color("ffd94a")],
 	["침식", "status/erosion", Color("b08cff")], ["기절", "status/stun", Color("ffb05e")],
 	["고정 피해", "stat/pierce", Color("ffffff")], ["제단의 저주", "altarCurse", Color("c77dff")], ["초록 약물", "potion_green", Color("8fe36b")], ["붉은 약물", "potion_red", Color("ff6b6b")], ["은신", "term_stealth", Color("b8c4ff")],
@@ -39,6 +39,13 @@ const TERMS = [
 	["도발", "status/taunt", Color("ffb05e")], ["넉백", "status/knockback", Color("ffb05e")], ["놓침", "status/disarmed", Color("ffb05e")], ["피로", "status/slow", Color("c8a8a0")],
 	# 자원.
 	["플레이어 HP", "player_hp", Color("ff5a72")], ["마법 토큰", "status/magic_token", Color("c49dff")], ["골드", "gold", Color("ffd36b")], ["일당", "gold", Color("6ab8ff")], ["토큰", "gem", Color("8fd0ff")],
+	# 게임 시스템 · 적 등급 (미니보스 before 보스).
+	["터닝포인트", "hourglass", Color("c49dff")], ["출정", "sortie", Color("8fd0ff")], ["부활", "revive", Color("ffd36b")], ["HP", "stat/hp", Color("7fe0a0")],
+	["미니보스", "room_miniboss", Color("ff8a5c")], ["보스", "room_boss", Color("ff4d4d")], ["엘리트", "elite_squad", Color("ffb05e")],
+	# 여러 유닛 · 아이템이 함께 쓰는 상태.
+	["기류", "stat/wind", Color("8fe8c8")], ["반사", "evade", Color("8fe3ff")], ["상처", "bleedBlade", Color("ff5f6d")], ["과부하", "overload", Color("c49dff")],
+	["현상금", "gold", Color("ffd36b")], ["폭주", "overdriveEngine", Color("ff8a4c")], ["재장전", "supply", Color("c8d4ec")], ["영혼", "soulLantern", Color("8fd0ff")],
+	["결투", "battle", Color("ffb05e")], ["흉내", "mimic", Color("e0a0ff")], ["분열", "heart", Color("a6e05a")], ["법진", "status/shield", Color("7fe0a0")], ["전선", "charge", Color("ffd94a")],
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.
