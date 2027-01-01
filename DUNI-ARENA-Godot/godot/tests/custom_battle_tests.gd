@@ -3100,7 +3100,9 @@ func synergy_more(tree: SceneTree) -> void:
 	SynergyCatalog.apply(g,t.guild)
 	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[&"area"],"kind":&"physical"}),1.0) and is_equal_approx(SynergyCatalog.flat_points(g.units[0],{"tags":[&"area"],"kind":&"physical"}).x,15),"몬스터 2: no bonus at full HP; area +10")
 	g.units[0].current_hp=g.units[0].max_hp*.5
-	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[],"kind":&"physical"}),1.1) and is_equal_approx(SynergyCatalog.damage_factor(g.units[2],{"tags":[],"kind":&"physical"}),1.0),"몬스터: half HP lost → +10% (0.4% per 2%); not on other allies")
+	verify(is_equal_approx(SynergyCatalog.damage_factor(g.units[0],{"tags":[],"kind":&"physical"}),1.075) and is_equal_approx(SynergyCatalog.damage_factor(g.units[2],{"tags":[],"kind":&"physical"}),1.0),"몬스터: half HP lost → +7.5% (0.3% per 2%); not on other allies")
+	var md: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.MONSTER]
+	verify(md.steps==[2,4,7,10] and md.attack==[.15,.35,.80,1.55] and md.leap_stun==[.5,.8,1.5,3.0] and is_equal_approx(float(md.lost[3])*200,2.5),"몬스터: 2 / 4 / 7 / 10, 공격력 15 / 35 / 80 / 155%, 2%당 0.3 / 0.6 / 1.2 / 2.5%, 기절 0.5 / 0.8 / 1.5 / 3초")
 	var beast: BattleUnit=g.units[1];var hp0: float=beast.max_hp;var size0: float=beast.combat_scale()
 	g.units[3].invincible_remaining=0;g.units[3].receive_damage(g.units[3].current_hp+g.units[3].shield_hp+1,beast)
 	verify(not g.units[3].alive and is_equal_approx(beast.max_hp,hp0+10) and beast.combat_scale()>size0,"무시무시한 괴물: a kill → max HP +10 and a little bigger")
@@ -5210,6 +5212,20 @@ func codex_common_status(tree: SceneTree) -> void:
 	c.show_tab("status");await tree.process_frame
 	var count: int=c.grid.get_child_count()
 	verify(count==StatusCatalog.COMMON.size() and StatusCatalog.COMMON.all(func(k):return StatusCatalog.ENTRIES.has(k)),"도감: 상태이상 tab shows only the %d shared statuses (%d)"%[StatusCatalog.COMMON.size(),count])
+	# A shared status that is a term shows the term's icon (맹독 · 화상 · 기류 · 무적 · 은신 …).
+	var off: Array=[]
+	for k in StatusCatalog.COMMON:
+		var e: Array=StatusCatalog.ENTRIES[k];var word: String=String(e[0]).trim_suffix(" 스택")
+		for t in Keywords.TERMS:
+			if t[0]==word:
+				if t[1]!=e[2]:off.append("%s %s≠%s"%[word,e[2],t[1]])
+				break
+	verify(off.is_empty(),"도감: shared statuses use their term icons %s"%[off])
+	# One unit's own stacks get no icon or colour; heal cuts read 치유 감소 with its icon.
+	var own: Array=["울림","격류","울려퍼지는 메아리","요동치는 격류","응시","징조","별의 잔향","파수꾼의 보호"]
+	verify(not Keywords.TERMS.any(func(t):return t[0] in own),"one unit's own stacks are not terms (no borrowed icons)")
+	var bella: String=UnitLore.passive(CharacterCatalog.BELLATRIX)
+	verify("치유 감소 40%" in bella and not "받는 치유" in bella and "term_heal_cut" in Keywords.bbcode(bella),"벨라트릭스: 요동치는 격류 gives 치유 감소 40% (치유 감소 icon)")
 	verify(not (&"reload" in StatusCatalog.COMMON) and [&"burn",&"bleed",&"surge_cut",&"drug_frenzy",&"charm"].all(func(k):return k in StatusCatalog.COMMON),"도감: unit-only statuses are left out; 화상 · 상처 · 치유 감소 · 광란 · 매혹 stay")
 	c.queue_free();await tree.process_frame
 ## 신앙 재물 in a real tower battle: the 사도 wins after every member fell and the room still settles;
