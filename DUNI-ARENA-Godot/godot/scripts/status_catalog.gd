@@ -76,7 +76,7 @@ const ENTRIES = {
 	&"swallowed":["삼켜짐", &"control", "event", "개구리에게 삼켜져 있다."],
 	&"retreat":["후퇴 명령", &"control", "flag", "전략 명령에 따라 물러나는 중이다."],
 	&"burn":["화상", &"debuff", "stat/fire", "1.5초마다 1스택이 타며 지속 피해를 받고, 곁의 아군도 그을린다."],
-	&"poison":["맹독", &"debuff", "stat/poison", "스택은 전투 내내 남고 매초 스택당 피해를 받는다. 주는 치유 -40% · 치유 감소 40%."],
+	&"poison":["맹독", &"debuff", "stat/poison", "스택은 전투 내내 남고 매초 스택당 피해를 받는다. 주는 보호막 및 회복량 -40% · 받는 보호막 및 회복량 -40%."],
 	&"frost":["빙결 스택", &"debuff", "status/frozen", "10스택이 되면 빙결 4초. 4초간 새로 쌓이지 않으면 녹는다."],
 	&"frostbite":["동상", &"debuff", "status/frostbite", "받는 피해 +10%. 빙결 스택 대신 추가 피해 5를 받는다."],
 	&"shock":["감전", &"debuff", "status/shock", "5스택이 되면 기절 2초에 걸린다."],

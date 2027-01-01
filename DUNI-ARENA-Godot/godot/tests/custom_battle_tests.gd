@@ -3124,6 +3124,9 @@ func synergy_more(tree: SceneTree) -> void:
 	var keep_out: float=giver.healing_power;giver.healing_power=2.0
 	verify(is_equal_approx(mage.shield_hp,75) and is_equal_approx(CharacterAbility.shield_gain(mage,10,giver),30),"받는 보호막 및 회복량 ×1.5 → 수호 shield 75; 주는 ×2 doubles a shield given")
 	mage.healing_received=keep_in;giver.healing_power=keep_out
+	var keep_poison: float=mage.state_value("poisonStacks");mage.set_state("poisonStacks",1.0)
+	verify(is_equal_approx(CharacterAbility.shield_gain(mage,10,giver),10*giver.healing_power*mage.healing_received*ElementEffects.POISON_HEAL) and "받는 보호막 및 회복량 -40%" in StatusCatalog.ENTRIES[&"poison"][3],"맹독: 받는 보호막 -40% too, and its text says so")
+	mage.set_state("poisonStacks",keep_poison)
 	mage.shield_hp=before_shield
 	# 사선 장악: range +15 (melee half), 저격수 +0% near up to +30% at 500.
 	var sd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.SIGHTLINE]
