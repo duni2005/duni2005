@@ -33,10 +33,10 @@ const MAX_PLAYERS: int = 4
 const ROOM_TIME: float = 150
 const PREP_TIME: float = 120
 const LOSS_HP: float = 15
-const ROUND_GOLD: int = 1600
+const ROUND_GOLD: int = 800
 const LOSER_BONUS: float = 1.7
 ## 이자: going into the next round, INTEREST G per 1000 G held (up to INTEREST_MAX thousands).
-const INTEREST: int = 700
+const INTEREST: int = 500
 const INTEREST_MAX: int = 10
 static func interest(gold: int) -> int:return mini(maxi(gold, 0) / 1000, INTEREST_MAX) * INTEREST
 ## 봇: its units deal this much of their damage; a loss to a bot costs this much of the HP.
@@ -45,7 +45,7 @@ const BOT_LOSS: float = .5
 ## 모집 강화 gauge gold given each round: this x (round x 2).
 const ROUND_ODDS_GAUGE: int = 100
 ## Each later round pays this much more than the one before.
-const ROUND_GOLD_STEP: int = 600
+const ROUND_GOLD_STEP: int = 250
 const ROUND_TOKEN_STEP: int = 2
 const REWARD_CHOICES: int = 4
 const REWARD_REROLL: int = 100

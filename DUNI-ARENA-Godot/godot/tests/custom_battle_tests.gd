@@ -4367,7 +4367,7 @@ func multi_match(tree: SceneTree) -> void:
 	step(b,180)
 	verify(b.finished and m.phase in [MultiMatch.Phase.RESULT,MultiMatch.Phase.OVER],"the battle settles the round")
 	var paid: float=1.7 if m.hp_lost[0]>0 else 1.0
-	verify(m.phase==MultiMatch.Phase.OVER or m.round_pay[0]==Vector2i(roundi(1600*paid),roundi(5*paid)),"the result pays the next round's 1600 G and 5 tokens at once (x1.7 after a loss)")
+	verify(m.phase==MultiMatch.Phase.OVER or m.round_pay[0]==Vector2i(roundi(MultiMatch.ROUND_GOLD*paid),roundi(5*paid)),"the result pays the next round's 800 G and 5 tokens at once (x1.7 after a loss)")
 	var loser: int=1-m.last_winner if m.last_winner>=0 else 0
 	var left: int=b.units.filter(func(u):return u.alive and u.team!=loser and not u.source_member_id.is_empty()).size() if m.last_winner>=0 else 0
 	var kept: bool=b.units.filter(func(u):return not u.source_member_id.is_empty()).all(func(u):return is_equal_approx(m.players[u.team].guild.get_member(u.source_member_id).current_hp,clampf(u.current_hp,0,u.max_hp)))
@@ -5278,7 +5278,7 @@ func multi_resend() -> void:
 ## 0 HP are out with their place, the last one in wins.
 ## 대전 신앙: an offering gives 3 times its 재물. 이자: 700 G per 1000 G held, up to 10000 G.
 func multi_jet(tree: SceneTree) -> void:
-	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1400 and MultiMatch.interest(10000)==7000 and MultiMatch.interest(25000)==7000,"이자: 700 G per 1000 G, at most 7000 G")
+	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1000 and MultiMatch.interest(10000)==5000 and MultiMatch.interest(25000)==5000,"이자: 500 G per 1000 G, at most 5000 G")
 	WalletBar.show_interest=true;var bar:=WalletBar.new();bar.guild=GuildManager.new(RunState.new());bar.guild.state.gold=3970;tree.root.add_child(bar);bar.size=Vector2(360,70)
 	var tap:=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT;tap.pressed=true;tap.position=Vector2(40,40);bar._gui_input(tap)
 	verify(bar.mouse_filter==Control.MOUSE_FILTER_STOP and is_instance_valid(bar.gold_popup),"대전 재화창: tapping the gold opens its 이자 popup")
