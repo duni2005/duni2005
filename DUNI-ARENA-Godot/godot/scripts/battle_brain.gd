@@ -53,7 +53,7 @@ const STALL: float = 3.2
 ## In reach of its target with the attack ready: at most this long (times patience) before going in.
 const IN_REACH_STALL: float = 1.3
 ## Running away from a nearby enemy is slower (up to ×FLEE_SPEED straight away), so a chase ends.
-const FLEE_SPEED: float = .75
+const FLEE_SPEED: float = .6
 func initialize(r: RandomNumberGenerator) -> void:
 	think=r.randf_range(.2,.65); hold=r.randf_range(.7,1.6)
 	boldness=r.randf_range(.7,1.35); caution=r.randf_range(.8,1.4)

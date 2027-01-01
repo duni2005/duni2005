@@ -11,12 +11,14 @@ const GOLD_HOT := Color("fff2c0")
 
 ## The feather (the supplied art, tip pointing +x, its own soft glow included).
 const FEATHER: Texture2D = preload("res://assets/vfx/powder_feather.png")
+## The same feather in gold, for the 월광 폭풍 storm.
+const GOLD_FEATHER: Texture2D = preload("res://assets/vfx/powder_feather_gold.png")
 
 ## The feather `width` px long at `at`, tip along `angle`.
-static func feather(c: CanvasItem, parent: Transform2D, at: Vector2, angle: float, width: float, alpha: float) -> void:
+static func feather(c: CanvasItem, parent: Transform2D, at: Vector2, angle: float, width: float, alpha: float, gold: bool = false) -> void:
 	var k: float = width / FEATHER.get_width()
 	c.draw_set_transform_matrix(parent * Transform2D(angle, Vector2(k, k), 0, at))
-	c.draw_texture(FEATHER, -FEATHER.get_size() * .5, Color(1, 1, 1, alpha))
+	c.draw_texture(GOLD_FEATHER if gold else FEATHER, -FEATHER.get_size() * .5, Color(1, 1, 1, alpha))
 	c.draw_set_transform_matrix(parent)
 
 ## A four-pointed twinkle of starlight.
@@ -40,16 +42,17 @@ static func projectile(c: CanvasItem, p, trail: Array, time: float, scale: float
 	for i in range(trail.size()):
 		var k: float = float(i + 1) / maxi(1, trail.size())
 		VfxArt.glow(c, trail[i], (14 + 10 * k) * scale * k, halo, .28 * k)
-		if ghosts and i % 2 == 1:feather(c, parent, trail[i], a, length * scale * (.7 + .3 * k), .25 * k)
+		if ghosts and i % 2 == 1:feather(c, parent, trail[i], a, length * scale * (.7 + .3 * k), .3 * k, p.kind == "powGold")
 	# Moonlight round the feather: a wide soft halo under the art, which carries its own glow.
 	VfxArt.glow(c, at, (length * .7) * scale * (1 + .08 * sin(time * 11 + id)), halo, .22 if p.kind != "powGold" else .42)
 	if p.kind == "powGold":
 		# Fired fast and blazing: a hot streak behind it and a bright golden core round the art.
-		var back: Vector2 = at - Vector2.from_angle(a) * length * 1.3 * scale
-		c.draw_line(back, at, Color(GOLD, .35), 14 * scale)
-		c.draw_line(back.lerp(at, .35), at, Color(GOLD_HOT, .7), 5 * scale)
-		VfxArt.glow(c, at, length * .4 * scale, GOLD_HOT, .5 + .15 * sin(time * 17 + id))
-	feather(c, parent, at, a, length * scale, 1)
+		for j in range(6):
+			var q: Vector2 = at - Vector2.from_angle(a) * length * scale * (.35 + j * .22)
+			VfxArt.glow(c, q, (26 - 3 * j) * scale, GOLD, .32 * (1 - j / 6.0))
+		VfxArt.glow(c, at, length * .55 * scale, GOLD, .45)
+		VfxArt.glow(c, at, length * .4 * scale, GOLD_HOT, .55 + .15 * sin(time * 17 + id))
+	feather(c, parent, at, a, length * scale, 1, p.kind == "powGold")
 	# Starlight circling it, each point twinkling on its own beat.
 	for k in range(stars):
 		var spin: float = time * (3.2 + k * .4) + k * TAU / stars + id

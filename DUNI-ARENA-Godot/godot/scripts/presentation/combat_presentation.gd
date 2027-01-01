@@ -569,7 +569,10 @@ func advance(delta: float) -> void:
 					var star_tint: Color=Color("fff2c0") if projectile.kind=="powGold" else Color("dfe8ff")
 					if projectile.kind=="powFeather":
 						if randf()<.35:particles.burst(projectile.position+Vector2(randf_range(-12,12),randf_range(-12,12)),star_tint,1,50,projectile.velocity.angle()+PI+randf_range(-.6,.6),"mote")
-					else:particles.burst(projectile.position+Vector2(randf_range(-10,10),randf_range(-10,10)),star_tint,2 if projectile.kind=="powReturn" else 1,60,projectile.velocity.angle()+PI,"twinkle")
+					else:
+						# Stars left along the path: gold behind the storm feathers (they are fast, so more of them, spread along the last step).
+						var gold: bool=projectile.kind=="powGold";var step: Vector2=projectile.position-projectile.previous_position
+						for k in range(4 if gold else 2):particles.burst(projectile.position-step*randf()+Vector2(randf_range(-10,10),randf_range(-10,10)),Color("ffd55a") if gold and k%2==0 else star_tint,1,60,projectile.velocity.angle()+PI,"twinkle")
 				projectile_trails[projectile.projectile_id]=trail
 			for id in projectile_trails.keys():
 				if not live_ids.has(id):projectile_trails.erase(id);projectile_origins.erase(id)
