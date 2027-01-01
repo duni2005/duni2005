@@ -42,10 +42,8 @@ const TERMS = [
 	# 게임 시스템 · 적 등급 (미니보스 before 보스).
 	["터닝포인트", "hourglass", Color("c49dff")], ["출정", "sortie", Color("8fd0ff")], ["부활", "revive", Color("ffd36b")], ["HP", "stat/hp", Color("7fe0a0")],
 	["미니보스", "room_miniboss", Color("ff8a5c")], ["보스", "room_boss", Color("ff4d4d")], ["엘리트", "elite_squad", Color("ffb05e")],
-	# 여러 유닛 · 아이템이 함께 쓰는 상태.
-	["기류", "stat/wind", Color("8fe8c8")], ["반사", "evade", Color("8fe3ff")], ["상처", "bleedBlade", Color("ff5f6d")], ["과부하", "overload", Color("c49dff")],
-	["현상금", "gold", Color("ffd36b")], ["폭주", "overdriveEngine", Color("ff8a4c")], ["재장전", "supply", Color("c8d4ec")], ["영혼", "soulLantern", Color("8fd0ff")],
-	["결투", "battle", Color("ffb05e")], ["흉내", "mimic", Color("e0a0ff")], ["분열", "heart", Color("a6e05a")], ["법진", "status/shield", Color("7fe0a0")], ["전선", "charge", Color("ffd94a")],
+	# 여러 유닛 · 아이템이 같은 기능으로 함께 쓰는 상태 (이름만 같은 것은 넣지 않는다).
+	["기류", "stat/wind", Color("8fe8c8")], ["상처", "bleedBlade", Color("ff5f6d")], ["재장전", "supply", Color("c8d4ec")], ["분열", "heart", Color("a6e05a")],
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.
