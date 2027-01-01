@@ -567,7 +567,9 @@ func advance(delta: float) -> void:
 				# 파우더: its feathers shed little stars as they fly (the golden ones most).
 				if projectile.kind in ["powFeather","powReturn","powGold"]:
 					var star_tint: Color=Color("fff2c0") if projectile.kind=="powGold" else Color("dfe8ff")
-					if randf()<(.35 if projectile.kind=="powFeather" else .8):particles.burst(projectile.position+Vector2(randf_range(-12,12),randf_range(-12,12)),star_tint,1,50,projectile.velocity.angle()+PI+randf_range(-.6,.6),"mote")
+					if projectile.kind=="powFeather":
+						if randf()<.35:particles.burst(projectile.position+Vector2(randf_range(-12,12),randf_range(-12,12)),star_tint,1,50,projectile.velocity.angle()+PI+randf_range(-.6,.6),"mote")
+					else:particles.burst(projectile.position+Vector2(randf_range(-10,10),randf_range(-10,10)),star_tint,2 if projectile.kind=="powReturn" else 1,60,projectile.velocity.angle()+PI,"twinkle")
 				projectile_trails[projectile.projectile_id]=trail
 			for id in projectile_trails.keys():
 				if not live_ids.has(id):projectile_trails.erase(id);projectile_origins.erase(id)
@@ -1416,7 +1418,10 @@ func advance(delta: float) -> void:
 					add_effect("heal",e.point,Color("cfe0ff"),80,.9);particles.burst(e.point,Color("fff2c0"),12,90,-PI*.5,"mote",true)
 					if use_shader_fx:shader_fx.shock(e.point,110,.35,Color("cfe0ff"))
 				"powder_volley":
-					particles.burst(e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*30,Color("ffd55a"),5,220,float(e.metadata.get("angle",0)),"spark",true)
+					# A bright golden flash at the muzzle as each burst leaves.
+					var muzzle: Vector2=e.point+Vector2.from_angle(float(e.metadata.get("angle",0)))*30
+					particles.burst(muzzle,Color("ffd55a"),8,320,float(e.metadata.get("angle",0)),"spark",true);particles.burst(muzzle,Color("fff2c0"),4,80,float(e.metadata.get("angle",0)),"twinkle",true)
+					add_effect("slime_ring",muzzle,Color("ffe9a0"),34,.2)
 				"moo_dig":
 					# 파고들기: it burrows in, throwing up earth and dust.
 					particles.burst(e.point,Color("6a4a32"),16,260,-PI*.5,"shard",true);particles.burst(e.point,Color("8a7260"),10,160,-PI*.5,"smoke",true)

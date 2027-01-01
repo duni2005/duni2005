@@ -26,6 +26,8 @@ func burst(point: Vector2,color: Color,amount: int,force: float=190,angle: float
 		elif style=="plume":velocity=Vector2((noise(seed)-.5)*force*.5,-force*(.3+noise(seed+2)*.4));life=.8+noise(seed+3)*.7
 		elif style=="flame":velocity=Vector2((noise(seed)-.5)*force*.45,-force*(.6+noise(seed+2)*.6));life=.35+noise(seed+3)*.35
 		# Healing crosses: float up and sway, a little longer than motes.
+		# A star left behind in a trail: it hangs where it fell, shrinking as it fades.
+		elif style=="twinkle":velocity=velocity*.12;life=.55+noise(seed+3)*.5
 		elif style=="plus":velocity=Vector2((noise(seed)-.5)*force*.6,-force*(.3+noise(seed+2)*.5));life=.7+noise(seed+3)*.6
 		entries.append({"p":point,"v":velocity,"age":0.0,"life":life,"color":color,"size":1.5+noise(seed+5)*3,"style":style,"spin":(noise(seed+6)*2-1)*5,"angle":a,"seed":seed})
 	peak=maxi(peak,entries.size())
@@ -60,6 +62,9 @@ func draw(canvas: CanvasItem,dim: float=1) -> void:
 				var size: float=e.size*(1+sin(t*PI))
 				stars.append([point,size*2.4,e.color,fade,e.angle*.15])
 				lines.append([point+Vector2(0,5),point+Vector2(0,12),Color(e.color,fade*.3),1.0])
+			"twinkle":
+				var size: float=e.size*1.3*(1-t*.75)
+				glows.append([point,size*4,e.color,fade*.35]);stars.append([point,size*2.6,e.color,fade,e.angle*.2])
 			"shard":
 				var a:=Vector2.from_angle(e.angle);var n:=a.orthogonal();var size: float=e.size*(1-t*.4)
 				var tip: Vector2=point-a*size*1.5-n*size*.5

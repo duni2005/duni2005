@@ -3071,8 +3071,11 @@ func synergy_more(tree: SceneTree) -> void:
 	var pfs: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"basic");var prs: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"recall");var pss: Dictionary=UnitStatTable.spec(CharacterCatalog.POWDER,&"storm")
 	verify(pfs.kind==&"magic" and [&"projectile",&"wind"].all(func(x):return x in pfs.tags) and prs.skill==&"ultimate" and &"projectile" in prs.tags and pss.skill==&"ultimate" and pss.kind==&"magic","수리 깃 projectile · magic · wind; 월광 폭풍 projectile · magic (ultimate)")
 	pow.character_specific_state["powFeathers"]=[[700.0,300.0,0.0],[700.0,500.0,0.0],[760.0,400.0,0.0]]
-	for i in range(12):PowderAbility.new()._drop(pow,Vector2(900,600),0)
-	verify(PowderAbility.feathers(pow).size()==PowderAbility.MAX_FEATHERS and float(PowderAbility.feathers(pow)[0][0])==900.0,"…at most 10 feathers lie on the ground (the oldest go first)")
+	for i in range(40):PowderAbility.new()._drop(pow,Vector2(900,600),0)
+	verify(PowderAbility.feathers(pow).size()==43,"…feathers on the ground have no limit")
+	var pluck: float=pow.combat_stats.luck;pow.combat_stats.luck=UnitStatTable.BASE_LUCK+11;pow.set_state("powMoon",3.0)
+	verify(PowderAbility.storm_count(pow)==5+6+4,"…5 + 2 per 월광 + 2 per 행운 5 (+11 행운: +4)")
+	pow.combat_stats.luck=pluck;pow.set_state("powMoon",0.0)
 	pow.character_specific_state["powFeathers"]=[[700.0,300.0,0.0],[700.0,500.0,0.0],[760.0,400.0,0.0]]
 	var pcast: Dictionary={"angle":0.0};var pgold0: int=-1;var pdone: bool=false;var pmoon: int=0
 	for i in range(60*8):

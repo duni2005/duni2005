@@ -42,7 +42,13 @@ static func projectile(c: CanvasItem, p, trail: Array, time: float, scale: float
 		VfxArt.glow(c, trail[i], (14 + 10 * k) * scale * k, halo, .28 * k)
 		if ghosts and i % 2 == 1:feather(c, parent, trail[i], a, length * scale * (.7 + .3 * k), .25 * k)
 	# Moonlight round the feather: a wide soft halo under the art, which carries its own glow.
-	VfxArt.glow(c, at, (length * .7) * scale * (1 + .08 * sin(time * 11 + id)), halo, .22 if p.kind != "powGold" else .34)
+	VfxArt.glow(c, at, (length * .7) * scale * (1 + .08 * sin(time * 11 + id)), halo, .22 if p.kind != "powGold" else .42)
+	if p.kind == "powGold":
+		# Fired fast and blazing: a hot streak behind it and a bright golden core round the art.
+		var back: Vector2 = at - Vector2.from_angle(a) * length * 1.3 * scale
+		c.draw_line(back, at, Color(GOLD, .35), 14 * scale)
+		c.draw_line(back.lerp(at, .35), at, Color(GOLD_HOT, .7), 5 * scale)
+		VfxArt.glow(c, at, length * .4 * scale, GOLD_HOT, .5 + .15 * sin(time * 17 + id))
 	feather(c, parent, at, a, length * scale, 1)
 	# Starlight circling it, each point twinkling on its own beat.
 	for k in range(stars):

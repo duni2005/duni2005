@@ -2,18 +2,17 @@ class_name PowderAbility
 extends CharacterAbility
 ## 파우더 (전설, 감시자 · 동료 · 궁극의 힘; 마법 딜러). It holds no weapon.
 ## Basic 수리 깃 (projectile · magic · wind): a sharp feather that pierces every enemy in its way, deals
-## SHIELD_FACTOR x damage to shields, flies FLIGHT and stays on the ground (at most MAX_FEATHERS; the
-## oldest goes first).
+## SHIELD_FACTOR x damage to shields, flies FLIGHT and stays on the ground (no limit).
 ## Ultimate 월광 폭풍: the feathers on the ground glow and rise (LIFT s), fly back to it fast, piercing
 ## the enemies on the way for a little damage (projectile · magic); each one that reaches it is 1 월광.
 ## It gathers the moonlight (GATHER s), then for STORM s sprays golden piercing feathers over a fan in
-## bursts of 2 or 3 (projectile · magic): BASE + PER_MOON per 월광.
+## bursts of 2 or 3 (projectile · magic): storm_count = BASE + PER_MOON per 월광 + PER_LUCK per LUCK_STEP 행운
+## above the base.
 ## State: powFeathers ([[x, y, angle], ...] on the ground), powMoon (월광 of this cast).
 ## The cast (`a`) holds phase (lift / return / gather / storm), pt (s into the phase), total, fired, next.
 const SPEED: float = 760
 const FLIGHT: float = 460
 const SHIELD_FACTOR: float = 2.0
-const MAX_FEATHERS: int = 10
 const LIFT: float = .4
 const RETURN_SPEED: float = 1100
 const RETURN_MAX: float = 1.6
@@ -21,12 +20,17 @@ const GATHER: float = .6
 const STORM: float = 3.0
 const BASE: int = 5
 const PER_MOON: int = 2
+const LUCK_STEP: float = 5
+const PER_LUCK: int = 2
 const FAN: float = .5
-const GOLD_SPEED: float = 860
+const GOLD_SPEED: float = 1250
 const GOLD_FLIGHT: float = 620
 
 static func feathers(u) -> Array:return u.character_specific_state.get("powFeathers",[])
 static func moon(u) -> int:return int(u.state_value("powMoon"))
+static func storm_count(u) -> int:
+	var luck: float=u.combat_stats.luck if u.combat_stats!=null else UnitStatTable.BASE_LUCK
+	return BASE+PER_MOON*moon(u)+PER_LUCK*int(floorf(maxf(0,luck-UnitStatTable.BASE_LUCK)/LUCK_STEP))
 
 func release_basic(u) -> void:
 	shoot(u,u.combat.aim_angle,UnitStatTable.raw(u,&"basic"),{"dmg":&"basic","kind":"powFeather","piercing":true,"speed":SPEED,"radius":14,"life":FLIGHT/SPEED,"shield_factor":SHIELD_FACTOR})
@@ -51,7 +55,6 @@ func projectile_tick(u,dt: float) -> void:
 func _drop(u,at: Vector2,angle: float) -> void:
 	var list: Array=feathers(u).duplicate()
 	list.append([at.x,at.y,angle])
-	while list.size()>MAX_FEATHERS:list.pop_front()
 	u.character_specific_state["powFeathers"]=list
 	u.battle.emit_combat_event(&"powder_drop",at,{"actor_id":u.battle_id})
 
@@ -78,7 +81,7 @@ func release_ultimate(u,a: Dictionary,dt: float) -> bool:
 			u.battle.emit_combat_event(&"powder_gather",u.position,{"actor_id":u.battle_id,"moon":moon(u)})
 		"gather":
 			if float(a.pt)<GATHER:return false
-			a.phase="storm";a.pt=0.0;a["total"]=BASE+PER_MOON*moon(u);a["fired"]=0;a["next"]=0.0
+			a.phase="storm";a.pt=0.0;a["total"]=storm_count(u);a["fired"]=0;a["next"]=0.0
 		"storm":
 			var total: int=int(a.total);var gap: float=STORM/ceilf(total/2.5)
 			a.next=float(a.next)-dt
