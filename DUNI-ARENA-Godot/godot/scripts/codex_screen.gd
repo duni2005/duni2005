@@ -320,7 +320,8 @@ func _select(node_name: String) -> void:
 	detail_action.visible = detail_open.is_valid()
 	detail_action.text = "체험하기" if tab == "event" else "상세 정보"
 	detail_steps.visible = detail_steps.get_child_count() > 0
-	detail_rich.text = Keywords.bbcode(detail_text.text);detail_rich.visible = not detail_text.text.is_empty();detail_text.visible = false
+	# A unit's story is plain text: no term colours or icons there.
+	detail_rich.text = detail_text.text if tab in ["unit", "boss"] else Keywords.bbcode(detail_text.text);detail_rich.visible = not detail_text.text.is_empty();detail_text.visible = false
 	detail_meta.visible = not detail_meta.text.is_empty();detail_cost.visible = not detail_cost.text.is_empty()
 	if tab not in ["item", "artifact", "card", "status", "plan", "trial", "synergy"]:detail_title.remove_theme_color_override("font_color")
 	detail_icon.queue_redraw()
