@@ -3300,10 +3300,18 @@ func magic_shop_window(tree: SceneTree) -> void:
 	var t:=TowerController.new();t.new_run(5,9);var run: RunState=t.guild.state;var rng:=RandomNumberGenerator.new();rng.seed=11
 	run.synergy_state["magic_tokens"]=200;run.synergy_state["magic_shop"]={"open":true,"offers":MagicShopRules.stock(run,rng,t.guild)}
 	var shop:=MagicShop.open(tree.root,t);await tree.process_frame;await tree.process_frame
-	var counts: Array=["Stats","Random","Units","Special"].map(func(k):return shop.sections.get_node(k).find_child("Row",true,false).get_child_count() if shop.sections.has_node(k) else -1)
-	verify(counts==[2,2,2,2],"마법 토큰 상점: stats 2 · random 2 · units 2 · 아티팩트 + 상점 강화 (%s)"%[counts])
-	var stat_cell: Node=shop.sections.get_node("Stats").find_child("Row",true,false).get_child(0)
-	stat_cell.get_node("Card").pressed.emit();await tree.process_frame
+	var counts: Array=[]
+	for key in ["stat","unit","random","special"]:
+		shop.tabs.get_node(key).pressed.emit();await tree.process_frame
+		counts.append(shop.shelf.get_child_count())
+	verify(counts==[2,2,2,2],"마법 토큰 상점 tabs: 학술 훈련 2 · 유닛 영입 2 · 무작위 상품 2 · 아티팩트 + 상점 강화 (%s)"%[counts])
+	shop.tabs.get_node("unit").pressed.emit();await tree.process_frame
+	verify(shop.shelf.get_child(0).get_node("Card").card_type=="recruit","유닛 영입: recruit cards")
+	var buy_style: StyleBox=shop.shelf.get_child(0).get_node("Buy").get_theme_stylebox("normal")
+	verify(buy_style is ArenaFrame and buy_style.face.border_color==Color("b48cff"),"마법 토큰 구매 button is violet")
+	verify(ArenaIcon.painted("magic_token"),"마법 토큰 uses the painted coin")
+	shop.tabs.get_node("stat").pressed.emit();await tree.process_frame
+	shop.shelf.get_child(0).get_node("Card").pressed.emit();await tree.process_frame
 	verify(is_instance_valid(shop.info) and shop.info.find_child("Text",true,false)!=null,"a stat card opens its window")
 	shop._upgrade();await tree.process_frame;await tree.process_frame
 	verify(MagicShopRules.level(run)==2 and SynergyCatalog.magic_tokens(run)==180,"상점 강화 from the window: Lv.2, 20 tokens")

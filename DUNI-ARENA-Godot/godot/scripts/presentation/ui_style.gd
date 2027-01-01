@@ -80,12 +80,17 @@ static func fit_window(window: Window) -> Vector2i:
 ## Buy chip: gold prices dark brown with a gold rim; token ("gem") prices a dark violet-tinted
 ## face with a sky-blue rim. Unaffordable: muted greyish red.
 static func price_chip(state: String="normal",currency: String="gold") -> ArenaFrame:
+	# 마법 토큰: a deep violet chip with a bright violet rim.
+	if currency=="magic_token":
+		var m: StyleBoxFlat=raised(Color("2a2023") if state=="disabled" else Color("2c1a52"),"normal" if state=="disabled" else state)
+		m.set_border_width_all(2);m.border_color=Color("6b4d52") if state=="disabled" else Color("b48cff") if state!="hover" else Color("d4bcff")
+		return frame(m)
 	var token: bool=currency=="gem"
 	var s: StyleBoxFlat=raised(Color("2a2023") if state=="disabled" else Color("221d40") if token else Color("3a2712"),"normal" if state=="disabled" else state)
 	s.set_border_width_all(2);s.border_color=Color("6b4d52") if state=="disabled" else (Color("6fc4ff") if state!="hover" else Color("a6dcff")) if token else Color("ffd56a") if state!="hover" else Color("ffe49a")
 	return frame(s)
 ## Price text colour on a buy chip.
-static func price_ink(currency: String) -> Color:return Color("b4e2ff") if currency=="gem" else Color("ffe58a")
+static func price_ink(currency: String) -> Color:return Color("b4e2ff") if currency=="gem" else Color("e6d8ff") if currency=="magic_token" else Color("ffe58a")
 static func price_button(button: Button,label: String,currency: String,amount: int,font_size: int=17) -> void:
 	# "(label) (icon) amount" on a dark brown raised chip with a bright gold rim and yellow text;
 	# unaffordable (disabled): a muted, greyish red chip and rim with soft text.
@@ -93,7 +98,7 @@ static func price_button(button: Button,label: String,currency: String,amount: i
 	# The button's own (empty) text line must not set its height; the row below draws the price.
 	button.add_theme_font_size_override("font_size",8)
 	var ink: Color=price_ink(currency)
-	style_button(button,Color("221d40") if currency=="gem" else Color("3a2712"),ink)
+	style_button(button,Color("221d40") if currency=="gem" else Color("2c1a52") if currency=="magic_token" else Color("3a2712"),ink)
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:button.add_theme_stylebox_override(state,price_chip(state,currency))
 	var row:=HBoxContainer.new();row.name="PriceRow";row.alignment=BoxContainer.ALIGNMENT_CENTER;row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",6);row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);row.offset_bottom=-(LIP+1);button.add_child(row)
 	# An empty label (buying, recruiting) shows the price alone.
