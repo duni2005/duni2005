@@ -3891,6 +3891,9 @@ func card_rarity(tree: SceneTree) -> void:
 	# A unit's own status shows that unit's icon; shared ones keep their own art.
 	verify(StatusCatalog.entry(&"split")[2]=="unit/35" and StatusCatalog.entry(&"curse")[2]=="unit/11" and StatusCatalog.entry(&"rot")[2]=="unit/101" and ArenaIcon.texture("unit/35")==UnitIcon.texture(35) and StatusCatalog.entry(&"stun")[2]=="status/stun","unit statuses: the unit's icon")
 	verify(StatusCatalog.ENTRIES.values().all(func(e):return ArenaIcon.texture(str(e[2]))!=null),"every status icon loads")
+	verify(ArenaIcon.texture("flag")==ArenaIcon.texture("give_up") and not ResourceLoader.exists("res://assets/ui/symbols/flag.svg"),"깃발: the white flag art, the old flag removed")
+	var art_button: ArenaCard=ArtifactWindow.button(func():return null)
+	verify(art_button.kind=="artifact" and ArenaIcon.painted("artifact"),"아티팩트 button: the user's art");art_button.free()
 	verify(Keywords.spans("환상적인 빛").all(func(p):return p.term<Keywords.TERMS.size()),"a synergy name without \" 시너지\" is not marked")
 	verify(StrategyCardCatalog.ODDS[&"trait"]<StrategyCardCatalog.ODDS[&"legendary"]*.5,"…the rarest grade")
 	var tr_ban: Array=StrategyCardCatalog.banned(run)

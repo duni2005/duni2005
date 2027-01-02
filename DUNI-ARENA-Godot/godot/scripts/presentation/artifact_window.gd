@@ -20,9 +20,9 @@ static func open(tree: SceneTree, state: RunState) -> ArtifactWindow:
 	window.closed.connect(layer.queue_free)
 	return window
 
-## The top bar's 아티팩트 button (round, as 길드 관리 and 메뉴; its icon is a stand-in).
+## The top bar's 아티팩트 button (round, as 길드 관리 and 메뉴), with the user's 아티팩트 art.
 static func button(state_of: Callable) -> ArenaCard:
-	var b: ArenaCard = ArenaUI.nav_button("crown", func():ArtifactWindow.open(Engine.get_main_loop(), state_of.call()))
+	var b: ArenaCard = ArenaUI.nav_button("artifact", func():ArtifactWindow.open(Engine.get_main_loop(), state_of.call()))
 	b.name = "Artifacts";b.text = "아티팩트";b.tooltip_text = "아티팩트";return b
 
 func _ready() -> void:
