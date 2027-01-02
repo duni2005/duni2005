@@ -271,6 +271,8 @@ static func _chain(source, first, dealt: float) -> void:
 # ---- Per-tick upkeep (burning, poison, thawing, timers, erosion) ----
 static func advance(battle, dt: float) -> void:
 	for u in battle.units.duplicate():
+		# 악몽 포자 (악몽잡이): it grows and hatches even on a fallen host.
+		if u.state_value("sporeTime") > 0:NightmareCatcherAbility.upkeep(u, dt)
 		if not u.alive or u.character_specific_state.is_empty():continue
 		if u.state_value("burnStacks") > 0:
 			u.set_state("burnTick", u.state_value("burnTick") - dt)

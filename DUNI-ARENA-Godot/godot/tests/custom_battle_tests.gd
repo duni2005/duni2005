@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==102 and CharacterCatalog.playable().size()==87,"102 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==104 and CharacterCatalog.playable().size()==88,"104 characters in the catalog (one test unit, seven boss units, eight summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==102,"all 102 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==104,"all 104 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==87,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==88,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3186,6 +3186,41 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(cm_bs.kind==&"physical" and [&"poison",&"projectile"].all(func(x):return x in cm_bs.tags) and cm_ss.kind==&"physical" and [&"poison",&"projectile"].all(func(x):return x in cm_ss.tags) and cm_rs.kind==&"magic" and &"dot" in cm_rs.tags,"산화 · 부패 physical · projectile · poison; 부패 damage magic · dot")
 	verify(UnitRarity.label(CharacterCatalog.CORRUPT_MAGE)=="일반" and UnitRole.of(CharacterCatalog.CORRUPT_MAGE)==UnitRole.PD and [SynergyCatalog.ECHO,SynergyCatalog.SIGHTLINE].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CORRUPT_MAGE)) and ResourceLoader.exists("res://assets/ui/unit-icons/101.png"),"부패한 마법사: 일반 · 물리 딜러 · 메아리 · 사선 장악; its icon is in place")
 	cm_b.queue_free()
+	# 악몽잡이 (0.116.265): 꿈의 구체화 stands still gathering for 2 s, then throws a piercing 악몽의 손길; each
+	# enemy hit carries an 악몽 포자 that wakes as a 악귀 5 s later.
+	var nm_b:=duel(tree,[[CharacterCatalog.NIGHTMARE_CATCHER,0,Vector2(300,400)],[0,1,Vector2(500,400)],[0,1,Vector2(600,400)]]);nm_b.started=true
+	var nm_u: BattleUnit=nm_b.units[0]
+	for v in nm_b.units:v.stun_remaining=0;v.max_hp=9999;v.current_hp=9999;v.ultimate_gauge=0;v.defense_cooldown=99;v.parry_cooldown=99;v.evade_remaining=0
+	var nm_p0: int=nm_b.projectiles.size()
+	nm_b.ultimate_actor=nm_u;nm_u.ability.release_ultimate(nm_u,{"angle":0.0},.016);nm_b.ultimate_actor=null
+	verify(NightmareCatcherAbility.charging(nm_u) and nm_u.ability.locked(nm_u) and nm_b.projectiles.size()==nm_p0,"꿈의 구체화: it stands still gathering power first")
+	for i in range(60*2+2):nm_u.ability.tick(nm_u,1.0/60)
+	var nm_hand: Array=nm_b.projectiles.slice(nm_p0).filter(func(p):return p.kind=="nightmareHand")
+	verify(not NightmareCatcherAbility.charging(nm_u) and nm_hand.size()==1 and nm_hand[0].piercing and absf(nm_hand[0].velocity.angle())<.01,"…after 2 s it throws one piercing 악몽의 손길 the set way")
+	var nm_hs: Dictionary=UnitStatTable.spec(CharacterCatalog.NIGHTMARE_CATCHER,&"hand");var nm_bs: Dictionary=UnitStatTable.spec(CharacterCatalog.NIGHTMARE_CATCHER,&"basic");var nm_fs: Dictionary=UnitStatTable.spec(CharacterCatalog.NIGHTMARE_FIEND,&"basic")
+	verify(nm_hs.kind==&"magic" and [&"projectile",&"area",&"poison"].all(func(x):return x in nm_hs.tags) and nm_bs.kind==&"magic" and &"melee" in nm_bs.tags and &"melee" in nm_fs.tags,"배어내기 magic · melee; 악몽의 손길 magic · projectile · area · poison; 할퀴기 melee")
+	var nm_t: BattleUnit=nm_b.units[1]
+	nm_u.ability.dealt_damage(nm_u,nm_t,1,{"dmg":&"hand"});nm_u.ability.dealt_damage(nm_u,nm_b.units[2],1,{"dmg":&"hand"})
+	verify(is_equal_approx(NightmareCatcherAbility.spore(nm_t),5.0),"…a hit enemy carries an 악몽 포자 for 5 s")
+	nm_u.ability.dealt_damage(nm_u,nm_t,1,{"dmg":&"basic"});verify(is_equal_approx(NightmareCatcherAbility.spore(nm_t),5.0),"…only the hand plants spores")
+	nm_b.units[2].alive=false
+	var nm_n0: int=nm_b.units.size()
+	for i in range(10):NightmareCatcherAbility.upkeep(nm_t,.45);NightmareCatcherAbility.upkeep(nm_b.units[2],.45)
+	verify(nm_b.spawn_queue.is_empty() and NightmareCatcherAbility.spore(nm_t)>0,"…no 악귀 before 5 s")
+	nm_u.combat_stats.crit_damage=2.3
+	for i in range(2):NightmareCatcherAbility.upkeep(nm_t,.45);NightmareCatcherAbility.upkeep(nm_b.units[2],.45)
+	nm_b._flush_spawns()
+	var nm_f: Array=nm_b.units.slice(nm_n0).filter(func(v):return v.data.type_id==CharacterCatalog.NIGHTMARE_FIEND)
+	verify(nm_f.size()==2 and nm_f.all(func(v):return v.team==nm_u.team and v.character_specific_state.get("summoner","")==nm_u.actor_id()),"…then each spore wakes as a 악귀 of its side (a fallen host's too)")
+	var nm_fv: BattleUnit=nm_f[0]
+	verify(nm_fv.max_hp<nm_u.max_hp*.5 and nm_fv.combat_stats.magic_damage>nm_u.combat_stats.magic_damage*nm_u.combat_stats.summon_damage*SynergyCatalog.summon_factor(nm_u)*1.1,"악귀: low HP, a little more damage")
+	nm_u.combat_stats.crit=.35
+	var nm_want: float=NightmareCatcherAbility.crit_chance(nm_u)
+	var nm_have: float=EquipmentCombatEffects.crit(nm_fv)+nm_fv.ability.critical_bonus(nm_fv,null)+SynergyCatalog.crit_chance(nm_fv)+TagItems.crit(nm_fv)
+	verify(is_equal_approx(nm_have,nm_want) and nm_want>.3 and is_equal_approx(nm_fv.combat_stats.crit_damage,2.3),"…it shares the 악몽잡이's critical chance and critical damage")
+	verify(CharacterCatalog.NIGHTMARE_FIEND in CharacterCatalog.SUMMON_TYPES and not CharacterCatalog.NIGHTMARE_FIEND in CharacterCatalog.playable() and CharacterCatalog.all()[CharacterCatalog.NIGHTMARE_FIEND].ultimate_windup<0,"악귀 is a summon, not recruitable")
+	verify(UnitRarity.label(CharacterCatalog.NIGHTMARE_CATCHER)=="일반" and UnitRole.of(CharacterCatalog.NIGHTMARE_CATCHER)==UnitRole.MW and [SynergyCatalog.RULER,SynergyCatalog.COMMANDER].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.NIGHTMARE_CATCHER)) and ResourceLoader.exists("res://assets/ui/unit-icons/102.png") and ResourceLoader.exists("res://assets/ui/unit-icons/103.png"),"악몽잡이: 일반 · 마법 전사 · 꿈의 파편 · 지휘자; icons in place")
+	nm_b.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -4858,6 +4893,9 @@ func multi_turning(tree: SceneTree) -> void:
 	var hb:=BattleManager.new();hb.auto_start=false;tree.root.add_child(hb);hb.set_physics_process(false)
 	var gb:=BattleManager.new();gb.auto_start=false;tree.root.add_child(gb);gb.set_physics_process(false)
 	verify(host.launch(hb,host.battle_seed) and guest.launch(gb,guest.battle_seed) and hb.turning.team==0 and gb.turning.team==1 and gb.turning.follower and hb.turning.remote,"each phone drives its own player's hand")
+	# Sturdy units on both phones alike, so the battle lasts to the turning point.
+	for tb in [hb,gb]:
+		for tu in tb.units:tu.max_hp=5000;tu.current_hp=5000
 	var both: Callable=func(frames_left: int, until: Callable):
 		while frames_left>0 and not until.call():
 			hb.simulate(1.0/60);gb.simulate(1.0/60);frames_left-=1

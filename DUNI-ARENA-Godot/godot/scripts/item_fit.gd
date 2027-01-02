@@ -24,7 +24,7 @@ const HEAL_TAKEN_UNITS = [67]
 ## Summoners -> their summon (CharacterCombat.summon_stats): 소환수 lines are very fit, and the
 ## summon's damage kinds count as theirs (summons hit with the summoner's 물리 / 마법 피해).
 const SUMMONERS = {57: CharacterCatalog.MANA_ROAR, 61: CharacterCatalog.DOOM_LEGION, 72: CharacterCatalog.HOUND,
-	79: CharacterCatalog.MANA_FAMILIAR, 93: CharacterCatalog.SHEEP_SPIRIT}
+	79: CharacterCatalog.MANA_FAMILIAR, 93: CharacterCatalog.SHEEP_SPIRIT, 102: CharacterCatalog.NIGHTMARE_FIEND}
 ## Non-support units whose skills heal (주는 치유량 helps them): 성기사 is a main healer (very fit),
 ## the rest heal on the side (fit).
 const MAIN_HEALERS = [16]

@@ -1508,6 +1508,17 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
 				"hollywood_release":
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"nm_charge":
+					particles.burst(e.point,Color("5aff9a"),12,140,-PI*.5,"mote",false)
+				"nm_hand":
+					particles.burst(e.point,Color("7dffaa"),16,220,float(e.metadata.get("angle",0)),"mote",false);particles.burst(e.point,Color("1f5a3a"),8,120,float(e.metadata.get("angle",0)),"smoke",false)
+				"nm_spore":
+					particles.burst(e.point,Color("5aff9a"),8,120,-PI*.5,"mote",false)
+				"nm_hatch":
+					# The spore bursts: a 악귀 wakes in a puff of green murk.
+					particles.burst(e.point,Color("5aff9a"),22,200,-PI*.5,"mote",false);particles.burst(e.point,Color("1f4a2a"),12,120,-PI*.5,"smoke",false);particles.burst(e.point,Color("e6fff0"),8,160,-PI*.5,"twinkle",false)
+				"fiend_spawn":
+					particles.burst(e.point,Color("3fd07a"),10,120,-PI*.5,"smoke",false)
 				"rot_cast":
 					# 부패: poison light gathers and spits out.
 					particles.burst(e.point,Color("a6e05a"),14,160,-PI*.5,"mote",false);particles.burst(e.point,Color("5a7a2a"),6,80,-PI*.5,"smoke",false)
@@ -2016,6 +2027,23 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,sp,28,Color("ffe08a"),.5+.2*sin(real_age*4+i))
 			VfxArt.arc(self,sp,20+2*sin(real_age*4+i),0,TAU,24,Color("ffe08a",.55),2,VfxArt.aa)
 			_seed(sp+Vector2(0,bob),1.8,.6+i*.7)
+	# 꿈의 구체화: green nightmare light gathering at the 악몽잡이's hand while it charges; an 악몽 포자
+	# swelling on its host until it wakes (light and smoke only).
+	for u in ([] if battle.finished else battle.units):
+		var nc: Dictionary=u.character_specific_state.get("nmCharge",{}) if u.alive else {}
+		if not nc.is_empty():
+			var nk: float=clampf(float(nc.t)/maxf(.01,float(nc.time)),0,1);var nd:=Vector2.from_angle(float(nc.angle));var npp: Vector2=u.position+nd*34*u.combat_scale()
+			VfxArt.glow(self,npp,(22+40*nk)*u.combat_scale(),Color("3fd07a"),.5+.4*nk);VfxArt.glow(self,npp,(8+14*nk)*u.combat_scale(),Color("e6fff0"),.5+.5*nk)
+			for i in range(10):
+				var fa: float=fposmod(real_age*1.3+i*.1,1.0)
+				VfxArt.glow(self,npp+Vector2.from_angle(i*2.399+real_age)*80*(1-fa),4+4*fa,Color("9affc0"),fa)
+			VfxArt.quad(self,VfxArt.FLARE,npp+nd*260,Vector2(280,8+10*nk),float(nc.angle),Color("3fd07a",.2+.35*nk))
+		if u.state_value("sporeTime")>0:
+			var sg: float=1-u.state_value("sporeTime")/NightmareCatcherAbility.SPORE_TIME;var spp: Vector2=u.position+Vector2(0,-6)*u.combat_scale()
+			var sb: float=.5+.5*sin(real_age*(4+10*sg))
+			VfxArt.glow(self,spp,(14+30*sg)*u.combat_scale(),Color("2fa85a"),.45+.25*sb)
+			VfxArt.quad(self,VfxArt.SMOKE,spp,Vector2.ONE*(10+22*sg)*u.combat_scale(),real_age*.8,Color("1f4a2a",.6))
+			VfxArt.glow(self,spp,(5+10*sg)*u.combat_scale(),Color("c8ffd8"),.6+.4*sb)
 	# 부패: a rotting unit glows sickly green under a slow violet murk (light and smoke only).
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or not CorruptMageAbility.rotting(u):continue

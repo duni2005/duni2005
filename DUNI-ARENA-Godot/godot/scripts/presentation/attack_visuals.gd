@@ -1,7 +1,7 @@
 class_name AttackVisuals
 extends RefCounted
 ## Source-grounded geometry. All inputs are observed; never writes to combat objects.
-const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0","b9a6ff","a9c8ff","ffd76a","f2e6ff","ff4a5a","ff8a3d","e8f0c8","f2e6ff","c9b6ff","ff6b7a","a6e05a"]
+const INKS=["ffd39c","e2f5ad","bca9ee","a9eee5","f3dd9e","c5f4e5","ffe6ba","f0ca83","efb1de","efa794","e5d3ae","c2faff","d3e7b5","ffbc75","dceff5","d0fff0","fff0bc","ffc1a0","ebe5ba","e9d7ff","8bdbff","b4e5e8","d5c2ff","eed18f","ffc4c3","f4c0dc","e8c48f","ffb08c","bdf0ff","ffe08a","ff9aa4","bfeaff","ffb36b","c8f7e6","e9d7a4","c4f2a8","c9f5a0","f2b8ff","b9d98a","bfe9ff","ffb070","dff4ff","ff6a6a","c8f7e6","ffcf6e","b6f08a","ffe0a8","ff8a4a","ffcf6e","c8f5a8","ff6a7a","bfe9ff","b9e07a","7fcf5a","ff7a7a","ffb36b","ffe94a","9f8cff","8fd8ff","b8bcc4","ffe9a0","c9a3ff","b48ae0","d0b8ff","b9a8d8","ffb46a","6f7cff","b46aff","ffe79a","9fd8ff","bfeaff","ff9a8a","d9b88a","c9a27a","b8f07a","ffb561","e8eef8","c4f2a8","b9a8d8","c9d8ff","bfe6ff","ffc34a","e0303c","ff6a6a","ff7a4a","c8e86a","ffe08a","c88cff","bfeaff","ffe6a0","fff0b0","b9a6ff","a9c8ff","ffd76a","f2e6ff","ff4a5a","ff8a3d","e8f0c8","f2e6ff","c9b6ff","ff6b7a","a6e05a","7dff9a","6fd08a"]
 static func ink(type: int) -> Color:return Color(INKS[type])
 static func body_visible(u: BattleUnit) -> bool:
 	if not u.alive or u.frog_flight!=0 or u.state_value("santaAway")>0 or u.state_value("parasiteOn")>0 or u.state_value("steelHidden")>0 or u.state_value("solAway")>0 or u.state_value("mooUnder")>0 or u.state_value("mooRise")>0:return false
@@ -197,6 +197,18 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 			mid.append(at+Vector2(cos(q)*7*scale,sin(q)*3.4*scale).rotated(spin))
 		canvas.draw_colored_polygon(seed,Color("1a1a20"));canvas.draw_colored_polygon(mid,Color("4a4a52"))
 		canvas.draw_line(at+Vector2(-6*scale,0).rotated(spin),at+Vector2(6*scale,0).rotated(spin),Color("ececf2"),1.5*scale)
+	elif kind=="nightmareHand":
+		# 악몽의 손길: a green palm of light reaching forward, five finger streaks fanned ahead and a
+		# murky trail (light and smoke only).
+		var hd:=Vector2.from_angle(a)
+		VfxArt.glow(canvas,at,64*scale,Color("3fd07a"),.45)
+		for k in range(3):VfxArt.quad(canvas,VfxArt.SMOKE,at-hd*(30+26*k)*scale,Vector2.ONE*(30-6*k)*scale,time*2+k,Color("1f5a3a",.55-.15*k))
+		VfxArt.quad(canvas,VfxArt.FLARE,at-hd*40*scale,Vector2(70*scale,20*scale),a,Color("5aff9a",.6))
+		for k in range(5):
+			var fa: float=a+(k-2)*.32+sin(time*9+k)*.05;var fd:=Vector2.from_angle(fa)
+			VfxArt.quad(canvas,VfxArt.FLARE,at+fd*26*scale,Vector2(30*scale,6*scale),fa,Color("9affc0",.9))
+			VfxArt.glow(canvas,at+fd*46*scale,6*scale,Color("e6fff0"),.9)
+		VfxArt.glow(canvas,at,26*scale,Color("c8ffd8"),.9)
 	elif kind=="rotDrop" or kind=="rotSpit":
 		# 산화 / 부패: a glob of poison light, a streak of green glow behind it (light only).
 		var big: float=1.8 if kind=="rotSpit" else 1.0

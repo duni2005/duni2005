@@ -134,6 +134,8 @@ const STATS = {
 	"nebula_keeper":[&"magic", 75, 0, 20, 20, 24],
 	"count":[&"magic", 40, 5, 15, 26, 34],
 	"corrupt_mage":[&"physical", 30, 0, 5, 28, 20],
+	"nightmare_catcher":[&"magic", 45, 5, 10, 10, 26],
+	"nightmare_fiend":[&"magic", 15, 0, 5, 10, 20],
 }
 
 const DAMAGE = {
@@ -453,6 +455,11 @@ const DAMAGE = {
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"projectile"], "산화"],
 		&"spit":[&"ultimate", &"physical", 10, 0.9, [&"projectile", &"poison"], "부패 (침 1개)"],
 		&"rot":[&"ultimate", &"magic", 3, 0.15, [&"dot"], "부패 (1초마다)"]},
+	"nightmare_catcher":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"melee"], "배어내기"],
+		&"hand":[&"ultimate", &"magic", 12, 1.0, [&"projectile", &"area", &"poison"], "꿈의 구체화 (악몽의 손길)"]},
+	"nightmare_fiend":{
+		&"basic":[&"basic", &"magic", 0, 1.0, [&"melee", &"summon"], "할퀴기"]},
 	"nebula_keeper":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "성운 주먹 (3번째마다 소용돌이)"],
 		&"nebula":[&"basic", &"magic", 4, 0.3, [&"dot", &"area", &"vortex"], "성운 소용돌이 (2.5초 · 0.5초마다)"]},
