@@ -27,7 +27,7 @@ const TERMS = [
 	["화염", "stat/fire", Color("ff8a4c")], ["얼음", "stat/ice", Color("9fe4ff")],
 	["맹독", "stat/poison", Color("a6e05a")], ["바람", "stat/wind", Color("8fe8c8")],
 	["빛", "stat/light", Color("ffe27a")], ["어둠", "stat/dark", Color("b08cff")], ["번개", "stat/lightning", Color("ffd94a")],
-	["출혈", "term_bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "term_parry", Color("ffc874")], ["무적", "term_invincible", Color("ffe28a")], ["기본공격", "term_basic", Color("ffd9a0")], ["기본 공격", "term_basic", Color("ffd9a0")], ["치유불가", "term_noheal", Color("c77d8f")], ["부패", "term_rot", Color("9fbf3a")],
+	["출혈", "term_bleed", Color("ff5f6d")], ["칼날", "stat/bleed", Color("c88cff")], ["회피", "stat/evade", Color("8fe3ff")], ["패링", "term_parry", Color("ffc874")], ["무적", "term_invincible", Color("ffe28a")], ["기본공격", "term_basic", Color("ffd9a0")], ["기본 공격", "term_basic", Color("ffd9a0")], ["치유불가", "term_noheal", Color("c77d8f")], ["부패", "unit/101", Color("9fbf3a")],
 	["행운", "stat/luck", Color("7fe0c0")],
 	# 상태 (status effects and their stacks).
 	["보호막", "status/shield", Color("8fd0ff")], ["회복", "status/heal", Color("7fe0a0")],
@@ -44,7 +44,7 @@ const TERMS = [
 	["터닝포인트", "term_turning", Color("c49dff")], ["전략카드", "term_card", Color("c8a4ff")], ["전략 카드", "term_card", Color("c8a4ff")], ["출정", "sortie", Color("8fd0ff")], ["부활", "revive", Color("ffd36b")], ["HP", "stat/hp", Color("7fe0a0")],
 	["미니보스", "room_miniboss", Color("ff8a5c")], ["보스", "room_boss", Color("ff4d4d")], ["엘리트", "term_elite", Color("ffb05e")],
 	# 여러 유닛 · 아이템이 같은 기능으로 함께 쓰는 상태 (이름만 같은 것은 넣지 않는다).
-	["기류", "stat/wind", Color("8fe8c8")], ["상처", "term_wound", Color("ff5f6d")], ["재장전", "supply", Color("c8d4ec")], ["분열", "heart", Color("a6e05a")],
+	["기류", "stat/wind", Color("8fe8c8")], ["상처", "term_wound", Color("ff5f6d")], ["재장전", "supply", Color("c8d4ec")], ["분열", "unit/35", Color("a6e05a")],
 ]
 ## Words that start like a term but are not one.
 ## Names and words that only contain a term: never marked.

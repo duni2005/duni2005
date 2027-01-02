@@ -3888,6 +3888,9 @@ func card_rarity(tree: SceneTree) -> void:
 		var hit: Array=Keywords.spans(StrategyCardCatalog.get_card(c).description).filter(func(p):return p.term>=0 and Keywords.entry(p.term)[1]=="synergy/"+String(key))
 		return hit.size()==1 and hit[0].text==SynergyCatalog.DEFS[key].name and Keywords.color(hit[0].term)==SynergyCatalog.DEFS[key].color and Keywords.icon(hit[0].term)!=null)
 	verify(syn_ok,"특성 카드: the synergy name is marked in its colour with its icon")
+	# A unit's own status shows that unit's icon; shared ones keep their own art.
+	verify(StatusCatalog.entry(&"split")[2]=="unit/35" and StatusCatalog.entry(&"curse")[2]=="unit/11" and StatusCatalog.entry(&"rot")[2]=="unit/101" and ArenaIcon.texture("unit/35")==UnitIcon.texture(35) and StatusCatalog.entry(&"stun")[2]=="status/stun","unit statuses: the unit's icon")
+	verify(StatusCatalog.ENTRIES.values().all(func(e):return ArenaIcon.texture(str(e[2]))!=null),"every status icon loads")
 	verify(Keywords.spans("환상적인 빛").all(func(p):return p.term<Keywords.TERMS.size()),"a synergy name without \" 시너지\" is not marked")
 	verify(StrategyCardCatalog.ODDS[&"trait"]<StrategyCardCatalog.ODDS[&"legendary"]*.5,"…the rarest grade")
 	var tr_ban: Array=StrategyCardCatalog.banned(run)

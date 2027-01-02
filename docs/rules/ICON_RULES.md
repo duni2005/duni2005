@@ -45,6 +45,7 @@
 
 - 사용자가 같은 뜻의 그림을 주면, 옛 아이콘을 쓰던 곳을 전부 그 그림으로 바꾸고 옛 파일은 지운다. 지운 옛 아이콘은 다시 쓰지 않는다.
 - `ArenaIcon`의 별칭으로 옛 키를 새 그림에 잇는다: 전략카드 `card` → `term_card`, 길드 인원 `guild` → `roster`, 주사위 `dice` → `room_gambler`, 모루 `anvil` → `room_blacksmith`, 전투 `battle` → `room_battle`, 이벤트 `event` → `room_hidden`, 회복 `heal` → `status/heal`, 번개 `lightning` → `status/shock`. 방 키(`boss`, `shop`, `rest` …)는 `room_*` 그림이다.
+- 한 유닛이 주는 고유 효과(공용 효과가 아닌 것: 분열, 구조 대기, 축소 저주, 말뚝 속박, 부패 …)는 그 유닛의 아이콘(`unit/<번호>`, `assets/ui/unit-icons`)을 쓴다. 공용 효과(`StatusCatalog.COMMON`) · 아이템 · 전략카드 · 시련 효과는 각자의 그림을 쓴다.
 - 뜻이 딱 맞는 사용자 그림이 없으면 다른 그림을 억지로 끼우지 않는다. 지금 아이콘을 그대로 두고 사용자에게 그림을 요청한다.
 - 전략카드 · 아이템 이름과 같은 키(`shield`, `taunt`, `charge`, `mango` …)는 그 카드 · 아이템의 그림이므로 별칭으로 바꾸지 않는다. 상태 · 효과 쪽에서만 `status/*` 그림을 직접 쓴다.
 

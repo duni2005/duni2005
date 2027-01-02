@@ -4,6 +4,8 @@ extends RefCounted
 static var textures: Dictionary={}
 static func texture(kind: String) -> Texture2D:
 	if kind.begins_with("stat/"):return StatGlyph.texture(StringName(kind.substr(5)))
+	# A unit's own effect (not a shared one) shows that unit's icon: "unit/<type id>".
+	if kind.begins_with("unit/"):return UnitIcon.texture(int(kind.substr(5)))
 	# Painted status icons (assets/ui/status/<key>.png), drawn as they are.
 	if kind.begins_with("status/"):
 		if not textures.has(kind):
