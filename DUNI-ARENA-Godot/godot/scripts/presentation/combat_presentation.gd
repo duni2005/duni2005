@@ -141,7 +141,7 @@ func _ready() -> void:
 	ground_layer=GroundLayer.new();ground_layer.host=self;add_child(ground_layer)
 	abyss_layer=AbyssLayer.new();add_child(abyss_layer)
 	field_layer=MagicFieldLayer.new();add_child(field_layer)
-	shader_fx=ShaderFxLayer.new();add_child(shader_fx)
+	shader_fx=ShaderFxLayer.new();shader_fx.flare=hole_flare;add_child(shader_fx)
 	glow_layer=CombatGlowLayer.new();glow_layer.host=self;add_child(glow_layer)
 	bar_overlay=BarOverlay.new();bar_overlay.host=self;add_child(bar_overlay)
 	if GameSettings.shader_effects:ShaderFxLayer.warm.call_deferred(self)
@@ -1066,6 +1066,12 @@ func advance(delta: float) -> void:
 					if use_shader_fx:shader_fx.whirl(e.point,dr,start,.42);shader_fx.shock(e.point,dr*.95,.35,Color("ffe9a0"))
 					else:add_effect("slime_ring",e.point,Color("ffe27a"),dr,.4);add_effect("hero_shock",e.point,Color("fff3c0"),dr*.9,.35)
 					particles.burst(e.point,Color("ffe9a0"),22,dr*2.4,0,"spark",true);camera.impact(6,e.point)
+				"hole_grow":
+					# 사건의 지평선 grows: the hole flares with violet-white light, a ring rolls out, sparks spiral in.
+					hole_flash[int(e.metadata.get("team",0))]=real_age
+					add_effect("hero_shock",e.point,Color("e8dcff"),150,.55);add_effect("slime_ring",e.point,Color("c9a8ff"),120,.5)
+					particles.burst(e.point,Color("f4ecff"),20,300,0,"spark",true);particles.burst(e.point,Color("ceb2ff"),14,140,0,"twinkle",true)
+					if use_shader_fx:shader_fx.shock(e.point,170,.5,Color("d8c4ff"))
 				"hole_execute":
 					# Swallowed: the body crushes to a point with a violet flash and a dark ring.
 					add_effect("hero_shock",e.point,Color("6f36cb"),110,.5);add_effect("slime_ring",e.point,Color("f1cfff"),70,.35);add_effect("curse_burst",e.point,Color("2a0a4a"),90,.5)
@@ -1927,7 +1933,7 @@ func _draw_battle() -> void:
 	for team in battle.synergy_tiers:
 		if SynergyCatalog.gathering(battle,int(team)):_apostle_gather(1-float(battle.synergy_counts["apostle_gather_%d"%int(team)])/SynergyCatalog.APOSTLE_GATHER)
 	for hole in ([] if battle.finished else battle.black_holes):
-		_singularity(hole.point,SynergyCatalog.hole_radius(int(hole.record.kills)))
+		_singularity(hole.point,SynergyCatalog.hole_radius(int(hole.record.kills)),hole_flare(hole))
 	# 거센 바람: while 폭풍의 기사 stands, wind streams across the whole field.
 	if not battle.finished and battle.units.any(func(v):return v.alive and v.data.type_id==CharacterCatalog.STORM_KNIGHT):_gale()
 	# 끝없는 심연: the vortex that follows 태초의 고래.
@@ -3985,14 +3991,30 @@ func _draw_watch_towers() -> void:
 		draw_line(from,to,Color("ffd36b",.35),w*2.4,true);draw_line(from,to,Color("fff4d1",.9),w,true);draw_line(from,to,Color(1,1,1),w*.35,true)
 		VfxArt.glow(self,to,16*s,Color("ffe08a"),.6)
 
-## 특이점's black hole: a wide dark pull on the field, debris and light streaking in along the
-## spiral, twin jets of light above and below, and (without shaders) the drawn hole itself. The
-## shader layer adds the bent light, the burning disk and the black core.
-func _singularity(p: Vector2,r: float) -> void:
-	var tm: float=real_age
+## 특이점: when each side's black hole last grew (real_age), for its flare.
+var hole_flash: Dictionary = {}
+const HOLE_FLASH: float = .9
+func hole_flare(hole: Dictionary) -> float:return clampf(1-(real_age-float(hole_flash.get(int(hole.team),-99)))/HOLE_FLASH,0,1)
+## 특이점's black hole: a wide dark pull on the field, a tilted disk of hot light orbiting it, a
+## bright photon ring, debris and light streaking in along the spiral, twin jets of light above and
+## below, and (without shaders) the drawn hole itself. The shader layer adds the bent light, the
+## burning disk and the black core. `flash` (1 → 0) is the flare after it grows.
+func _singularity(p: Vector2,r: float,flash: float=0.0) -> void:
+	var tm: float=real_age;var grow: float=r/SynergyCatalog.HOLE_RADIUS
 	VfxArt.glow(self,p,r*2.1,Color("12051f"),.55)
-	VfxArt.glow(self,p,r*1.4,Color("6f36cb"),.35+.08*sin(tm*3))
-	VfxArt.arc(self,p,r,0,TAU,72,Color("b89bfa",.55),2,VfxArt.aa)
+	VfxArt.glow(self,p,r*1.4,Color("6f36cb"),.35+.08*sin(tm*3)+.35*flash)
+	# The accretion disk (the shader draws its own): hot light streaming round the core on a tilted ring.
+	for i in range(0 if use_shader_fx else 56):
+		var a: float=i*TAU/56+tm*1.7;var q: Vector2=p+Vector2(cos(a)*r*.8,sin(a)*r*.27)
+		var col: Color=Color("ffd9f4").lerp(Color("8f5cff"),.5+.5*cos(a*2+tm*1.3))
+		VfxArt.glow(self,q,(6+3*sin(a*3+tm*5))*grow*(1+.5*flash),col,(.32 if sin(a)>0 else .16)+.35*flash)
+	VfxArt.arc(self,p,r*.36,0,TAU,48,Color("f4ecff",.5+.45*flash),2+3*flash,VfxArt.aa)
+	VfxArt.arc(self,p,r,0,TAU,72,Color("b89bfa",.55+.4*flash),2+2*flash,VfxArt.aa)
+	# Its flare after growing: a white-violet bloom and a ring rolling out.
+	if flash>0:
+		VfxArt.glow(self,p,r*(1.1+.5*(1-flash)),Color("e8dcff"),.55*flash)
+		VfxArt.arc(self,p,r*(1+.9*(1-flash)),0,TAU,72,Color("f1e6ff",.8*flash),4*flash+1,VfxArt.aa)
+		for i in range(8):VfxArt.star(self,p+Vector2.from_angle(i*TAU/8+tm)*r*(.6+.5*(1-flash)),(6+8*flash)*grow,Color("f4ecff"),flash,tm*2+i)
 	for k in range(3):
 		var rr: float=r*(1.05+fposmod(-tm*.45+k/3.0,1.0)*.9)
 		VfxArt.arc(self,p,rr,0,TAU,72,Color("a878f5",.32*(rr-r)/(r*.9)*(1-(rr-r)/(r*.9))*4),2.5,VfxArt.aa)

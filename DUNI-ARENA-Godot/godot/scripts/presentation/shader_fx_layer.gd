@@ -16,6 +16,8 @@ const LIMIT=40
 var pools: Dictionary={}
 var used: Dictionary={}
 var logical: Dictionary={}
+## 특이점: how bright a black hole flares after it grows (CombatPresentation.hole_flare).
+var flare: Callable
 ## One-shot effects: {kind, point, radius, angle, cone, to, age, life, tint, seed}.
 var bursts: Array[Dictionary]=[]
 class Surface extends Node2D:
@@ -102,6 +104,7 @@ func sync(battle,parent: Transform2D,time: float) -> void:
 			var s:=_surface("singularity",SINGULARITY);var m: ShaderMaterial=s.material;var hr: float=SynergyCatalog.hole_radius(int(hole.record.kills))
 			logical[s]=Transform2D(0,Vector2.ONE*hr*1.3,0,hole.point)
 			m.set_shader_parameter("clock",time);m.set_shader_parameter("seed",.37);m.set_shader_parameter("power",hr/SynergyCatalog.HOLE_RADIUS)
+			m.set_shader_parameter("flare",flare.call(hole) if flare.is_valid() else 0.0)
 	if battle!=null:
 		for u in battle.units:
 			if not u.alive or u.state_value("burnStacks")<=0:continue

@@ -654,7 +654,9 @@ static func _holes(battle, delta: float) -> void:
 			for v in battle.units:
 				if not marks.has(v.battle_id):continue
 				if not v.alive:
-					if now - float(marks[v.battle_id]) <= HOLE_MARK:hole.record.kills = int(hole.record.kills) + 1
+					if now - float(marks[v.battle_id]) <= HOLE_MARK:
+						hole.record.kills = int(hole.record.kills) + 1
+						battle.emit_combat_event(&"hole_grow", hole.point, {"team": int(hole.team), "kills": int(hole.record.kills)})
 					marks.erase(v.battle_id)
 				elif now - float(marks[v.battle_id]) > HOLE_MARK:marks.erase(v.battle_id)
 		hole.clock = float(hole.clock) + delta

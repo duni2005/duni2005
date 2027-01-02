@@ -7,6 +7,8 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear;
 uniform float clock = 0.0;
 uniform float seed = 0.0;
 uniform float power = 1.0;
+// 1 → 0 after the hole grows: the disk, the rings and a bloom flare up.
+uniform float flare = 0.0;
 const float CORE = .2;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -33,9 +35,10 @@ void fragment() {
 	// The back half of the disk hides behind the core; the front half passes over it.
 	float behind_core = step(p.y, 0.0) * step(r, CORE);
 	disk *= 1.0 - behind_core;
+	disk *= 1.0 + .9 * flare;
 	// Photon ring and the lensed glow of the disk above the core.
 	float ring = exp(-pow((r - CORE - .025) / .018, 2.0));
-	float halo = exp(-pow((r - CORE - .07) / .06, 2.0)) * (.5 + .5 * smoothstep(.1, -.4, p.y));
+	float halo = exp(-pow((r - CORE - .07) / (.06 + .05 * flare), 2.0)) * (.5 + .5 * smoothstep(.1, -.4, p.y)) * (1.0 + 1.5 * flare);
 	vec3 hot = vec3(1.0, .97, 1.0);
 	vec3 violet = vec3(.66, .42, 1.0);
 	vec3 rose = vec3(1.0, .45, .85);
@@ -47,6 +50,10 @@ void fragment() {
 	col += vec3(.75, .6, 1.0) * halo * .8;
 	col = mix(col, vec3(0.0), step(r, CORE) * (1.0 - clamp(disk, 0.0, 1.0)));
 	col = mix(col, hot, clamp(ring, 0.0, 1.0));
+	// The flare: white-violet light blooming out from the core, and a ring of it rolling outward.
+	float bloom = flare * smoothstep(1.0, CORE, r) * step(CORE, r);
+	float wave = flare * exp(-pow((r - (1.0 - flare) * .8 - .2) / .05, 2.0));
+	col += vec3(.8, .68, 1.0) * (bloom * .38 + wave * .9);
 	float edge = smoothstep(1.0, .8, r);
 	COLOR = vec4(col, edge);
 }
