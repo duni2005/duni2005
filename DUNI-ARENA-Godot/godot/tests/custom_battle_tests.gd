@@ -1970,7 +1970,7 @@ func items_0970(tree: SceneTree) -> void:
 ## five, unit / position / instant use, disruption by grade, 봉인의 낙인, 방벽, 망고 연회, save v10.
 func cards_0980(tree: SceneTree) -> void:
 	var expect: Dictionary={&"mango":["소모",&"unit_ally",70],&"shield":["일반",&"unit_ally",100],&"taunt":["일반",&"unit_ally",100],&"charge":["쿨타임 1",&"unit_ally",300],&"evade":["일반",&"unit_ally",100],&"iron":["일반",&"unit_ally",700],&"disrupt":["일반",&"unit_enemy",100],&"block":["쿨타임 2",&"unit_enemy",700],&"seal":["소모",&"unit_enemy",160],&"barrier":["쿨타임 1",&"position",300],&"feast":["소모",&"instant",900]}
-	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==63
+	var data_ok: bool=StrategyCardCatalog.DEFINITIONS.size()==84
 	for k in expect:
 		var d: StrategyCardData=StrategyCardCatalog.get_card(k)
 		if d==null or d.passive() or d.kind_text()!=expect[k][0] or d.usage!=expect[k][1] or d.gold_price!=expect[k][2]:data_ok=false;push_error("card data "+String(k))
@@ -3873,7 +3873,22 @@ func card_rarity(tree: SceneTree) -> void:
 	SynergyCatalog.apply(b,t.guild)
 	verify(int(b.synergy_tiers[0].get(SynergyCatalog.GLADIATOR,0))==1,"…one 검투사 unit and the card light 검투사 (2)")
 	b.set_meta("passives",[&"ace_swords"])
-	verify(is_equal_approx(SynergyCatalog.trait_points(b.units[1],[&"melee"]),20) and is_equal_approx(SynergyCatalog.trait_points(b.units[1],[&"projectile"]),0) and is_equal_approx(SynergyCatalog.trait_points(b.units[2],[&"melee"]),0),"…melee +20% for allies only")
+	verify(is_equal_approx(SynergyCatalog.trait_points(b.units[1],[&"melee"]),0),"…a main synergy's card adds no stat")
+	b.set_meta("passives",[&"page_swords"])
+	verify(is_equal_approx(SynergyCatalog.trait_points(b.units[1],[&"melee"]),20) and is_equal_approx(SynergyCatalog.trait_points(b.units[1],[&"projectile"]),0) and is_equal_approx(SynergyCatalog.trait_points(b.units[2],[&"melee"]),0),"…a sub synergy's card (페이지 오브 소드): melee +20 for allies only")
+	# 0.116.268: every main synergy has its 특성 card (one more, no stat); 특성 cards are the rarest,
+	# and one the run holds never comes again.
+	var tr_mains: Array=SynergyCatalog.DEFS.keys().filter(func(k):return SynergyCatalog.DEFS[k].get("kind",&"")==&"main")
+	var tr_keys: Array=StrategyCardCatalog.TRAITS.values().map(func(v):return v[0])
+	verify(tr_mains.all(func(k):return k in tr_keys) and StrategyCardCatalog.TRAITS.keys().all(func(c):return (StrategyCardCatalog.TRAITS[c][1]==&"" and StrategyCardCatalog.get_card(c).amount==0)==(StrategyCardCatalog.TRAITS[c][0] in tr_mains)),"특성: a card for every main synergy, and main ones carry no stat")
+	verify(StrategyCardCatalog.TRAITS.keys().all(func(c):return StrategyCardCatalog.get_card(c).description.contains(SynergyCatalog.DEFS[StrategyCardCatalog.TRAITS[c][0]].name+" 시너지가 1 오른다")),"…each names its synergy as it is now")
+	verify(StrategyCardCatalog.ODDS[&"trait"]<StrategyCardCatalog.ODDS[&"legendary"]*.5,"…the rarest grade")
+	var tr_ban: Array=StrategyCardCatalog.banned(run)
+	verify(&"ace_swords" in tr_ban and not &"the_sun" in tr_ban,"…one the run holds is left out of shops and rewards")
+	var tr_rng:=RandomNumberGenerator.new();tr_rng.seed=9;var tr_seen: bool=false
+	for i in range(3000):
+		if StrategyCardCatalog.roll(tr_rng,tr_ban)==&"ace_swords":tr_seen=true
+	verify(not tr_seen and DEFINITIONS_ICONS(),"…it never rolls; every card has its icon")
 	b.free()
 	verify(TowerContentService.DISMISS_COST==200 and TowerContentService.dismiss_refund(0)==1 and [1,2,3,5,9].all(func(n):return n in TowerContentService.DISMISS_REFUND),"추방 200 G, tokens back 1 / 2 / 3 / 5 / 9")
 

@@ -1347,7 +1347,7 @@ static func trait_points(source, tags: Array) -> float:
 	if not is_instance_valid(source) or not is_instance_valid(source.battle) or source.team != source.original_team or source.source_member_id.is_empty() or ItemEffects.card_immune(source):return 0.0
 	var points: float = 0
 	for kind in BattlePassives.active(source.battle, source.team):
-		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] in tags:points += roundf(StrategyCardCatalog.get_card(kind).amount * 100)
+		if StrategyCardCatalog.TRAITS.has(kind) and StrategyCardCatalog.TRAITS[kind][1] != &"" and StrategyCardCatalog.TRAITS[kind][1] in tags:points += roundf(StrategyCardCatalog.get_card(kind).amount * 100)
 	return points
 
 ## 감시탑 front row: board x past this (the deployment zone's right half, toward the enemy).

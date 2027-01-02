@@ -4,8 +4,8 @@
 script = ExtResource("1")
 kind = &"ace_swords"
 display_name = "에이스 오브 소드"
-description = "아군이 근접공격 +20을 얻고, 검투사 시너지가 1 오른다."
-amount = 0.2
+description = "용병단 시너지가 1 오른다."
+amount = 0.0
 duration = 0
 gold_price = 1600
 card_kind = &"passive"

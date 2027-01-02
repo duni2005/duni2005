@@ -66,13 +66,34 @@ const DEFINITIONS = {
 	&"high_risk": preload("res://data/strategy/high_risk.tres"),
 	&"infiltrate": preload("res://data/strategy/infiltrate.tres"),
 	&"elite_squad": preload("res://data/strategy/elite_squad.tres"),
+	&"the_fool": preload("res://data/strategy/the_fool.tres"),
+	&"the_devil": preload("res://data/strategy/the_devil.tres"),
+	&"the_emperor": preload("res://data/strategy/the_emperor.tres"),
+	&"hierophant": preload("res://data/strategy/hierophant.tres"),
+	&"the_magician": preload("res://data/strategy/the_magician.tres"),
+	&"the_chariot": preload("res://data/strategy/the_chariot.tres"),
+	&"the_hanged": preload("res://data/strategy/the_hanged.tres"),
+	&"the_hermit": preload("res://data/strategy/the_hermit.tres"),
+	&"judgement": preload("res://data/strategy/judgement.tres"),
+	&"the_star": preload("res://data/strategy/the_star.tres"),
+	&"justice": preload("res://data/strategy/justice.tres"),
+	&"death": preload("res://data/strategy/death.tres"),
+	&"the_world": preload("res://data/strategy/the_world.tres"),
+	&"ace_wands": preload("res://data/strategy/ace_wands.tres"),
+	&"ace_cups": preload("res://data/strategy/ace_cups.tres"),
+	&"king_swords": preload("res://data/strategy/king_swords.tres"),
+	&"high_priestess": preload("res://data/strategy/high_priestess.tres"),
+	&"knight_wands": preload("res://data/strategy/knight_wands.tres"),
+	&"the_lovers": preload("res://data/strategy/the_lovers.tres"),
+	&"knight_swords": preload("res://data/strategy/knight_swords.tres"),
+	&"page_swords": preload("res://data/strategy/page_swords.tres"),
 }
 ## Rarity (like items): 일반 · 희귀 · 영웅 · 전설, and 특성 above them (cards only). Shops, rewards,
 ## chests and gifts draw a rarity by ODDS first, then a card of it. The card frame is its colour.
 const RARITIES: Array[StringName] = [&"common", &"rare", &"epic", &"legendary", &"trait"]
 const RARITY_NAMES = {&"common":"일반", &"rare":"희귀", &"epic":"영웅", &"legendary":"전설", &"trait":"특성"}
 const RARITY_COLORS = {&"common":Color("aab4c8"), &"rare":Color("5fb0ff"), &"epic":Color("b884ff"), &"legendary":Color("ffc34a"), &"trait":Color("39e6c8")}
-const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"trait":2.0}
+const ODDS = {&"common":48.0, &"rare":30.0, &"epic":15.0, &"legendary":5.0, &"trait":1.0}
 const RARITY = {
 	&"mango":&"common", &"slip":&"common", &"insurance":&"common", &"shield":&"common", &"lunchbox":&"common", &"evade":&"common", &"disrupt":&"common", &"taunt":&"common",
 	&"charge":&"rare", &"pressure":&"rare", &"seal":&"rare", &"rally":&"rare", &"barrier":&"rare",
@@ -83,9 +104,13 @@ const RARITY = {
 	&"reuse":&"epic", &"rhythm":&"epic", &"temper_shield":&"epic", &"counter":&"epic", &"empty_hand":&"epic", &"echo":&"epic", &"mimic":&"epic", &"endless_mango":&"epic", &"shield_plus":&"epic", &"high_risk":&"epic", &"infiltrate":&"epic", &"elite_squad":&"epic",
 	&"feast":&"legendary", &"command_flag":&"legendary", &"indomitable":&"legendary", &"all_in":&"legendary", &"usurp":&"legendary", &"revive":&"legendary", &"full_heal":&"legendary", &"mad_movie":&"legendary", &"windstorm":&"legendary", &"sole_card":&"legendary",
 	&"ace_swords":&"trait", &"the_sun":&"trait", &"wheel_fortune":&"trait", &"the_moon":&"trait", &"temperance":&"trait", &"the_tower":&"trait", &"strength":&"trait",
+	&"the_fool":&"trait", &"the_devil":&"trait", &"the_emperor":&"trait", &"hierophant":&"trait", &"the_magician":&"trait", &"the_chariot":&"trait", &"the_hanged":&"trait", &"the_hermit":&"trait", &"judgement":&"trait", &"the_star":&"trait", &"justice":&"trait", &"death":&"trait", &"the_world":&"trait", &"ace_wands":&"trait", &"ace_cups":&"trait", &"king_swords":&"trait", &"high_priestess":&"trait", &"knight_wands":&"trait", &"the_lovers":&"trait", &"knight_swords":&"trait", &"page_swords":&"trait",
 }
-## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`].
-const TRAITS = {&"ace_swords":[&"gladiator", &"melee"], &"the_sun":[&"light", &"light"], &"wheel_fortune":[&"storm", &"wind"], &"the_moon":[&"darkness", &"dark"], &"temperance":[&"frost", &"ice"], &"the_tower":[&"boom", &"explosion"], &"strength":[&"red", &"bleed"]}
+## 특성 passives: [the synergy they add one to, the damage tag they raise by `amount`]. A main
+## synergy's card only adds one to it (no tag, &"").
+const TRAITS = {&"ace_swords":[&"gladiator", &""], &"the_sun":[&"light", &""], &"wheel_fortune":[&"storm", &"wind"], &"the_moon":[&"darkness", &"dark"], &"temperance":[&"frost", &"ice"], &"the_tower":[&"boom", &"explosion"], &"strength":[&"red", &"bleed"],
+	&"the_fool":[&"wild", &""], &"the_devil":[&"forbidden", &""], &"the_emperor":[&"city", &""], &"hierophant":[&"jet", &""], &"the_magician":[&"magic", &""], &"the_chariot":[&"squad", &""], &"the_hanged":[&"monster", &""], &"the_hermit":[&"watcher", &""], &"judgement":[&"echo_main", &""], &"the_star":[&"ruler", &""], &"justice":[&"marksman", &""], &"death":[&"ruin", &""], &"the_world":[&"singularity", &""],
+	&"ace_wands":[&"blaze", &"fire"], &"ace_cups":[&"mist", &"poison"], &"king_swords":[&"spark", &"lightning"], &"high_priestess":[&"flash", &"light"], &"knight_wands":[&"archer", &"projectile"], &"the_lovers":[&"precision", &"targeting"], &"knight_swords":[&"tempest", &"vortex"], &"page_swords":[&"blade", &"melee"]}
 static func rarity_of(kind: StringName) -> StringName:return RARITY.get(kind, &"common")
 static func rarity_name(kind: StringName) -> String:return RARITY_NAMES[rarity_of(kind)]
 static func color_of(kind: StringName) -> Color:return RARITY_COLORS[rarity_of(kind)]
@@ -123,8 +148,12 @@ const PVP_ONLY = [&"counter", &"mimic"]
 ## Tower economy cards (gold, player HP): nothing to do in 멀티 대전.
 const TOWER_ONLY = [&"debt", &"bounty", &"insurance", &"high_risk", &"infiltrate", &"elite_squad"]
 static func banned(run: RunState) -> Array:
-	if run == null or not run.run_id.begins_with("pvp_"):return PVP_ONLY.duplicate()
-	return DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"" or k in TOWER_ONLY)
+	var out: Array = PVP_ONLY.duplicate() if run == null or not run.run_id.begins_with("pvp_") else DEFINITIONS.keys().filter(func(k):return DEFINITIONS[k].disrupt != &"" or k in TOWER_ONLY)
+	# A 특성 card the run already holds never comes again (shops, rewards, chests, gifts).
+	if run != null:
+		for card in run.strategy_cards:
+			if TRAITS.has(card.kind) and not card.kind in out:out.append(card.kind)
+	return out
 ## 잠입 / 최정예: sortie places the confirmed card loadout adds (+1 / -1).
 static func sortie_bonus(run: RunState) -> int:
 	var n: int = 0

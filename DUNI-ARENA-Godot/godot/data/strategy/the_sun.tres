@@ -4,8 +4,8 @@
 script = ExtResource("1")
 kind = &"the_sun"
 display_name = "더 선"
-description = "아군이 빛 +20을 얻고, 빛의 시련 시너지가 1 오른다."
-amount = 0.2
+description = "환상 시너지가 1 오른다."
+amount = 0.0
 duration = 0
 gold_price = 1600
 card_kind = &"passive"

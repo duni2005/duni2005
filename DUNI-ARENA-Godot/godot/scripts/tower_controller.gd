@@ -193,7 +193,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 			if content!=null and not tutorial:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials),SynergyCatalog.battle_luck(battle))
 			if tutorial:_tutorial_wounds(result)
 			if room.room_type==RoomType.MINIBOSS:
-				guild.state.give_strategy_card(StrategyCardCatalog.roll(generator.rng))
+				guild.state.give_strategy_card(StrategyCardCatalog.roll(generator.rng,StrategyCardCatalog.banned(guild.state)))
 		room.consumed=true;refresh_progress(room.floor_index)
 		# Web applies conquest before checkTowerGameOver. Its heal bonus may revive
 		# the last dead guild member after a draw; preserve that ordering.
