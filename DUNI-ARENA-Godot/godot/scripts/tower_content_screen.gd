@@ -489,14 +489,15 @@ func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_
 func _show_revive(mode: StringName=&"rest") -> void:
 	pick_mode=mode;selecting_revive=true;revive_selection.clear()
 	var witch: bool=mode in WITCH_PICKS
-	var title: String="복사할 유닛" if mode==&"mirror" else "제단에 오를 유닛" if mode==&"altar" else "약물을 먹일 유닛" if witch else "유닛 HP 전부 회복" if mode==&"restore" else "사망 유닛 부활"
-	revive_dialog.title=title;revive_confirm.text="직시" if mode==&"mirror" else "오르기" if mode==&"altar" else "먹이기" if witch else "회복" if mode==&"restore" else "부활"
+	var title: String="계약할 유닛" if mode==&"contract" else "복사할 유닛" if mode==&"mirror" else "제단에 오를 유닛" if mode==&"altar" else "약물을 먹일 유닛" if witch else "유닛 HP 전부 회복" if mode==&"restore" else "사망 유닛 부활"
+	revive_dialog.title=title;revive_confirm.text="계약" if mode==&"contract" else "직시" if mode==&"mirror" else "오르기" if mode==&"altar" else "먹이기" if witch else "회복" if mode==&"restore" else "부활"
 	var heading: Label=revive_dialog.get_child(0).get_child(0).get_child(0) if revive_dialog.get_child(0).get_child_count()>0 else null
 	if heading!=null:heading.text=title
 	_refresh_revive()
 	revive_dialog.popup_centered(Vector2i(mini(520,int(get_viewport_rect().size.x)-32),300))
 func _confirm_revive() -> void:
 	if pick_mode==&"rest":_action(&"rest",{"choice":&"revive","members":revive_selection.duplicate()})
+	elif pick_mode==&"contract" and not revive_selection.is_empty():_action(&"event",{"choice":&"sign","member_id":revive_selection[0]})
 	elif pick_mode==&"mirror" and not revive_selection.is_empty():_action(&"event",{"choice":&"face","member_id":revive_selection[0]})
 	elif pick_mode==&"altar" and not revive_selection.is_empty():_action(&"altar",{"choice":&"climb","member_id":revive_selection[0]})
 	elif pick_mode in WITCH_PICKS and not revive_selection.is_empty():_action(&"event",{"choice":WITCH_PICKS[pick_mode],"member_id":revive_selection[0]})
@@ -506,10 +507,10 @@ func _confirm_revive() -> void:
 func _refresh_revive() -> void:
 	clear(revival_units)
 	for member in controller.guild.all_members():
-		if pick_mode in [&"restore",&"altar",&"mirror"] or pick_mode in WITCH_PICKS:
+		if pick_mode in [&"restore",&"altar",&"mirror",&"contract"] or pick_mode in WITCH_PICKS:
 			# Living members who are missing HP; any unit for a 마녀 오두막 약물, the 제단 or the 거울.
-			if pick_mode in WITCH_PICKS or pick_mode in [&"altar",&"mirror"]:
-				if GuildManager.is_tower(member):continue
+			if pick_mode in WITCH_PICKS or pick_mode in [&"altar",&"mirror",&"contract"]:
+				if GuildManager.is_tower(member) or pick_mode==&"contract" and GuildMemberCombatStats.contracted(member):continue
 			elif not member.is_alive() or member.current_hp>=controller.guild.member_max_hp(member):continue
 			var card:=ArenaCard.new();card.name=member.member_id;card.card_type="member";card.custom_minimum_size=Vector2(108,156);card.show_member(controller.guild,member);card.subtitle="Lv.%d"%member.level;card.selected=member.member_id in revive_selection;ArenaUI.bind(card,_toggle_revive.bind(member.member_id));revival_units.add_child(card)
 			continue
@@ -584,6 +585,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"astrologer":render_astrologer(node);return
 	if node.event_type==&"arena":render_arena(node);return
 	if node.event_type==&"innerMirror":render_mirror(node);return
+	if node.event_type==&"redContract":render_contract(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -596,6 +598,24 @@ func render_event(node: RoomState) -> void:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
 		c.disabled=choice==&"lottery" and controller.guild.state.gold<TowerContentService.HOT_SPRING_COST
+## 붉은 계약서: 계약하기 (a unit, picked in the unit dialog), 거래하기 (1000 G for a 고대 아이템
+## 꾸러미) or 떠난다; then the result page.
+func render_contract(node: RoomState) -> void:
+	var e: EventState=node.event;var price: int=TowerContentService.CONTRACT_GOLD
+	if e.resolved:
+		var o: Dictionary=e.outcome
+		if o.get("choice")==&"sign":
+			_result("redContract","붉은 계약","%s의 이름이 붉은 계약서에 새겨졌습니다. 승급해도 계약은 남습니다."%controller.guild.definition(int(o.unit_type)).display_name,Color("ff6b6b"),["고대 아이템 %d개까지 장착"%GuildMemberCombatStats.CONTRACT_ANCIENT,"고대가 아닌 아이템 1개당 받는 피해 +%d%%"%roundi(GuildMemberCombatStats.CONTRACT_TAKEN*100)],[int(o.unit_type)])
+		elif o.get("choice")==&"trade":
+			_result(String(TowerContentService.CONTRACT_PACK),"거래 성사","금화를 받은 양피지가 타오르며 꾸러미 하나를 남겼습니다.",ItemTuning.GRADE_COLORS[&"ancient"],["고대 아이템 꾸러미 획득","-%s G"%ArenaUI.grouped(price)])
+		else:_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[])
+		return
+	var grid: GridContainer=_event_choices(3)
+	var sign: ArenaCard=_choice(grid,"sign","계약하기","유닛 1명 · 고대 4개까지","redContract",_show_revive.bind(&"contract"))
+	sign.disabled=not controller.guild.all_members().any(func(m):return not GuildManager.is_tower(m) and not GuildMemberCombatStats.contracted(m))
+	var trade: ArenaCard=_choice(grid,"trade","거래하기","고대 아이템 꾸러미",String(TowerContentService.CONTRACT_PACK),_action.bind(&"event",{"choice":&"trade"}),"%s G"%ArenaUI.grouped(price))
+	trade.disabled=controller.guild.state.gold<price
+	_choice(grid,"leave","떠난다","아무것도 하지 않는다","boots",_action.bind(&"event",{"choice":&"leave"}))
 ## 내면의 거울: 직시한다 (a unit's copy, picked in the unit dialog), 외면한다 or 부정한다, each with
 ## its 아티팩트; then the result page.
 const MIRROR_CHOICES: Dictionary = {
@@ -905,7 +925,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"event" and outcome.get("choice")==&"watch":event.merge({"title":"관중석","icon":"arena","detail":"-%s G"%ArenaUI.grouped(ArenaRules.SEAT_GOLD)})
 	elif action==&"event" and outcome.get("choice")==&"fight":return
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
-	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer",&"innerMirror"]:return
+	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer",&"innerMirror",&"redContract"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)

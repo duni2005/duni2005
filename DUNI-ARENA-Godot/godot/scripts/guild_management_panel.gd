@@ -286,7 +286,7 @@ func _unit_under(at: Vector2) -> ArenaCard:
 ## Equips (or uses) the held item on that unit; false when it was refused.
 func _drop_item(card: ArenaCard) -> bool:
  var result: Dictionary = controller.content_action(&"equip", {"item_id": item_hold.item, "member_id": String(card.name)})
- status.text = "장비 적용" if result.ok else "장비 적용 불가 · " + {&"slots_full": "장비 칸 가득 참", &"ancient_limit": "고대는 1개만", &"no_equipment": "장착한 장비 없음"}.get(result.code, String(result.code))
+ status.text = "장비 적용" if result.ok else "장비 적용 불가 · " + {&"slots_full": "장비 칸 가득 참", &"ancient_limit": "고대 한도", &"no_equipment": "장착한 장비 없음"}.get(result.code, String(result.code))
  if result.ok:_landed_fx(String(card.name))
  selected_member_id = String(card.name);modified.emit();call_deferred("render")
  return result.ok
@@ -511,9 +511,9 @@ func _inspect(id: int) -> void:
  if member==null:card_detail.open_item(id,item.kind,data,color);return
  var used: int=controller.content.inventory.equipped(selected_member_id).size();var limit: int=GuildMemberCombatStats.equipment_limit(member)
  # 고대: one per unit.
- var ancient_full: bool=data.grade==&"ancient" and controller.content.inventory.equipped(selected_member_id).filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=ItemTuning.ANCIENT_PER_UNIT
+ var ancient_full: bool=data.grade==&"ancient" and controller.content.inventory.equipped(selected_member_id).filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=GuildMemberCombatStats.ancient_limit(member)
  var full: bool=not data.consumable and used>=limit
- var label: String="장비 칸 가득 참" if full else "고대는 1개만" if ancient_full else "사용" if data.consumable else "장착"
+ var label: String="장비 칸 가득 참" if full else "고대는 %d개까지"%GuildMemberCombatStats.ancient_limit(member) if ancient_full else "사용" if data.consumable else "장착"
  card_detail.open_item(id,item.kind,data,color,label,controller.content.can_manage() and not full and not ancient_full,0,member.unit_type_id)
 ## A strategy card opens as the large card (no button: cards are chosen before a battle).
 func _inspect_card(data: StrategyCardData,on_hold: bool=false,wins_left: int=0) -> void:

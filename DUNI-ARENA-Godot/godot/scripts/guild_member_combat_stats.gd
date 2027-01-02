@@ -13,9 +13,11 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	stats.physical_defense=floorf(stats.physical_defense*guard+.5);stats.magic_defense=floorf(stats.magic_defense*guard+.5)
 	if member.stars>0:
 		for key in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS+[UnitStatTable.ULTIMATE_STAT]:stats.flat[key]=float(stats.flat.get(key,0))+GrowthRules.star_points(member.stars)
+	var plain: int=0
 	for instance in inventory.equipped(member.member_id):
 		var item: ItemData=ItemCatalog.of(instance)
 		if item==null:continue
+		if item.grade!=&"ancient":plain+=1
 		stats.apply_item(item)
 		if instance.growth>0 and item.effect!=&"":stats.growth[item.effect]=instance.growth
 	Growth.grow_crystal(stats,level)
@@ -39,7 +41,14 @@ static func assemble(data: UnitData,member: GuildMemberState,inventory: Inventor
 	stats.attack*=pow(1-GREEN_ATTACK,green)*pow(1+RED_ATTACK,red)
 	# 제단의 저주: 받는 피해 +10% each.
 	stats.damage_taken*=pow(1+RED_TAKEN,red)*pow(1+ALTAR_TAKEN,int(member.potions.get("altarCurse",0)));stats.potions=member.potions.duplicate()
+	# 붉은 계약: 받는 피해 +15% for each item that is not 고대.
+	if contracted(member):stats.damage_taken*=1+CONTRACT_TAKEN*plain
 	return stats
+## 붉은 계약서: a signed unit ("redContract" mark, kept through 승급) wears up to CONTRACT_ANCIENT 고대.
+const CONTRACT_ANCIENT: int = 4
+const CONTRACT_TAKEN: float = .15
+static func contracted(member: GuildMemberState) -> bool:return member != null and int(member.potions.get("redContract",0)) > 0
+static func ancient_limit(member: GuildMemberState) -> int:return CONTRACT_ANCIENT if contracted(member) else ItemTuning.ANCIENT_PER_UNIT
 const GREEN_HP: float = 500
 const GREEN_ATTACK: float = .3
 const RED_ATTACK: float = .25

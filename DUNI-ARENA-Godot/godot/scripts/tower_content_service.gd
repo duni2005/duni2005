@@ -220,6 +220,9 @@ func ensure_event(node: RoomState) -> void:
 		&"innerMirror":
 			event.choices.assign(MIRROR_ARTIFACTS.keys().filter(func(c):return not ArtifactCatalog.has(guild.state,MIRROR_ARTIFACTS[c])))
 			if event.choices.is_empty():event.choices=[&"leave"]
+		# 붉은 계약서: 계약하기 (a unit, GuildMemberCombatStats.contracted), 거래하기 (CONTRACT_GOLD for a
+		# 고대 아이템 꾸러미) or 떠난다.
+		&"redContract":event.choices=[&"sign",&"trade",&"leave"]
 		# 투기장: 관중석에 앉기 (ArenaRules.SEAT_GOLD) or the fight (ArenaRules).
 		&"arena":event.choices=[&"watch",&"fight"]
 		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
@@ -327,8 +330,8 @@ func equip(item_id: int,member_id: String) -> Dictionary:
 		instance.consumed=true;member.current_hp=minf(member.current_hp,guild.member_stats(member).max_hp)
 		return success({"returned_items":equipment.map(func(i):return i.item_id)})
 	if equipment.size()>=GuildMemberCombatStats.equipment_limit(member):return failure(&"slots_full")
-	# 고대: at most ItemTuning.ANCIENT_PER_UNIT on one unit.
-	if item.grade==&"ancient" and equipment.filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=ItemTuning.ANCIENT_PER_UNIT:return failure(&"ancient_limit")
+	# 고대: at most ItemTuning.ANCIENT_PER_UNIT on one unit (붉은 계약: GuildMemberCombatStats.CONTRACT_ANCIENT).
+	if item.grade==&"ancient" and equipment.filter(func(g):return ItemCatalog.grade_of(g.kind)==&"ancient").size()>=GuildMemberCombatStats.ancient_limit(member):return failure(&"ancient_limit")
 	var state: Dictionary=member.character_specific_state
 	var stats: UnitCombatStats=guild.member_stats(member)
 	if item.vigor_totem and stats.vigor_totem_count==0:state["totemClock"]=5
@@ -373,6 +376,9 @@ const MIRROR_ARTIFACTS: Dictionary = {&"face":ArtifactCatalog.MIND_SCAR,&"avert"
 const MIRROR_HP: int = 20
 const MIRROR_PVP_HP: int = 15
 func mirror_hp_cost() -> int:return MIRROR_PVP_HP if pvp() else MIRROR_HP
+## 붉은 계약서: 거래하기's price and 꾸러미.
+const CONTRACT_GOLD: int = 1000
+const CONTRACT_PACK: StringName = &"itemPack_ancient"
 func rest_revive_limit() -> int:return PVP_REST_REVIVE_LIMIT if pvp() else REST_REVIVE_LIMIT
 func rest_revive_hp() -> float:return PVP_REST_REVIVE_HP if pvp() else REST_REVIVE_HP
 func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
@@ -709,6 +715,18 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 				if guild.state.player_hp<=cost:return failure(&"funds")
 				guild.state.player_hp-=cost;outcome["player_hp_lost"]=cost
 			ArtifactCatalog.grant(guild.state,artifact);outcome["artifact"]=String(artifact)
+	elif e.event_type==&"redContract":
+		if choice==&"sign":
+			var member: GuildMemberState=guild.get_member(member_id)
+			if member==null or GuildManager.is_tower(member) or GuildMemberCombatStats.contracted(member):return failure(&"invalid_target")
+			var potions: Dictionary=member.potions.duplicate();potions["redContract"]=1;member.potions=potions
+			outcome["member_id"]=member_id;outcome["unit_type"]=member.unit_type_id
+		elif choice==&"trade":
+			if not inventory.valid():return failure(&"invalid_inventory")
+			var receipt: String=room().room_id+":contract:trade"
+			if not ResourceTransaction.can_spend(guild.state,CONTRACT_GOLD,0,receipt):return failure(&"funds")
+			ResourceTransaction.spend(guild.state,CONTRACT_GOLD,0,receipt)
+			outcome["gold_spent"]=CONTRACT_GOLD;outcome["items"]=[inventory.give(CONTRACT_PACK,"contract:"+room().room_id).item_id]
 	elif e.event_type==&"arena":
 		if choice==&"watch":
 			var receipt: String=room().room_id+":arena:seat"
@@ -741,7 +759,7 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
-	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type in [&"astrologer",&"innerMirror"] and choice!=&"leave")
+	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type in [&"astrologer",&"innerMirror",&"redContract"] and choice!=&"leave")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:

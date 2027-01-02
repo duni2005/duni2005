@@ -28,6 +28,7 @@ const EVENTS = [
 	["witchHut","witchHut","마녀 오두막","유닛 1명에게 약물 하나를 먹인다. 초록 약물: 최대 HP +500 · 공격력 -30%. 붉은 약물: 공격력 +25% · 받는 피해 +30%. 둘 다 영구이며 승급해도 남는다."],
 	["altar","altar","제단","유닛 1명을 제단에 올려 힘을 받는다. 성공하면 레벨 +1 (확률 95% → 80% → 65% … 최소 5%), 실패하면 레벨 -5와 제단의 저주(받는 피해 +10%, 영구)."],
 	["arena","arena","투기장","골드 600을 내고 관중석에 앉아 나가거나, 유닛 1명으로 그 층보다 훨씬 강한 엘리트 1명과 싸운다. 이기면 층(대전은 라운드)에 따라 골드를 얻는다. 후퇴할 수 없고, 이기든 지든 방이 끝난다."],
+	["redContract","redContract","붉은 계약서","계약하기: 유닛 1명에게 붉은 계약(고대 아이템 4개까지 장착, 고대가 아닌 아이템 1개당 받는 피해 +15%, 승급해도 남음). 거래하기: 골드 1000으로 고대 아이템 꾸러미. 떠나도 된다."],
 	["innerMirror","innerMirror","내면의 거울","셋 중 하나. 직시한다: 유닛 1명의 복사본과 마음의 상흔(전투 시작 · 터닝포인트가 끝날 때 아군 최대 HP 5% 피해). 외면한다: 시선 회피(전략카드 수 -1). 부정한다: 플레이어 HP -20(대전 -15)과 거짓된 평온(출정 -1, 전투 시작 때 가장 강한 적 기절 5.5초)."],
 	["astrologer","astrologer","점성술사의 방","토큰 8개로 무작위 특성 전략카드 4장 중 1장을 사거나, 점을 봐서 아티팩트 푸른 구(유닛이 승급할 때마다 골드 1000, 대전 1200)를 얻는다."]]
 ## Damage tags: [key, icon, description].
@@ -76,7 +77,7 @@ var icon_synergy: StringName = &""
 ## What the detail panel's 상세 정보 button opens (unit sheet, synergy sheet); empty: hidden.
 var detail_open: Callable = Callable()
 ## Event rooms the 체험하기 button opens in a test run.
-const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut", "altar", "astrologer", "innerMirror"]
+const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut", "altar", "astrologer", "innerMirror", "redContract"]
 var trial_screen: TowerContentScreen
 
 func _ready() -> void:

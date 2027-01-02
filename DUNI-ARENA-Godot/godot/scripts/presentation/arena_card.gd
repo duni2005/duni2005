@@ -104,7 +104,7 @@ func draw_equipment(y: float,slot_size: float=15) -> void:
 		if i<equipment_kinds.size():ArenaIcon.draw(self,at+Vector2.ONE*slot_size*.5,equipment_kinds[i],slot_size-2,Color.WHITE)
 func draw_price_chip(rect: Rect2,sold_label: String) -> void:
 	# Gold prices sit on a dark-gold chip, token prices on a dark-blue one: currency icon + amount.
-	var m: RegExMatch=RegEx.create_from_string("(\\d+)\\s*G$").search(price)
+	var m: RegExMatch=RegEx.create_from_string("([\\d,]+)\\s*G$").search(price)
 	var currency: String="gold" if m!=null else ""
 	if m==null:
 		m=RegEx.create_from_string("토큰\\s*(\\d+)").search(price);currency="gem" if m!=null else ""
@@ -552,7 +552,9 @@ func _draw() -> void:
 		while fs3>8 and font.get_string_size(sub,HORIZONTAL_ALIGNMENT_LEFT,-1,fs3).x>room:fs3-=1
 		if sub!="":draw_string(font,Vector2(52,top+32),sub,HORIZONTAL_ALIGNMENT_LEFT,room,fs3,muted)
 		var x: float=52
-		if has_chip:draw_price_chip(Rect2(52,top+40,56,22),"완료");x=113
+		# The chip grows with a longer price ("1,000 G").
+		var chip_w: float=maxf(56,32+ArenaUI.numbers_font().get_string_size(price,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x-10)
+		if has_chip:draw_price_chip(Rect2(52,top+40,chip_w,22),"완료");x=57+chip_w
 		var fs4: int=11
 		while fs4>8 and font.get_string_size(tail,HORIZONTAL_ALIGNMENT_LEFT,-1,fs4).x>size.x-x-8:fs4-=1
 		if tail!="":draw_string(font,Vector2(x,top+56),tail,HORIZONTAL_ALIGNMENT_LEFT,size.x-x-6,fs4,muted)

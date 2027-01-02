@@ -125,6 +125,12 @@ func _event(c: TowerController, event: EventState) -> void:
 			elif &"deny" in event.choices and state.player_hp > c.content.mirror_hp_cost():c.content_action(&"event", {"choice": &"deny"})
 			elif &"face" in event.choices and not best.is_empty() and c.content_action(&"event", {"choice": &"face", "member_id": best[0].member_id}).ok:pass
 			elif &"leave" in event.choices:c.content_action(&"event", {"choice": &"leave"})
+		# 붉은 계약서: 거래하기 when the gold allows, else it leaves.
+		&"redContract":
+			if state.gold - TowerContentService.CONTRACT_GOLD < GOLD_RESERVE or not c.content_action(&"event", {"choice": &"trade"}).ok:c.content_action(&"event", {"choice": &"leave"})
+			else:
+				for id in c.content.room().event.outcome.get("items", []):
+					if c.content_action(&"open_pack", {"item_id": id}).ok:c.content_action(&"pack_take", {"item_id": id, "index": 0})
 		# 마녀 오두막: 초록 약물 for its sturdiest unit.
 		&"witchHut":
 			var members: Array = c.guild.living_members().filter(func(m):return not GuildManager.is_tower(m))

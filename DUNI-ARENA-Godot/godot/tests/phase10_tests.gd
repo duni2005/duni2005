@@ -470,6 +470,34 @@ func witch_hut() -> void:
 ## takes 5 levels (below Lv.0 too) and lays 제단의 저주; 내려오기 / 떠나기 leave at once.
 ## 점성술사의 방: 구매 pays 8 tokens, then one of 4 특성 cards not held is taken; 점을 보기 gives 푸른 구
 ## (승급: +1000 G, 대전 +1200), offered only while the run lacks it.
+## 붉은 계약서: 계약하기 (up to 4 고대 on the unit, 받는 피해 +15% per other item), 거래하기
+## (1000 G for a 고대 아이템 꾸러미) or 떠난다.
+func red_contract() -> void:
+	groups+=1
+	var t:=tower();var run: RunState=t.guild.state
+	enter_event(t,&"redContract");var room: RoomState=t.current_room()
+	verify(room.event.choices==[&"sign",&"trade",&"leave"] and EventStory.has(&"redContract"),"붉은 계약서: 계약하기 · 거래하기 · 떠난다")
+	var ms: Array=t.guild.all_members();var m: GuildMemberState=ms[0];var other: GuildMemberState=ms[1]
+	var taken: float=t.guild.member_stats(m).damage_taken
+	verify(t.content_action(&"event",{"choice":&"sign","member_id":m.member_id}).ok and GuildMemberCombatStats.contracted(m) and room.event.resolved,"계약하기: the unit signs")
+	verify(GuildMemberCombatStats.ancient_limit(m)==4 and GuildMemberCombatStats.ancient_limit(other)==1,"붉은 계약: 고대 4 (others 1)")
+	t.return_map();m.stars=GrowthRules.MAX_STARS;other.stars=GrowthRules.MAX_STARS;run.tower.phase=&"route"
+	var ancients: Array=ItemCatalog.ANCIENT.slice(0,4)
+	for i in range(3):give(t,ancients[i],m)
+	give(t,ancients[3],other)
+	var second: ItemInstance=t.content.inventory.give(ancients[0])
+	verify(not t.content_action(&"equip",{"item_id":second.item_id,"member_id":other.member_id}).ok,"without it: one 고대")
+	verify(is_equal_approx(t.guild.member_stats(m).damage_taken,taken),"only 고대: no more damage taken")
+	give(t,&"woodSword",m)
+	verify(is_equal_approx(t.guild.member_stats(m).damage_taken,taken*1.15),"붉은 계약: 3 고대 on, 받는 피해 +15% for an item that is not 고대")
+	var node: RoomState=run.tower.map.get_room("0:5");node.room_type=RoomType.EVENT;node.event_type=&"redContract";node.event=null
+	verify(t.select_room("0:5")==TowerNavigationPolicy.Code.OK and not t.content_action(&"event",{"choice":&"sign","member_id":m.member_id}).ok,"a unit signs once")
+	run.gold=999
+	verify(not t.content_action(&"event",{"choice":&"trade"}).ok,"거래하기 needs 1000 G")
+	run.gold=1500
+	var r: Dictionary=t.content_action(&"event",{"choice":&"trade"})
+	var pack: ItemInstance=t.content.inventory.get_item(int(r.get("outcome",{}).get("items",[0])[0])) if r.ok else null
+	verify(r.ok and run.gold==500 and pack!=null and pack.kind==&"itemPack_ancient","거래하기: 1000 G for a 고대 아이템 꾸러미")
 ## 내면의 거울: 직시한다 (a unit's copy + 마음의 상흔), 외면한다 (시선 회피), 부정한다
 ## (플레이어 HP -20, 대전 -15, + 거짓된 평온); an owned 아티팩트's choice is not offered again.
 func inner_mirror() -> void:
@@ -870,6 +898,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();red_contract();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

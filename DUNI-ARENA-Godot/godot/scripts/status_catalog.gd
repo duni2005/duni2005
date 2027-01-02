@@ -19,7 +19,7 @@ const KINDS = {
 }
 const KIND_ORDER = [&"control", &"debuff", &"mark", &"buff", &"growth", &"unique", &"item", &"card", &"trial"]
 ## Statuses every unit can get or give (도감 상태이상 tab). One unit's, item's, card's or trial's own status is left out.
-const COMMON = [&"stun", &"frozen", &"rooted", &"taunt", &"charm", &"drug_frenzy", &"disarmed", &"burn", &"poison", &"frost", &"frostbite", &"shock", &"headwind", &"slow", &"erosion", &"bleed_stack", &"bleed", &"surge_cut", &"no_heal", &"blind", &"altar_curse", &"potion_green", &"potion_red", &"shield", &"iron", &"invincible", &"shadow", &"gust", &"counter", &"synergy"]
+const COMMON = [&"stun", &"frozen", &"rooted", &"taunt", &"charm", &"drug_frenzy", &"disarmed", &"burn", &"poison", &"frost", &"frostbite", &"shock", &"headwind", &"slow", &"erosion", &"bleed_stack", &"bleed", &"surge_cut", &"no_heal", &"blind", &"altar_curse", &"red_contract", &"potion_green", &"potion_red", &"shield", &"iron", &"invincible", &"shadow", &"gust", &"counter", &"synergy"]
 ## key -> [name, kind, icon, description]
 const ENTRIES = {
 	# 시련 (TrialCatalog), shown while the battle has them.
@@ -147,6 +147,7 @@ const ENTRIES = {
 	&"charge_totem":["충전 토템", &"item", "chargeTotem", "4초마다 주변 아군의 궁극기를 충전한다."],
 	&"potion_green":["초록 약물", &"debuff", "potion_green", "마녀 오두막에서 마신 약물이다. 최대 HP +500을 얻고 공격력 -30%가 된다. (영구 · 승급해도 남는다)"],
 	&"potion_red":["붉은 약물", &"debuff", "potion_red", "마녀 오두막에서 마신 약물이다. 공격력 +25%를 얻고 받는 피해 +30%가 된다. (영구 · 승급해도 남는다)"],
+	&"red_contract":["붉은 계약", &"debuff", "redContract", "붉은 계약서에 서명한 유닛이다. 고대 아이템을 4개까지 장착할 수 있지만, 고대가 아닌 아이템 1개마다 받는 피해 +15%가 된다. (영구 · 승급해도 남는다)"],
 	&"altar_curse":["제단의 저주", &"debuff", "altarCurse", "제단의 힘을 받다 실패해 걸린 저주다. 받는 피해 +10%가 된다. (영구 · 승급해도 남는다)"],
 	&"kill_growth":["처치 성장", &"item", "fang", "처치할 때마다 공격력이 영구히 오른다."],
 	&"opening_awl":["개전 송곳", &"item", "thickAwl", "전투 시작 시 송곳을 던져 맞은 적을 기절시킨다."],
@@ -390,6 +391,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 			if n > 0:add.call(StringName("potion_" + key), "×%d" % n if n > 1 else "영구")
 		var curse: int = int(stats.potions.get("altarCurse", 0))
 		if curse > 0:add.call(&"altar_curse", "×%d" % curse if curse > 1 else "영구")
+		if int(stats.potions.get("redContract", 0)) > 0:add.call(&"red_contract", "영구")
 	# 아이템
 	if stats != null:
 		if stats.vigor_totem_count > 0:add.call(&"vigor_totem", "×%d" % stats.vigor_totem_count)
