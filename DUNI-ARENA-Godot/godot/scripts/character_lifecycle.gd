@@ -35,6 +35,7 @@ static func intercept_lethal(u,hp_damage: float,executed: bool=false) -> bool:
 	if BattlePassives.indomitable(u):return true
 	if TagItems.last_stand(u):return true
 	if EquipmentCombatEffects.phoenix(u):return true
+	if ArtifactCatalog.cross(u):return true
 	if u.data.type_id==35 and load("res://scripts/abilities/slime_ability.gd").split(u):return true
 	if u.data.type_id==CharacterCatalog.GIANT_SLIME:
 		var giant=load("res://scripts/abilities/giant_slime_ability.gd")

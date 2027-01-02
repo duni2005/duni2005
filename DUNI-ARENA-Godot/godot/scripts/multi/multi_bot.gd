@@ -131,6 +131,15 @@ func _event(c: TowerController, event: EventState) -> void:
 			else:
 				for id in c.content.room().event.outcome.get("items", []):
 					if c.content_action(&"open_pack", {"item_id": id}).ok:c.content_action(&"pack_take", {"item_id": id, "index": 0})
+		# 성당: 기도한다 for its dead (best first), else 봉헌한다 when the gold allows, else the 성배, else it leaves.
+		&"cathedral":
+			var dead: Array=c.guild.all_members().filter(func(m):return not m.is_alive())
+			dead.sort_custom(func(a, b):return a.stars > b.stars or a.stars == b.stars and a.level > b.level)
+			var ids: Array=dead.slice(0, TowerContentService.CATHEDRAL_REVIVE_LIMIT).map(func(m):return m.member_id)
+			if not ids.is_empty() and c.content_action(&"event", {"choice": &"pray", "members": ids}).ok:pass
+			elif &"offer" in event.choices and state.gold - TowerContentService.CATHEDRAL_GOLD >= GOLD_RESERVE and c.content_action(&"event", {"choice": &"offer"}).ok:pass
+			elif &"grail" in event.choices:c.content_action(&"event", {"choice": &"grail"})
+			else:c.content_action(&"event", {"choice": &"leave"})
 		# 마녀 오두막: 초록 약물 for its sturdiest unit.
 		&"witchHut":
 			var members: Array = c.guild.living_members().filter(func(m):return not GuildManager.is_tower(m))

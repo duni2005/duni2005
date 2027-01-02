@@ -223,6 +223,13 @@ func ensure_event(node: RoomState) -> void:
 		# 붉은 계약서: 계약하기 (a unit, GuildMemberCombatStats.contracted), 거래하기 (CONTRACT_GOLD for a
 		# 고대 아이템 꾸러미) or 떠난다.
 		&"redContract":event.choices=[&"sign",&"trade",&"leave"]
+		# 성당: 기도한다 (up to CATHEDRAL_REVIVE_LIMIT dead units back at CATHEDRAL_REVIVE_HP), 봉헌한다
+		# (CATHEDRAL_GOLD for 십자 팬던트), 성배를 챙긴다 (주인 잃은 성배) or 떠난다. An owned 아티팩트 is not offered.
+		&"cathedral":
+			event.choices=[&"pray"]
+			for c in CATHEDRAL_ARTIFACTS:
+				if not ArtifactCatalog.has(guild.state,CATHEDRAL_ARTIFACTS[c]):event.choices.append(c)
+			event.choices.append(&"leave")
 		# 투기장: 관중석에 앉기 (ArenaRules.SEAT_GOLD) or the fight (ArenaRules).
 		&"arena":event.choices=[&"watch",&"fight"]
 		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
@@ -379,6 +386,10 @@ func mirror_hp_cost() -> int:return MIRROR_PVP_HP if pvp() else MIRROR_HP
 ## 붉은 계약서: 거래하기's price and 꾸러미.
 const CONTRACT_GOLD: int = 1000
 const CONTRACT_PACK: StringName = &"itemPack_ancient"
+const CATHEDRAL_ARTIFACTS: Dictionary = {&"offer":ArtifactCatalog.CROSS_PENDANT,&"grail":ArtifactCatalog.LOST_GRAIL}
+const CATHEDRAL_REVIVE_LIMIT: int = 3
+const CATHEDRAL_REVIVE_HP: float = .6
+const CATHEDRAL_GOLD: int = 500
 func rest_revive_limit() -> int:return PVP_REST_REVIVE_LIMIT if pvp() else REST_REVIVE_LIMIT
 func rest_revive_hp() -> float:return PVP_REST_REVIVE_HP if pvp() else REST_REVIVE_HP
 func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
@@ -639,7 +650,7 @@ func gamble(choice: StringName) -> Dictionary:
 	e.outcome[String(choice)]=outcome.duplicate(true);e.outcome["last"]=String(choice);e.purchases[String(choice)]=played+1
 	return success(outcome)
 ## `member_id`: the unit that drinks a 마녀 오두막 약물.
-func event(choice: StringName,member_id: String="") -> Dictionary:
+func event(choice: StringName,member_id: String="",members: Array=[]) -> Dictionary:
 	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().cleared or room().event==null or room().event.resolved:return failure(&"wrong_event")
 	var e: EventState=room().event;var outcome: Dictionary={"choice":choice}
 	if not choice in e.choices and not (e.event_type==&"astrologer" and choice in [&"buy",&"reroll"]):return failure(&"invalid_choice")
@@ -727,6 +738,25 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 			if not ResourceTransaction.can_spend(guild.state,CONTRACT_GOLD,0,receipt):return failure(&"funds")
 			ResourceTransaction.spend(guild.state,CONTRACT_GOLD,0,receipt)
 			outcome["gold_spent"]=CONTRACT_GOLD;outcome["items"]=[inventory.give(CONTRACT_PACK,"contract:"+room().room_id).item_id]
+	elif e.event_type==&"cathedral":
+		if choice==&"pray":
+			if members.size()<1 or members.size()>CATHEDRAL_REVIVE_LIMIT:return failure(&"invalid_selection")
+			var seen: Dictionary={}
+			for id in members:
+				var member: GuildMemberState=guild.get_member(id)
+				if member==null or member.is_alive() or seen.has(id):return failure(&"invalid_selection")
+				seen[id]=true
+			for id in members:
+				var member: GuildMemberState=guild.get_member(id);GuildMemberCombatStats.heal(guild,member,guild.member_stats(member).max_hp*CATHEDRAL_REVIVE_HP,true);GuildMemberCombatStats.reset_bomber(member)
+			outcome["revived"]=members.duplicate()
+		elif CATHEDRAL_ARTIFACTS.has(choice):
+			var artifact: StringName=CATHEDRAL_ARTIFACTS[choice]
+			if ArtifactCatalog.has(guild.state,artifact):return failure(&"invalid_choice")
+			if choice==&"offer":
+				var receipt: String=room().room_id+":cathedral:offer"
+				if not ResourceTransaction.can_spend(guild.state,CATHEDRAL_GOLD,0,receipt):return failure(&"funds")
+				ResourceTransaction.spend(guild.state,CATHEDRAL_GOLD,0,receipt);outcome["gold_spent"]=CATHEDRAL_GOLD
+			ArtifactCatalog.grant(guild.state,artifact);outcome["artifact"]=String(artifact)
 	elif e.event_type==&"arena":
 		if choice==&"watch":
 			var receipt: String=room().room_id+":arena:seat"
@@ -759,7 +789,7 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
-	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type in [&"astrologer",&"innerMirror",&"redContract"] and choice!=&"leave")
+	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type in [&"astrologer",&"innerMirror",&"redContract",&"cathedral"] and choice!=&"leave")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:
@@ -878,7 +908,7 @@ func _execute(action: StringName,options: Dictionary) -> Dictionary:
 		&"level_up":return level_up(options.get("member_id",""))
 		&"finish":return finish()
 		&"rest":return rest(options.get("choice",&""),options.get("members",[]))
-		&"event":return event(options.get("choice",&""),options.get("member_id",""))
+		&"event":return event(options.get("choice",&""),options.get("member_id",""),options.get("members",[]))
 		&"token_shop":return token_shop(options.get("choice",&""),options.get("member_id",""))
 		&"enhance":return blacksmith_enhance(options.get("item_id",0))
 		&"pick_reward":return pick_reward(options.get("kind",&""))

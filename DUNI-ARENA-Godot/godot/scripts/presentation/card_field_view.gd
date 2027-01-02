@@ -152,6 +152,10 @@ static func event(presentation, kind: StringName, point: Vector2, m: Dictionary)
 		&"artifact_peace":
 			presentation.particles.burst(point, Color("e8d8ff"), 18, 150, 0, "spark", true)
 			return true
+		# 십자 팬던트: a warm holy light rising.
+		&"artifact_cross":
+			presentation.particles.burst(point, Color("fff1b8"), 24, 170, 0, "spark", true)
+			return true
 		&"card_blood_pact":
 			presentation.add_effect("hero_shock", point, Color("d23a4a"), 60, .5)
 			presentation.particles.burst(point, Color("ff5a6a"), 22, 200, 0, "shard", true)

@@ -5510,7 +5510,7 @@ func tutorial_rooms(tree: SceneTree) -> void:
 ## each floor entered, 사파이어 원석 and 저울 lift the side's attack; the window lists them.
 func artifacts(tree: SceneTree) -> void:
 	var A:=ArtifactCatalog;var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
-	verify(A.DEFS.size()==13 and A.DEFS.values().filter(func(d):return d.get("shop",false)).size()==6 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 13 (6 from the 마법 토큰 상점), each with a grade, effect and story")
+	verify(A.DEFS.size()==15 and A.DEFS.values().filter(func(d):return d.get("shop",false)).size()==6 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 13 (6 from the 마법 토큰 상점), each with a grade, effect and story")
 	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티팩트: granted once; unknown ids refused")
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"art",1).document))
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc.duplicate(true))

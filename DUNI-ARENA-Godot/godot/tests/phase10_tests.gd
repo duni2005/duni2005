@@ -498,6 +498,43 @@ func red_contract() -> void:
 	var r: Dictionary=t.content_action(&"event",{"choice":&"trade"})
 	var pack: ItemInstance=t.content.inventory.get_item(int(r.get("outcome",{}).get("items",[0])[0])) if r.ok else null
 	verify(r.ok and run.gold==500 and pack!=null and pack.kind==&"itemPack_ancient","거래하기: 1000 G for a 고대 아이템 꾸러미")
+## 성당: 기도한다 (up to 3 dead units at HP 60%), 봉헌한다 (500 G for 십자 팬던트), 성배를 챙긴다
+## (주인 잃은 성배) or 떠난다; an owned 아티팩트 is not offered again.
+func cathedral() -> void:
+	groups+=1
+	var t:=tower();var run: RunState=t.guild.state;var A=ArtifactCatalog
+	while t.guild.all_members().size()<5:t.guild.create_member(t.guild.all_members()[0].unit_type_id)
+	enter_event(t,&"cathedral");var room: RoomState=t.current_room()
+	verify(room.event.choices==[&"pray",&"offer",&"grail",&"leave"] and EventStory.has(&"cathedral"),"성당: 기도한다 · 봉헌한다 · 성배를 챙긴다 · 떠난다")
+	var ms: Array=t.guild.all_members()
+	verify(not t.content_action(&"event",{"choice":&"pray","members":[ms[0].member_id]}).ok,"기도한다: only dead units")
+	for m in ms.slice(0,4):m.current_hp=0
+	verify(not t.content_action(&"event",{"choice":&"pray","members":ms.slice(0,4).map(func(m):return m.member_id)}).ok,"기도한다: at most 3")
+	var r: Dictionary=t.content_action(&"event",{"choice":&"pray","members":ms.slice(0,3).map(func(m):return m.member_id)})
+	verify(r.ok and room.event.resolved and ms.slice(0,3).all(func(m):return is_equal_approx(m.current_hp,t.guild.member_stats(m).max_hp*.6)) and not ms[3].is_alive(),"기도한다: 3 units back at HP 60%")
+	for m in ms:m.current_hp=t.guild.member_max_hp(m)
+	t.return_map()
+	var node: RoomState=run.tower.map.get_room("0:5");node.room_type=RoomType.EVENT;node.event_type=&"cathedral";node.event=null
+	verify(t.select_room("0:5")==TowerNavigationPolicy.Code.OK,"a second 성당")
+	run.gold=499
+	verify(not t.content_action(&"event",{"choice":&"offer"}).ok and not A.has(run,A.CROSS_PENDANT),"봉헌한다 needs 500 G")
+	run.gold=800
+	verify(t.content_action(&"event",{"choice":&"offer"}).ok and run.gold==300 and A.has(run,A.CROSS_PENDANT) and A.grade_of(A.CROSS_PENDANT)==&"rare","봉헌한다: 500 G, 십자 팬던트 (희귀)")
+	t.return_map()
+	node=run.tower.map.get_room("0:2");node.room_type=RoomType.EVENT;node.event_type=&"cathedral";node.event=null
+	verify(t.select_room("0:2")==TowerNavigationPolicy.Code.OK and node.event.choices==[&"pray",&"grail",&"leave"],"again: 봉헌한다 is gone (십자 팬던트 is held)")
+	var before: float=t.guild.member_stats(ms[0]).healing_received
+	verify(t.content_action(&"event",{"choice":&"grail"}).ok and A.has(run,A.LOST_GRAIL),"성배를 챙긴다: 주인 잃은 성배")
+	# In battle: 성배 +10% attack, 받는 보호막 및 회복량 -15%; 팬던트 saves the first lethal blow only.
+	t.return_map();t.select_room("0:3")
+	var b: BattleManager=create_battle(t,[ms[0].member_id,ms[1].member_id])
+	var mine: Array=b.units.filter(func(u):return u.team==0 and u.alive)
+	verify(is_equal_approx(mine[0].healing_received,before*.85),"주인 잃은 성배: 받는 보호막 및 회복량 -15%")
+	run.artifacts.erase(String(A.LOST_GRAIL));var without: float=A.attack_factor(t.guild,mine);run.artifacts.append(String(A.LOST_GRAIL))
+	verify(is_equal_approx(A.attack_factor(t.guild,mine),without*1.1),"주인 잃은 성배: 공격력 +10%")
+	verify(CharacterLifecycle.intercept_lethal(mine[0],mine[0].current_hp+50) and mine[0].alive and is_equal_approx(mine[0].current_hp,mine[0].max_hp*.1) and mine[0].invincible_remaining>=2,"십자 팬던트: HP 10%, 무적 2초")
+	verify(not CharacterLifecycle.intercept_lethal(mine[1],mine[1].current_hp+50),"십자 팬던트: once a battle")
+	b.free()
 ## 내면의 거울: 직시한다 (a unit's copy + 마음의 상흔), 외면한다 (시선 회피), 부정한다
 ## (플레이어 HP -20, 대전 -15, + 거짓된 평온); an owned 아티팩트's choice is not offered again.
 func inner_mirror() -> void:
@@ -898,6 +935,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();red_contract();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();red_contract();cathedral();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

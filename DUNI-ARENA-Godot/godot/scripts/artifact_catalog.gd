@@ -2,10 +2,11 @@ class_name ArtifactCatalog
 extends RefCounted
 ## 아티팩트: kept for the whole run (RunState.artifacts). Never offered as a reward; gained only in
 ## special ways (events, tower progress, the 마법 토큰 상점 for its own ones) through grant().
-## Each has a name, a grade (일반 · 영웅 · 전설), an effect, a story line and an icon.
+## Each has a name, a grade (일반 · 희귀 · 영웅 · 전설), an effect, a story line and an icon.
+## An event's 아티팩트 comes only from that event.
 
-const GRADES: Array[StringName] = [&"common", &"epic", &"legendary"]
-const GRADE_NAMES = {&"common": "일반", &"epic": "영웅", &"legendary": "전설"}
+const GRADES: Array[StringName] = [&"common", &"rare", &"epic", &"legendary"]
+const GRADE_NAMES = {&"common": "일반", &"rare": "희귀", &"epic": "영웅", &"legendary": "전설"}
 
 const NECKLACE := &"gold_necklace"
 const SAPPHIRE := &"sapphire_ore"
@@ -24,6 +25,9 @@ const BLUE_ORB := &"blue_orb"
 const MIND_SCAR := &"mind_scar"
 const AVERTED_GAZE := &"averted_gaze"
 const FALSE_PEACE := &"false_peace"
+## 성당 only: 봉헌한다, 성배를 챙긴다.
+const CROSS_PENDANT := &"cross_pendant"
+const LOST_GRAIL := &"lost_grail"
 ## Icons are stand-ins until their art arrives.
 const DEFS = {
 	NECKLACE: {"name": "작은 금 목걸이", "grade": &"common", "icon": "warmNecklace", "floor_gold": 150, "round_gold": 300,
@@ -52,6 +56,10 @@ const DEFS = {
 		"text": "고를 수 있는 전략카드 수 -1", "flavor": "보지 않으면 없는 것이다"},
 	FALSE_PEACE: {"name": "거짓된 평온", "grade": &"epic", "icon": "artifact_false_peace", "stun": 5.5,
 		"text": "출정 가능 수 -1\n전투가 시작될 때 가장 강한 적 유닛이 기절 5.5초", "flavor": "고요는 진실을 덮을 뿐"},
+	CROSS_PENDANT: {"name": "십자 팬던트", "grade": &"rare", "icon": "artifact_cross_pendant", "hp": .1, "invincible": 2.0,
+		"text": "전투마다 처음으로 치명적인 피해를 받은 아군 유닛이 HP 10%로 부활하고 무적 2초", "flavor": "기도는 단 한 번 응답한다"},
+	LOST_GRAIL: {"name": "주인 잃은 성배", "grade": &"rare", "icon": "artifact_lost_grail", "attack": .1, "heal_in": .15,
+		"text": "모든 아군 유닛의 공격력 +10%\n받는 보호막 및 회복량 -15%", "flavor": "성배는 새 주인을 반기지 않는다"},
 }
 
 static func name_of(id: StringName) -> String:return DEFS[id].name
@@ -77,6 +85,7 @@ static func attack_factor(guild: GuildManager, units: Array) -> float:
 		var out: int = units.filter(func(v):return not v.data.type_id in CharacterCatalog.TOWER_TYPES).size()
 		var waiting: int = guild.living_members().filter(func(m):return not m.unit_type_id in CharacterCatalog.TOWER_TYPES).size() - out
 		if out > 0 and out == waiting:factor *= 1 + float(DEFS[SCALES].attack)
+	if has(run, LOST_GRAIL):factor *= 1 + float(DEFS[LOST_GRAIL].attack)
 	return factor
 
 ## 시선 회피: one strategy card fewer in a battle's loadout.
@@ -100,6 +109,10 @@ static func on_battle_start(battle) -> void:
 	for team in guilds:
 		var g: GuildManager = guilds[team]
 		if g == null:continue
+		battle.set_meta("cross_used_%d" % int(team), false)
+		if has(g.state, LOST_GRAIL):
+			for u in battle.units:
+				if u.original_team == int(team):u.healing_received *= 1 - float(DEFS[LOST_GRAIL].heal_in)
 		if has(g.state, MIND_SCAR):scar(battle, int(team))
 		if has(g.state, FALSE_PEACE):
 			var foes: Array = battle.units.filter(func(u):return u.alive and u.team != int(team) and not u.data.type_id in CharacterCatalog.SUMMON_TYPES)
@@ -111,3 +124,13 @@ static func on_battle_start(battle) -> void:
 static func after_turning(battle, team: int) -> void:
 	var g: GuildManager = side_guilds(battle).get(team)
 	if g != null and has(g.state, MIND_SCAR):scar(battle, team)
+## 십자 팬던트: the side's first lethal blow of the battle revives its unit at HP 10% with 무적 2초.
+static func cross(u) -> bool:
+	if not u.battle.full_characters_enabled or u.source_member_id.is_empty():return false
+	var g: GuildManager = side_guilds(u.battle).get(u.original_team)
+	var key: String = "cross_used_%d" % u.original_team
+	if g == null or not has(g.state, CROSS_PENDANT) or u.battle.get_meta(key, false):return false
+	u.battle.set_meta(key, true)
+	var d: Dictionary = DEFS[CROSS_PENDANT]
+	u.current_hp = maxf(1, u.max_hp * float(d.hp));u.invincible_remaining = maxf(u.invincible_remaining, float(d.invincible))
+	u.battle.emit_combat_event(&"artifact_cross", u.position, {"actor_id": u.battle_id});return true

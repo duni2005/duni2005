@@ -485,7 +485,7 @@ func render_rest() -> void:
 	TutorialTargets.add("rest_heal_option",heal)
 	var revive:=_choice(grid,"Revival","사망 유닛 부활","최대 %d명 · HP %d%%"%[content.rest_revive_limit(),roundi(content.rest_revive_hp()*100)],"revive",_show_revive.bind(&"rest"))
 	revive.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
-func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_mode==&"rest" else 1
+func _pick_limit() -> int:return controller.content.rest_revive_limit() if pick_mode==&"rest" else TowerContentService.CATHEDRAL_REVIVE_LIMIT if pick_mode==&"cathedral" else 1
 func _show_revive(mode: StringName=&"rest") -> void:
 	pick_mode=mode;selecting_revive=true;revive_selection.clear()
 	var witch: bool=mode in WITCH_PICKS
@@ -497,6 +497,7 @@ func _show_revive(mode: StringName=&"rest") -> void:
 	revive_dialog.popup_centered(Vector2i(mini(520,int(get_viewport_rect().size.x)-32),300))
 func _confirm_revive() -> void:
 	if pick_mode==&"rest":_action(&"rest",{"choice":&"revive","members":revive_selection.duplicate()})
+	elif pick_mode==&"cathedral" and not revive_selection.is_empty():_action(&"event",{"choice":&"pray","members":revive_selection.duplicate()})
 	elif pick_mode==&"contract" and not revive_selection.is_empty():_action(&"event",{"choice":&"sign","member_id":revive_selection[0]})
 	elif pick_mode==&"mirror" and not revive_selection.is_empty():_action(&"event",{"choice":&"face","member_id":revive_selection[0]})
 	elif pick_mode==&"altar" and not revive_selection.is_empty():_action(&"altar",{"choice":&"climb","member_id":revive_selection[0]})
@@ -516,7 +517,7 @@ func _refresh_revive() -> void:
 			continue
 		if member.is_alive():continue
 		var maximum: float=controller.guild.member_max_hp(member)
-		var hp: float=maximum*.2*controller.guild.member_stats(member).healing_received
+		var hp: float=roundf(maximum*(TowerContentService.CATHEDRAL_REVIVE_HP if pick_mode==&"cathedral" else .2)*controller.guild.member_stats(member).healing_received)
 		var c:=ArenaCard.new();c.name=member.member_id;c.card_type="revival_member";c.type_id=member.unit_type_id;c.title=controller.guild.definition(member.unit_type_id).display_name;c.stats_summary="Lv.%d"%member.level;c.description="HP %s / %s"%[ArenaUI.number(hp),ArenaUI.number(maximum)];c.custom_minimum_size=Vector2(108,156);c.show_member(controller.guild,member);c.selected=member.member_id in revive_selection;c.disabled=_pick_limit()>1 and revive_selection.size()>=_pick_limit() and not c.selected;ArenaUI.bind(c,_toggle_revive.bind(member.member_id));revival_units.add_child(c)
 	revival_count.text="%d / %d명 선택"%[revive_selection.size(),_pick_limit()];revive_confirm.disabled=revive_selection.is_empty()
 func _toggle_revive(id: String) -> void:
@@ -586,6 +587,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"arena":render_arena(node);return
 	if node.event_type==&"innerMirror":render_mirror(node);return
 	if node.event_type==&"redContract":render_contract(node);return
+	if node.event_type==&"cathedral":render_cathedral(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -616,6 +618,37 @@ func render_contract(node: RoomState) -> void:
 	var trade: ArenaCard=_choice(grid,"trade","거래하기","고대 아이템 꾸러미",String(TowerContentService.CONTRACT_PACK),_action.bind(&"event",{"choice":&"trade"}),"%s G"%ArenaUI.grouped(price))
 	trade.disabled=controller.guild.state.gold<price
 	_choice(grid,"leave","떠난다","아무것도 하지 않는다","boots",_action.bind(&"event",{"choice":&"leave"}))
+## 성당: 기도한다 (dead units, picked in the unit dialog), 봉헌한다 (골드 for 십자 팬던트), 성배를
+## 챙긴다 (주인 잃은 성배) or 떠난다; then the result page.
+const CATHEDRAL_CHOICES: Dictionary = {&"offer": "봉헌한다", &"grail": "성배를 챙긴다"}
+func render_cathedral(node: RoomState) -> void:
+	var e: EventState=node.event;var price: int=TowerContentService.CATHEDRAL_GOLD
+	if e.resolved:
+		var o: Dictionary=e.outcome
+		if o.get("choice")==&"pray":
+			var types: Array[int]=[]
+			for id in o.get("revived",[]):
+				var m: GuildMemberState=controller.guild.get_member(id)
+				if m!=null:types.append(m.unit_type_id)
+			_result("revive","기도","따스한 빛이 쓰러진 동료들을 감싸자, 그들이 다시 눈을 떴습니다.",Color("fff1b8"),["%d명 부활 · HP %d%%"%[types.size(),roundi(TowerContentService.CATHEDRAL_REVIVE_HP*100)]],types)
+			return
+		var id: StringName=StringName(o.get("artifact",""))
+		if not ArtifactCatalog.DEFS.has(id):_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[]);return
+		var chips: Array=["아티팩트 %s 획득"%ArtifactCatalog.name_of(id)]
+		if o.has("gold_spent"):chips.append("-%s G"%ArenaUI.grouped(int(o.gold_spent)))
+		var text: String="봉헌함에 금화를 바치자, 빛나는 십자 팬던트가 손에 내려앉았습니다." if o.choice==&"offer" else "성배를 집어 들자 힘이 차올랐지만, 어딘가 차가운 기운이 스며들었습니다."
+		_result(String(ArtifactCatalog.DEFS[id].icon),ArtifactCatalog.name_of(id),text,ArtifactCatalog.color_of(id),chips)
+		return
+	var grid: GridContainer=_event_choices(e.choices.size())
+	for choice in e.choices:
+		if choice==&"pray":
+			var pray: ArenaCard=_choice(grid,"pray","기도한다","사망 유닛 최대 %d명 · HP %d%%"%[TowerContentService.CATHEDRAL_REVIVE_LIMIT,roundi(TowerContentService.CATHEDRAL_REVIVE_HP*100)],"revive",_show_revive.bind(&"cathedral"))
+			pray.disabled=controller.guild.all_members().all(func(m):return m.is_alive())
+		elif choice==&"leave":_choice(grid,"leave","떠난다","아무것도 하지 않는다","boots",_action.bind(&"event",{"choice":&"leave"}))
+		else:
+			var artifact: StringName=TowerContentService.CATHEDRAL_ARTIFACTS[choice]
+			var card: ArenaCard=_choice(grid,String(choice),CATHEDRAL_CHOICES[choice],ArtifactCatalog.name_of(artifact),String(ArtifactCatalog.DEFS[artifact].icon),_action.bind(&"event",{"choice":choice}),"%s G"%ArenaUI.grouped(price) if choice==&"offer" else "")
+			if choice==&"offer":card.disabled=controller.guild.state.gold<price
 ## 내면의 거울: 직시한다 (a unit's copy, picked in the unit dialog), 외면한다 or 부정한다, each with
 ## its 아티팩트; then the result page.
 const MIRROR_CHOICES: Dictionary = {
@@ -925,7 +958,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"event" and outcome.get("choice")==&"watch":event.merge({"title":"관중석","icon":"arena","detail":"-%s G"%ArenaUI.grouped(ArenaRules.SEAT_GOLD)})
 	elif action==&"event" and outcome.get("choice")==&"fight":return
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
-	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer",&"innerMirror",&"redContract"]:return
+	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer",&"innerMirror",&"redContract",&"cathedral"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)

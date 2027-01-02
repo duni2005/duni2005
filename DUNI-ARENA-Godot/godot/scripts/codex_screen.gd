@@ -29,6 +29,7 @@ const EVENTS = [
 	["altar","altar","제단","유닛 1명을 제단에 올려 힘을 받는다. 성공하면 레벨 +1 (확률 95% → 80% → 65% … 최소 5%), 실패하면 레벨 -5와 제단의 저주(받는 피해 +10%, 영구)."],
 	["arena","arena","투기장","골드 600을 내고 관중석에 앉아 나가거나, 유닛 1명으로 그 층보다 훨씬 강한 엘리트 1명과 싸운다. 이기면 층(대전은 라운드)에 따라 골드를 얻는다. 후퇴할 수 없고, 이기든 지든 방이 끝난다."],
 	["redContract","redContract","붉은 계약서","계약하기: 유닛 1명에게 붉은 계약(고대 아이템 4개까지 장착, 고대가 아닌 아이템 1개당 받는 피해 +15%, 승급해도 남음). 거래하기: 골드 1000으로 고대 아이템 꾸러미. 떠나도 된다."],
+	["cathedral","cathedral","성당","기도한다: 사망 유닛 최대 3명이 HP 60%로 부활. 봉헌한다: 골드 500으로 십자 팬던트(전투마다 처음으로 치명적인 피해를 받은 아군이 HP 10%로 부활하고 무적 2초). 성배를 챙긴다: 주인 잃은 성배(아군 공격력 +10%, 받는 보호막 및 회복량 -15%). 떠나도 된다."],
 	["innerMirror","innerMirror","내면의 거울","셋 중 하나. 직시한다: 유닛 1명의 복사본과 마음의 상흔(전투 시작 · 터닝포인트가 끝날 때 아군 최대 HP 5% 피해). 외면한다: 시선 회피(전략카드 수 -1). 부정한다: 플레이어 HP -20(대전 -15)과 거짓된 평온(출정 -1, 전투 시작 때 가장 강한 적 기절 5.5초)."],
 	["astrologer","astrologer","점성술사의 방","토큰 8개로 무작위 특성 전략카드 4장 중 1장을 사거나, 점을 봐서 아티팩트 푸른 구(유닛이 승급할 때마다 골드 1000, 대전 1200)를 얻는다."]]
 ## Damage tags: [key, icon, description].
@@ -77,7 +78,7 @@ var icon_synergy: StringName = &""
 ## What the detail panel's 상세 정보 button opens (unit sheet, synergy sheet); empty: hidden.
 var detail_open: Callable = Callable()
 ## Event rooms the 체험하기 button opens in a test run.
-const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut", "altar", "astrologer", "innerMirror", "redContract"]
+const TRIAL_EVENTS = ["hotSpring", "supply", "prediction", "tokenShop", "blacksmith", "mangoSapling", "gambler", "abandonedShop", "mushroom", "witchHut", "altar", "astrologer", "innerMirror", "redContract", "cathedral"]
 var trial_screen: TowerContentScreen
 
 func _ready() -> void:
