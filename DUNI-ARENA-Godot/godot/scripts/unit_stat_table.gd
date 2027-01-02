@@ -131,6 +131,7 @@ const STATS = {
 	"chansol":[&"physical", 70, 12, 8, 34, 10],
 	"radish":[&"physical", 80, 10, 5, 26, 10],
 	"powder":[&"magic", 30, 0, 15, 10, 40],
+	"nebula_keeper":[&"magic", 75, 0, 20, 20, 24],
 }
 
 const DAMAGE = {
@@ -441,6 +442,9 @@ const DAMAGE = {
 		&"basic":[&"basic", &"magic", 8, 0.7, [&"wind", &"projectile"], "수리 깃 (보호막에 2배)"],
 		&"recall":[&"ultimate", &"magic", 8, 0.15, [&"projectile"], "월광 폭풍 (돌아오는 깃털)"],
 		&"storm":[&"ultimate", &"magic", 21, 0.35, [&"projectile"], "월광 폭풍 (황금 깃털, 5 + 월광 1당 2발 + 행운 5당 2발)"]},
+	"nebula_keeper":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "성운 주먹 (3번째마다 소용돌이)"],
+		&"nebula":[&"basic", &"magic", 4, 0.3, [&"dot", &"area", &"vortex"], "성운 소용돌이 (2.5초 · 0.5초마다)"]},
 	"radish":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"area"], "파고들기 (맞은 적 도발 3초)"]},
 	"chansol":{

@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==99 and CharacterCatalog.playable().size()==84,"99 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==100 and CharacterCatalog.playable().size()==85,"100 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==99,"all 99 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==100,"all 100 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==84,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==85,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3090,6 +3090,35 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.POWDER)=="전설" and UnitRole.of(CharacterCatalog.POWDER)==UnitRole.MD and [SynergyCatalog.WATCHER,SynergyCatalog.COMPANION,SynergyCatalog.ULTIMATE].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.POWDER)),"파우더: 전설 · 감시자 · 동료 · 궁극의 힘, 마법 딜러")
 	verify(not CharacterCatalog.POWDER in WeaponDrop.HOLDERS and not CharacterCatalog.POWDER in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/98.png"),"파우더 holds no weapon; its icon is in place")
 	pb.queue_free()
+	# 성운지기 (0.116.255): 성운의 표식 on the nearest ally (받는 보호막 및 회복량 +(5 + 마법 피해 15%)%), moved
+	# to the 성운지기 when the bearer falls; every 3rd punch leaves a 2.5 s vortex; 성운의 힘 shields the bearer.
+	var nbk:=duel(tree,[[CharacterCatalog.NEBULA_KEEPER,0,Vector2(200,400)],[0,0,Vector2(260,420)],[0,0,Vector2(420,250)],[0,1,Vector2(700,400)]]);nbk.started=true
+	var nk: BattleUnit=nbk.units[0];var nnear: BattleUnit=nbk.units[1];var nfoe: BattleUnit=nbk.units[3]
+	for v in nbk.units:v.stun_remaining=99;v.max_hp=9999;v.current_hp=9999;v.ultimate_gauge=0
+	var nheal0: float=nnear.healing_received;var nself0: float=nk.healing_received;var nbonus: float=NebulaKeeperAbility.mark_bonus(nk)
+	nk.ability.tick(nk,.016)
+	verify(NebulaKeeperAbility.bearer(nk)==nnear and is_equal_approx(nnear.healing_received,nheal0+nbonus) and is_equal_approx(nbonus,(5+.15*UnitStatTable.damage_stat(nk,&"magic"))/100),"성운의 표식: the nearest ally, 받는 보호막 및 회복량 +(5 + 마법 피해 15%)%")
+	nbk.ultimate_actor=nk;nk.ability.release_ultimate(nk,{},.016);nbk.ultimate_actor=null
+	verify(nnear.shield_hp>0 and is_equal_approx(nnear.shield_remaining,NebulaKeeperAbility.SHIELD_TIME) and is_equal_approx(nnear.shield_hp,CharacterAbility.shield_gain(nnear,NebulaKeeperAbility.shield_amount(nk),nk)),"성운의 힘: a 5 s shield on the marked ally")
+	nnear.alive=false;nk.ability.tick(nk,.016)
+	verify(NebulaKeeperAbility.bearer(nk)==nk and is_equal_approx(nk.healing_received,nself0+nbonus),"…the fallen bearer's mark goes to the 성운지기")
+	for i in range(3):
+		var na:=AttackInstance.new();na.attack_id=9000+i;na.metadata["dmg"]=&"basic"
+		nk.ability.melee_hit(nk,na,nfoe,null)
+		if i==1:
+			nk.ability.melee_hit(nk,na,nfoe,null)
+			verify(nbk.zones.entries.filter(func(z):return z.kind=="nebula").is_empty(),"성운 주먹: one punch counts once, no vortex before the 3rd")
+	var nzone: Array=nbk.zones.entries.filter(func(z):return z.kind=="nebula")
+	verify(nzone.size()==1 and is_equal_approx(float(nzone[0].life),NebulaKeeperAbility.VORTEX_TIME) and CharacterPersistence.vector(nzone[0].point).distance_to(nfoe.position)<1,"…the 3rd punch leaves a 2.5 s vortex where it struck")
+	for i in range(40):nbk.simulate(1.0/60)
+	verify(nfoe.current_hp<9999,"…the vortex hurts the enemy standing in it")
+	for i in range(150):nbk.simulate(1.0/60)
+	verify(nbk.zones.entries.filter(func(z):return z.kind=="nebula").is_empty(),"…and fades after 2.5 s")
+	var nbs: Dictionary=UnitStatTable.spec(CharacterCatalog.NEBULA_KEEPER,&"basic");var nvs: Dictionary=UnitStatTable.spec(CharacterCatalog.NEBULA_KEEPER,&"nebula")
+	verify(nbs.kind==&"physical" and &"melee" in nbs.tags and nvs.kind==&"magic" and [&"dot",&"area",&"vortex"].all(func(x):return x in nvs.tags),"성운 주먹 physical · melee; 소용돌이 magic · dot · area · vortex")
+	verify(UnitRarity.label(CharacterCatalog.NEBULA_KEEPER)=="일반" and UnitRole.of(CharacterCatalog.NEBULA_KEEPER)==UnitRole.MT and [SynergyCatalog.SINGULARITY,SynergyCatalog.GUARD].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.NEBULA_KEEPER)),"성운지기: 일반 · 마법 탱커 · 특이점 · 수호")
+	verify(not CharacterCatalog.NEBULA_KEEPER in WeaponDrop.HOLDERS and not CharacterCatalog.NEBULA_KEEPER in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/99.png"),"성운지기 holds no weapon; its icon is in place")
+	nbk.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -3196,7 +3225,7 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(SynergyCatalog.flat_points(mage,ult_spec).x==130 and bolt_type!=20,"궁극의 힘 6: ultimate +130 for other allies")
 	# 수호: 5 s shields (50 / 70 at 2), and 신성한 수호 +5% damage while a shield holds.
 	var gd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.GUARD]
-	verify(gd.units==[55] and gd.ally==[50,90,190] and gd.own==[70,130,290] and SynergyCatalog.GUARD in SynergyCatalog.of(55),"수호: 승려, shields 50 / 90 / 190, 수호 units 70 / 130 / 290")
+	verify(gd.units==[55,99] and gd.ally==[50,90,190] and gd.own==[70,130,290] and SynergyCatalog.GUARD in SynergyCatalog.of(55),"수호: 승려, shields 50 / 90 / 190, 수호 units 70 / 130 / 290")
 	g.synergy_tiers[0]={SynergyCatalog.GUARD:1};var before_shield: float=mage.shield_hp;mage.shield_hp=0
 	var unshielded: float=SynergyCatalog.damage_factor(mage,{"tags":[],"skill":&"basic"})
 	SynergyCatalog.guard_shields(g,0)

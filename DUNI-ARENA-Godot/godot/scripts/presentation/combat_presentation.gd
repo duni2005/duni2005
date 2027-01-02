@@ -6,7 +6,7 @@ const MAX_NUMBERS=40
 const FLAMETHROWER=preload("res://scripts/abilities/flamethrower_ability.gd")
 const FROST=preload("res://scripts/abilities/frost_ability.gd")
 const GOLEM=preload("res://scripts/abilities/golem_ability.gd")
-const ZONE_COLORS={"blackhole":Color("a878f5"),"tankFire":Color("ff934f"),"ring":Color("ffd68a"),"healing":Color("6de3ad"),"holy":Color("ffeeb3"),"cosmic":Color("80b1ff"),"galaxy":Color("a0a1ff"),"discharge":Color("b8e7ff"),"griffinStorm":Color("9ff0d8")}
+const ZONE_COLORS={"blackhole":Color("a878f5"),"tankFire":Color("ff934f"),"ring":Color("ffd68a"),"healing":Color("6de3ad"),"holy":Color("ffeeb3"),"cosmic":Color("80b1ff"),"galaxy":Color("a0a1ff"),"discharge":Color("b8e7ff"),"griffinStorm":Color("9ff0d8"),"nebula":Color("b79cff")}
 ## A 시련 acted (TrialFx.ping): its wallet icon flashes.
 signal trial_pinged(id: StringName)
 var board: DeploymentBoard
@@ -1509,6 +1509,20 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
 				"hollywood_release":
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"nebula_vortex":
+					# 성운 소용돌이: the nebula swirls open where the third punch landed.
+					var vr: float=float(e.metadata.get("radius",90))
+					add_effect("slime_ring",e.point,Color("9b7bff"),vr,.45)
+					particles.burst(e.point,Color("c9b6ff"),14,vr*1.6,0,"twinkle",true);particles.burst(e.point,Color("7f5cff"),10,vr*1.2,0,"mote",true)
+				"nebula_mark","nebula_shield":
+					# 성운의 표식 moves to a new ally / 성운의 힘 shields the bearer.
+					var nt=null
+					for v in battle.units:
+						if v.battle_id==int(e.metadata.get("target_id",-1)):nt=v
+					if nt!=null:
+						var shield: bool=kind=="nebula_shield"
+						add_effect("shield_hit" if shield else "slime_ring",nt.position,Color("b79cff"),48 if shield else 60,.5)
+						particles.burst(nt.position,Color("e6dcff"),12 if shield else 8,140,-PI*.5,"twinkle",false)
 				"monk_blessing":
 					# 업화의 가호: a ring of flame bursts out; every guarded ally flares gold.
 					var mr: float=float(e.metadata.get("radius",170))
@@ -1808,6 +1822,17 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
+	# 성운의 표식: a soft violet halo and three small stars circling the marked ally.
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or u.data.type_id!=CharacterCatalog.NEBULA_KEEPER:continue
+		var nb=NebulaKeeperAbility.bearer(u)
+		if nb==null or not nb.alive:continue
+		var nr: float=30*nb.combat_scale()
+		VfxArt.glow(self,nb.position,nr*1.6,Color("8a6cff"),.2+.06*sin(real_age*3))
+		VfxArt.ellipse(self,nb.position+Vector2(0,nr*.7),nr,.35,Color("c9b6ff",.5),1.5)
+		for i in range(3):
+			var na: float=real_age*1.6+i*TAU/3
+			VfxArt.star(self,nb.position+Vector2(cos(na)*nr,sin(na)*nr*.35+nr*.7),3.5,Color("e6dcff"),.75,na)
 	# 칼날의 저주: blades circling the cursed scout.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or u.data.type_id!=CharacterCatalog.FALLEN_SCOUT or not FallenScoutAbility.cursed(u):continue

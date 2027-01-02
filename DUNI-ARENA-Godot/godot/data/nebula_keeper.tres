@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("2")
+kind = 0
+windup = 0.5
+active = 0.2
+recovery = 0.34
+reach = 110
+cone = 1.4
+impulse = 300
+
+[resource]
+script = ExtResource("1")
+type_id = 99
+display_name = "성운지기"
+base_gold_cost = 140
+max_hp = 200
+attack = 17
+defense_power = 36
+move_speed = 86
+attack_range = 70
+attack_interval = 1.6
+critical_chance = 0.08
+tags = PackedStringArray("일반", "호위형")
+emoji = "🌌"
+ultimate_windup = 0.6
+attack_profile = SubResource("Attack")
+recruit_tokens = 1

@@ -166,6 +166,9 @@ func advance(battle,dt: float) -> void:
 			for actor in battle.units:
 				if not actor.alive or point.distance_to(actor.position)>float(z.radius):continue
 				if z.kind=="healing" and actor.team==u.team:CharacterAbility.restore_hp(actor,1.75 if actor==u else 2.5,u)
+				elif z.kind=="nebula" and actor.team!=u.team and actor.invincible_remaining<=0:
+					# 성운 소용돌이 (성운지기): magic damage over time in the vortex its third punch leaves.
+					battle.damage_resolver.resolve(u,actor,float(z.damage),{"dmg":&"nebula","critical":false,"impulse":0,"attack_origin":point,"visible_hazard":true,"attack_token":"%s%s%d"%[z.source,z.kind,int(z.area_id)]})
 				elif z.kind=="griffinStorm" and actor.team!=u.team:
 					battle.damage_resolver.resolve(u,actor,float(z.damage),{"dmg":&"basic","critical":false,"impulse":0,"attack_origin":point,"visible_hazard":true,"attack_token":"%s%s%d"%[z.source,z.kind,int(z.area_id)]})
 				elif z.kind=="galaxy" and actor.actor_id()==str(z.get("target","")):
