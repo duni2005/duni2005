@@ -132,6 +132,7 @@ const STATS = {
 	"radish":[&"physical", 80, 10, 5, 26, 10],
 	"powder":[&"magic", 30, 0, 15, 10, 40],
 	"nebula_keeper":[&"magic", 75, 0, 20, 20, 24],
+	"count":[&"magic", 40, 5, 15, 26, 34],
 }
 
 const DAMAGE = {
@@ -442,6 +443,11 @@ const DAMAGE = {
 		&"basic":[&"basic", &"magic", 8, 0.7, [&"wind", &"projectile"], "수리 깃 (보호막에 2배)"],
 		&"recall":[&"ultimate", &"magic", 8, 0.15, [&"projectile"], "월광 폭풍 (돌아오는 깃털)"],
 		&"storm":[&"ultimate", &"magic", 21, 0.35, [&"projectile"], "월광 폭풍 (황금 깃털, 5 + 월광 1당 2발 + 행운 5당 2발)"]},
+	"count":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee", &"bleed"], "흡혈 (4번째: 상처 5초 · 피해 40% 회복)"],
+		&"feast":[&"ultimate", &"magic", 3, 0.3, [&"area", &"dot"], "만찬의 시간 (6초, 1초마다 ÷ 공격속도)"],
+		&"slam":[&"ultimate", &"magic", 15, 0.8, [&"area", &"bleed"], "진홍빛 선혈 (기본)"],
+		&"blood":[&"ultimate", &"magic", 3, 0.08, [&"area", &"bleed"], "진홍빛 선혈 (선혈 1당)"]},
 	"nebula_keeper":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "성운 주먹 (3번째마다 소용돌이)"],
 		&"nebula":[&"basic", &"magic", 4, 0.3, [&"dot", &"area", &"vortex"], "성운 소용돌이 (2.5초 · 0.5초마다)"]},

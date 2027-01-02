@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==100 and CharacterCatalog.playable().size()==85,"100 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==101 and CharacterCatalog.playable().size()==86,"101 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==100,"all 100 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==101,"all 101 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==85,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==86,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3119,6 +3119,41 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.NEBULA_KEEPER)=="일반" and UnitRole.of(CharacterCatalog.NEBULA_KEEPER)==UnitRole.MT and [SynergyCatalog.SINGULARITY,SynergyCatalog.GUARD].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.NEBULA_KEEPER)),"성운지기: 일반 · 마법 탱커 · 특이점 · 수호")
 	verify(not CharacterCatalog.NEBULA_KEEPER in WeaponDrop.HOLDERS and not CharacterCatalog.NEBULA_KEEPER in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/99.png"),"성운지기 holds no weapon; its icon is in place")
 	nbk.queue_free()
+	# 백작 (0.116.256): every 4th bite leaves 상처 5 s and heals 40% of the damage; 만찬의 시간 drains every
+	# enemy in range each second (÷ attack speed) for 선혈, then the orb is slammed down.
+	var ct_cb:=duel(tree,[[CharacterCatalog.COUNT,0,Vector2(300,400)],[0,1,Vector2(380,400)],[0,1,Vector2(420,480)],[0,1,Vector2(900,400)]]);ct_cb.started=true
+	var ct_ck: BattleUnit=ct_cb.units[0];var ct_cfoe: BattleUnit=ct_cb.units[1]
+	for v in ct_cb.units:v.stun_remaining=99;v.max_hp=9999;v.current_hp=9999;v.ultimate_gauge=0;v.defense_cooldown=99;v.parry_cooldown=99;v.evade_remaining=0
+	ct_ck.current_hp=100;var ct_hp0: float=ct_ck.current_hp
+	for i in range(4):
+		var ct_ca:=AttackInstance.new();ct_ca.attack_id=9100+i;ct_ca.metadata["dmg"]=&"basic"
+		var ct_co:=DamageOutcome.new();ct_co.hp_damage=50
+		ct_ck.ability.melee_hit(ct_ck,ct_ca,ct_cfoe,ct_co)
+		if i==2:verify(ct_cfoe.state_value("bleedTime")<=0 and ct_ck.current_hp==ct_hp0,"흡혈: nothing extra before the 4th bite")
+	verify(is_equal_approx(ct_cfoe.state_value("bleedTime"),CountAbility.WOUND_TIME) and ct_cfoe.state_value("bleedPer")>0 and ct_ck.current_hp>ct_hp0,"…the 4th bite leaves 상처 5 s and heals the 백작")
+	verify(is_equal_approx(ct_ck.current_hp-ct_hp0,50*CountAbility.DRAIN*ct_ck.healing_power*ct_ck.healing_received),"…by 40% of the damage")
+	var ct_cbs: Dictionary=UnitStatTable.spec(CharacterCatalog.COUNT,&"basic");var ct_css: Dictionary=UnitStatTable.spec(CharacterCatalog.COUNT,&"slam")
+	verify(ct_cbs.kind==&"physical" and [&"melee",&"bleed"].all(func(x):return x in ct_cbs.tags) and ct_css.kind==&"magic" and [&"area",&"bleed"].all(func(x):return x in ct_css.tags),"흡혈 physical · melee · bleed; 진홍빛 선혈 magic · bleed · area")
+	ct_cfoe.set_state("bleedTime",0.0);ct_cfoe.set_state("bleedPer",0.0)
+	ct_cb.ultimate_actor=ct_ck;ct_ck.ability.release_ultimate(ct_ck,{},.016);ct_cb.ultimate_actor=null
+	verify(CountAbility.feasting(ct_ck) and CountAbility.blood(ct_ck)==0,"진홍빛 선혈: 6 s of 만찬의 시간")
+	var ct_chp: Array=ct_cb.units.map(func(v):return v.current_hp)
+	for i in range(65):ct_ck.ability.tick(ct_ck,1.0/60)
+	verify(CountAbility.blood(ct_ck)==2 and ct_cb.units[1].current_hp<ct_chp[1] and ct_cb.units[2].current_hp<ct_chp[2] and ct_cb.units[3].current_hp==ct_chp[3],"…each second it drains every enemy in range: 선혈 +1 each (not the far one)")
+	var ct_cspeed: float=ct_ck.combat_stats.attack_speed;ct_ck.combat_stats.attack_speed=ct_cspeed*2
+	for i in range(62):ct_ck.ability.tick(ct_ck,1.0/60)
+	verify(CountAbility.blood(ct_ck)==6,"…twice the attack speed drains twice as often")
+	ct_ck.combat_stats.attack_speed=ct_cspeed
+	var ct_cdmg: float=CountAbility.slam_damage(ct_ck);var ct_crad: float=CountAbility.slam_radius(ct_ck)
+	verify(is_equal_approx(ct_cdmg,UnitStatTable.raw(ct_ck,&"slam")+6*UnitStatTable.raw(ct_ck,&"blood")) and ct_crad>CountAbility.SLAM_RADIUS*ct_ck.combat_scale(),"…선혈 makes the slam hit harder and wider")
+	var ct_cfar: float=ct_cb.units[3].current_hp;var ct_cnear: float=ct_cb.units[1].current_hp
+	for i in range(60*5):
+		if not CountAbility.feasting(ct_ck):break
+		ct_ck.ability.tick(ct_ck,1.0/60)
+	verify(not CountAbility.feasting(ct_ck) and CountAbility.blood(ct_ck)==0 and ct_cb.units[1].current_hp<ct_cnear and ct_cb.units[3].current_hp==ct_cfar,"…when the feast ends the orb is slammed down on the enemies around it")
+	verify(UnitRarity.label(CharacterCatalog.COUNT)=="영웅" and UnitRole.of(CharacterCatalog.COUNT)==UnitRole.MW and [SynergyCatalog.WATCHER,SynergyCatalog.ULTIMATE,SynergyCatalog.RED].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.COUNT)),"백작: 영웅 · 마법 전사 · 감시자 · 궁극의 힘 · 붉은 힘")
+	verify(not CharacterCatalog.COUNT in WeaponDrop.HOLDERS and not CharacterCatalog.COUNT in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/100.png"),"백작 holds no weapon; its icon is in place")
+	ct_cb.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -3218,7 +3253,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var ud: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.ULTIMATE]
 	var saved_tiers: Dictionary=g.synergy_tiers[0].duplicate()
 	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:1};var mage: BattleUnit=g.units[0];var bolt_type: int=mage.data.type_id
-	verify(ud.units==[20,98] and ud.steps==[2,4,6] and SynergyCatalog.ULTIMATE in SynergyCatalog.of(20),"궁극의 힘: 번개 마법사 · 파우더, steps 2 / 4 / 6")
+	verify(ud.units==[20,98,100] and ud.steps==[2,4,6] and SynergyCatalog.ULTIMATE in SynergyCatalog.of(20),"궁극의 힘: 번개 마법사 · 파우더, steps 2 / 4 / 6")
 	var ult_spec: Dictionary={"tags":[],"kind":&"magic","skill":&"ultimate"}
 	verify(SynergyCatalog.flat_points(mage,ult_spec).x==15 and SynergyCatalog.flat_points(mage,{"tags":[],"kind":&"magic","skill":&"basic"}).x==0,"궁극의 힘 2: every ally's ultimate +15, not its basic attack")
 	g.synergy_tiers[0]={SynergyCatalog.ULTIMATE:3}

@@ -358,9 +358,7 @@ static func field(c: CanvasItem,z: Dictionary,time: float,color: Color) -> void:
 	elif kind=="nebula":
 		# 성운 소용돌이: violet dust spiralling in, a few stars drawn toward a soft bright core.
 		glow(c,p,r,color,.22*fade);glow(c,p,r*.35,Color("efe6ff"),.3*fade)
-		for i in range(5):
-			var a: float=time*2.4+i*TAU/5
-			c.draw_arc(p,r*(.3+.13*(i%3)),a,a+1.6,18,Color(Color("cbb8ff"),.5*fade),2,VfxArt.aa)
+		for i in range(3):quad(c,SMOKE,p,Vector2.ONE*r*(.55+.18*i),time*(1.8-.4*i)+i*2.1,Color(Color("9b7bff"),.3*fade))
 		for i in range(10):
 			var t: float=fposmod(time*.7+i*.1,1.0);var a: float=i*2.39+time*2+t*2.2
 			star(c,p+Vector2.from_angle(a)*r*(.92-t*.7),1.5+2.5*t,Color("e6dcff"),sin(t*PI)*.8*fade,a)

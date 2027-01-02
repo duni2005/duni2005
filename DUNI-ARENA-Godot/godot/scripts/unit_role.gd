@@ -40,7 +40,7 @@ const OF = {
 	45: MD, 46: PW, 47: PD, 48: PW, 49: PW, 50: MW, 51: PA, 52: PA, 53: PT, 54: PD, 55: PT, 56: MT, 57: PT, 58: PW, 59: PA,
 	60: PW, 61: MW, 62: MW, 63: MA, 64: PT, 65: MW, 66: MT, 67: MW, 68: MD, 69: MT, 70: PW, 71: PD, 72: PW, 73: PA, 74: MD,
 	75: PD, 76: PD, 77: PT, 78: PD, 79: MD, 80: MD, 81: PT, 82: PT, 83: MW, 84: MD, 85: PA, 86: SU, 87: PD, 88: MA, 89: MD,
-	90: PT, 91: MD, 92: MD, 93: SU, 94: MW, 95: MD, 96: PT, 97: PT, 98: MD, 99: MT,
+	90: PT, 91: MD, 92: MD, 93: SU, 94: MW, 95: MD, 96: PT, 97: PT, 98: MD, 99: MT, 100: MW,
 }
 
 static func of(type_id: int) -> StringName:return OF.get(type_id, PW)
