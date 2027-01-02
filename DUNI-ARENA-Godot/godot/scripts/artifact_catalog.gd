@@ -18,6 +18,8 @@ const HOMECOMING := &"homecoming"
 const EVOLUTION := &"evolution"
 const ACHIEVEMENT := &"achievement"
 const FINALE := &"finale"
+## 점성술사의 방 only (점을 보기).
+const BLUE_ORB := &"blue_orb"
 ## Icons are stand-ins until their art arrives.
 const DEFS = {
 	NECKLACE: {"name": "작은 금 목걸이", "grade": &"common", "icon": "warmNecklace", "floor_gold": 150, "round_gold": 300,
@@ -38,6 +40,8 @@ const DEFS = {
 		"text": "다음 층에 들어갈 때마다 가진 마법 토큰 10개당 마법 토큰 +1\n대전: 다음 라운드가 시작될 때마다 가진 마법 토큰 10개당 마법 토큰 +2", "flavor": "쌓은 만큼 돌아온다"},
 	FINALE: {"name": "결말", "grade": &"legendary", "icon": "gold", "shop": true, "level": 4, "price": 60, "gold": 700,
 		"text": "마법 토큰을 10개 쓸 때마다 골드 +700", "flavor": "모든 이야기의 끝에는 보상이"},
+	BLUE_ORB: {"name": "푸른 구", "grade": &"epic", "icon": "artifact_blue_orb", "gold": 1000, "pvp_gold": 1200,
+		"text": "유닛이 승급할 때마다 골드 1000을 얻습니다.\n대전: 유닛이 승급할 때마다 골드 1200을 얻습니다.", "flavor": "구슬 속 별들이 그대의 성장을 비춘다"},
 }
 
 static func name_of(id: StringName) -> String:return DEFS[id].name

@@ -468,6 +468,33 @@ func witch_hut() -> void:
 	verify(is_equal_approx(stats.damage_taken,1.3),"받는 피해 on the battle stats")
 ## 제단: climb with a unit, take the power while it succeeds (95, 80, 65 … at least 5%); a failure
 ## takes 5 levels (below Lv.0 too) and lays 제단의 저주; 내려오기 / 떠나기 leave at once.
+## 점성술사의 방: 구매 pays 8 tokens, then one of 4 특성 cards not held is taken; 점을 보기 gives 푸른 구
+## (승급: +1000 G, 대전 +1200), offered only while the run lacks it.
+func astrologer() -> void:
+	groups+=1
+	var t:=TowerController.new();t.new_run(5,73);var run: RunState=t.guild.state
+	run.strategy_cards.clear();run.give_strategy_card(&"the_fool");run.tokens=10
+	enter_event(t,&"astrologer");var e: EventState=t.current_room().event
+	var cards: Array=e.choices.filter(func(c):return String(c).begins_with("card:"))
+	verify(cards.size()==4 and &"fortune" in e.choices and &"leave" in e.choices,"four cards, 점을 보기, 떠나기")
+	verify(cards.all(func(c):return StrategyCardCatalog.TRAITS.has(StringName(String(c).substr(5))) and c!=&"card:the_fool"),"only 특성 cards the run does not hold")
+	verify(not t.content_action(&"event",{"choice":cards[0]}).ok,"a card is taken only after paying")
+	var r: Dictionary=t.content_action(&"event",{"choice":&"buy"})
+	verify(r.ok and run.tokens==2 and not e.resolved and not t.content_action(&"event",{"choice":&"buy"}).ok and not t.content_action(&"event",{"choice":&"fortune"}).ok,"구매: 8 tokens, the room stays, the cards only")
+	r=t.content_action(&"event",{"choice":cards[1]})
+	verify(r.ok and t.current_room().cleared and run.strategy_cards.any(func(c):return String(c.kind)==String(cards[1]).substr(5)) and t.guild.state.tower.phase==&"content_result","the card is taken, the room shows its result")
+	t=TowerController.new();t.new_run(6,73);run=t.guild.state;run.tokens=3
+	enter_event(t,&"astrologer")
+	verify(not t.content_action(&"event",{"choice":&"buy"}).ok and run.tokens==3,"구매 needs 8 tokens")
+	verify(t.content_action(&"event",{"choice":&"fortune"}).ok and ArtifactCatalog.has(run,ArtifactCatalog.BLUE_ORB),"점을 보기: 푸른 구")
+	var members: Array=[t.guild.all_members()[0],t.guild.create_member(t.guild.all_members()[0].unit_type_id),t.guild.create_member(t.guild.all_members()[0].unit_type_id)]
+	for m in members:m.stars=0
+	run.tower.phase=&"route";var gold: int=run.gold
+	verify(t.content_action(&"promote",{"member_id":members[0].member_id,"materials":[members[1].member_id,members[2].member_id]}).ok and run.gold==gold+1000,"푸른 구: 승급 +1000 G")
+	var g:=GuildManager.new(RunState.new());g.state.run_id="pvp_1";ArtifactCatalog.grant(g.state,ArtifactCatalog.BLUE_ORB);MagicShopRules.on_promote(g)
+	verify(g.state.gold==1200,"대전: +1200 G")
+	var node: RoomState=t.guild.state.tower.map.get_room("0:5");node.event_type=&"astrologer";node.event=null
+	t.content.ensure_event(node);verify(not &"fortune" in node.event.choices,"no 점을 보기 once the run has 푸른 구")
 func altar() -> void:
 	groups+=1
 	verify([0,1,2,3,4,5,6,7].map(func(n):return TowerContentService.altar_chance(n))==[95,80,65,50,35,20,5,5],"chances 95/80/65/... never below 5%")
@@ -749,6 +776,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

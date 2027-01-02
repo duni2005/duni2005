@@ -232,9 +232,11 @@ static func on_card(guild: GuildManager) -> void:
 ## 귀환: a fallen guild unit brought back.
 static func on_revive(guild: GuildManager) -> void:
 	if guild != null and ArtifactCatalog.has(guild.state, ArtifactCatalog.HOMECOMING):gain(guild.state, _tokens(ArtifactCatalog.HOMECOMING))
-## 진화: a unit promoted.
+## 진화: a unit promoted. 푸른 구 (점성술사의 방) too: gold, more in a 대전.
 static func on_promote(guild: GuildManager) -> void:
 	if guild != null and ArtifactCatalog.has(guild.state, ArtifactCatalog.EVOLUTION):gain(guild.state, _tokens(ArtifactCatalog.EVOLUTION))
+	if guild != null and ArtifactCatalog.has(guild.state, ArtifactCatalog.BLUE_ORB):
+		guild.state.gold += int(ArtifactCatalog.DEFS[ArtifactCatalog.BLUE_ORB]["pvp_gold" if guild.state.run_id.begins_with("pvp_") else "gold"])
 ## 성과: entering the next floor (대전: the next round), per 10 tokens held. Returns the gain.
 static func on_floor(run: RunState, pvp: bool = false) -> int:
 	if run == null or not ArtifactCatalog.has(run, ArtifactCatalog.ACHIEVEMENT):return 0

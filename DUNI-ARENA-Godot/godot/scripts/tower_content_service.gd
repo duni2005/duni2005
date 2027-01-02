@@ -155,6 +155,9 @@ static func abandoned_offer(choice: StringName) -> Dictionary:
 	if s.begins_with("gold:"):return {"gold":int(s.substr(5)),"kind":&"","count":0}
 	var parts: PackedStringArray=s.split("*")
 	return {"gold":0,"kind":StringName(parts[0]),"count":int(parts[1]) if parts.size()>1 else 1}
+## 점성술사의 방: 신비로운 카드 price (tokens) and how many 특성 cards it lays out.
+const ASTRO_COST: int = 8
+const ASTRO_CARDS: int = 4
 ## 버섯 동굴: eating its 수상한 버섯 gives one of these, each as likely (bad ones first).
 const MUSHROOM_OUTCOMES = [&"hurt20",&"hurt30",&"lose20",&"heal50",&"gold1000",&"gold2000",&"tokens6",&"itemPack_epic"]
 const MUSHROOM_BAD = [&"hurt20",&"hurt30",&"lose20"]
@@ -200,6 +203,13 @@ func ensure_event(node: RoomState) -> void:
 		&"mushroom":event.choices=[&"eat",&"leave"]
 		&"witchHut":event.choices=[&"green",&"red"]
 		&"altar":event.choices=[&"climb",&"leave"]
+		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
+		# ASTRO_COST tokens, then one is taken), 점을 보기 (푸른 구, while the run lacks it) and 떠나기.
+		&"astrologer":
+			var pool: Array=StrategyCardCatalog.TRAITS.keys().filter(func(k):return not k in StrategyCardCatalog.banned(guild.state))
+			for i in range(mini(ASTRO_CARDS,pool.size())):event.choices.append(StringName("card:"+String(pool.pop_at(rng.randi_range(0,pool.size()-1)))))
+			if not ArtifactCatalog.has(guild.state,ArtifactCatalog.BLUE_ORB):event.choices.append(&"fortune")
+			event.choices.append(&"leave")
 		&"abandonedShop":
 			var pick: int=posmod(hash("%s/%s"%[guild.state.run_id,node.room_id]),ABANDONED_OFFERS.size()) if pvp() else rng.randi_range(0,ABANDONED_OFFERS.size()-1)
 			event.choices.assign(ABANDONED_OFFERS[pick])
@@ -603,7 +613,7 @@ func gamble(choice: StringName) -> Dictionary:
 func event(choice: StringName,member_id: String="") -> Dictionary:
 	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().cleared or room().event==null or room().event.resolved:return failure(&"wrong_event")
 	var e: EventState=room().event;var outcome: Dictionary={"choice":choice}
-	if not choice in e.choices:return failure(&"invalid_choice")
+	if not choice in e.choices and not (e.event_type==&"astrologer" and choice==&"buy"):return failure(&"invalid_choice")
 	if e.event_type==&"hotSpring":
 		if choice==&"bathe":
 			for member in guild.living_members():
@@ -635,6 +645,20 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 		# 떠나기 and 제단에서 내려오기 end the room; climbing and the rite are altar().
 		if not choice in [&"leave",&"descend"]:return failure(&"invalid_choice")
 		outcome["successes"]=int(e.outcome.get("successes",0))
+	elif e.event_type==&"astrologer":
+		# 구매: the tokens are paid first (the room stays), then one of the cards is taken.
+		var paid: bool=e.outcome.get("paid",false)
+		if choice==&"buy":
+			if paid:return failure(&"invalid_choice")
+			var receipt: String=room().room_id+":astrologer"
+			if not ResourceTransaction.can_spend(guild.state,0,ASTRO_COST,receipt):return failure(&"funds")
+			ResourceTransaction.spend(guild.state,0,ASTRO_COST,receipt);e.outcome["paid"]=true
+			return success({"choice":choice,"tokens_spent":ASTRO_COST})
+		if String(choice).begins_with("card:")!=paid:return failure(&"invalid_choice")
+		if paid:
+			outcome["card_id"]=guild.state.give_strategy_card(StringName(String(choice).substr(5))).card_id;outcome["tokens_spent"]=ASTRO_COST
+		elif choice==&"fortune":
+			ArtifactCatalog.grant(guild.state,ArtifactCatalog.BLUE_ORB);outcome["artifact"]=String(ArtifactCatalog.BLUE_ORB)
 	elif e.event_type==&"witchHut":
 		var member: GuildMemberState=guild.get_member(member_id)
 		if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")
@@ -657,7 +681,7 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
-	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat")
+	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type==&"astrologer" and choice!=&"leave")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:

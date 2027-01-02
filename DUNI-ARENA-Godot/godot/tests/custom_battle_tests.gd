@@ -3882,6 +3882,13 @@ func card_rarity(tree: SceneTree) -> void:
 	var tr_keys: Array=StrategyCardCatalog.TRAITS.values().map(func(v):return v[0])
 	verify(tr_mains.all(func(k):return k in tr_keys) and StrategyCardCatalog.TRAITS.keys().all(func(c):return (StrategyCardCatalog.TRAITS[c][1]==&"" and StrategyCardCatalog.get_card(c).amount==0)==(StrategyCardCatalog.TRAITS[c][0] in tr_mains)),"특성: a card for every main synergy, and main ones carry no stat")
 	verify(StrategyCardCatalog.TRAITS.keys().all(func(c):return StrategyCardCatalog.get_card(c).description.contains(SynergyCatalog.DEFS[StrategyCardCatalog.TRAITS[c][0]].name+" 시너지가 1 오른다")),"…each names its synergy as it is now")
+	# "<이름> 시너지" is marked with the synergy's colour and emblem.
+	var syn_ok: bool=StrategyCardCatalog.TRAITS.keys().all(func(c):
+		var key: StringName=StrategyCardCatalog.TRAITS[c][0]
+		var hit: Array=Keywords.spans(StrategyCardCatalog.get_card(c).description).filter(func(p):return p.term>=0 and Keywords.entry(p.term)[1]=="synergy/"+String(key))
+		return hit.size()==1 and hit[0].text==SynergyCatalog.DEFS[key].name and Keywords.color(hit[0].term)==SynergyCatalog.DEFS[key].color and Keywords.icon(hit[0].term)!=null)
+	verify(syn_ok,"특성 카드: the synergy name is marked in its colour with its icon")
+	verify(Keywords.spans("환상적인 빛").all(func(p):return p.term<Keywords.TERMS.size()),"a synergy name without \" 시너지\" is not marked")
 	verify(StrategyCardCatalog.ODDS[&"trait"]<StrategyCardCatalog.ODDS[&"legendary"]*.5,"…the rarest grade")
 	var tr_ban: Array=StrategyCardCatalog.banned(run)
 	verify(&"ace_swords" in tr_ban and not &"the_sun" in tr_ban,"…one the run holds is left out of shops and rewards")
@@ -4548,7 +4555,7 @@ func description_rules() -> void:
 	var parts: Array=Keywords.spans("사용 시 보호막 20을 얻고 물리 피해 +5, 빛깔 고운 기절 1.5초")
 	verify(parts.map(func(p):return p.text)==["사용 시 ","보호막 20","을 얻고 ","물리 피해 +5",", 빛깔 고운 ","기절 1.5초"] and Keywords.icon(parts[1].term)!=null and Keywords.icon(parts[3].term)!=null,"terms take the value right after them and an icon; 빛깔 is no term")
 	var marked:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return p.text)
-	var icon_of:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return Keywords.TERMS[p.term][1])
+	var icon_of:=func(t:String)->Array:return Keywords.spans(t).filter(func(p):return int(p.term)>=0).map(func(p):return Keywords.entry(p.term)[1])
 	verify(marked.call("터닝포인트마다 출정한 유닛이 부활하고 HP 10%를 회복한다. 보스 · 미니보스 · 엘리트")==["터닝포인트","출정","부활","HP 10%","회복","보스","미니보스","엘리트"] and icon_of.call("보스 · 미니보스 · 화상 · 기류 · HP · 플레이어 HP")==["room_boss","room_miniboss","stat/fire","stat/wind","stat/hp","player_hp"] and icon_of.call("터닝포인트 · 전략카드 · 엘리트 · 상처")==["term_turning","term_card","term_elite","term_wound"] and icon_of.call("받는 보호막 및 회복량 -40% · 치유 감소 · 광란 · 출혈 · 맹독 · 매혹")==["stat/heal_in","term_heal_cut","term_frenzy","term_bleed","stat/poison","status/charm"],"터닝포인트 · 출정 · 부활 · HP · 보스 · 미니보스 · 엘리트 are terms")
 	verify(marked.call("3초간 상처를 입고 기류 2스택을 얻는다. 재장전 · 분열")==["상처","기류 2스택","재장전","분열"] and marked.call("전선을 버틴다. 현상금 · 법진 · 과부하 · 영혼")==[],"statuses shared with the same effect are terms; ones only sharing a name are not")
 	verify(marked.call("이기면 500 G를 얻는다.")==["500 G"] and icon_of.call("이기면 500 G를 얻는다.")==["gold"],"a gold sum \"500 G\" is marked as 골드 (gold icon and colour)")
@@ -5495,7 +5502,7 @@ func tutorial_rooms(tree: SceneTree) -> void:
 ## each floor entered, 사파이어 원석 and 저울 lift the side's attack; the window lists them.
 func artifacts(tree: SceneTree) -> void:
 	var A:=ArtifactCatalog;var t:=TowerController.new();t.new_run(19,73);var run: RunState=t.guild.state
-	verify(A.DEFS.size()==9 and A.DEFS.values().filter(func(d):return d.get("shop",false)).size()==6 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 9 (6 from the 마법 토큰 상점), each with a grade, effect and story")
+	verify(A.DEFS.size()==10 and A.DEFS.values().filter(func(d):return d.get("shop",false)).size()==6 and A.DEFS.values().all(func(d):return d.grade in A.GRADES and not String(d.flavor).is_empty() and not String(d.text).is_empty()),"아티팩트: 10 (6 from the 마법 토큰 상점), each with a grade, effect and story")
 	verify(A.grant(run,A.NECKLACE) and not A.grant(run,A.NECKLACE) and not A.grant(run,&"nope") and run.artifacts==[String(A.NECKLACE)],"아티팩트: granted once; unknown ids refused")
 	var doc: Dictionary=JSON.parse_string(JSON.stringify(SaveSnapshotBuilder.capture(t,"art",1).document))
 	var back: SaveLoadResult=SaveSnapshotLoader.restore(doc.duplicate(true))

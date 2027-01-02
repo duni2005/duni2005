@@ -112,6 +112,11 @@ func _event(c: TowerController, event: EventState) -> void:
 			var result: Dictionary = c.content_action(&"event", {"choice": event.choices[0]})
 			for id in result.get("outcome", {}).get("items", []):
 				if c.content_action(&"open_pack", {"item_id": id}).ok:c.content_action(&"pack_take", {"item_id": id, "index": 0})
+		# 점성술사의 방: 점을 보기 while it can, else the first card when it has the tokens, else it leaves.
+		&"astrologer":
+			if &"fortune" in event.choices and c.content_action(&"event", {"choice": &"fortune"}).ok:pass
+			elif String(event.choices[0]).begins_with("card:") and c.content_action(&"event", {"choice": &"buy"}).ok:c.content_action(&"event", {"choice": event.choices[0]})
+			else:c.content_action(&"event", {"choice": &"leave"})
 		# 마녀 오두막: 초록 약물 for its sturdiest unit.
 		&"witchHut":
 			var members: Array = c.guild.living_members().filter(func(m):return not GuildManager.is_tower(m))

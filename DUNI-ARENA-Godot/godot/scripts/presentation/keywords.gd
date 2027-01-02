@@ -64,6 +64,16 @@ static var _cache: Dictionary = {}
 
 ## `text` cut into pieces: {text, term (index into TERMS, -1 for plain text)}. A term piece holds
 ## its value too.
+## Synergy names, marked only as "<이름> 시너지" (e.g. "환상 시너지가 1 오른다"): the synergy's colour and
+## emblem. Their term indices follow TERMS ([name, "synergy/<key>", colour]).
+static var _synergies: Array = []
+static func synergy_terms() -> Array:
+	if _synergies.is_empty():
+		for key in SynergyCatalog.DEFS:_synergies.append([str(SynergyCatalog.DEFS[key].name), "synergy/" + String(key), SynergyCatalog.DEFS[key].color])
+		_synergies.sort_custom(func(a, b):return str(a[0]).length() > str(b[0]).length())
+	return _synergies
+## [word, icon, colour] of a term index (TERMS, then the synergy names).
+static func entry(term: int) -> Array:return TERMS[term] if term < TERMS.size() else synergy_terms()[term - TERMS.size()]
 static func spans(text: String) -> Array:
 	if _cache.has(text):return _cache[text]
 	if _cache.size() > 4000:_cache.clear()
@@ -83,6 +93,16 @@ static func _spans(text: String) -> Array:
 		# A named effect "[이름]" is a name: its words are not marked.
 		if probe[i] == "[" and probe.find("]", i) > i and not "\n" in probe.substr(i, probe.find("]", i) - i):
 			var close: int = probe.find("]", i) + 1;plain += text.substr(i, close - i);i = close;continue
+		# "<시너지 이름> 시너지": the name is marked as that synergy.
+		var syn: int = -1
+		if i == 0 or not _syllable(probe[i - 1]):
+			var rows: Array = synergy_terms()
+			for j in range(rows.size()):
+				var sn: String = rows[j][0]
+				if probe.substr(i, sn.length()) == sn and probe.substr(i + sn.length(), 4) == " 시너지":syn = j;break
+		if syn >= 0:
+			if not plain.is_empty():out.append({"text": plain, "term": -1});plain = ""
+			out.append({"text": text.substr(i, str(synergy_terms()[syn][0]).length()), "term": TERMS.size() + syn});i += str(synergy_terms()[syn][0]).length();continue
 		var skip: int = 0
 		for w in _names().get(probe[i], []):
 			if probe.substr(i, w.length()) == w:skip = w.length();break
@@ -135,13 +155,18 @@ static func _names() -> Dictionary:
 	for k in _name_index:_name_index[k].sort_custom(func(a, b):return a.length() > b.length())
 	return _name_index
 static func _syllable(c: String) -> bool:return not c.is_empty() and c.unicode_at(0) >= 0xAC00 and c.unicode_at(0) <= 0xD7A3
-static func color(term: int) -> Color:return TERMS[term][2]
+static func color(term: int) -> Color:return entry(term)[2]
 static func icon(term: int) -> Texture2D:
-	var key: String = TERMS[term][1]
+	var key: String = entry(term)[1]
+	if key.begins_with("synergy/"):return SynergyCatalog.icon_of(StringName(key.substr(8)))
 	return StatGlyph.texture(StringName(key.substr(5))) if key.begins_with("stat/") else ArenaIcon.texture(key)
 ## Draws the term's icon (size px, centred at `at`) in its colour.
 static func draw_icon(c: CanvasItem, at: Vector2, term: int, size: float, alpha: float = 1) -> void:
-	var key: String = TERMS[term][1]
+	var key: String = entry(term)[1]
+	if key.begins_with("synergy/"):
+		var tex: Texture2D = icon(term)
+		if tex != null:c.draw_texture_rect(tex, Rect2(at - Vector2.ONE * size * .55, Vector2.ONE * size * 1.1), false, Color(1, 1, 1, alpha))
+		return
 	if key.begins_with("stat/"):StatGlyph.draw(c, at, StringName(key.substr(5)), size, Color(color(term), alpha))
 	else:ArenaIcon.draw(c, at, key, size, Color(color(term), alpha))
 ## 도움말 "(…)"과 쿨타임은 연한 회색, 용어에 붙지 않은 수치("2배", "+30%", "3번")는 연보라
@@ -214,7 +239,7 @@ static func bbcode(text: String, icon_px: int = 14) -> String:
 				t = "\u2060".join(t.replace(" ", "\u00a0").split(""))
 				var tex: Texture2D = icon(int(p.term));var hex: String = color(int(p.term)).to_html(false)
 				# A painted icon keeps its own colours (as ArenaIcon.draw shows it); a one-colour stat icon takes the term's colour.
-				var icon_key: String = TERMS[int(p.term)][1]
+				var icon_key: String = entry(int(p.term))[1]
 				var tint: String = hex if icon_key.begins_with("stat/") and not StatGlyph.painted(StringName(icon_key.substr(5))) else "ffffff"
 				if tex != null and not tex.resource_path.is_empty():out += "[img width=%d height=%d color=#%s]%s[/img]\u2060" % [icon_px, icon_px, tint, tex.resource_path]
 				out += "[color=#%s]%s[/color]" % [hex, t]

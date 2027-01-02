@@ -60,7 +60,7 @@ const REMOTE_GRACE: float = 8
 ## The host's battles with no person in them (bots only) run this many steps a frame, unseen.
 const HIDDEN_STEPS: int = 30
 ## The random event room (토큰상점 has its own room).
-const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler", &"abandonedShop", &"mushroom", &"witchHut", &"altar"]
+const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler", &"abandonedShop", &"mushroom", &"witchHut", &"altar", &"astrologer"]
 const ROOMS: Array = [[RoomType.SHOP, &""], [RoomType.RECRUIT, &""], [RoomType.EVENT, &"random"], [RoomType.REST, &""], [RoomType.EVENT, &"tokenShop"]]
 var players: Array[TowerController] = []
 var count: int = 2

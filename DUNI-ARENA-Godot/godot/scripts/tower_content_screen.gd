@@ -55,6 +55,9 @@ var content_tabs: HBoxContainer
 ## The product detail (the card enlarged with its 구매 button) and the offer it shows.
 var offer_detail: CardDetail
 var detail_offer: String=""
+## 점성술사의 방: the window of the 특성 card tapped, with its 고르기 button.
+var astro_detail: CardDetail
+var astro_pick: StringName=&""
 var offers_grid: GridContainer
 var content_menu: AcceptDialog
 var storage_status: Label
@@ -574,6 +577,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"mushroom":render_mushroom(node);return
 	if node.event_type==&"witchHut":render_witch(node);return
 	if node.event_type==&"altar":render_altar(node);return
+	if node.event_type==&"astrologer":render_astrologer(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -657,6 +661,42 @@ func render_altar(node: RoomState) -> void:
 	var chance: int=TowerContentService.altar_chance(int(e.outcome.get("successes",0)))
 	_choice(grid,"power","제단의 힘을 받기","성공 확률 %d%%\n성공 Lv+1 · 실패 Lv-5"%chance,"altar",_altar_power)
 	_choice(grid,"descend","제단에서 내려오기","%s Lv.%d · 방을 나간다"%[controller.guild.definition(m.unit_type_id).display_name if m!=null else "유닛",m.level if m!=null else 0],"boots",_action.bind(&"event",{"choice":&"descend"}))
+## 점성술사의 방: 신비로운 카드 구매 (토큰 8, then one of 4 특성 cards), 점을 보기 (푸른 구) or 떠나기;
+## once paid, the cards lie open and a tap shows one with its 고르기 button.
+func render_astrologer(node: RoomState) -> void:
+	var e: EventState=node.event
+	if e.resolved:
+		var o: Dictionary=e.outcome
+		if o.has("card_id"):
+			var card: StrategyCardInstance=controller.guild.state.get_strategy_card(int(o.card_id))
+			var kind: StringName=card.kind if card!=null else &""
+			_result("card","신비로운 카드","점성술사가 건넨 카드에 별빛이 스며들었습니다.",Color("a98cff"),[StrategyCardCatalog.get_card(kind).display_name+" 획득" if kind!=&"" else "전략카드 획득","토큰 -%d"%TowerContentService.ASTRO_COST])
+		elif o.has("artifact"):
+			_result("artifact_blue_orb","푸른 구","\"그대들이 자랄수록 별은 더 큰 보답을 내릴 것입니다.\"",ArtifactCatalog.color_of(ArtifactCatalog.BLUE_ORB),["아티팩트 푸른 구 획득","승급할 때마다 골드 %s"%ArenaUI.grouped(int(ArtifactCatalog.DEFS[ArtifactCatalog.BLUE_ORB]["pvp_gold" if controller.content.pvp() else "gold"]))])
+		else:_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[])
+		return
+	var cards: Array=e.choices.filter(func(c):return String(c).begins_with("card:"))
+	if e.outcome.get("paid",false):
+		_section("특성 전략카드 1장을 고르세요")
+		var view: Vector2=get_viewport_rect().size;var cols: int=4 if view.x>=700 else 2
+		var center:=CenterContainer.new();content_box.add_child(center)
+		var grid:=GridContainer.new();grid.columns=cols;grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",8);center.add_child(grid)
+		var width: float=minf(150,(minf(900,view.x)-40-8*(cols-1))/cols)
+		for choice in cards:
+			var card: ArenaCard=ItemRewardRow._reward_card(choice);card.name="Astro_"+String(choice).substr(5)
+			card.custom_minimum_size=Vector2(width,width*(1.3 if cols==4 else 1.05));ArenaUI.bind(card,_show_astro.bind(StringName(choice)));grid.add_child(card)
+		return
+	var grid: GridContainer=_event_choices(3 if &"fortune" in e.choices else 2)
+	var buy: ArenaCard=_choice(grid,"buy","신비로운 카드 구매","특성 전략카드 %d장 중 1장"%cards.size(),"card",_action.bind(&"event",{"choice":&"buy"}),"토큰 %d"%TowerContentService.ASTRO_COST)
+	buy.disabled=cards.is_empty() or controller.guild.state.tokens<TowerContentService.ASTRO_COST
+	if &"fortune" in e.choices:_choice(grid,"fortune","점을 보기","아티팩트 푸른 구 획득","artifact_blue_orb",_action.bind(&"event",{"choice":&"fortune"}))
+	_choice(grid,"leave","떠나기","다시 올 수 없다","boots",_action.bind(&"event",{"choice":&"leave"}))
+func _show_astro(choice: StringName) -> void:
+	if astro_detail==null:
+		var layer:=CanvasLayer.new();layer.layer=70;add_child(layer)
+		astro_detail=CardDetail.new();astro_detail.name="AstroDetail";layer.add_child(astro_detail)
+		astro_detail.action_pressed.connect(func(_id):astro_detail.hide();_action(&"event",{"choice":astro_pick}))
+	astro_pick=choice;astro_detail.open(0,StringName(String(choice).substr(5)),"고르기")
 ## Plays the rite over the room before it shows what came of it.
 func _altar_power() -> void:
 	if leaving:return
@@ -820,7 +860,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
 		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
-	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar"]:return
+	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})
 	elif action in [&"rest",&"event"]:event.merge({"title":"휴식 완료" if action==&"rest" else "이벤트 완료","icon":"rest" if action==&"rest" else "event","detail":outcome_text(outcome)})
 	presentation_requested.emit(event)
