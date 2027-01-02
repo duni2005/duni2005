@@ -2718,7 +2718,7 @@ func _draw_battle() -> void:
 					var sl: float=float(sp.len)*grow*(.55+.45*fade);var dir:=Vector2.from_angle(float(sp.angle))
 					VfxArt.glow(self,sp.base,float(sp.width)*1.4,Color("5a0612"),.7*fade,.5)
 					VfxArt.quad(self,COUNT_SPIKE,sp.base+dir*sl*.5,Vector2(sl*.5,float(sp.width)*.5),float(sp.angle),Color(1,1,1,fade))
-					if sk<1:VfxArt.glow(self,sp.base+dir*sl,float(sp.width)*.8,Color("ff8a96"),.8*(1-sk))
+					if sk<1:VfxArt.glow(self,sp.base+dir*sl,float(sp.width)*.8,Color("c0182e"),.7*(1-sk))
 		elif e.kind=="glow_bloom":
 			# A bloom of light opening out and fading, with short rays: no flat shapes.
 			var gr: float=e.radius*(.45+.55*(1-pow(1-t,3)))
