@@ -145,6 +145,13 @@ static func event(presentation, kind: StringName, point: Vector2, m: Dictionary)
 			presentation.add_effect("hero_shock", point, Color("ff5a5a"), 60, .45)
 			presentation.particles.burst(point, Color("ff9a9a"), 14, 160, 0, "spark", true)
 			return true
+		# 아티팩트 마음의 상흔 · 거짓된 평온: a soft violet glow.
+		&"artifact_scar":
+			presentation.particles.burst(point, Color("c49dff"), 10, 110, 0, "spark", true)
+			return true
+		&"artifact_peace":
+			presentation.particles.burst(point, Color("e8d8ff"), 18, 150, 0, "spark", true)
+			return true
 		&"card_blood_pact":
 			presentation.add_effect("hero_shock", point, Color("d23a4a"), 60, .5)
 			presentation.particles.burst(point, Color("ff5a6a"), 22, 200, 0, "shard", true)

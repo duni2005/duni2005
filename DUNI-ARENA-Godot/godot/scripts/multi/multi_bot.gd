@@ -23,7 +23,7 @@ func act(game: MultiMatch) -> void:
 			if not game.ready[index]:
 				var state: RunState = c.guild.state
 				var ready: Array = state.strategy_cards.filter(func(card):return StrategyCardExecutor.availability(card)).map(func(card):return card.card_id)
-				state.card_loadout.assign(ready.slice(0, StrategyCardTuning.LOADOUT_SIZE))
+				state.card_loadout.assign(ready.slice(0, ArtifactCatalog.loadout_size(state)))
 				game.submit(index, game.auto_formation(index))
 		MultiMatch.Phase.RESULT:
 			if not game.rewards[index].is_empty():game.pick_reward(index, game.rewards[index][0])
@@ -117,6 +117,14 @@ func _event(c: TowerController, event: EventState) -> void:
 			if &"fortune" in event.choices and c.content_action(&"event", {"choice": &"fortune"}).ok:pass
 			elif String(event.choices[0]).begins_with("card:") and c.content_action(&"event", {"choice": &"buy"}).ok:c.content_action(&"event", {"choice": event.choices[0]})
 			else:c.content_action(&"event", {"choice": &"leave"})
+		# 내면의 거울: 외면한다 (one card fewer), else 부정한다 while its HP allows, else a copy of its best unit.
+		&"innerMirror":
+			var best: Array=c.guild.all_members().filter(func(m):return not GuildManager.is_tower(m))
+			best.sort_custom(func(a, b):return a.stars > b.stars or a.stars == b.stars and a.level > b.level)
+			if &"avert" in event.choices:c.content_action(&"event", {"choice": &"avert"})
+			elif &"deny" in event.choices and state.player_hp > c.content.mirror_hp_cost():c.content_action(&"event", {"choice": &"deny"})
+			elif &"face" in event.choices and not best.is_empty() and c.content_action(&"event", {"choice": &"face", "member_id": best[0].member_id}).ok:pass
+			elif &"leave" in event.choices:c.content_action(&"event", {"choice": &"leave"})
 		# 마녀 오두막: 초록 약물 for its sturdiest unit.
 		&"witchHut":
 			var members: Array = c.guild.living_members().filter(func(m):return not GuildManager.is_tower(m))

@@ -216,6 +216,10 @@ func ensure_event(node: RoomState) -> void:
 		&"mushroom":event.choices=[&"eat",&"leave"]
 		&"witchHut":event.choices=[&"green",&"red"]
 		&"altar":event.choices=[&"climb",&"leave"]
+		# 내면의 거울: 직시한다 · 외면한다 · 부정한다, each with its 아티팩트 (one the run holds is not offered).
+		&"innerMirror":
+			event.choices.assign(MIRROR_ARTIFACTS.keys().filter(func(c):return not ArtifactCatalog.has(guild.state,MIRROR_ARTIFACTS[c])))
+			if event.choices.is_empty():event.choices=[&"leave"]
 		# 투기장: 관중석에 앉기 (ArenaRules.SEAT_GOLD) or the fight (ArenaRules).
 		&"arena":event.choices=[&"watch",&"fight"]
 		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
@@ -364,6 +368,11 @@ const PVP_TOKEN_SHOP = {&"revive":{"tokens":2,"limit":3},&"heal":{"tokens":3,"li
 const PVP_TOKEN_REVIVE_HP = .6
 const PVP_TOKEN_HEAL = .4
 func pvp() -> bool:return guild.state.run_id.begins_with("pvp_")
+## 내면의 거울: each choice's 아티팩트, and 부정한다's 플레이어 HP.
+const MIRROR_ARTIFACTS: Dictionary = {&"face":ArtifactCatalog.MIND_SCAR,&"avert":ArtifactCatalog.AVERTED_GAZE,&"deny":ArtifactCatalog.FALSE_PEACE}
+const MIRROR_HP: int = 20
+const MIRROR_PVP_HP: int = 15
+func mirror_hp_cost() -> int:return MIRROR_PVP_HP if pvp() else MIRROR_HP
 func rest_revive_limit() -> int:return PVP_REST_REVIVE_LIMIT if pvp() else REST_REVIVE_LIMIT
 func rest_revive_hp() -> float:return PVP_REST_REVIVE_HP if pvp() else REST_REVIVE_HP
 func rest_heal() -> float:return PVP_REST_HEAL if pvp() else REST_HEAL
@@ -681,6 +690,25 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 			outcome["card_id"]=guild.state.give_strategy_card(StringName(String(choice).substr(5))).card_id;outcome["tokens_spent"]=ASTRO_COST
 		elif choice==&"fortune":
 			ArtifactCatalog.grant(guild.state,ArtifactCatalog.BLUE_ORB);outcome["artifact"]=String(ArtifactCatalog.BLUE_ORB)
+	elif e.event_type==&"innerMirror":
+		if choice!=&"leave":
+			var artifact: StringName=MIRROR_ARTIFACTS[choice]
+			if ArtifactCatalog.has(guild.state,artifact):return failure(&"invalid_choice")
+			if choice==&"face":
+				# 직시한다: a copy of one unit (its level, stars and 약물 · 저주; no items, full HP).
+				var member: GuildMemberState=guild.get_member(member_id)
+				if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")
+				if guild_full():return failure(&"guild_full")
+				var copy: GuildMemberState=guild.create_member(member.unit_type_id)
+				if copy==null:return failure(&"invalid_target")
+				copy.stars=member.stars;copy.total_exp=member.total_exp;copy.potions=member.potions.duplicate(true);copy.current_hp=guild.member_max_hp(copy)
+				outcome["member_id"]=copy.member_id;outcome["unit_type"]=copy.unit_type_id;outcome["source_id"]=member_id
+			elif choice==&"deny":
+				# 부정한다: 플레이어 HP (never the last of it).
+				var cost: int=mirror_hp_cost()
+				if guild.state.player_hp<=cost:return failure(&"funds")
+				guild.state.player_hp-=cost;outcome["player_hp_lost"]=cost
+			ArtifactCatalog.grant(guild.state,artifact);outcome["artifact"]=String(artifact)
 	elif e.event_type==&"arena":
 		if choice==&"watch":
 			var receipt: String=room().room_id+":arena:seat"
@@ -713,7 +741,7 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 	else:return failure(&"invalid_event")
 	e.selected_choice=choice;e.resolved=true;e.outcome=outcome.duplicate(true)
 	# The hot spring and an eaten mushroom stay for their result page; leaving goes straight to the map.
-	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type==&"astrologer" and choice!=&"leave")
+	return completion(choice,outcome,e.event_type in [&"hotSpring",&"witchHut"] or choice==&"eat" or e.event_type in [&"astrologer",&"innerMirror"] and choice!=&"leave")
 ## Draws one ticket and pays it. The ticket shows the 1st prize and its number; six cells hold
 ## different numbers, one of them that number only when the ticket wins.
 func lottery() -> Dictionary:

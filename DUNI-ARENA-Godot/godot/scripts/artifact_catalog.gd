@@ -20,6 +20,10 @@ const ACHIEVEMENT := &"achievement"
 const FINALE := &"finale"
 ## 점성술사의 방 only (점을 보기).
 const BLUE_ORB := &"blue_orb"
+## 내면의 거울 only: 직시한다, 외면한다, 부정한다.
+const MIND_SCAR := &"mind_scar"
+const AVERTED_GAZE := &"averted_gaze"
+const FALSE_PEACE := &"false_peace"
 ## Icons are stand-ins until their art arrives.
 const DEFS = {
 	NECKLACE: {"name": "작은 금 목걸이", "grade": &"common", "icon": "warmNecklace", "floor_gold": 150, "round_gold": 300,
@@ -42,6 +46,12 @@ const DEFS = {
 		"text": "마법 토큰을 10개 쓸 때마다 골드 +700", "flavor": "모든 이야기의 끝에는 보상이"},
 	BLUE_ORB: {"name": "푸른 구", "grade": &"epic", "icon": "artifact_blue_orb", "gold": 1000, "pvp_gold": 1200,
 		"text": "유닛이 승급할 때마다 골드 1000을 얻습니다.\n대전: 유닛이 승급할 때마다 골드 1200을 얻습니다.", "flavor": "구슬 속 별들이 그대의 성장을 비춘다"},
+	MIND_SCAR: {"name": "마음의 상흔", "grade": &"common", "icon": "artifact_mind_scar", "share": .05,
+		"text": "전투가 시작될 때와 터닝포인트가 끝날 때마다 모든 아군 유닛이 최대 HP 5%만큼 피해를 받는다.", "flavor": "마주한 것은 지워지지 않는다"},
+	AVERTED_GAZE: {"name": "시선 회피", "grade": &"common", "icon": "artifact_averted_gaze",
+		"text": "고를 수 있는 전략카드 수 -1", "flavor": "보지 않으면 없는 것이다"},
+	FALSE_PEACE: {"name": "거짓된 평온", "grade": &"epic", "icon": "artifact_false_peace", "stun": 5.5,
+		"text": "출정 가능 수 -1\n전투가 시작될 때 가장 강한 적 유닛이 기절 5.5초", "flavor": "고요는 진실을 덮을 뿐"},
 }
 
 static func name_of(id: StringName) -> String:return DEFS[id].name
@@ -68,3 +78,36 @@ static func attack_factor(guild: GuildManager, units: Array) -> float:
 		var waiting: int = guild.living_members().filter(func(m):return not m.unit_type_id in CharacterCatalog.TOWER_TYPES).size() - out
 		if out > 0 and out == waiting:factor *= 1 + float(DEFS[SCALES].attack)
 	return factor
+
+## 시선 회피: one strategy card fewer in a battle's loadout.
+static func loadout_size(run: RunState) -> int:return StrategyCardTuning.LOADOUT_SIZE - (1 if has(run, AVERTED_GAZE) else 0)
+## 거짓된 평온: one unit fewer goes out.
+static func sortie_penalty(run: RunState) -> int:return 1 if has(run, FALSE_PEACE) else 0
+## 마음의 상흔: every living unit of `team` loses 최대 HP 5% (never its last HP point).
+static func scar(battle, team: int) -> void:
+	for u in battle.units:
+		if u.alive and u.original_team == team and not u.source_member_id.is_empty():
+			u.current_hp = maxf(1, u.current_hp - floorf(u.max_hp * float(DEFS[MIND_SCAR].share)))
+			battle.emit_combat_event(&"artifact_scar", u.position, {"actor_id": u.battle_id})
+## The guild of each side in the battle (team 0: the player's; 대전: the other player's too).
+static func side_guilds(battle) -> Dictionary:
+	var guilds: Dictionary = {0: battle.synergy_guild}
+	if "synergy_guilds" in battle:guilds.merge(battle.synergy_guilds, true)
+	return guilds
+## Battle start: 마음의 상흔 and 거짓된 평온 (the foe with the most 최대 HP is stunned).
+static func on_battle_start(battle) -> void:
+	var guilds: Dictionary = side_guilds(battle)
+	for team in guilds:
+		var g: GuildManager = guilds[team]
+		if g == null:continue
+		if has(g.state, MIND_SCAR):scar(battle, int(team))
+		if has(g.state, FALSE_PEACE):
+			var foes: Array = battle.units.filter(func(u):return u.alive and u.team != int(team) and not u.data.type_id in CharacterCatalog.SUMMON_TYPES)
+			foes.sort_custom(func(a, b):return a.max_hp > b.max_hp)
+			if not foes.is_empty():
+				StatusController.stun(foes[0], float(DEFS[FALSE_PEACE].stun))
+				battle.emit_combat_event(&"artifact_peace", foes[0].position, {"actor_id": foes[0].battle_id})
+## A turning point's end: 마음의 상흔 of each side.
+static func after_turning(battle, team: int) -> void:
+	var g: GuildManager = side_guilds(battle).get(team)
+	if g != null and has(g.state, MIND_SCAR):scar(battle, team)

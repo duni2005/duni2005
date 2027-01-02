@@ -82,7 +82,8 @@ static func pack_cost(level: int = 0) -> int:return gold_for_exp(EXP_PACK) + PAC
 static func packs_to_level(total_exp: int) -> int:
 	return ceili(float(exp_to_next(level_for_exp(total_exp)) - exp_progress(total_exp)) / EXP_PACK)
 
-static func sortie_limit(run: RunState) -> int:return SORTIE_BASE + run.sortie_level
+## 거짓된 평온 (아티팩트): one fewer.
+static func sortie_limit(run: RunState) -> int:return maxi(1, SORTIE_BASE + run.sortie_level - ArtifactCatalog.sortie_penalty(run))
 ## Gold for the next sortie upgrade, or -1 when fully upgraded.
 static func sortie_cost(run: RunState) -> int:return SORTIE_COSTS[run.sortie_level] if run.sortie_level < SORTIE_COSTS.size() else -1
 static func roster_limit(run: RunState) -> int:return ROSTER_BASE + ROSTER_STEP * run.roster_level

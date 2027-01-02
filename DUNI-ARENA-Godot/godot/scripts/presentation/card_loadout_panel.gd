@@ -1,7 +1,7 @@
 class_name CardLoadoutPanel
 extends VBoxContainer
 ## 전투 전 카드 선택: shown under the field before deployment in a battle room. Up to
-## StrategyCardTuning.LOADOUT_SIZE owned cards go into the slots; cards on cooldown are dimmed with
+## ArtifactCatalog.loadout_size (StrategyCardTuning.LOADOUT_SIZE; 시선 회피 -1) owned cards go into the slots; cards on cooldown are dimmed with
 ## "N승 후" and cannot be chosen. Tapping an owned card or a slot opens the large card with 넣기 / 빼기.
 ## Dragging: the card follows the finger all the way. An owned card let go over the slots goes into the
 ## nearest one (a card already there and those after it move one slot on); with every slot full it
@@ -14,6 +14,7 @@ extends VBoxContainer
 ## a slot keeps the place it was let go at. The tabs 전체 / 액티브 / 패시브 filter them. A passive takes a slot like any card and applies for the whole battle.
 signal confirmed
 var guild: GuildManager
+func _size() -> int:return ArtifactCatalog.loadout_size(guild.state) if guild != null else StrategyCardTuning.LOADOUT_SIZE
 var chosen: Array[int] = []
 ## The hand's order (card ids, slotted ones included but not shown).
 var hand: Array[int] = []
@@ -42,7 +43,7 @@ func _ready() -> void:
 	previous_button = Button.new();previous_button.text = "이전 구성";previous_button.custom_minimum_size = Vector2(0, ArenaUI.TOUCH);previous_button.add_theme_font_size_override("font_size", 13);ArenaUI.quiet(previous_button);ArenaUI.bind(previous_button, fill_previous);row.add_child(previous_button)
 	confirm_button = Button.new();confirm_button.text = "확정";confirm_button.custom_minimum_size = Vector2(96, ArenaUI.TOUCH);ArenaUI.primary(confirm_button);ArenaUI.with_icon(confirm_button, "play", 12, true);ArenaUI.bind(confirm_button, confirm);row.add_child(confirm_button)
 	slots = HBoxContainer.new();slots.alignment = BoxContainer.ALIGNMENT_CENTER;slots.add_theme_constant_override("separation", 6);add_child(slots)
-	for i in range(StrategyCardTuning.LOADOUT_SIZE):
+	for i in range(_size()):
 		var s := CardThumb.new();s.custom_minimum_size = SLOT;s.slot_index = i;s.panel = self;s.pressed.connect(_slot_pressed.bind(i));s.dropped.connect(_slot_dropped.bind(i));slots.add_child(s)
 	var tab_row := HBoxContainer.new();tab_row.alignment = BoxContainer.ALIGNMENT_END;tab_row.add_theme_constant_override("separation", 4);add_child(tab_row)
 	for key in [&"all", &"active", &"passive"]:
@@ -76,11 +77,11 @@ func render() -> void:
 	if guild == null:return
 	chosen.assign(chosen.filter(func(id): var c: StrategyCardInstance = guild.state.get_strategy_card(id);return c != null and StrategyCardExecutor.availability(c)))
 	if title == null:return
-	var limit: int = mini(StrategyCardTuning.LOADOUT_SIZE, _owned().filter(func(c): return StrategyCardExecutor.availability(c)).size())
-	title.text = "전략카드 선택  %d / %d" % [chosen.size(), StrategyCardTuning.LOADOUT_SIZE]
+	var limit: int = mini(_size(), _owned().filter(func(c): return StrategyCardExecutor.availability(c)).size())
+	title.text = "전략카드 선택  %d / %d" % [chosen.size(), _size()]
 	previous_button.disabled = _previous().is_empty() or _previous() == chosen
 	for i in range(slots.get_child_count()):
-		var s: CardThumb = slots.get_child(i)
+		var s: CardThumb = slots.get_child(i);s.visible = i < _size()
 		var id: int = chosen[i] if i < chosen.size() else 0
 		var card: StrategyCardInstance = guild.state.get_strategy_card(id) if id != 0 else null
 		# (a slot card let go is taken up by the change: no spring back from where it was dropped)
@@ -144,7 +145,7 @@ func _previous() -> Array[int]:
 	var out: Array[int] = []
 	for id in guild.state.last_card_loadout:
 		var c: StrategyCardInstance = guild.state.get_strategy_card(id)
-		if c != null and StrategyCardExecutor.availability(c) and out.size() < StrategyCardTuning.LOADOUT_SIZE:out.append(id)
+		if c != null and StrategyCardExecutor.availability(c) and out.size() < _size():out.append(id)
 	return out
 func fill_previous() -> void:
 	chosen = _previous();render()
@@ -155,7 +156,7 @@ func add(id: int) -> bool:
 ## Into slot `at` (the card there and those after it move one slot on), flying from `from`.
 func _insert(id: int, at: int, from: Rect2) -> bool:
 	var c: StrategyCardInstance = guild.state.get_strategy_card(id)
-	if c == null or not StrategyCardExecutor.availability(c) or id in chosen or chosen.size() >= StrategyCardTuning.LOADOUT_SIZE:return false
+	if c == null or not StrategyCardExecutor.availability(c) or id in chosen or chosen.size() >= _size():return false
 	var before: Dictionary = _slot_rects()
 	chosen.insert(clampi(at, 0, chosen.size()), id);render();TutorialEvents.emit("card_slotted", {"card_id": String(c.kind)})
 	_land(id, from);_shift(before, id)
@@ -243,7 +244,7 @@ func _owned_pressed(id: int) -> void:
 	if c == null:return
 	if c.wins_left > 0:detail.open(id, c.kind, "", true, c.wins_left);return
 	if id in chosen:detail.open(id, c.kind, "빼기")
-	else:detail.open(id, c.kind, "넣기", chosen.size() < StrategyCardTuning.LOADOUT_SIZE);TutorialEvents.emit("card_selected", {"card_id": String(c.kind)})
+	else:detail.open(id, c.kind, "넣기", chosen.size() < _size());TutorialEvents.emit("card_selected", {"card_id": String(c.kind)})
 func _slot_pressed(i: int) -> void:
 	if i >= chosen.size():return
 	var c: StrategyCardInstance = guild.state.get_strategy_card(chosen[i])

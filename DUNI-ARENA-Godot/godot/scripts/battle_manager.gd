@@ -160,6 +160,7 @@ func start_battle(placements: Array[Dictionary], seed_value: int = -1, map_id: i
 		ItemEffects.on_battle_start(self)
 		TrialEffects.start(self)
 	if not synergies_off:SynergyCatalog.apply(self,synergy_guild)
+	if full_characters_enabled:ArtifactCatalog.on_battle_start(self)
 	check_outcome()
 	return true
 

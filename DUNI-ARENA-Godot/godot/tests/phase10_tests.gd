@@ -470,6 +470,48 @@ func witch_hut() -> void:
 ## takes 5 levels (below Lv.0 too) and lays 제단의 저주; 내려오기 / 떠나기 leave at once.
 ## 점성술사의 방: 구매 pays 8 tokens, then one of 4 특성 cards not held is taken; 점을 보기 gives 푸른 구
 ## (승급: +1000 G, 대전 +1200), offered only while the run lacks it.
+## 내면의 거울: 직시한다 (a unit's copy + 마음의 상흔), 외면한다 (시선 회피), 부정한다
+## (플레이어 HP -20, 대전 -15, + 거짓된 평온); an owned 아티팩트's choice is not offered again.
+func inner_mirror() -> void:
+	groups+=1
+	var t:=tower();var run: RunState=t.guild.state;var A=ArtifactCatalog
+	enter_event(t,&"innerMirror");var room: RoomState=t.current_room()
+	verify(room.event.choices==[&"face",&"avert",&"deny"] and EventStory.has(&"innerMirror"),"내면의 거울: 직시한다 · 외면한다 · 부정한다")
+	var src: GuildMemberState=t.guild.all_members()[0];src.stars=1;src.level=7;src.potions={"green":1}
+	var count: int=t.guild.roster_count();run.roster_level=0
+	while t.guild.roster_count()<GrowthRules.roster_limit(run):t.guild.create_member(src.unit_type_id)
+	verify(not t.content_action(&"event",{"choice":&"face","member_id":src.member_id}).ok and not A.has(run,A.MIND_SCAR),"직시한다: not with a full guild")
+	for m in t.guild.all_members().slice(count):t.guild.state.guild_members.erase(m.member_id)
+	var r: Dictionary=t.content_action(&"event",{"choice":&"face","member_id":src.member_id})
+	var copy: GuildMemberState=t.guild.get_member(String(r.get("outcome",{}).get("member_id","")))
+	verify(r.ok and copy!=null and copy.unit_type_id==src.unit_type_id and copy.stars==1 and copy.level==7 and copy.potions=={"green":1} and copy.current_hp==t.guild.member_max_hp(copy) and t.guild.roster_count()==count+1,"직시한다: the unit's copy (level, stars, 약물)")
+	verify(A.has(run,A.MIND_SCAR) and room.event.resolved,"직시한다: 마음의 상흔")
+	t.return_map()
+	var node: RoomState=run.tower.map.get_room("0:5");node.room_type=RoomType.EVENT;node.event_type=&"innerMirror";node.event=null
+	verify(t.select_room("0:5")==TowerNavigationPolicy.Code.OK and node.event.choices==[&"avert",&"deny"],"again: 직시한다 is gone (its 아티팩트 is held)")
+	run.player_hp=20
+	verify(not t.content_action(&"event",{"choice":&"deny"}).ok and run.player_hp==20,"부정한다: not the last 플레이어 HP")
+	run.player_hp=80;var sortie: int=GrowthRules.sortie_limit(run)
+	verify(t.content_action(&"event",{"choice":&"deny"}).ok and run.player_hp==60 and A.has(run,A.FALSE_PEACE) and GrowthRules.sortie_limit(run)==sortie-1,"부정한다: 플레이어 HP -20, 거짓된 평온 (출정 -1)")
+	verify(A.loadout_size(run)==StrategyCardTuning.LOADOUT_SIZE,"no 시선 회피 yet: five cards")
+	A.grant(run,A.AVERTED_GAZE)
+	verify(A.loadout_size(run)==StrategyCardTuning.LOADOUT_SIZE-1,"시선 회피: one card fewer")
+	var id: String=run.run_id;run.run_id="pvp_1";var pvp_cost: int=t.content.mirror_hp_cost();run.run_id=id
+	verify(pvp_cost==15 and t.content.mirror_hp_cost()==20,"대전: 부정한다 costs 15")
+	# In battle: 마음의 상흔 at the start and after a turning point; 거짓된 평온 stuns the sturdiest foe.
+	t.return_map();t.select_room("0:3")
+	for c in range(6):run.give_strategy_card(&"shield")
+	run.card_loadout.assign(run.strategy_cards.map(func(c):return c.card_id).slice(0,5))
+	var b: BattleManager=create_battle(t,[t.guild.all_members()[1].member_id])
+	var mine: Array=b.units.filter(func(u):return u.team==0 and u.alive)
+	var foes: Array=b.units.filter(func(u):return u.team==1 and u.alive);foes.sort_custom(func(x,y):return x.max_hp>y.max_hp)
+	verify(mine.all(func(u):return is_equal_approx(u.current_hp,maxf(1,t.guild.member_max_hp(t.guild.get_member(u.source_member_id))-floorf(u.max_hp*.05)))),"마음의 상흔: 최대 HP 5% at the start")
+	verify(not foes.is_empty() and foes[0].stun_remaining>5 and foes[0].stun_remaining<=5.5,"거짓된 평온: the sturdiest foe is stunned 5.5 s")
+	verify(b.turning.hand.size()==4,"시선 회피: four cards go in")
+	var hp: float=mine[0].current_hp;b.clock.elapsed=12;b.turning.advance(.01);b.turning.advance(2)
+	if b.turning.is_paused():b.turning.resolve()
+	verify(is_equal_approx(mine[0].current_hp,maxf(1,hp-floorf(mine[0].max_hp*.05))),"마음의 상흔: again when a turning point ends")
+	b.free()
 ## 투기장: 관중석 (600 G, then the map) or one unit against one strong elite (no 서포터, no
 ## retreat); a win pays the floor's gold and no item; win or lose, the room ends.
 func arena() -> void:
@@ -828,6 +870,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

@@ -96,6 +96,8 @@ func _init(owner: BattleManager, manager: GuildManager, side: int = 0) -> void:
 	guild = manager
 	team = side
 	hand.assign(guild.state.card_loadout.filter(func(id): return guild.state.get_strategy_card(id) != null))
+	# 시선 회피 (아티팩트): one card fewer.
+	if ArtifactCatalog.has(guild.state, ArtifactCatalog.AVERTED_GAZE):hand.assign(hand.slice(0, ArtifactCatalog.loadout_size(guild.state)))
 	for card in hand_cards():
 		var data: StrategyCardData = StrategyCardCatalog.get_card(card.kind)
 		if data != null and not data.passive() and data.cooldown_type == &"cooldown" and card.wins_left <= 0:
@@ -351,7 +353,10 @@ func resolve() -> bool:
 	if not is_paused() or battle.run_end_requested or guild.state.game_over or guild.state.player_hp <= 0:
 		return false
 	current.resolved = true # Mark BEFORE effects/signals, guarding reentrant resume.
-	for side in (sides() if pvp and rival != null else [self]):GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)))
+	for side in (sides() if pvp and rival != null else [self]):
+		GapItems.after_turning(battle, side.team, int(side.current.get_meta("cards", 0)))
+		# 마음의 상흔 (아티팩트).
+		if not sandbox:ArtifactCatalog.after_turning(battle, side.team)
 	# 찬란한 혜성: each side with 환상 (custom battles: every team on the field).
 	for t in (battle.synergy_tiers.keys() if sandbox else sides().map(func(x):return x.team) if pvp and rival != null else [team]):SynergyCatalog.light_comets(battle, int(t));SynergyCatalog.monster_leap(battle, int(t));SynergyCatalog.guard_shields(battle, int(t))
 	_end_copies()

@@ -23,7 +23,7 @@ static func start(manager: TurningPointManager) -> void:
 		manager.passive_cards.append(card.card_id)
 		if not card.kind in kinds:kinds.append(card.kind)
 	battle.set_meta(key("passives", team), kinds)
-	battle.set_meta(key("empty_slots", team), maxi(0, StrategyCardTuning.LOADOUT_SIZE - manager.hand.size()))
+	battle.set_meta(key("empty_slots", team), maxi(0, ArtifactCatalog.loadout_size(manager.guild.state) - manager.hand.size()))
 	battle.set_meta(key("passive_fired", team), {})
 	for kind in kinds:
 		var data: StrategyCardData = StrategyCardCatalog.get_card(kind)
