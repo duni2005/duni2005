@@ -862,7 +862,7 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		var returned: int=outcome.get("returned",[]).size()
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
-		event.merge({"title":"버려진 상점","icon":"shop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
+		event.merge({"title":"버려진 상점","icon":"abandonedShop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
 	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})

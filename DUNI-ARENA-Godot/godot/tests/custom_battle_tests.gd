@@ -3894,6 +3894,8 @@ func card_rarity(tree: SceneTree) -> void:
 	verify(ArenaIcon.texture("flag")==ArenaIcon.texture("give_up") and not ResourceLoader.exists("res://assets/ui/symbols/flag.svg"),"깃발: the white flag art, the old flag removed")
 	var art_button: ArenaCard=ArtifactWindow.button(func():return null)
 	verify(art_button.kind=="artifact" and ArenaIcon.painted("artifact"),"아티팩트 button: the user's art");art_button.free()
+	verify(["astrologer","room_innerMirror","room_redContract","room_cathedral","room_furnace"].all(func(k):return ArenaIcon.painted(k)),"event room icons: the user's art")
+	verify(CodexScreen.EVENTS.all(func(r):return ArenaIcon.texture(String(r[1])).resource_path.get_file().begins_with("room_") if String(r[0]) in ["shop","rest","hotSpring","supply","blacksmith","mangoSapling","gambler","abandonedShop","mushroom","witchHut","altar","astrologer","recruit"] else true),"도감: each room shows its room art")
 	verify(Keywords.spans("환상적인 빛").all(func(p):return p.term<Keywords.TERMS.size()),"a synergy name without \" 시너지\" is not marked")
 	verify(StrategyCardCatalog.ODDS[&"trait"]<StrategyCardCatalog.ODDS[&"legendary"]*.5,"…the rarest grade")
 	var tr_ban: Array=StrategyCardCatalog.banned(run)
