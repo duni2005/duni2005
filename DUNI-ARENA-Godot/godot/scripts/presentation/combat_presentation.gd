@@ -1246,7 +1246,8 @@ func advance(delta: float) -> void:
 					add_effect("ash_beam",e.point,Color("ff3a2a"),ab_w,.6);effects[-1]["to"]=ab_to
 					add_effect("slime_ring",e.point,Color("ffd0a0"),40,.3)
 					var ab_a: float=(ab_to-e.point).angle()
-					for k in range(6):particles.burst(e.point.lerp(ab_to,(k+.5)/6.0),Color("ff7a3a"),5,200,ab_a+PI*.5*(1 if k%2 else -1),"ember",true)
+					var ab_n: int=int(clampf(ab_w/16.0,1,4)*5)
+					for k in range(6):particles.burst(e.point.lerp(ab_to,(k+.5)/6.0),Color("ff7a3a"),ab_n,200+ab_w*2,ab_a+PI*.5*(1 if k%2 else -1),"ember",true)
 					if use_shader_fx:shader_fx.shock(e.point,120,.4,Color("ff6a4a"))
 					camera.impact(6,e.point)
 				"support_shot":
@@ -2016,12 +2017,14 @@ func _draw_battle() -> void:
 		var ac: Dictionary=u.character_specific_state.get("ashCharge",{}) if u.alive else {}
 		if ac.is_empty():continue
 		var ak: float=clampf(float(ac.t)/maxf(.01,float(ac.time)),0,1);var ap: Vector2=u.position+Vector2.from_angle(float(ac.angle))*34*u.combat_scale()
-		VfxArt.glow(self,ap,18+30*ak,Color("ff3a2a"),.4+.5*ak)
+		# Faster attacks, a wider beam: the gathering light grows with it.
+		var aw: float=AshShamanAbility.beam_width(u)/AshShamanAbility.BEAM_WIDTH
+		VfxArt.glow(self,ap,(18+30*ak)*sqrt(aw),Color("ff3a2a"),.4+.5*ak)
 		VfxArt.arc(self,ap,60*(1-ak)+10,0,TAU,40,Color("ff7a4a",.4+.5*ak),2.5,VfxArt.aa)
 		for i in range(10):
 			var fa: float=fposmod(real_age*1.4+i*.1,1.0);var aa: float=i*2.399+real_age;var d: Vector2=Vector2.from_angle(aa)*70*(1-fa)
 			draw_circle(ap+d,2+2*fa,Color("ffb06a",fa))
-		draw_line(ap,ap+Vector2.from_angle(float(ac.angle))*900,Color("ff3a2a",.12+.25*ak),1.5,VfxArt.aa)
+		draw_line(ap,ap+Vector2.from_angle(float(ac.angle))*900,Color("ff3a2a",.12+.25*ak),1.5*sqrt(aw),VfxArt.aa)
 	# 신앙 부름: dark-red energy gathering at the field's middle.
 	for team in battle.synergy_tiers:
 		if SynergyCatalog.gathering(battle,int(team)):_apostle_gather(1-float(battle.synergy_counts["apostle_gather_%d"%int(team)])/SynergyCatalog.APOSTLE_GATHER)
@@ -2349,8 +2352,11 @@ func _draw_battle() -> void:
 				draw_string(font,nat,name,HORIZONTAL_ALIGNMENT_CENTER,160,16,Color(e.color.lightened(.35),fade))
 		elif e.kind=="ash_beam":
 			# A red-white core inside a red glow, thinning out as it fades.
-			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1+.6*minf(1,t*8))*f
-			draw_line(e.point,to,Color("ff2a1a",.35*f),w*3.2,VfxArt.aa);draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
+			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1.15+.6*minf(1,t*8))*f
+			# A soft red glow around the beam (a stretched glow, no hard edge), then the beam itself.
+			var bl: float=e.point.distance_to(to);var ba: float=(to-e.point).angle()
+			VfxArt.quad(self,VfxArt.GLOW,e.point.lerp(to,.5),Vector2(bl*.62,w*1.3+22),ba,Color("ff3a2a",.7*f))
+			draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
 			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
 			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
 		elif e.kind=="omen_cross":

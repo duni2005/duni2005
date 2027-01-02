@@ -128,7 +128,7 @@ const DEFS = {
 	JET: {"name": "신앙", "glyph": "신", "color": Color("b9a8ff"), "kind": &"main", "units": [16, 19, 37, 50, 55, 95], "steps": [3, 5, 8], "effect": &"main", "attack": [.30, .50, 1.20], "apostle": [1.0, 1.8, 3.5],
 		"text": "신앙 유닛의 공격력이 증가합니다.\n재물: 전투 시작 시 마법진 위의 유닛 1명이 소멸하고(사망하며 길드에서 사라짐) 재물을 얻습니다(일반 1 · 고급 2 · 희귀 3 · 영웅 4 · 전설 5, 대전 3배).\n부름: 신앙 유닛이 3명 쓰러지면 맵 중앙에 검붉은 기운이 모여 사도가 나타납니다. 그동안은 남은 유닛이 없어도 전투가 끝나지 않습니다.", "later": ""},
 	MAGIC: {"name": "학회", "glyph": "학", "color": Color("8f8cff"), "kind": &"main", "units": [2, 20, 21, 31, 57, 84], "steps": MAIN_STEPS, "effect": &"main", "attack": MAIN_ATTACK, "tokens_win": [5, 10, 30], "tokens_loss": [12, 18, 60],
-		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이) 마법 토큰 상점이 열립니다(학회 스탯 강화 · 무작위 상품 · 학회 유닛 영입 · 상점 강화).", "later": ""},
+		"text": "학회 유닛의 공격력이 증가합니다.\n마법 토큰: 학회를 켠 전투가 끝나면 마법 토큰을 얻고(승리보다 패배에 더 많이, 대전에서는 2배) 마법 토큰 상점이 열립니다(학회 스탯 강화 · 무작위 상품 · 학회 유닛 영입 · 상점 강화).", "later": ""},
 	MIGHT: {"name": "무력", "glyph": "무", "color": Color("e0703c"), "units": [0, 7, 9, 12], "steps": [2, 4, 6], "effect": &"tag", "tag": &"physical", "ally": [.22, .45, 1.3], "own": [.30, .70, 2.1],
 		"text": "물리 유닛. 아군의 물리 피해가 증가합니다. 무력 유닛은 더 많이 증가합니다.", "later": ""},
 	PRESSURE: {"name": "압박", "glyph": "압", "color": Color("d46a8f"), "units": [22, 45, 95], "steps": [2, 3, 5], "effect": &"pressure", "dot": [.12, .22, .45],
@@ -1073,12 +1073,14 @@ static func spend_magic_tokens(guild: GuildManager, amount: int) -> void:
 		if m.is_alive():m.current_hp += add
 static func magic_tokens(run: RunState) -> int:return int(run.synergy_state.get("magic_tokens", 0))
 static func magic_shop(run: RunState) -> Dictionary:return run.synergy_state.get("magic_shop", {})
-static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator, team: int = 0) -> Dictionary:
+## In 대전 (multi, MULTI_MAGIC_FACTOR) the tokens are doubled.
+const MULTI_MAGIC_FACTOR: int = 2
+static func settle_magic(guild: GuildManager, battle, end_reason: int, room: RoomState, rng: RandomNumberGenerator, team: int = 0, factor: int = 1) -> Dictionary:
 	var run: RunState = guild.state;var out: Dictionary = {}
 	var step: int = int(battle.synergy_tiers.get(team, {}).get(MAGIC, 0)) if is_instance_valid(battle) else 0
 	if step > 0:
 		var won: bool = end_reason == BattleEndReason.Value.VICTORY
-		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1])
+		var add: int = int(DEFS[MAGIC].tokens_win[step - 1] if won else DEFS[MAGIC].tokens_loss[step - 1]) * factor
 		run.synergy_state["magic_tokens"] = magic_tokens(run) + add
 		out.text = "마법 토큰 +%d (%d)" % [add, magic_tokens(run)]
 	if step > 0 and magic_tokens(run) > 0:

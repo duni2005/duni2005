@@ -3237,6 +3237,8 @@ func synergy_more(tree: SceneTree) -> void:
 	sh.ability.tick(sh,.5);verify(int(ash.combat_event_counts.get(&"ash_beam",0))==0,"…no beam yet")
 	sh.ability.tick(sh,.6)
 	verify(int(ash.combat_event_counts.get(&"ash_beam",0))==1 and ash.units[1].current_hp<9999 and ash.units[2].current_hp<9999 and ash.units[3].current_hp==9999 and ash.units[2].state_value("burnStacks")>=5,"…then the beam hits both enemies on its line (화상 5), not the one off it")
+	verify(is_equal_approx(AshShamanAbility.beam_width(sh),64),"붉은 여명: 공격속도 2 -> beam 4x as wide (16 -> 64)")
+	sh.combat_stats.attack_speed=.5;verify(is_equal_approx(AshShamanAbility.beam_width(sh),8),"…공격속도 0.5 -> half as wide")
 	verify(CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.MAGIC].units and CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.BLAZE].units and CharacterCatalog.ASH_SHAMAN in SynergyCatalog.DEFS[SynergyCatalog.SWIFT].units and UnitRarity.tier(CharacterCatalog.ASH_SHAMAN)==5,"재의 주술사: 전설 · 학회 · 타오르는 힘 · 신속")
 	ash.free()
 	# 몬스터 2: damage by the HP lost; kills grow its units for the run; 괴수 도약; 파괴 2: area damage +10%.
@@ -3467,6 +3469,8 @@ func city_jet_magic(tree: SceneTree) -> void:
 	m.synergy_tiers[0]={SynergyCatalog.MAGIC:1}
 	SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.DEFEAT,room,rng);SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,room,rng)
 	verify(SynergyCatalog.magic_tokens(run)==17 and SynergyCatalog.magic_shop(run).get("open",false),"마법 토큰: defeat +9, win +3; any battle with 학회 on opens the shop")
+	run.synergy_state["magic_tokens"]=0;SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.DEFEAT,null,rng,0,SynergyCatalog.MULTI_MAGIC_FACTOR)
+	verify(SynergyCatalog.magic_tokens(run)==24,"마법 토큰: 대전 gives twice as many (%d)"%SynergyCatalog.magic_tokens(run))
 	run.synergy_state["magic_shop"]={};m.synergy_tiers[0]={}
 	SynergyCatalog.settle_magic(t.guild,m,BattleEndReason.Value.VICTORY,boss,rng)
 	verify(not SynergyCatalog.magic_shop(run).get("open",false),"…not without 학회");m.synergy_tiers[0]={SynergyCatalog.MAGIC:1}
