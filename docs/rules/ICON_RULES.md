@@ -54,7 +54,7 @@
 - 배치 화면의 되돌리기·다시하기 화살표(`undo`, `redo`: 같은 그림을 좌우로 뒤집음), 지우개(`eraser`), 쓰레기통(`clear_all`)은 그린 그림(`assets/ui/symbols/*.png`)을 색 그대로 쓴다. 쓸 수 없을 때는 흐리게만 한다.
 - 사망 유닛은 해골 그림(`dead_unit`)을 쓴다: 유닛 카드의 초상 위, 결과 줄의 "사망".
 - 해골 아이콘은 모두 사용자가 준 해골 그림(`dead_unit`)을 쓴다. `ArenaIcon`이 "skull"을 `dead_unit`으로 바꿔 그린다 (결과 화면, 상태이상, 치유불가, 이벤트 결과 등).
-- 이벤트 방 아이콘은 사용자가 준 그림(`assets/ui/symbols/room_<이벤트>.png`, 128×128, 배경만 지움)을 쓴다. 배경을 지울 때 그림의 어두운 외곽선은 절대 지우지 않는다(배경과 색이 비슷해도 외곽선 두께만큼 남긴다): 버려진 상점(`room_abandonedShop`), 버섯 동굴(`room_mushroom`), 마녀 오두막(`room_witchHut`), 제단(`room_altar`). 점성술사의 방(`room_astrologer`). 내면의 거울(`room_innerMirror`), 붉은 계약서(`room_redContract`, 붉은 계약 상태 아이콘으로도 쓴다), 성당(`room_cathedral`). 다음 이벤트용으로 받아 둔 그림: 용광로(`room_furnace`). 아티팩트 푸른 구(`artifact_blue_orb.svg`)는 그림이 올 때까지 임시 아이콘이다. 투기장 방 아이콘은 `room_arena`이다. 초록 · 붉은 약물 아이콘도 사용자가 준 그림(`potion_green.png`, `potion_red.png`)이다.
+- 이벤트 방 아이콘은 사용자가 준 그림(`assets/ui/symbols/room_<이벤트>.png`, 128×128, 배경만 지움)을 쓴다. 배경을 지울 때 그림의 어두운 외곽선은 절대 지우지 않는다(배경과 색이 비슷해도 외곽선 두께만큼 남긴다): 버려진 상점(`room_abandonedShop`), 버섯 동굴(`room_mushroom`), 마녀 오두막(`room_witchHut`), 제단(`room_altar`). 점성술사의 방(`room_astrologer`). 내면의 거울(`room_innerMirror`), 붉은 계약서(`room_redContract`, 붉은 계약 상태 아이콘으로도 쓴다), 성당(`room_cathedral`). 다음 이벤트용으로 받아 둔 그림: 용광로(`room_furnace`). 아티팩트 아이콘은 사용자가 준 그림(`assets/ui/symbols/artifact_<id>.png`, 128×128, 배경만 지우고 외곽선은 남김): 거짓된 평온, 푸른 구, 귀환, 십자 팬던트, 마음의 상흔, 시선 회피, 진화, 조커, 작은 금 목걸이, 증표, 저울, 결말, 성과, 주인 잃은 성배. 사파이어 원석은 보석 아이콘(`gem`)을 쓴다. 투기장 방 아이콘은 `room_arena`이다. 초록 · 붉은 약물 아이콘도 사용자가 준 그림(`potion_green.png`, `potion_red.png`)이다.
 - 부활은 날개 달린 십자가 그림(`revive`, `assets/ui/symbols/revive.png`)을 쓴다: 사망 유닛 부활 선택지(휴식소 · 토큰 상점 · 망고나무)와 부활 버튼.
 
 ## Synergy badges

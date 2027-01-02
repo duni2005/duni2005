@@ -1515,11 +1515,11 @@ func advance(delta: float) -> void:
 				"dream_heal":
 					particles.burst(e.point,Color("ffd8f0"),5,90,-PI*.5,"twinkle",false)
 				"nm_charge":
-					particles.burst(e.point,Color("5aff9a"),12,140,-PI*.5,"mote",false)
+					particles.burst(e.point,Color("5aff9a"),18,160,-PI*.5,"mote",false);particles.burst(e.point,Color("1f4a2a"),8,110,-PI*.5,"smoke",false)
 				"nm_hand":
-					particles.burst(e.point,Color("7dffaa"),16,220,float(e.metadata.get("angle",0)),"mote",false);particles.burst(e.point,Color("1f5a3a"),8,120,float(e.metadata.get("angle",0)),"smoke",false)
+					particles.burst(e.point,Color("7dffaa"),26,280,float(e.metadata.get("angle",0)),"mote",false);particles.burst(e.point,Color("e6fff0"),10,240,float(e.metadata.get("angle",0)),"twinkle",false);particles.burst(e.point,Color("1f5a3a"),12,140,float(e.metadata.get("angle",0)),"smoke",false)
 				"nm_spore":
-					particles.burst(e.point,Color("5aff9a"),8,120,-PI*.5,"mote",false)
+					particles.burst(e.point,Color("5aff9a"),14,160,-PI*.5,"mote",false);particles.burst(e.point,Color("1f4a2a"),6,90,-PI*.5,"smoke",false)
 				"nm_hatch":
 					# The spore bursts: a 악귀 wakes in a puff of green murk.
 					particles.burst(e.point,Color("5aff9a"),22,200,-PI*.5,"mote",false);particles.burst(e.point,Color("1f4a2a"),12,120,-PI*.5,"smoke",false);particles.burst(e.point,Color("e6fff0"),8,160,-PI*.5,"twinkle",false)
@@ -2057,17 +2057,23 @@ func _draw_battle() -> void:
 		var nc: Dictionary=u.character_specific_state.get("nmCharge",{}) if u.alive else {}
 		if not nc.is_empty():
 			var nk: float=clampf(float(nc.t)/maxf(.01,float(nc.time)),0,1);var nd:=Vector2.from_angle(float(nc.angle));var npp: Vector2=u.position+nd*34*u.combat_scale()
-			VfxArt.glow(self,npp,(22+40*nk)*u.combat_scale(),Color("3fd07a"),.5+.4*nk);VfxArt.glow(self,npp,(8+14*nk)*u.combat_scale(),Color("e6fff0"),.5+.5*nk)
-			for i in range(10):
-				var fa: float=fposmod(real_age*1.3+i*.1,1.0)
-				VfxArt.glow(self,npp+Vector2.from_angle(i*2.399+real_age)*80*(1-fa),4+4*fa,Color("9affc0"),fa)
-			VfxArt.quad(self,VfxArt.FLARE,npp+nd*260,Vector2(280,8+10*nk),float(nc.angle),Color("3fd07a",.2+.35*nk))
+			var ns: float=u.combat_scale();var nb: float=.5+.5*sin(real_age*(6+14*nk))
+			# A green murk wells up around the 악몽잡이 as the power gathers.
+			VfxArt.glow(self,u.position,(60+50*nk)*ns,Color("2fa85a"),.35+.3*nk)
+			for i in range(3):VfxArt.quad(self,VfxArt.SMOKE,u.position+Vector2.from_angle(real_age*.7+i*2.1)*26*ns,Vector2.ONE*(40+30*nk)*ns,real_age*.5+i,Color("12361f",.35+.2*nk))
+			VfxArt.glow(self,npp,(26+60*nk)*ns,Color("3fd07a"),.55+.35*nk*nb);VfxArt.glow(self,npp,(10+24*nk)*ns,Color("e6fff0"),.6+.4*nk)
+			for i in range(18):
+				var fa: float=fposmod(real_age*(1.2+nk)+i*.055,1.0)
+				VfxArt.glow(self,npp+Vector2.from_angle(i*2.399+real_age*2)*(120+40*nk)*(1-fa)*ns,(4+5*fa)*ns,Color("9affc0") if i%3 else Color("e6fff0"),fa)
+			VfxArt.quad(self,VfxArt.FLARE,npp+nd*260,Vector2(280,10+16*nk),float(nc.angle),Color("3fd07a",.25+.45*nk))
+			VfxArt.quad(self,VfxArt.FLARE,npp+nd*260,Vector2(280,3+5*nk),float(nc.angle),Color("e6fff0",.2+.5*nk))
 		if u.state_value("sporeTime")>0:
-			var sg: float=1-u.state_value("sporeTime")/NightmareCatcherAbility.SPORE_TIME;var spp: Vector2=u.position+Vector2(0,-6)*u.combat_scale()
-			var sb: float=.5+.5*sin(real_age*(4+10*sg))
-			VfxArt.glow(self,spp,(14+30*sg)*u.combat_scale(),Color("2fa85a"),.45+.25*sb)
-			VfxArt.quad(self,VfxArt.SMOKE,spp,Vector2.ONE*(10+22*sg)*u.combat_scale(),real_age*.8,Color("1f4a2a",.6))
-			VfxArt.glow(self,spp,(5+10*sg)*u.combat_scale(),Color("c8ffd8"),.6+.4*sb)
+			# The spore grows: its glow swells from a speck to a big pod and beats faster until it wakes.
+			var sg: float=1-u.state_value("sporeTime")/NightmareCatcherAbility.SPORE_TIME;var ss: float=u.combat_scale();var spp: Vector2=u.position+Vector2(0,-6)*ss
+			var sb: float=.5+.5*sin(real_age*(4+16*sg));var sz: float=(1+.12*sb*sg)*ss
+			VfxArt.glow(self,spp,(16+56*sg)*sz,Color("2fa85a"),.4+.3*sb)
+			VfxArt.quad(self,VfxArt.SMOKE,spp,Vector2.ONE*(10+40*sg)*sz,real_age*.8,Color("1f4a2a",.55+.2*sg))
+			# (the pod over the unit itself: _spore_pod)
 	# 부패: a rotting unit glows sickly green under a slow violet murk (light and smoke only).
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or not CorruptMageAbility.rotting(u):continue
@@ -3222,6 +3228,22 @@ func _ability_state(u: BattleUnit,parent: Transform2D) -> void:
 	steel_fx.draw_unit(self,battle,u,p,s,real_age)
 	_ult_empowered(u,p,s)
 	item_fx.draw_unit(self,u,p,s)
+	if u.state_value("sporeTime")>0:_spore_pod(u,p,s)
+
+## 악몽 포자 over its host: a green pod of light on the unit that swells from a speck to cover it,
+## more spore lights circling it and a faster beat as it nears waking (light only).
+func _spore_pod(u: BattleUnit,p: Vector2,s: float) -> void:
+	var sg: float=clampf(1-u.state_value("sporeTime")/NightmareCatcherAbility.SPORE_TIME,0,1)
+	var sb: float=.5+.5*sin(real_age*(4+16*sg));var at: Vector2=p+Vector2(18,-18)*s*(1-.6*sg)
+	var grow: float=(1+.12*sb*sg)*s
+	VfxArt.glow(self,at,(18+46*sg)*grow,Color("3fd07a"),.6+.3*sb)
+	VfxArt.glow(self,at,(10+26*sg)*grow,Color("7dffaa"),.8+.2*sb)
+	var pods: int=3+int(9*sg)
+	for i in range(pods):
+		var pa: float=i*TAU/pods+real_age*(.6+sg)
+		VfxArt.glow(self,at+Vector2(cos(pa),sin(pa)*.7)*(12+22*sg)*s,(5+5*sg)*s,Color("c8ffd8"),.7+.3*sb)
+	VfxArt.glow(self,at,(6+12*sg)*grow,Color("f4fff8"),1)
+	if sg>.8:VfxArt.glow(self,p,(40+30*sg)*s,Color("9affc0"),(sg-.8)*5*(.35+.4*sb))
 
 const MAGNET_N:=Color("ff5a6a")
 const MAGNET_S:=Color("5aa8ff")

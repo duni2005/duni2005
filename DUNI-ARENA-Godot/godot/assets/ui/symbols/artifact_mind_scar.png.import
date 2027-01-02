@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b24u7mlnhsgkb"
-path="res://.godot/imported/artifact_blue_orb.svg-9eb5cd94e31ef7cd92fa3a04d0df1186.ctex"
+uid="uid://vonq7n4o0fke"
+path="res://.godot/imported/artifact_mind_scar.png-95bc83a331134ac4f7a3017fda9846bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/symbols/artifact_blue_orb.svg"
-dest_files=["res://.godot/imported/artifact_blue_orb.svg-9eb5cd94e31ef7cd92fa3a04d0df1186.ctex"]
+source_file="res://assets/ui/symbols/artifact_mind_scar.png"
+dest_files=["res://.godot/imported/artifact_mind_scar.png-95bc83a331134ac4f7a3017fda9846bf.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -669,8 +669,10 @@ func _draw() -> void:
 		var narrow: bool=size.x<120
 		write(Vector2(2,20),title,fit_size(title,13,size.x-28),Color("eef1fa"),size.x-4,true)
 		var icon: float=clampf(minf(size.x-14,size.y-(104 if narrow else 96)),30,64);var mid: Vector2=Vector2(size.x*.5,27+icon*.5)
-		# Wide cards with 시너지: the icon on the left, the 시너지 column beside it.
-		var side: bool=not narrow and not synergies.is_empty()
+		# Wide cards with 시너지: the icon on the left, the 시너지 column beside it. Tall cards (꾸러미
+		# picks) stack them instead: icon, 등급, stats, then the 시너지 below, so nothing overlaps.
+		var tall: bool=not narrow and size.y>=190
+		var side: bool=not narrow and not tall and not synergies.is_empty()
 		if side:icon=clampf(minf(size.x*.38,size.y-84),30,64);mid=Vector2(8+icon*.5,27+icon*.5)
 		if UnitRarity.tier(type_id)>=4 and not sold:VfxArt.glow(self,mid,icon*.7,UnitRarity.color(type_id),.22)
 		UnitIcon.draw(self,Rect2(mid-Vector2.ONE*icon*.5,Vector2.ONE*icon),type_id,.4 if sold else 1)
@@ -686,6 +688,10 @@ func _draw() -> void:
 			_rarity_line(38+icon,sold)
 			write(Vector2(0,62+icon),stats_summary,9,Color(muted,.75),size.x,true)
 			if synergies.is_empty():draw_string(get_theme_default_font(),Vector2(6,77+icon),description,HORIZONTAL_ALIGNMENT_CENTER,size.x-12,10,muted)
+			elif tall:
+				var font: Font=ArenaUI.heading_font();var w: float=0
+				for key in synergies:w=maxf(w,23+font.get_string_size(SynergyCatalog.name_of(key),HORIZONTAL_ALIGNMENT_LEFT,-1,10).x)
+				_synergy_column(76+icon,10,10,maxf(5,(size.x-w)*.5))
 			else:_synergy_column(mid.y-synergies.size()*11.5+1.5,10,10,14+icon)
 		var info:=Vector2(size.x-9,9);draw_arc(info,4.5,0,TAU,20,Color(muted,.6),1,true);write(info+Vector2(-1.2,3),"i",7,Color(muted,.7))
 		return

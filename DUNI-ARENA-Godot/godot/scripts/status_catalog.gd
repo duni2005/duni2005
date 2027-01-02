@@ -104,6 +104,21 @@ const ENTRIES = {
 	&"parasite":["기생", &"debuff", "unit/53", "홀리우드가 붙어 있다. 치유 감소 85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "unit/53", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
 	&"no_heal":["치유불가", &"debuff", "term_noheal", "모든 종류의 회복을 받을 수 없다."],
+	&"sol_away":["강림", &"unique", "unit/96", "하늘로 뛰어올라 잠시 전투에서 빠졌다. 적이 가장 많은 곳에 떨어져 큰 폭발을 일으키고, 맞은 적을 도발한다."],
+	&"sol_casts":["화염구", &"unique", "unit/96", "궁극기를 쓸 때마다 1 쌓인다. 4번째마다 궁극기가 끝난 뒤 다시 강림한다."],
+	&"sol_pending":["강림 준비", &"buff", "unit/96", "이번 궁극기가 끝나면 다시 강림한다."],
+	&"moo_under":["파고들기", &"unique", "unit/97", "땅속에 들어가 보이지 않고 공격받지 않는다. 적이 가장 많은 곳에서 솟아올라 피해를 주고 도발한다."],
+	&"moo_sun":["광합성", &"buff", "unit/97", "햇빛을 받는 중. 기본공격을 하지 않고 받는 피해 -80%, 매초 HP를 회복한다."],
+	&"pow_feathers":["수리 깃", &"unique", "unit/98", "땅에 꽂힌 파우더의 깃털. 월광 폭풍이 모두 불러들여 월광으로 바꾼다."],
+	&"pow_moon":["월광", &"buff", "unit/98", "이번 월광 폭풍에 모은 월광. 많을수록 황금 깃털을 더 많이 뿌린다."],
+	&"neb_mark":["성운의 표식", &"buff", "unit/99", "성운지기의 표식. 받는 보호막 및 회복량이 오른다. 표식을 가진 아군이 쓰러지면 성운지기가 가져간다."],
+	&"neb_hits":["성운 주먹", &"unique", "unit/99", "주먹이 맞을 때마다 1 쌓인다. 3번째 주먹마다 맞은 곳에 성운 소용돌이를 남긴다."],
+	&"count_bites":["흡혈", &"unique", "unit/100", "물 때마다 1 쌓인다. 4번째 물기마다 상처를 남기고 준 피해의 40%를 회복한다."],
+	&"feast":["만찬의 시간", &"buff", "unit/100", "진홍빛 선혈. 주위 적에게 계속 마법 피해를 주고, 피해를 준 적마다 선혈 1을 모은다. 끝나면 핏빛 구체를 내리찍는다."],
+	&"count_blood":["선혈", &"growth", "unit/100", "만찬의 시간에 모은 선혈. 많을수록 내리찍기의 피해와 범위가 커진다."],
+	&"nm_charge":["꿈의 구체화", &"unique", "unit/102", "제자리에서 힘을 모으는 중. 다 모이면 악몽의 손길을 던진다."],
+	&"nm_spore":["악몽 포자", &"debuff", "unit/102", "악몽의 손길에 맞아 몸속에서 포자가 자라고 있다. 시간이 다 되면 악귀가 깨어난다(쓰러져도 깨어난다)."],
+	&"dream_zone":["몽환", &"buff", "unit/104", "꿈결의 기사의 몽환 영역. 영역 밖의 적에게 피해를 받지 않고, 방어력 +25%. 받는 보호막은 회복으로 바뀐다."],
 	&"rot":["부패", &"debuff", "unit/101", "1초마다 마법 피해를 받는다. 방어력 -60%, 보호막이 받는 피해 +100%."],
 	&"krampus_sack":["붉은 포대", &"control", "unit/50", "크람푸스의 포대 안. 행동할 수 없고 매초 피해를 받는다. 크람푸스가 피해를 입으면 풀려난다."],
 	&"bounty":["현상금", &"mark", "unit/44", "바운티 헌터가 건 현상금. 받는 피해 +5%, 처치되면 헌터가 100 G를 받는다."],
@@ -373,6 +388,25 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if _num(s, "royalPhase") >= 2:add.call(&"royal_fury")
 	if s.has("royalGuardOf") and u != null:add.call(&"royal_guard", "흡수까지 " + _secs(maxf(0, _num(s, "royalAbsorbAt") - u.battle.clock.elapsed)))
 	if _num(s, "rewindReady") > 0:add.call(&"rewind_ready")
+	# 새 유닛 (찬 솔 · 무 · 파우더 · 성운지기 · 백작 · 악몽잡이 · 꿈결의 기사)
+	if _num(s, "solAway") > 0:add.call(&"sol_away")
+	if type_id == CharacterCatalog.CHANSOL and u != null:add.call(&"sol_casts", "%d/%d" % [int(_num(s, "solCasts")) % ChansolAbility.DESCENT_EVERY, ChansolAbility.DESCENT_EVERY])
+	if _num(s, "solPending") > 0:add.call(&"sol_pending")
+	if _num(s, "mooUnder") > 0:add.call(&"moo_under")
+	if _num(s, "mooSun") > 0:add.call(&"moo_sun", _secs(_num(s, "mooSun")))
+	if type_id == CharacterCatalog.POWDER and u != null and not PowderAbility.feathers(u).is_empty():add.call(&"pow_feathers", "%d개" % PowderAbility.feathers(u).size())
+	if _num(s, "powMoon") > 0:add.call(&"pow_moon", "%d" % int(_num(s, "powMoon")))
+	if u != null:
+		for k in u.battle.units:
+			if k.data.type_id == CharacterCatalog.NEBULA_KEEPER and k.team == u.team and NebulaKeeperAbility.bearer(k) == u:add.call(&"neb_mark", "+%.1f%%" % (NebulaKeeperAbility.mark_bonus(k) * 100))
+	if type_id == CharacterCatalog.NEBULA_KEEPER and u != null:add.call(&"neb_hits", "%d/%d" % [int(_num(s, "nebHits")) % NebulaKeeperAbility.HITS, NebulaKeeperAbility.HITS])
+	if type_id == CharacterCatalog.COUNT and u != null:add.call(&"count_bites", "%d/%d" % [int(_num(s, "countBites")) % CountAbility.BITES, CountAbility.BITES])
+	if _num(s, "feastTime") > 0:add.call(&"feast", _secs(_num(s, "feastTime")))
+	if _num(s, "countBlood") > 0:add.call(&"count_blood", "%d" % int(_num(s, "countBlood")))
+	if u != null and NightmareCatcherAbility.charging(u):
+		var c: Dictionary = u.character_specific_state.nmCharge;add.call(&"nm_charge", _secs(maxf(0, float(c.time) - float(c.t))))
+	if _num(s, "sporeTime") > 0:add.call(&"nm_spore", _secs(_num(s, "sporeTime")))
+	if u != null and u.battle.full_characters_enabled and DreamKnightAbility.in_zone(u):add.call(&"dream_zone", _secs(DreamKnightAbility.zones_over(u).map(func(k):return k.state_value("dreamTime")).max()))
 	# 전략카드 (패시브): on every deployed ally of a battle that has them.
 	if u != null and not u.source_member_id.is_empty():
 		for kind in BattlePassives.active(u.battle, u.original_team):

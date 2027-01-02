@@ -3102,6 +3102,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var nheal0: float=nnear.healing_received;var nself0: float=nk.healing_received;var nbonus: float=NebulaKeeperAbility.mark_bonus(nk)
 	nk.ability.tick(nk,.016)
 	verify(NebulaKeeperAbility.bearer(nk)==nnear and is_equal_approx(nnear.healing_received,nheal0+nbonus) and is_equal_approx(nbonus,(5+.15*UnitStatTable.damage_stat(nk,&"magic"))/100),"성운의 표식: the nearest ally, 받는 보호막 및 회복량 +(5 + 마법 피해 15%)%")
+	verify(&"neb_mark" in StatusCatalog.collect(nnear).map(func(r):return r.key) and not &"neb_mark" in StatusCatalog.collect(nbk.units[2]).map(func(r):return r.key) and &"neb_hits" in StatusCatalog.collect(nk).map(func(r):return r.key),"…상태창: the bearer shows 성운의 표식, the 성운지기 its 성운 주먹 count")
 	nbk.ultimate_actor=nk;nk.ability.release_ultimate(nk,{},.016);nbk.ultimate_actor=null
 	verify(nnear.shield_hp>0 and is_equal_approx(nnear.shield_remaining,NebulaKeeperAbility.SHIELD_TIME) and is_equal_approx(nnear.shield_hp,CharacterAbility.shield_gain(nnear,NebulaKeeperAbility.shield_amount(nk),nk)),"성운의 힘: a 5 s shield on the marked ally")
 	nnear.alive=false;nk.ability.tick(nk,.016)
@@ -3194,6 +3195,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var nm_p0: int=nm_b.projectiles.size()
 	nm_b.ultimate_actor=nm_u;nm_u.ability.release_ultimate(nm_u,{"angle":0.0},.016);nm_b.ultimate_actor=null
 	verify(NightmareCatcherAbility.charging(nm_u) and nm_u.ability.locked(nm_u) and nm_b.projectiles.size()==nm_p0,"꿈의 구체화: it stands still gathering power first")
+	verify(&"nm_charge" in StatusCatalog.collect(nm_u).map(func(r):return r.key),"…상태창: 꿈의 구체화 while it gathers")
 	for i in range(60*2+2):nm_u.ability.tick(nm_u,1.0/60)
 	var nm_hand: Array=nm_b.projectiles.slice(nm_p0).filter(func(p):return p.kind=="nightmareHand")
 	verify(not NightmareCatcherAbility.charging(nm_u) and nm_hand.size()==1 and nm_hand[0].piercing and absf(nm_hand[0].velocity.angle())<.01,"…after 2 s it throws one piercing 악몽의 손길 the set way")
@@ -3202,6 +3204,7 @@ func synergy_more(tree: SceneTree) -> void:
 	var nm_t: BattleUnit=nm_b.units[1]
 	nm_u.ability.dealt_damage(nm_u,nm_t,1,{"dmg":&"hand"});nm_u.ability.dealt_damage(nm_u,nm_b.units[2],1,{"dmg":&"hand"})
 	verify(is_equal_approx(NightmareCatcherAbility.spore(nm_t),5.0),"…a hit enemy carries an 악몽 포자 for 5 s")
+	verify(StatusCatalog.collect(nm_t).any(func(r):return r.key==&"nm_spore" and r.value=="5.0초"),"…상태창: the hit enemy shows 악몽 포자 and its time")
 	nm_u.ability.dealt_damage(nm_u,nm_t,1,{"dmg":&"basic"});verify(is_equal_approx(NightmareCatcherAbility.spore(nm_t),5.0),"…only the hand plants spores")
 	nm_b.units[2].alive=false
 	var nm_n0: int=nm_b.units.size()
@@ -3235,6 +3238,9 @@ func synergy_more(tree: SceneTree) -> void:
 	var dk_def: float=CombatRules.defense_sum(dk_a);var dk_edef: float=CombatRules.defense_sum(dk_e)
 	dk_b.ultimate_actor=dk_u;dk_u.ability.release_ultimate(dk_u,{},.016);dk_b.ultimate_actor=null
 	verify(is_equal_approx(dk_u.state_value("dreamTime"),5.0) and DreamKnightAbility.in_zone(dk_a) and not DreamKnightAbility.in_zone(dk_far),"몽환: a 5 s zone where it stands")
+	var dk_at: Vector2=dk_u.position;dk_u.position=Vector2(1200,700)
+	verify(DreamKnightAbility.in_zone(dk_u) and &"dream_zone" in StatusCatalog.collect(dk_u).map(func(r):return r.key) and &"dream_zone" in StatusCatalog.collect(dk_a).map(func(r):return r.key) and not &"dream_zone" in StatusCatalog.collect(dk_e).map(func(r):return r.key),"…the knight itself gets the zone wherever it stands; 상태창 shows 몽환 on its side inside")
+	dk_u.position=dk_at
 	verify(is_equal_approx(CombatRules.defense_sum(dk_a),dk_def*1.25) and is_equal_approx(CombatRules.defense_sum(dk_e),dk_edef),"…its side inside has defense +25% (not the enemies)")
 	var dk_o1: DamageOutcome=dk_b.damage_resolver.resolve(dk_out,dk_a,40,{"dmg":&"basic","critical":false,"impulse":0})
 	var dk_o2: DamageOutcome=dk_b.damage_resolver.resolve(dk_e,dk_a,40,{"dmg":&"basic","critical":false,"impulse":0})
@@ -5775,7 +5781,7 @@ func multi_resend() -> void:
 ## 0 HP are out with their place, the last one in wins.
 ## 대전 신앙: an offering gives 3 times its 재물. 이자: 700 G per 1000 G held, up to 10000 G.
 func multi_jet(tree: SceneTree) -> void:
-	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1000 and MultiMatch.interest(10000)==5000 and MultiMatch.interest(25000)==5000,"이자: 500 G per 1000 G, at most 5000 G")
+	verify(MultiMatch.interest(999)==0 and MultiMatch.interest(2500)==1300 and MultiMatch.interest(10000)==6500 and MultiMatch.interest(25000)==6500,"이자: 650 G per 1000 G, at most 6500 G")
 	WalletBar.show_interest=true;var bar:=WalletBar.new();bar.guild=GuildManager.new(RunState.new());bar.guild.state.gold=3970;tree.root.add_child(bar);bar.size=Vector2(360,70)
 	var tap:=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT;tap.pressed=true;tap.position=Vector2(40,40);bar._gui_input(tap)
 	verify(bar.mouse_filter==Control.MOUSE_FILTER_STOP and is_instance_valid(bar.gold_popup),"대전 재화창: tapping the gold opens its 이자 popup")

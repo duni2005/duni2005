@@ -10,13 +10,18 @@ const SEAT_GOLD: int = 600
 ## Levels above the floor's average enemy (대전: above the round's level).
 const LEVEL_BONUS: int = 4
 ## The champion's own HP and damage (an elite's body), then 투기장의 환호: HP_BUFF more HP.
-const CHAMPION_HP: float = 2.0
-const DAMAGE: float = 1.25
+const CHAMPION_HP: float = 2.4
+const DAMAGE: float = 1.45
 const HP_BUFF: float = 1.3
-const GOLD_BASE: int = 1000
-const GOLD_STEP: int = 150
-const PVP_GOLD_BASE: int = 800
-const PVP_GOLD_STEP: int = 250
+## 대전: the champion is this much sturdier and stronger again (units there carry more stars and items).
+const PVP_HP: float = 1.5
+const PVP_DAMAGE: float = 1.25
+## ...and both grow by this share every round (players grow faster than the round level).
+const PVP_PER_ROUND: float = .05
+const GOLD_BASE: int = 1500
+const GOLD_STEP: int = 200
+const PVP_GOLD_BASE: int = 1200
+const PVP_GOLD_STEP: int = 350
 ## 대전: the round's unit level (simulated: a side's best unit gains about this much a round).
 const PVP_LEVEL_PER_ROUND: float = .85
 const SPOT := Vector2(640, 400)
@@ -47,6 +52,9 @@ static func setup(room: RoomState, state: RunState) -> EnemySpawnEntry:
 		var A = TowerEnemyStatsAssembler
 		e.hp_multiplier *= A.CH1_BOSS_HP / ((1 + float(A.CHAPTER_HP[mini(chapter, 4)])) * A.LATER_BOSS_HP)
 		e.damage_multiplier *= A.CH1_BOSS_DAMAGE / ((1 + float(A.CHAPTER_POWER[mini(chapter, 4)])) * A.LATER_BOSS_DAMAGE)
+	if is_pvp:
+		var grow: float = 1 + PVP_PER_ROUND * depth
+		e.hp_multiplier *= PVP_HP * grow;e.damage_multiplier *= PVP_DAMAGE * grow
 	var item_rng := RandomNumberGenerator.new();item_rng.seed = hash("%s:items" % e.enemy_id)
 	e.items = EnemyItems.roll(item_rng, depth, &"elite")
 	if room.encounter == null:room.encounter = EncounterState.new()

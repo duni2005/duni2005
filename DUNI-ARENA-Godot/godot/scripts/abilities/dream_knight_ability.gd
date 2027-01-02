@@ -4,7 +4,7 @@ extends CharacterAbility
 ## Basic 메이스: a full circle swing (physical · vortex · melee · area) that knocks back; the damage it
 ## deals is split as shields among the allies around it (SHARE_RADIUS).
 ## Ultimate 몽환: a dream zone (ZONE_RADIUS) for ZONE_TIME s where it stands. For its side inside it:
-## no damage from enemies outside it, defense +DEFENSE, and every shield given becomes a heal of
+## (and the knight itself, wherever it stands) no damage from enemies outside it, defense +DEFENSE, and every shield given becomes a heal of
 ## HEAL_SHIELD of the shield + HEAL_MAGIC of the 꿈결의 기사's magic damage.
 ## State: dreamTime (zone time left; it runs on if the knight falls), dreamAt (zone centre).
 const SHARE_RADIUS: float = 220
@@ -17,10 +17,11 @@ const HEAL_MAGIC: float = .2
 static var _healing: bool = false
 
 static func zone_radius(u) -> float:return ZONE_RADIUS*u.combat_scale()
-## The knights whose 몽환 zone covers `u` (its own side's zones only).
+## The knights whose 몽환 zone covers `u` (its own side's zones only). A knight's own zone always
+## covers the knight itself, wherever it stands.
 static func zones_over(u) -> Array:
 	if u==null or not is_instance_valid(u) or u.battle==null:return []
-	return u.battle.units.filter(func(k):return k.state_value("dreamTime")>0 and k.team==u.team and k.data.type_id==CharacterCatalog.DREAM_KNIGHT and u.position.distance_to(k.character_specific_state.get("dreamAt",k.position))<=zone_radius(k))
+	return u.battle.units.filter(func(k):return k.state_value("dreamTime")>0 and k.team==u.team and k.data.type_id==CharacterCatalog.DREAM_KNIGHT and (k==u or u.position.distance_to(k.character_specific_state.get("dreamAt",k.position))<=zone_radius(k)))
 static func in_zone(u) -> bool:return u.alive and not zones_over(u).is_empty()
 ## An ally inside a zone takes no damage from an enemy standing outside that zone.
 static func shelters(target,source) -> bool:

@@ -200,10 +200,13 @@ static func projectile(canvas: CanvasItem,p: BattleProjectile,trail: Array,time:
 	elif kind=="nightmareHand":
 		# 악몽의 손길: a green palm of light reaching forward, five finger streaks fanned ahead and a
 		# murky trail (light and smoke only).
-		var hd:=Vector2.from_angle(a)
-		VfxArt.glow(canvas,at,64*scale,Color("3fd07a"),.45)
-		for k in range(3):VfxArt.quad(canvas,VfxArt.SMOKE,at-hd*(30+26*k)*scale,Vector2.ONE*(30-6*k)*scale,time*2+k,Color("1f5a3a",.55-.15*k))
-		VfxArt.quad(canvas,VfxArt.FLARE,at-hd*40*scale,Vector2(70*scale,20*scale),a,Color("5aff9a",.6))
+		var hd:=Vector2.from_angle(a);scale*=1.35
+		VfxArt.glow(canvas,at,92*scale,Color("1f7a44"),.35);VfxArt.glow(canvas,at,64*scale,Color("3fd07a"),.55)
+		for k in range(5):VfxArt.quad(canvas,VfxArt.SMOKE,at-hd*(30+24*k)*scale,Vector2.ONE*(36-6*k)*scale,time*2+k,Color("1f5a3a",.6-.11*k))
+		for k in range(8):
+			var tf: float=fposmod(time*3+k*.125,1.0)
+			VfxArt.glow(canvas,at-hd*(20+120*tf)*scale+hd.orthogonal()*sin(k*2.3+time*5)*18*scale,(6-4*tf)*scale,Color("9affc0"),1-tf)
+		VfxArt.quad(canvas,VfxArt.FLARE,at-hd*50*scale,Vector2(110*scale,24*scale),a,Color("5aff9a",.65))
 		for k in range(5):
 			var fa: float=a+(k-2)*.32+sin(time*9+k)*.05;var fd:=Vector2.from_angle(fa)
 			VfxArt.quad(canvas,VfxArt.FLARE,at+fd*26*scale,Vector2(30*scale,6*scale),fa,Color("9affc0",.9))

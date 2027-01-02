@@ -36,7 +36,7 @@ const LOSS_HP: float = 15
 const ROUND_GOLD: int = 800
 const LOSER_BONUS: float = 1.7
 ## 이자: going into the next round, INTEREST G per 1000 G held (up to INTEREST_MAX thousands).
-const INTEREST: int = 500
+const INTEREST: int = 650
 const INTEREST_MAX: int = 10
 static func interest(gold: int) -> int:return mini(maxi(gold, 0) / 1000, INTEREST_MAX) * INTEREST
 ## 봇: its units deal this much of their damage; a loss to a bot costs this much of the HP.
