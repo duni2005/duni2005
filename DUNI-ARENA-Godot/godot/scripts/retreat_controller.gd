@@ -21,7 +21,7 @@ func check(battle: BattleManager, run: RunState) -> Code:
 	if battle.room_id.is_empty():
 		return Code.NOT_ROOM_BATTLE
 	# 도망칠 길은 없다.
-	if &"no_escape" in battle.trials:
+	if &"no_escape" in battle.trials or battle.has_meta("arena"):
 		return Code.TRIAL_LOCKED
 	if battle.clock.elapsed < MIN_TIME:
 		return Code.TOO_EARLY

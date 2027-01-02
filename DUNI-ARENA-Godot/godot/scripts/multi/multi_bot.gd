@@ -65,7 +65,7 @@ func _rooms(c: TowerController) -> void:
 	var state: RunState = c.guild.state
 	for id in state.tower.map.floors[state.strategy_progress.current_depth].room_ids:
 		var room: RoomState = state.tower.map.get_room(id)
-		if room.room_type not in [RoomType.SHOP, RoomType.RECRUIT, RoomType.REST, RoomType.EVENT] or room.event_type == &"prediction":continue
+		if room.room_type not in [RoomType.SHOP, RoomType.RECRUIT, RoomType.REST, RoomType.EVENT] or room.event_type in [&"prediction", &"arena"]:continue
 		if c.select_room(id) != TowerNavigationPolicy.Code.OK:continue
 		match room.room_type:
 			RoomType.RECRUIT:

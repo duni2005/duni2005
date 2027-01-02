@@ -470,6 +470,51 @@ func witch_hut() -> void:
 ## takes 5 levels (below Lv.0 too) and lays 제단의 저주; 내려오기 / 떠나기 leave at once.
 ## 점성술사의 방: 구매 pays 8 tokens, then one of 4 특성 cards not held is taken; 점을 보기 gives 푸른 구
 ## (승급: +1000 G, 대전 +1200), offered only while the run lacks it.
+## 투기장: 관중석 (600 G, then the map) or one unit against one strong elite (no 서포터, no
+## retreat); a win pays the floor's gold and no item; win or lose, the room ends.
+func arena() -> void:
+	groups+=1
+	verify(not ArenaRules.pool().is_empty() and ArenaRules.pool().all(func(t):return UnitRole.of(t)!=UnitRole.SU),"투기장: no 서포터 champion")
+	var t:=TowerController.new();t.new_run(8,73);var run: RunState=t.guild.state;run.gold=1000
+	enter_event(t,&"arena");var room: RoomState=t.current_room()
+	verify(room.event.choices==[&"watch",&"fight"] and not t.can_leave(),"투기장: 관중석 or the fight, no leaving before")
+	run.gold=1000
+	verify(t.content_action(&"event",{"choice":&"watch"}).ok and run.gold==400 and room.cleared and run.tower.phase==&"route","관중석: 600 G, then the map")
+	t=TowerController.new();t.new_run(9,73);run=t.guild.state;run.gold=300
+	enter_event(t,&"arena");room=t.current_room()
+	run.gold=599
+	verify(not t.content_action(&"event",{"choice":&"watch"}).ok and run.gold==599,"관중석 needs 600 G")
+	verify(t.content_action(&"event",{"choice":&"fight"}).ok and run.tower.phase==&"deploy" and room.fights() and not room.cleared,"the fight: deployment next")
+	var e: EnemySpawnEntry=room.encounter.enemies[0]
+	verify(room.encounter.enemies.size()==1 and room.living_enemies().size()==1 and e.rank==&"elite" and e.level==TowerMapGenerator.average_level(room.floor_index)+ArenaRules.LEVEL_BONUS and UnitRole.of(e.unit_type_id)!=UnitRole.SU,"one elite champion, %d levels above the floor"%ArenaRules.LEVEL_BONUS)
+	verify(is_equal_approx(e.hp_multiplier,ArenaRules.CHAMPION_HP*ArenaRules.HP_BUFF) and room.gold_reward==ArenaRules.gold(room.floor_index,false) and room.token_reward==0,"투기장의 환호: more HP; a win pays the floor's gold")
+	verify(SaveValidator.validate_room(room)=="" and SaveValidator.validate_run(run).ok(),"a chosen fight is a valid save: %s"%SaveValidator.validate_room(room))
+	var two:=DeploymentPlan.new(t.guild);var ms: Array=t.guild.living_members()
+	two.place(ms[0].member_id,Vector2(120,300));two.place(ms[1].member_id,Vector2(120,500))
+	var b2:=BattleManager.new();b2.auto_start=false;b2.set_physics_process(false);host.root.add_child(b2)
+	verify(not t.start_battle(two,b2),"투기장: one unit only")
+	var one:=DeploymentPlan.new(t.guild);one.place(ms[0].member_id,Vector2(120,400))
+	var b: BattleManager=b2
+	verify(t.start_battle(one,b),"투기장: one unit goes in")
+	verify(b.started and b.has_meta("arena") and int(b.get_meta("sortie_limit"))==1 and t.session.retreat.check(b,run)==RetreatController.Code.TRIAL_LOCKED,"one unit, no retreat")
+	verify(b.units.filter(func(u):return u.team==1).all(func(u):return u.state_value("arenaCheer")>0),"the champion wears 투기장의 환호")
+	var step: int=0
+	while not b.finished and step<30*240:b.simulate(1.0/30);step+=1
+	verify(b.finished and room.cleared and room.item_choices.is_empty() and run.tower.phase in [&"result",&"gameover"],"win or lose, the room ends; no item pick")
+	verify(t.select_room(room.room_id)!=TowerNavigationPolicy.Code.OK or run.tower.phase==&"cleared","the fought 투기장 does not open again")
+	b.queue_free()
+	verify(ArenaRules.level(9,true)==floori(ArenaRules.PVP_LEVEL_PER_ROUND*9+.5)+ArenaRules.LEVEL_BONUS and ArenaRules.gold(9,true)==ArenaRules.PVP_GOLD_BASE+ArenaRules.PVP_GOLD_STEP*9,"대전: the round's level and gold")
+	# 대전: a fight still on when the rooms' time is up goes on to its result; its 전투 준비 waits.
+	var m:=MultiMatch.new(41,2);verify(&"arena" in MultiMatch.EVENTS,"대전: 투기장 is one of the round's events")
+	var mine: TowerController=m.players[0];var arena_room: RoomState=mine.guild.state.tower.map.get_room("0:2")
+	arena_room.room_type=RoomType.EVENT;arena_room.event_type=&"arena";arena_room.event=null
+	verify(mine.select_room("0:2")==TowerNavigationPolicy.Code.OK and mine.content_action(&"event",{"choice":&"fight"}).ok and arena_room.gold_reward==ArenaRules.gold(0,true),"대전 투기장: the fight, the round's gold")
+	mine.guild.state.tower.phase=&"battle";m.time_left=0;m.advance(.1)
+	verify(m.phase==MultiMatch.Phase.PREP and m.in_arena(0) and mine.guild.state.tower.phase==&"battle" and m.players[1].guild.state.tower.phase==&"deploy","time up: the fight goes on, the other player deploys")
+	m.time_left=0;m.advance(.1)
+	verify(not m.ready[0],"its deployment is not sent while it fights")
+	mine.guild.state.tower.phase=&"route";m.leave_arena(0)
+	verify(mine.guild.state.tower.phase==&"deploy","back from the fight: 전투 준비")
 func astrologer() -> void:
 	groups+=1
 	var t:=TowerController.new();t.new_run(5,73);var run: RunState=t.guild.state
@@ -783,6 +828,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")

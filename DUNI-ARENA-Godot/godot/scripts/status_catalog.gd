@@ -30,6 +30,7 @@ const ENTRIES = {
 	&"trial_berserk":["광폭화", &"trial", "berserkerHelm", "광전사들 시련. HP 30% 이하라 공격속도 +50%, 이동속도 +20%."],
 	&"trial_vengeance":["복수심", &"trial", "vengeanceMask", "복수심 시련. 근처 동료가 쓰러질 때마다 공격력 +10% (최대 5중첩)."],
 	&"trial_vanguard":["선봉대 돌격", &"trial", "chargeHorn", "선봉대 시련. 전투 시작 후 3초간 이동속도 +60%로 돌진한다."],
+	&"arena_cheer":["투기장의 환호", &"growth", "arena", "투기장의 투사. 관중의 환호로 최대 HP가 30% 더 높다."],
 	&"trial_elite":["정예", &"trial", "knightCrest", "정예 부대 시련. 엘리트 배율(HP · 공격 · 방어 · 몸집)이 적용됐다."],
 	&"trial_warmth":["온기", &"trial", "trial_statue", "온기의 동상 근처. 매초 최대 HP 2%를 회복한다(받는 보호막 및 회복량 · 맹독 오염 적용)."],
 	&"trial_split":["분열체", &"trial", "trial_split", "분열 시련으로 나뉜 적. HP 25% · 피해 30% · 몸집 80%, 다시 나뉘지 않고 궁극기를 쓸 수 없다."],
@@ -194,6 +195,7 @@ const ENTRIES = {
 ## The 시련 a live unit is under (the quake's fall is shown in place of 기절).
 static func _trial_rows(u: BattleUnit, s: Dictionary, add: Callable) -> void:
 	if _num(s, "fogRange") > 0:add.call(&"trial_fog", "사거리 ×%.1f" % _num(s, "fogRange"))
+	if _num(s, "arenaCheer") > 0:add.call(&"arena_cheer")
 	if not TrialEffects.enemy_side(u):return
 	var guards: Array = u.battle.trials.filter(func(t):return TrialCatalog.kind_of(t) == TrialCatalog.COUNTER)
 	if not guards.is_empty():add.call(&"trial_counter", " · ".join(guards.map(func(t):return TrialCatalog.name_of(t))))

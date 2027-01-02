@@ -221,6 +221,7 @@ func start_battle() -> void:
 
 func _retreat() -> void:
 	# 도망칠 길은 없다: the trial's card says why.
+	if ArenaRules.is_arena(room):ArenaToast.show_text(get_tree(),"투기장에서는 후퇴할 수 없습니다");return
 	if _no_escape():
 		TrialPopup.show(self,[&"no_escape"],ArenaUI.control_center(retreat_button)-Vector2(0,90),"이 방은 후퇴할 수 없습니다");return
 	# 배수진의 인장: warn that its bearers fall, and ask once more (the battle waits).
@@ -325,10 +326,11 @@ func _fit_sortie() -> void:
 	if plan==null:return
 	while not plan.entries().is_empty() and DeploymentRules.counted(guild,plan.entries())>_sortie_limit():plan.remove(plan.entries()[-1].member_id)
 	if board!=null:board.queue_redraw()
-func _sortie_limit() -> int:return StrategyCardCatalog.room_sortie(guild.state,TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),_trials())) if room!=null else super()
+func _sortie_limit() -> int:return ArenaRules.sortie(room,StrategyCardCatalog.room_sortie(guild.state,TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),_trials()))) if room!=null else super()
+func _sortie_note(limit: int) -> String:return " · 투기장" if ArenaRules.is_arena(room) else super(limit)
 func _object_blockers() -> Array[Vector2]:return FieldObjects.points(room.field_objects) if room!=null else []
 ## 도망칠 길은 없다.
-func _no_escape() -> bool:return room!=null and &"no_escape" in _trials()
+func _no_escape() -> bool:return room!=null and (&"no_escape" in _trials() or ArenaRules.is_arena(room))
 func _update_room_hud() -> void:
 	if room_hud == null or room == null:
 		return

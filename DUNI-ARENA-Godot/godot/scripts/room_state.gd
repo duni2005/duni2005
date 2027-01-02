@@ -55,6 +55,8 @@ var item_choice: StringName = &""
 var token_reward: int = 0
 var kill_rewards: Dictionary = {}
 var reward_claimed: bool = false
+## A room fought in: a combat room, or a 투기장 whose fight was chosen.
+func fights() -> bool:return RoomType.is_combat(room_type) or ArenaRules.fighting(self)
 func visible_kind() -> StringName:
 	return room_type if discovered or publicly_visible else &"hidden"
 

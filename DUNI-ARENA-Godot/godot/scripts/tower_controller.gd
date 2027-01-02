@@ -3,7 +3,7 @@ extends RefCounted
 ## Progression orchestrator; combat mechanics remain RoomBattleSession's concern.
 signal changed
 ## Event rooms roll one of these when first discovered (types already met weigh less).
-const EVENT_TYPES: Array=[&"prediction",&"hotSpring",&"supply",&"tokenShop",&"mangoSapling",&"gambler",&"abandonedShop",&"mushroom",&"witchHut",&"altar",&"astrologer"]
+const EVENT_TYPES: Array=[&"prediction",&"hotSpring",&"supply",&"tokenShop",&"mangoSapling",&"gambler",&"abandonedShop",&"mushroom",&"witchHut",&"altar",&"astrologer",&"arena"]
 ## The blacksmith event room is placed by the map generator, never rolled on discovery.
 const BLACKSMITH: StringName = &"blacksmith"
 var guild: GuildManager
@@ -84,7 +84,7 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 	var state: TowerRunState=guild.state.tower;state.visited_rooms[id]=true;state.selected_room_id=id;state.current_chapter=room.chapter_index
 	room.content_visits+=1
 	var reenter: bool=TowerNavigationPolicy.reenterable(room)
-	state.phase=&"cleared" if room.cleared and not reenter else &"deploy" if RoomType.is_combat(room.room_type) else &"event_active" if room.room_type==RoomType.EVENT else room.room_type
+	state.phase=&"cleared" if room.cleared and not reenter else &"deploy" if room.fights() else &"event_active" if room.room_type==RoomType.EVENT else room.room_type
 	# The blacksmith and the token shop open again (stock and purchase limits stay as they were left).
 	if room.cleared and reenter and room.event!=null and room.event_type in [BLACKSMITH,&"tokenShop"]:room.event.resolved=false
 	if state.phase==RoomType.SHOP:content.ensure_shop(room)
@@ -147,7 +147,7 @@ func _prepare_battle(plan: DeploymentPlan,manager: BattleManager) -> Dictionary:
 		if plan==null or plan.guild!=guild or manager.started or not session.can_enter():session=null;return {}
 		var blockers: Array[Vector2]=[]
 		for enemy in CombatPersistence.placements(room,guild):blockers.append(enemy.position)
-		if DeploymentRules.validate_all(guild,plan.entries(),blockers,StrategyCardCatalog.room_sortie(guild.state,TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),TrialCatalog.active(room,guild.state))))!=DeploymentRules.Code.OK:session=null;return {}
+		if DeploymentRules.validate_all(guild,plan.entries(),blockers,ArenaRules.sortie(room,StrategyCardCatalog.room_sortie(guild.state,TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state),TrialCatalog.active(room,guild.state)))))!=DeploymentRules.Code.OK:session=null;return {}
 	var previous_rng: int=combat_rng.state;var seed_value: int=_attempt_seed("battle")
 	var formation:=FormationState.new();formation.capture(plan.entries() if plan!=null else [])
 	return {"previous_rng":previous_rng,"seed":seed_value,"formation":formation}
@@ -183,6 +183,9 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 	# the next entry chooses its cards again.
 	if result.end_reason==BattleEndReason.Value.VICTORY:guild.state.count_card_win(battle.turning.hand if is_instance_valid(battle) and battle.turning!=null else [])
 	guild.state.card_loadout.clear()
+	# 투기장: the room ends with its one fight, won or lost.
+	var arena: bool=ArenaRules.is_arena(room)
+	if arena:room.cleared=true
 	# Settlement already performed healing and room clear before checking guild death.
 	if room.cleared:
 		state.cleared_rooms[room.room_id]=true
@@ -190,7 +193,7 @@ func _settled(result: BattleResult,status: BattleSettlement.Status) -> void:
 			guild.state.gold+=roundi(room.gold_reward*TrialEffects.victory_gold(room.trials))
 			for id in result.surviving_member_ids:guild.state.gold+=int(result.member_victory_gold.get(id,0))
 			guild.state.tokens+=room.token_reward;room.reward_claimed=true
-			if content!=null and not tutorial:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials),SynergyCatalog.battle_luck(battle))
+			if content!=null and not tutorial and not arena:content.roll_battle_reward(room,generator.rng,int(items.choices)+TrialEffects.extra_choices(room.trials),SynergyCatalog.battle_luck(battle))
 			if tutorial:_tutorial_wounds(result)
 			if room.room_type==RoomType.MINIBOSS:
 				guild.state.give_strategy_card(StrategyCardCatalog.roll(generator.rng,StrategyCardCatalog.banned(guild.state)))

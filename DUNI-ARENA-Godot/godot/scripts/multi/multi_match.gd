@@ -60,7 +60,7 @@ const REMOTE_GRACE: float = 8
 ## The host's battles with no person in them (bots only) run this many steps a frame, unseen.
 const HIDDEN_STEPS: int = 30
 ## The random event room (토큰상점 has its own room).
-const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler", &"abandonedShop", &"mushroom", &"witchHut", &"altar", &"astrologer"]
+const EVENTS: Array[StringName] = [&"prediction", &"hotSpring", &"supply", &"mangoSapling", &"gambler", &"abandonedShop", &"mushroom", &"witchHut", &"altar", &"astrologer", &"arena"]
 const ROOMS: Array = [[RoomType.SHOP, &""], [RoomType.RECRUIT, &""], [RoomType.EVENT, &"random"], [RoomType.REST, &""], [RoomType.EVENT, &"tokenShop"]]
 var players: Array[TowerController] = []
 var count: int = 2
@@ -272,12 +272,12 @@ func advance(dt: float) -> void:
 	if time_left > 0:return
 	if follower:
 		# The host moves the rooms on; this phone's deployment goes in when its 2:00 is up.
-		if phase == Phase.PREP and not ready[local] and not out[local]:submit(local, drafts[local] if not drafts[local].is_empty() else auto_formation(local))
+		if phase == Phase.PREP and not ready[local] and not out[local] and not in_arena(local):submit(local, drafts[local] if not drafts[local].is_empty() else auto_formation(local))
 		return
 	if phase == Phase.ROOMS:_enter_prep()
 	else:
 		for i in range(count):
-			if out[i] or ready[i] or i in remotes and time_left > -REMOTE_GRACE:continue
+			if out[i] or ready[i] or in_arena(i) or i in remotes and time_left > -REMOTE_GRACE:continue
 			submit(i, drafts[i] if not drafts[i].is_empty() else auto_formation(i))
 
 func set_profile(i: int, icon: int, name: String) -> void:
@@ -299,9 +299,21 @@ func rooms_ready(i: int) -> void:
 	if _all_ready():_enter_prep()
 	else:changed.emit()
 
+## 투기장: player `i`'s fight is on (or its result is on show). The round's 전투 준비 leaves it be
+## until it is back on the map (MultiScreen), and its deployment is not sent for it meanwhile.
+func in_arena(i: int) -> bool:
+	var c: TowerController = players[i]
+	return ArenaRules.is_arena(c.current_room()) and c.guild.state.tower.phase in [&"battle", &"result"]
+## Player `i` out of its 투기장 fight during 전투 준비: its deployment now.
+func leave_arena(i: int) -> void:
+	if phase != Phase.PREP or in_arena(i):return
+	players[i].guild.state.tower.phase = &"deploy";players[i].guild.state.card_loadout.clear()
+
 func _enter_prep() -> void:
-	# Whatever room a player is in closes.
-	for c in players:
+	# Whatever room a player is in closes (a 투기장 fight goes on to its result).
+	for i in range(count):
+		if in_arena(i):continue
+		var c: TowerController = players[i]
 		c.guild.state.tower.phase = &"deploy";c.guild.state.card_loadout.clear()
 	# A player with no unit left still fights: its battle starts and is lost (see _start_pair).
 	phase = Phase.PREP;time_left = PREP_TIME;_reset_ready()

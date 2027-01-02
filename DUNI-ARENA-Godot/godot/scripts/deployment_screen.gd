@@ -201,6 +201,8 @@ func _open_unit_info(unit_type: int, member_id: String, stats: UnitCombatStats, 
 ## This battle's sortie limit (a room's 좁은 방 lowers it) and the board points field objects
 ## take up (none outside battle rooms).
 func _sortie_limit() -> int:return GrowthRules.sortie_limit(guild.state)
+## After "출정": why the limit is lower than the guild's.
+func _sortie_note(limit: int) -> String:return " · 좁은 방 -%d"%(GrowthRules.sortie_limit(guild.state)-limit) if limit<GrowthRules.sortie_limit(guild.state) else ""
 func _object_blockers() -> Array[Vector2]:return []
 ## The 카운터 시련 a member's basic attack runs into (none outside battle rooms).
 func _trial_warning(_member: GuildMemberState) -> Array:return []
@@ -455,5 +457,5 @@ func _update_tools() -> void:
 	if tool_mode_label!=null:tool_mode_label.text="지우개 켜짐" if board.erase_mode else "";tool_mode_label.add_theme_color_override("font_color",ArenaUI.GOLD)
 	# Units sent out of the guild's sortie limit; full turns gold.
 	var placed: int=DeploymentRules.counted(guild,plan.entries()) if plan!=null else 0;var limit: int=_sortie_limit()
-	sortie_label.text="%d/%d"%[placed,limit];sortie_caption.text="출정"+(" · 좁은 방 -%d"%(GrowthRules.sortie_limit(guild.state)-limit) if limit<GrowthRules.sortie_limit(guild.state) else "")
+	sortie_label.text="%d/%d"%[placed,limit];sortie_caption.text="출정"+_sortie_note(limit)
 	sortie_label.add_theme_color_override("font_color",ArenaUI.GOLD if placed>=limit else ArenaUI.TEXT)

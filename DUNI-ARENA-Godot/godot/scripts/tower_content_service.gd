@@ -216,6 +216,8 @@ func ensure_event(node: RoomState) -> void:
 		&"mushroom":event.choices=[&"eat",&"leave"]
 		&"witchHut":event.choices=[&"green",&"red"]
 		&"altar":event.choices=[&"climb",&"leave"]
+		# 투기장: 관중석에 앉기 (ArenaRules.SEAT_GOLD) or the fight (ArenaRules).
+		&"arena":event.choices=[&"watch",&"fight"]
 		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
 		# ASTRO_COST tokens, then one is taken), 점을 보기 (푸른 구, while the run lacks it) and 떠나기.
 		&"astrologer":
@@ -679,6 +681,16 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 			outcome["card_id"]=guild.state.give_strategy_card(StringName(String(choice).substr(5))).card_id;outcome["tokens_spent"]=ASTRO_COST
 		elif choice==&"fortune":
 			ArtifactCatalog.grant(guild.state,ArtifactCatalog.BLUE_ORB);outcome["artifact"]=String(ArtifactCatalog.BLUE_ORB)
+	elif e.event_type==&"arena":
+		if choice==&"watch":
+			var receipt: String=room().room_id+":arena:seat"
+			if not ResourceTransaction.can_spend(guild.state,ArenaRules.SEAT_GOLD,0,receipt):return failure(&"funds")
+			ResourceTransaction.spend(guild.state,ArenaRules.SEAT_GOLD,0,receipt);outcome["gold_spent"]=ArenaRules.SEAT_GOLD
+		else:
+			# The fight: the room turns into its battle (deployment next; the room ends after it).
+			if not ArenaRules.fighting(room()):ArenaRules.setup(room(),guild.state)
+			e.selected_choice=choice;guild.state.tower.phase=&"deploy"
+			return success({"choice":choice,"fight":true})
 	elif e.event_type==&"witchHut":
 		var member: GuildMemberState=guild.get_member(member_id)
 		if member==null or GuildManager.is_tower(member):return failure(&"invalid_target")

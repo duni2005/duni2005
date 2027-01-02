@@ -291,6 +291,11 @@ func _show_selected_room() -> void:
 		content_screen.abandon_requested.connect(func():confirm_abandon.popup_centered())
 		content_screen.main_menu_requested.connect(_main_menu)
 		content_screen.presentation_requested.connect(_present_content)
+		content_screen.battle_requested.connect(_arena_battle)
+## 투기장: its fight was chosen: the room's deployment in place of its page.
+func _arena_battle() -> void:
+	if is_instance_valid(content_screen):remove_child(content_screen);content_screen.queue_free();content_screen=null
+	_show_selected_room()
 func show_reward(depth: int) -> void:
 	var floor: FloorState=controller.floor_reward(depth)
 	if floor==null:return

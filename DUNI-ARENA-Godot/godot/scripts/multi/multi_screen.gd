@@ -81,6 +81,9 @@ func _chapter_banner(_chapter: int, cleared: bool) -> void:
 
 func show_map() -> void:
 	super.show_map()
+	# Out of a 투기장 fight the round's 전투 준비 had to wait for.
+	if game.phase == MultiMatch.Phase.PREP and not is_instance_valid(pvp_screen) and not game.out[me]:
+		game.leave_arena(me);_route();return
 	var heading: Label = body.find_child("TowerHeading", true, false)
 	if heading != null:heading.text = "라운드 %d" % game.round_no;heading.clip_text = true
 	_refresh_ready()
@@ -140,6 +143,8 @@ func _route() -> void:
 			show_map()
 		_refresh_ready()
 		return
+	# 투기장: its fight (and result) first; back on the map, 전투 준비 follows (show_map).
+	if game.phase == MultiMatch.Phase.PREP and game.in_arena(me):return
 	if is_instance_valid(content_screen):remove_child(content_screen);content_screen.queue_free();content_screen = null
 	controller.guild.state.tower.selected_room_id = ""
 	guild_dialog.hide();rival_dialog.hide()

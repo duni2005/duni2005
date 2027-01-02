@@ -5,6 +5,8 @@ signal map_requested
 signal abandon_requested
 signal presentation_requested(event: Dictionary)
 signal main_menu_requested
+## 투기장: the fight was chosen, the room's deployment takes over.
+signal battle_requested
 var battle_cue: BattleCueOverlay
 var prediction_end: RetreatPresentation
 var wallet: WalletBar
@@ -182,6 +184,7 @@ func _action(action: StringName,options: Dictionary={}) -> void:
 	if not result.ok and result.code==&"guild_full":
 		status.text="길드를 확장해 길드 인원을 늘리세요"
 		presentation_requested.emit({"title":"길드 인원이 가득 찼습니다","icon":"guild","detail":"길드를 확장해 길드 인원을 늘리세요"})
+	if result.ok and controller.guild.state.tower.phase==&"deploy":battle_requested.emit();return
 	if result.ok and controller.guild.state.tower.phase==&"route":
 		var wait: float=RewardBurst.play(get_tree(),RewardBurst.kinds_of(result.get("outcome",{})),get_tree().root.get_meta("action_point",get_viewport_rect().size*.5))
 		if wait>0:
@@ -578,6 +581,7 @@ func render_event(node: RoomState) -> void:
 	if node.event_type==&"witchHut":render_witch(node);return
 	if node.event_type==&"altar":render_altar(node);return
 	if node.event_type==&"astrologer":render_astrologer(node);return
+	if node.event_type==&"arena":render_arena(node);return
 	if node.event.resolved:
 		if node.event.selected_choice==&"bathe":_result("hotSpring","온천욕 완료","따뜻한 온천에서 생존 유닛들이 회복했습니다.",Color("7fd8e8"),["HP +10%","궁극기 게이지 +10%"])
 		else:
@@ -590,6 +594,13 @@ func render_event(node: RoomState) -> void:
 		var data: Array=options[choice];var c:=_choice(grid,String(choice),data[0],data[1],data[2],_action.bind(&"event",{"choice":choice}),"%d G"%TowerContentService.HOT_SPRING_COST if choice==&"lottery" else "")
 		if node.event_type==&"hotSpring" and not compact_choices:c.custom_minimum_size.y=146
 		c.disabled=choice==&"lottery" and controller.guild.state.gold<TowerContentService.HOT_SPRING_COST
+## 투기장: 관중석에 앉기 (pay and leave) or 투기장에 들어간다 (one unit against its champion).
+func render_arena(node: RoomState) -> void:
+	var grid: GridContainer=_event_choices(2);var seat: int=ArenaRules.SEAT_GOLD
+	var watch: ArenaCard=_choice(grid,"watch","관중석에 앉기","골드를 내고 방에서 나간다","gold",_action.bind(&"event",{"choice":&"watch"}),"%s G"%ArenaUI.grouped(seat))
+	watch.disabled=controller.guild.state.gold<seat
+	var reward: int=ArenaRules.gold(maxi(0,node.floor_index),controller.content.pvp())
+	_choice(grid,"fight","투기장에 들어간다","1명 출정 · 승리 시 %s G"%ArenaUI.grouped(reward),"arena",_action.bind(&"event",{"choice":&"fight"}))
 ## 버려진 상점: its two offers (gold or 꾸러미).
 func render_abandoned(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(2)
@@ -863,6 +874,8 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		event.merge({"title":"길드원 추방","icon":"guild","detail":controller.guild.definition(int(outcome.type)).display_name+(" · 장비 %d개 인벤토리로"%returned if returned>0 else "")})
 	elif action==&"event" and TowerContentService.ABANDONED_OFFERS.any(func(pair):return StringName(outcome.get("choice","")) in pair):
 		event.merge({"title":"버려진 상점","icon":"abandonedShop","detail":_abandoned_text(StringName(outcome.choice))[0]+" 획득"})
+	elif action==&"event" and outcome.get("choice")==&"watch":event.merge({"title":"관중석","icon":"arena","detail":"-%s G"%ArenaUI.grouped(ArenaRules.SEAT_GOLD)})
+	elif action==&"event" and outcome.get("choice")==&"fight":return
 	# 버섯 동굴 tells its own outcome (or the room is simply left): no toast.
 	elif action==&"event" and controller.current_room()!=null and controller.current_room().event_type in [&"mushroom",&"witchHut",&"altar",&"astrologer"]:return
 	elif action==&"event" and outcome.get("choice")==&"lottery":event.merge({"title":"1등 당첨!" if outcome.get("won",false) else "온천 복권","icon":"gold","detail":_lottery_text(outcome)})

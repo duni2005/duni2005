@@ -32,6 +32,9 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 	var enemies: Array[Dictionary] = CombatPersistence.placements(room, guild)
 	if enemies.is_empty():
 		return false
+	# 투기장: one unit goes in.
+	if ArenaRules.is_arena(room) and DeploymentRules.counted(guild, plan.entries()) > ArenaRules.sortie(room, 99):
+		return false
 	battle = manager
 	battle.room_id = room.room_id
 	battle.endgame_at = EndgamePhase.TOWER_START if endgame else -1.0
@@ -39,7 +42,9 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 	battle.set_meta("room_type", room.room_type)
 	battle.trials.assign(TrialCatalog.active(room, guild.state));battle.trial_floor = room.floor_index + 1
 	battle.field_layout = room.field_objects.duplicate(true)
-	battle.set_meta("sortie_limit", StrategyCardCatalog.room_sortie(guild.state, TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state), battle.trials)))
+	battle.set_meta("sortie_limit", ArenaRules.sortie(room, StrategyCardCatalog.room_sortie(guild.state, TrialCatalog.sortie_limit(GrowthRules.sortie_limit(guild.state), battle.trials))))
+	# 투기장: no retreat (RetreatController).
+	if ArenaRules.is_arena(room):battle.set_meta("arena", true)
 	var pact: Array = BuildItems.pact_bearers(guild, plan)
 	battle.set_meta("pact_off", pact.slice(floori(float(guild.state.gold) / ItemTuning.PACT_GOLD)) if not pact.is_empty() else [])
 	battle.unit_died.connect(_on_death)
@@ -62,6 +67,8 @@ func start(plan: DeploymentPlan, manager: BattleManager, seed_value: int = -1) -
 	var elite_id: String = TrialCatalog.trial_elite_id(room)
 	for u in battle.units:
 		if not elite_id.is_empty() and u.source_enemy_id == elite_id:u.set_state("trialElite", 1.0)
+		# 투기장: its champion wears 투기장의 환호 (StatusCatalog).
+		if ArenaRules.is_arena(room) and u.team == 1:u.set_state("arenaCheer", 1.0)
 	return true
 
 func _on_death(unit: BattleUnit, _source) -> void:

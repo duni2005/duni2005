@@ -153,7 +153,7 @@ static func validate_run(run: RunState) -> SaveLoadResult:
 	if not tower.selected_room_id.is_empty():
 		var selected: RoomState=tower.map.get_room(tower.selected_room_id)
 		if tower.current_chapter!=selected.chapter_index:return reject("current_chapter")
-		if tower.phase==&"deploy" and (not RoomType.is_combat(selected.room_type) or selected.cleared or selected.living_enemies().is_empty()):return reject("deployment_route")
+		if tower.phase==&"deploy" and (not selected.fights() or selected.cleared or selected.living_enemies().is_empty()):return reject("deployment_route")
 		if tower.phase==&"shop" and (selected.room_type!=RoomType.SHOP or selected.shop==null):return reject("shop_route")
 		if tower.phase==&"recruit" and (selected.room_type!=RoomType.RECRUIT or selected.recruit==null):return reject("recruit_route")
 		if tower.phase==&"rest" and (selected.room_type!=RoomType.REST or selected.cleared):return reject("rest_route")
@@ -185,7 +185,7 @@ static func validate_room(room: RoomState) -> String:
 	if not RoomType.LABELS.has(room.room_type) or room.encounter==null or not room.active_result_id.is_empty() or room.battle_attempt_count<0 or room.content_visits<0:return "room_state"
 	if room.gold_reward<0 or room.token_reward<0 or room.visited and not room.discovered or room.consumed and not room.cleared:return "room_flags"
 	if room.encounter.room_kind!=room.room_type or room.encounter.depth!=room.floor_index:return "encounter_owner"
-	if RoomType.is_combat(room.room_type) and room.encounter.enemies.is_empty() or not RoomType.is_combat(room.room_type) and not room.encounter.enemies.is_empty():return "encounter_kind"
+	if RoomType.is_combat(room.room_type) and room.encounter.enemies.is_empty() or not room.fights() and not room.encounter.enemies.is_empty():return "encounter_kind"
 	var seen: Dictionary={}
 	for spawn in room.encounter.enemies:
 		if not spawn.enemy_id.begins_with(room.room_id+"/enemy_") or seen.has(spawn.enemy_id) or CharacterCatalog.all().get(spawn.unit_type_id)==null or spawn.level<0 or spawn.rank not in [&"normal",&"elite",&"boss"] or not point_ok(spawn.initial_position):return "spawn"
