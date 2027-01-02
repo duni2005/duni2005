@@ -2724,7 +2724,7 @@ func synergy(tree: SceneTree) -> void:
 	var melee: Dictionary={"tags":[&"melee"],"kind":&"physical"}
 	verify(b.synergy_tiers[0].get(glad,0)==1 and is_equal_approx(SynergyCatalog.flat_points(warrior,melee).x,30) and is_equal_approx(SynergyCatalog.flat_points(archer,melee).x,22),"검술 2: melee +15% on its units, +10% on other allies")
 	verify(is_equal_approx(SynergyCatalog.flat_points(archer,{"tags":[&"projectile"],"kind":&"physical"}).x,0) and is_equal_approx(SynergyCatalog.flat_points(foe,melee).x,0),"…other hits and the enemies unchanged")
-	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.25*1.3) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 공격력 ×1.25 · 메아리 ×1.3 on their units (%s)"%warrior.synergy_attack)
+	verify(int(b.combat_event_counts.get(&"synergy",0))==3 and StatusCatalog.collect(warrior).any(func(r):return r.key==&"synergy") and is_equal_approx(warrior.synergy_attack,1.25*1.15) and is_equal_approx(archer.synergy_attack,1.0),"one 시너지 event per active synergy (용병단, 메아리, 검술); shown in the unit's status; 용병단 공격력 ×1.25 · 메아리 ×1.15 on their units (%s)"%warrior.synergy_attack)
 	b.free()
 	# 활력 2 (힐러 + 저주받은 자): healing received +12% on them, +8% on the others.
 	var w:=duel(tree,[[5,0,Vector2(200,300)],[67,0,Vector2(200,500)],[0,0,Vector2(150,400)],[0,1,Vector2(600,400)]])
@@ -2974,7 +2974,7 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.ARCHBISHOP)=="전설" and [SynergyCatalog.JET,SynergyCatalog.PRESSURE,SynergyCatalog.FLASH].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.ARCHBISHOP)),"대주교: 전설 · 신앙 · 압박 · 섬광")
 	ab.queue_free()
 	# 찬 솔 (0.116.225): 강림 at the start (leap, 2 s away untouchable, fall on the biggest group: area
-	# damage and 도발 4 s); 화염구 bursts where it hits; every 4th own cast (울림 not counted) -> 강림 again.
+	# damage and 도발 4 s); 화염구 bursts where it hits; every 4th cast (울림 counted) -> 강림 again.
 	var cb:=duel(tree,[[CharacterCatalog.CHANSOL,0,Vector2(150,400)],[0,1,Vector2(600,300)],[0,1,Vector2(660,380)],[0,1,Vector2(300,700)]]);cb.started=true
 	var sol: BattleUnit=cb.units[0];var solf: Array=cb.units.slice(1)
 	for f in solf:f.max_hp=9999;f.current_hp=9999;f.defense_cooldown=99;f.parry_cooldown=99
@@ -2999,9 +2999,7 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(not sball.live and solf[2].current_hp<9999,"…and bursts where it hits")
 	for k in range(2):sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position)},0)
 	sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position),"echo":true},0)
-	verify(sol.state_value("solPending")<=0 and int(sol.state_value("solCasts"))==3,"…3 casts (and one 울림) do not call 강림")
-	sol.ability.release_ultimate(sol,{"point":CharacterPersistence.point(solf[2].position)},0)
-	verify(sol.state_value("solPending")>0,"…the 4th cast of its own does")
+	verify(sol.state_value("solPending")>0 and int(sol.state_value("solCasts"))==4,"…3 casts and one 울림 call 강림 (울림 casts count)")
 	sol.ability.passive_tick(sol,.01);verify(ChansolAbility.away(sol),"…강림 again once the ultimate is over")
 	verify(UnitRarity.label(CharacterCatalog.CHANSOL)=="전설" and UnitRole.of(CharacterCatalog.CHANSOL)==UnitRole.PT and [SynergyCatalog.ECHO,SynergyCatalog.ENDURE,SynergyCatalog.COMPANION].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CHANSOL)),"찬 솔: 전설 · 메아리 · 인내 · 동료, 물리 탱커")
 	verify(not CharacterCatalog.CHANSOL in WeaponDrop.HOLDERS and not CharacterCatalog.CHANSOL in WeaponMotion.LATER_WEAPONS,"찬 솔 holds no weapon (its claws are its own)")
@@ -5234,11 +5232,11 @@ func parry_rules(tree: SceneTree) -> void:
 func echo_synergy(tree: SceneTree) -> void:
 	var E: StringName=SynergyCatalog.ECHO
 	verify(SynergyCatalog.is_main(E) and [14,37,64].all(func(t):return E in SynergyCatalog.of(t)),"메아리: main synergy of 검객 · 속삭이는 자 · 암흑기사")
-	verify(SynergyCatalog.DEFS[E].echoes==[1,2,4],"메아리: 1 / 2 / 4 extra casts")
+	verify(SynergyCatalog.DEFS[E].echoes==[1,2,3,5] and SynergyCatalog.DEFS[E].steps==[2,4,7,10] and SynergyCatalog.DEFS[E].attack==[.15,.35,.80,1.55],"메아리: 2 / 4 / 7 / 10 -> 공격력 15 / 35 / 80 / 155%, 1 / 2 / 3 / 5 extra casts")
 	var b: BattleManager=duel(tree,[[37,0,Vector2(200,400)],[0,1,Vector2(600,300)],[0,1,Vector2(600,500)]]);b.started=true
 	var u: BattleUnit=b.units[0]
 	b.synergy_tiers[0]={E:3}
-	verify(SynergyCatalog.echo_casts(u)==4 and SynergyCatalog.echo_casts(b.units[1])==0,"메아리 7: 4 extra casts, only for its own units")
+	verify(SynergyCatalog.echo_casts(u)==3 and SynergyCatalog.echo_casts(b.units[1])==0,"메아리 7: 3 extra casts, only for its own units")
 	var plain: float=UnitStatTable.raw(u,&"ult")
 	u.ultimate_gauge=100;u.ultimate.request(u,b.units[1])
 	var hearts: int=0;var echoes: Array=[]
@@ -5246,10 +5244,17 @@ func echo_synergy(tree: SceneTree) -> void:
 		b.simulate(1.0/60)
 		if u.ultimate.cast.get("echo",false) and echoes.is_empty():echoes.append(UnitStatTable.raw(u,&"ult"))
 		hearts=maxi(hearts,b.projectiles.filter(func(p):return p.kind=="heart").size())
-	verify(hearts==5,"메아리 7: one heart and 4 more at once (%d)"%hearts)
+	verify(hearts==4,"메아리 7: one heart and 3 more at once (%d)"%hearts)
 	verify(not echoes.is_empty() and is_equal_approx(echoes[0],plain*.8),"메아리: an extra cast deals 20% less")
 	verify(u.ultimate.cast.is_empty() and u.ultimate_gauge<100,"메아리: one gauge for all the casts")
 	verify(is_equal_approx(UltimateController.ECHO_GAP,.2),"메아리: each extra cast a moment (0.2 s) after the last")
+	# An extra cast's ultimate damage does not charge the gauge; the next ultimate clears that.
+	var eg0: float=u.ultimate_gauge;b.damage_resolver.resolve(u,b.units[1],40,{"dmg":&"ult","critical":false,"impulse":0})
+	verify(is_equal_approx(u.ultimate_gauge,eg0),"메아리: an extra cast's ultimate damage does not charge the gauge")
+	b.damage_resolver.resolve(u,b.units[1],40,{"dmg":&"basic","critical":false,"impulse":0})
+	verify(u.ultimate_gauge>eg0,"…other damage still charges it")
+	u.ultimate_gauge=100;u.ultimate.cast.clear();u.ultimate.request(u,b.units[2])
+	verify(u.state_value("echoNoCharge")<=0,"…a new ultimate starts charging normally again")
 	b.queue_free()
 
 ## 산화 (화려한 퇴장!): 폭탄 · 광신도 · 홀리우드; a fallen one blows up 1.5 s later and charges allies.

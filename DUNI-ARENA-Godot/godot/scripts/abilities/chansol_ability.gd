@@ -6,7 +6,7 @@ extends CharacterAbility
 ## the fight and untouchable). AWAY s later it falls very fast onto the spot with the most enemies:
 ## a huge blast (physical · area · fire), and every enemy it hit is 도발 for TAUNT_TIME s.
 ## Ultimate 화염구: a huge fireball that bursts where it hits or where it was aimed (physical ·
-## projectile · area · fire). Every DESCENT_EVERY-th cast of its own (울림 casts do not count)
+## projectile · area · fire). Every DESCENT_EVERY-th cast (울림 casts count too)
 ## it uses 강림 again once the ultimate is over.
 ## State: solStart / solWait (강림 waits for the opening banner), solPending (강림 after this ultimate), solAway (in the
 ## air), solClock (s since the leap), solX / solY (landing spot, once chosen), solCasts.
@@ -94,10 +94,9 @@ func release_ultimate(u,a: Dictionary,_dt: float) -> bool:
 	var angle: float=(aim-u.position).angle()
 	shoot(u,angle,UnitStatTable.raw(u,&"fireball"),{"dmg":&"fireball","kind":"solFireball","speed":BALL_SPEED,"radius":30,"offset":36,"life":clampf(u.position.distance_to(aim)/BALL_SPEED,.1,1.4),"impulse":260,"ultimate":true,"visual_scale":u.combat_scale()*1.3})
 	u.battle.emit_combat_event(&"sol_fireball",u.position,{"actor_id":u.battle_id,"angle":angle})
-	# 울림 casts do not count towards 강림.
-	if not a.get("echo",false):
-		var casts: int=int(u.state_value("solCasts"))+1;u.set_state("solCasts",float(casts))
-		if casts%DESCENT_EVERY==0:u.set_state("solPending",1.0)
+	# 울림 casts count towards 강림 too.
+	var casts: int=int(u.state_value("solCasts"))+1;u.set_state("solCasts",float(casts))
+	if casts%DESCENT_EVERY==0:u.set_state("solPending",1.0)
 	return true
 func projectile_hit(u,p,_t) -> bool:
 	if p.kind!="solFireball":return false

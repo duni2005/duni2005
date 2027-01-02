@@ -60,7 +60,7 @@ func request(u,target) -> bool:
 	serial+=1
 	cast={"t":0.0,"duration":u.data.ultimate_windup,"target":target.actor_id() if target!=null else "","angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28)))}
 	GapItems.on_cast(u)
-	cast["echo_left"]=SynergyCatalog.echo_casts(u)
+	cast["echo_left"]=SynergyCatalog.echo_casts(u);u.set_state("echoNoCharge",0.0)
 	u.ultimate_gauge=0;u.set_state("ultReadyAge",0);u.set_state("ultUses",u.state_value("ultUses")+1);u.set_state("strategyUltimateReady",false)
 	u.velocity=Vector2.ZERO;u.knockback_velocity*=.2
 	u.battle.emit_combat_event(&"ultimate",u.position,{"actor":u.actor_id(),"type":u.data.type_id})
@@ -68,7 +68,8 @@ func request(u,target) -> bool:
 	ElementEffects.on_action(u)
 	return true
 ## 메아리 (울림): the ultimate goes again a moment later (ECHO_GAP), with no windup, at a fresh target. It is the
-## same ultimate (one gauge, the after-ultimate effects once at the end) for less damage.
+## same ultimate (one gauge, the after-ultimate effects once at the end) for less damage, and its damage (also what
+## lingers after the cast) never charges the gauge: echoNoCharge holds until the next ultimate.
 const ECHO_GAP: float = .2
 func echo(u,left: int) -> bool:
 	var target=u.ability.ultimate_target(u)
@@ -76,5 +77,6 @@ func echo(u,left: int) -> bool:
 	var point: Vector2=u.ability.ultimate_point(u,target.position)
 	serial+=1
 	cast={"t":0.0,"duration":ECHO_GAP,"target":target.actor_id(),"angle":(point-u.position).angle(),"point":CharacterPersistence.point(point.clamp(Vector2(28,28),ArenaMap.hi(28))),"echo":true,"echo_left":left}
+	u.set_state("echoNoCharge",1.0)
 	u.battle.emit_combat_event(&"echo_cast",u.position,{"actor_id":u.battle_id})
 	return true

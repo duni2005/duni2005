@@ -102,7 +102,7 @@ const ENTRIES = {
 	&"bleed_stack":["출혈", &"debuff", "term_bleed", "피해를 받을 때마다 스택당 3 추가 피해를 받고 스택이 1 줄어든다."],
 	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 치유 감소 85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
-	&"no_heal":["치유불가", &"debuff", "skull", "모든 종류의 회복을 받을 수 없다."],
+	&"no_heal":["치유불가", &"debuff", "term_noheal", "모든 종류의 회복을 받을 수 없다."],
 	&"krampus_sack":["붉은 포대", &"control", "skull", "크람푸스의 포대 안. 행동할 수 없고 매초 피해를 받는다. 크람푸스가 피해를 입으면 풀려난다."],
 	&"bounty":["현상금", &"mark", "gold", "바운티 헌터가 건 현상금. 받는 피해 +5%, 처치되면 헌터가 100 G를 받는다."],
 	&"top_boost":["폭주 회전", &"buff", "event", "팽이가 더 빠르고 강하게 회전한다."],
