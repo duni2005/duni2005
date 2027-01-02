@@ -3,6 +3,24 @@ extends RefCounted
 ## Progression orchestrator; combat mechanics remain RoomBattleSession's concern.
 signal changed
 ## Event rooms roll one of these when first discovered (types already met weigh less).
+## How often each random event comes (자주 6 · 보통 4 · 드물게 2 · 아주 드물게 1); one already met
+## comes at a quarter of it. 대전 uses the same weights (its 토큰 상점 is fixed, not drawn).
+const EVENT_WEIGHTS: Dictionary = {
+	&"supply":6, &"hotSpring":6, &"tokenShop":6, &"prediction":6, &"abandonedShop":6,
+	&"gambler":4, &"mangoSapling":4, &"mushroom":4, &"arena":4, &"cathedral":4,
+	&"witchHut":2, &"altar":2, &"astrologer":2,
+	&"innerMirror":1, &"redContract":1}
+const SEEN_WEIGHT: float = .25
+## One event of `options`, by EVENT_WEIGHTS (`seen`: met before, a quarter as often).
+static func pick_event(rng: RandomNumberGenerator,options: Array,seen: Array=[]) -> StringName:
+	var weight: Callable=func(type):return float(EVENT_WEIGHTS.get(type,4))*(SEEN_WEIGHT if type in seen else 1.0)
+	var total: float=0
+	for type in options:total+=weight.call(type)
+	var roll: float=rng.randf()*total
+	for type in options:
+		roll-=weight.call(type)
+		if roll<0:return type
+	return options[-1]
 const EVENT_TYPES: Array=[&"prediction",&"hotSpring",&"supply",&"tokenShop",&"mangoSapling",&"gambler",&"abandonedShop",&"mushroom",&"witchHut",&"altar",&"astrologer",&"arena",&"innerMirror",&"redContract",&"cathedral"]
 ## The blacksmith event room is placed by the map generator, never rolled on discovery.
 const BLACKSMITH: StringName = &"blacksmith"
@@ -72,12 +90,7 @@ func select_room(id: String) -> TowerNavigationPolicy.Code:
 			var encountered: Array=[]
 			for other in guild.state.tower.map.rooms.values():
 				if other.discovered and other.room_type==RoomType.EVENT:encountered.append(other.event_type)
-			var options: Array=EVENT_TYPES;var total: int=0
-			for type in options:total+=1 if type in encountered else 4
-			var roll: float=generator.rng.randf()*total
-			for type in options:
-				roll-=1 if type in encountered else 4
-				if roll<0:room.event_type=type;break
+			room.event_type=pick_event(generator.rng,EVENT_TYPES,encountered)
 		guild.state.gold+=50;room.discovered=true
 		BuildItems.on_room_discovered(guild)
 	room.visited=true

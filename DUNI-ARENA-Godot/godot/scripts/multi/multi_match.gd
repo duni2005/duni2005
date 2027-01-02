@@ -170,7 +170,7 @@ func _open_round() -> void:
 	round_no += 1;watch_logs = [];watch_clocks = {};watch_pair = -1;watching = null
 	# The same event on every phone.
 	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
-	var event: StringName = EVENTS[pick.randi_range(0, EVENTS.size() - 1)]
+	var event: StringName = TowerController.pick_event(pick, EVENTS)
 	# 도시의 영웅 일당: a bot cashes out at each even round (people choose on their own phone).
 	if round_no % 2 == 0:
 		for b in bots:

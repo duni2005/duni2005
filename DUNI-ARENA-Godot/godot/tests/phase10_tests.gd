@@ -498,6 +498,21 @@ func red_contract() -> void:
 	var r: Dictionary=t.content_action(&"event",{"choice":&"trade"})
 	var pack: ItemInstance=t.content.inventory.get_item(int(r.get("outcome",{}).get("items",[0])[0])) if r.ok else null
 	verify(r.ok and run.gold==500 and pack!=null and pack.kind==&"itemPack_ancient","거래하기: 1000 G for a 고대 아이템 꾸러미")
+## Random events by weight: 자주 6 · 보통 4 · 드물게 2 · 아주 드물게 1 (met before: a quarter).
+func event_weights() -> void:
+	groups+=1
+	var W: Dictionary=TowerController.EVENT_WEIGHTS
+	verify(TowerController.EVENT_TYPES.all(func(e):return W.has(e)) and MultiMatch.EVENTS.all(func(e):return W.has(e)) and not &"tokenShop" in MultiMatch.EVENTS,"every event has a weight; 대전 draws no 토큰 상점")
+	var rng:=RandomNumberGenerator.new();rng.seed=5;var count: Dictionary={}
+	for i in range(20000):
+		var e: StringName=TowerController.pick_event(rng,TowerController.EVENT_TYPES);count[e]=int(count.get(e,0))+1
+	var total: float=0
+	for e in TowerController.EVENT_TYPES:total+=W[e]
+	verify(TowerController.EVENT_TYPES.all(func(e):return absf(count.get(e,0)/20000.0-W[e]/total)<.012),"events come as often as their weight")
+	count.clear()
+	for i in range(20000):
+		var e: StringName=TowerController.pick_event(rng,[&"supply",&"innerMirror"],[&"supply"]);count[e]=int(count.get(e,0))+1
+	verify(absf(count.get(&"supply",0)/20000.0-1.5/2.5)<.02,"an event met before comes a quarter as often")
 ## 성당: 기도한다 (up to 3 dead units at HP 60%), 봉헌한다 (500 G for 십자 팬던트), 성배를 챙긴다
 ## (주인 잃은 성배) or 떠난다; an owned 아티팩트 is not offered again.
 func cathedral() -> void:
@@ -935,6 +950,6 @@ func invalid_operations() -> void:
 func run(tree: SceneTree) -> void:
 	# Source-parity formulas: checked without the 0.75.0 balance layer.
 	UnitBalance.enabled=false
-	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();red_contract();cathedral();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
+	host=tree;golden();recruit_shop();equipment_growth();growth_rules();promotion();rest_events();token_shop();packs();abandoned_shop();mushroom();witch_hut();astrologer();arena();inner_mirror();red_contract();cathedral();event_weights();altar();blacksmith();mango_sapling();gambler();rewards_transactions();prediction();combat();invalid_operations()
 	UnitBalance.enabled=true
 	print("PHASE 10 RESULT: ",groups," groups; ",checks," checks; ",failures," failures")
