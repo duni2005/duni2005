@@ -567,7 +567,8 @@ func _skill_page(skill: Array) -> VBoxContainer:
 	var lines: PackedStringArray = text.split("\n")
 	# A passive's first line is its name; the others are named after their first damage hit.
 	var title: String = skill[1]
-	if key == &"passive" and lines.size() > 1:title = lines[0];lines = lines.slice(1)
+	# A passive, or an ultimate with no damage line, is titled by the first line of its text.
+	if (key == &"passive" or (key == &"ultimate" and instances.is_empty())) and lines.size() > 1:title = lines[0];lines = lines.slice(1)
 	elif not instances.is_empty() and not str(instances[0].label).is_empty():title = RegEx.create_from_string(" ?\\(.*\\)").sub(str(instances[0].label), "").replace(" · ", " ")
 	# A basic attack written "이름: 요약" shows the name as the title, not twice.
 	if key == &"basic" and lines[0].find(": ") in range(1, 13):title = lines[0].get_slice(": ", 0);lines[0] = lines[0].substr(lines[0].find(": ") + 2)

@@ -53,6 +53,8 @@ static func nearest(u,list: Array):
 ## 주는 · 받는 보호막 및 회복량: a shield of `amount` from `source` (null: a card, synergy or plan) on `target`
 ## (맹독 cuts both sides, as it does healing).
 static func shield_gain(target, amount: float, source=null) -> float:
+	# 몽환 (꿈결의 기사): inside the zone a shield heals instead.
+	if target.battle.full_characters_enabled and DreamKnightAbility.dream_heal(target, amount):return 0.0
 	return amount*(source.healing_power*ElementEffects.healing(source) if is_instance_valid(source) else 1.0)*target.healing_received*ElementEffects.healing(target)
 static func restore_hp(target, base: float, source=null) -> float:
 	if target==null or not target.alive or base<=0 or ElementEffects.heal_blocked(target):return 0

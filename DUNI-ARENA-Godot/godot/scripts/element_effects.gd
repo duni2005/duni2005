@@ -273,6 +273,8 @@ static func advance(battle, dt: float) -> void:
 	for u in battle.units.duplicate():
 		# 악몽 포자 (악몽잡이): it grows and hatches even on a fallen host.
 		if u.state_value("sporeTime") > 0:NightmareCatcherAbility.upkeep(u, dt)
+		# 몽환 (꿈결의 기사): the zone runs its 5 s even if the knight falls.
+		if u.state_value("dreamTime") > 0:DreamKnightAbility.upkeep(u, dt)
 		if not u.alive or u.character_specific_state.is_empty():continue
 		if u.state_value("burnStacks") > 0:
 			u.set_state("burnTick", u.state_value("burnTick") - dt)

@@ -36,6 +36,8 @@ static func saint_spec(u,spec: Dictionary) -> Dictionary:
 ## Before a hit lands: 반사 (금간 거울's ultimate, on any ally it covered) turns it back, then the
 ## target's own ability may intercept it.
 static func intercept(target,source,damage: float,options: Dictionary) -> Dictionary:
+	# 몽환 (꿈결의 기사): nothing from an enemy outside the zone reaches an ally inside it.
+	if target.battle.full_characters_enabled and DreamKnightAbility.shelters(target,source):return {"blocked":true}
 	if target.state_value("mirrorReflectTime")>0:
 		var caster=target.battle.find_actor(str(target.character_specific_state.get("mirrorCaster",target.actor_id())))
 		if caster==null or not caster.ability.has_method("reflect"):caster=target

@@ -1508,6 +1508,12 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
 				"hollywood_release":
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"dream_cast":
+					for dc in [Color("ffc8e8"),Color("d8c8ff"),Color("bff0e0"),Color("c8e4ff")]:particles.burst(e.point,dc,10,260,0,"twinkle",false)
+				"dream_share":
+					particles.burst(e.point,Color("c8e4ff"),8,160,-PI*.5,"mote",false)
+				"dream_heal":
+					particles.burst(e.point,Color("ffd8f0"),5,90,-PI*.5,"twinkle",false)
 				"nm_charge":
 					particles.burst(e.point,Color("5aff9a"),12,140,-PI*.5,"mote",false)
 				"nm_hand":
@@ -2027,6 +2033,24 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,sp,28,Color("ffe08a"),.5+.2*sin(real_age*4+i))
 			VfxArt.arc(self,sp,20+2*sin(real_age*4+i),0,TAU,24,Color("ffe08a",.55),2,VfxArt.aa)
 			_seed(sp+Vector2(0,bob),1.8,.6+i*.7)
+	# 몽환 (꿈결의 기사): a pastel dream zone; soft glows drift along its edge, motes float up inside and
+	# allies within shimmer (light only).
+	var dream_cols: Array=[Color("ffc8e8"),Color("d8c8ff"),Color("bff0e0"),Color("c8e4ff")]
+	for u in ([] if battle.finished else battle.units):
+		if u.state_value("dreamTime")<=0 or u.data.type_id!=CharacterCatalog.DREAM_KNIGHT:continue
+		var dz: Vector2=u.character_specific_state.get("dreamAt",u.position);var dr: float=DreamKnightAbility.zone_radius(u)
+		var dl: float=u.state_value("dreamTime");var dfade: float=clampf((DreamKnightAbility.ZONE_TIME-dl)*4,0,1)*clampf(dl*2,0,1)
+		VfxArt.glow(self,dz,dr*1.1,Color("b89cff"),.42*dfade);VfxArt.glow(self,dz,dr*.7,Color("ff9ad6"),.22*dfade)
+		for i in range(6):VfxArt.quad(self,VfxArt.SMOKE,dz+Vector2.from_angle(i*TAU/6+real_age*.15)*dr*.5,Vector2.ONE*dr*.55,real_age*.2+i,Color(dream_cols[i%4],.22*dfade))
+		for i in range(54):
+			var da: float=i*TAU/54+real_age*.25;var dc: Color=[Color("ff9ad6"),Color("b89cff"),Color("8fe8c8"),Color("8cc8ff")][i%4]
+			VfxArt.glow(self,dz+Vector2.from_angle(da)*dr*(.97+.03*sin(real_age*2+i)),20+8*sin(real_age*3+i*1.7),dc,.9*dfade)
+		for i in range(18):
+			var dk: float=fposmod(real_age*.35+i*.173,1.0);var dp: Vector2=dz+Vector2.from_angle(i*2.399)*dr*.85*fposmod(i*.37,1.0)+Vector2(0,-50*dk)
+			VfxArt.glow(self,dp,5+4*dk,dream_cols[i%4],sin(dk*PI)*.8*dfade)
+			if i%3==0:VfxArt.quad(self,VfxArt.GLINT,dp,Vector2.ONE*(6+5*sin(real_age*4+i)),real_age+i,Color(dream_cols[(i+1)%4],sin(dk*PI)*.9*dfade))
+		for v in battle.units:
+			if v.alive and v.team==u.team and DreamKnightAbility.in_zone(v):VfxArt.glow(self,v.position,30*v.combat_scale(),dream_cols[v.battle_id%4],(.3+.12*sin(real_age*3+v.battle_id))*dfade)
 	# 꿈의 구체화: green nightmare light gathering at the 악몽잡이's hand while it charges; an 악몽 포자
 	# swelling on its host until it wakes (light and smoke only).
 	for u in ([] if battle.finished else battle.units):
