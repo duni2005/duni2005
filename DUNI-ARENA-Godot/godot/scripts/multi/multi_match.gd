@@ -165,12 +165,21 @@ func _make_player(seed_value: int, index: int) -> TowerController:
 	state.tower.map = TowerMapState.new()
 	return c
 
+## The round's event: every event comes once before any comes again (by weight among those not
+## yet met, so the frequent ones tend to come first), then a new cycle. The same on every phone.
+static func round_event(seed_value: int, r: int) -> StringName:
+	var seen: Array = [];var event: StringName = &""
+	for i in range(1, r + 1):
+		if seen.size() >= EVENTS.size():seen.clear()
+		var pick := RandomNumberGenerator.new();pick.seed = seed_value * 1013 + i
+		event = TowerController.pick_event(pick, EVENTS.filter(func(e):return not e in seen));seen.append(event)
+	return event
 ## A new floor of rooms for each player (the same event for all), and the round's pairs.
 func _open_round() -> void:
 	round_no += 1;watch_logs = [];watch_clocks = {};watch_pair = -1;watching = null
 	# The same event on every phone.
 	var pick := RandomNumberGenerator.new();pick.seed = match_seed * 1013 + round_no
-	var event: StringName = TowerController.pick_event(pick, EVENTS)
+	var event: StringName = round_event(match_seed, round_no)
 	# 도시의 영웅 일당: a bot cashes out at each even round (people choose on their own phone).
 	if round_no % 2 == 0:
 		for b in bots:

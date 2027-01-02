@@ -513,6 +513,11 @@ func event_weights() -> void:
 	for i in range(20000):
 		var e: StringName=TowerController.pick_event(rng,[&"supply",&"innerMirror"],[&"supply"]);count[e]=int(count.get(e,0))+1
 	verify(absf(count.get(&"supply",0)/20000.0-1.5/2.5)<.02,"an event met before comes a quarter as often")
+	var n: int=MultiMatch.EVENTS.size()
+	for s in [3,77,901]:
+		var first: Array=range(1,n+1).map(func(r):return MultiMatch.round_event(s,r))
+		var second: Array=range(n+1,2*n+1).map(func(r):return MultiMatch.round_event(s,r))
+		verify(MultiMatch.EVENTS.all(func(e):return first.count(e)==1 and second.count(e)==1),"대전: every event once in the first %d rounds, then again"%n)
 ## 성당: 기도한다 (up to 3 dead units at HP 60%), 봉헌한다 (500 G for 십자 팬던트), 성배를 챙긴다
 ## (주인 잃은 성배) or 떠난다; an owned 아티팩트 is not offered again.
 func cathedral() -> void:
