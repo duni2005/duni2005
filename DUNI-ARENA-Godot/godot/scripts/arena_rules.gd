@@ -13,10 +13,10 @@ const LEVEL_BONUS: int = 4
 const CHAMPION_HP: float = 2.0
 const DAMAGE: float = 1.25
 const HP_BUFF: float = 1.3
-const GOLD_BASE: int = 700
-const GOLD_STEP: int = 100
-const PVP_GOLD_BASE: int = 600
-const PVP_GOLD_STEP: int = 200
+const GOLD_BASE: int = 1000
+const GOLD_STEP: int = 150
+const PVP_GOLD_BASE: int = 800
+const PVP_GOLD_STEP: int = 250
 ## 대전: the round's unit level (simulated: a side's best unit gains about this much a round).
 const PVP_LEVEL_PER_ROUND: float = .85
 const SPOT := Vector2(640, 400)
