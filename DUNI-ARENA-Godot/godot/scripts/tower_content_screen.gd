@@ -544,7 +544,7 @@ func render_mango(node: RoomState) -> void:
 	var grid: GridContainer=_event_choices(3 if &"bless" in node.event.choices else 2)
 	var revive: ArenaCard=_choice(grid,"MangoRevive","아군 1명 부활","","revive",_show_revive.bind(&"mango"))
 	revive.disabled=left.call(&"revive")<=0 or controller.guild.all_members().all(func(m):return m.is_alive())
-	var offer: ArenaCard=_choice(grid,"MangoOffer","재물 올리기","신앙 +1","mango",_action.bind(&"mango",{"choice":&"offer"}),"%d G"%TowerContentService.MANGO_OFFERING)
+	var offer: ArenaCard=_choice(grid,"MangoOffer","재물 올리기","신앙 +1","mangoSapling",_action.bind(&"mango",{"choice":&"offer"}),"%d G"%TowerContentService.MANGO_OFFERING)
 	offer.disabled=picked or run.gold<TowerContentService.MANGO_OFFERING
 	if &"bless" in node.event.choices:
 		var bless: ArenaCard=_choice(grid,"MangoBless","축복 받기","신앙 소모 · 골드 +%s"%ArenaUI.grouped(TowerContentService.blessing_gold(faith)),"gold",_action.bind(&"mango",{"choice":&"bless"}))
@@ -670,7 +670,7 @@ func render_astrologer(node: RoomState) -> void:
 		if o.has("card_id"):
 			var card: StrategyCardInstance=controller.guild.state.get_strategy_card(int(o.card_id))
 			var kind: StringName=card.kind if card!=null else &""
-			_result("card","신비로운 카드","점성술사가 건넨 카드에 별빛이 스며들었습니다.",Color("a98cff"),[StrategyCardCatalog.get_card(kind).display_name+" 획득" if kind!=&"" else "전략카드 획득","토큰 -%d"%TowerContentService.ASTRO_COST])
+			_result("term_card","신비로운 카드","점성술사가 건넨 카드에 별빛이 스며들었습니다.",Color("a98cff"),[StrategyCardCatalog.get_card(kind).display_name+" 획득" if kind!=&"" else "전략카드 획득","토큰 -%d"%TowerContentService.ASTRO_COST])
 		elif o.has("artifact"):
 			_result("artifact_blue_orb","푸른 구","\"그대들이 자랄수록 별은 더 큰 보답을 내릴 것입니다.\"",ArtifactCatalog.color_of(ArtifactCatalog.BLUE_ORB),["아티팩트 푸른 구 획득","승급할 때마다 골드 %s"%ArenaUI.grouped(int(ArtifactCatalog.DEFS[ArtifactCatalog.BLUE_ORB]["pvp_gold" if controller.content.pvp() else "gold"]))])
 		else:_result("star","완료한 방","보상 수령 완료",ArenaUI.GOLD,[])
@@ -685,6 +685,10 @@ func render_astrologer(node: RoomState) -> void:
 		for choice in cards:
 			var card: ArenaCard=ItemRewardRow._reward_card(choice);card.name="Astro_"+String(choice).substr(5)
 			card.custom_minimum_size=Vector2(width,width*(1.3 if cols==4 else 1.05));ArenaUI.bind(card,_show_astro.bind(StringName(choice)));grid.add_child(card)
+		# 새로고침: other cards for 1000 G, then 2000 G, 3000 G ...
+		var cost: int=controller.content.astro_reroll_cost(e);var reroll:=Button.new();reroll.name="AstroReroll";reroll.custom_minimum_size=Vector2(minf(260,view.x-48),44)
+		ArenaUI.price_button(reroll,"새로고침","gold",cost,15);reroll.disabled=controller.guild.state.gold<cost;reroll.pressed.connect(_action.bind(&"event",{"choice":&"reroll"}))
+		var row:=CenterContainer.new();row.add_child(reroll);content_box.add_child(row)
 		return
 	var grid: GridContainer=_event_choices(3 if &"fortune" in e.choices else 2)
 	var buy: ArenaCard=_choice(grid,"buy","신비로운 카드 구매","특성 전략카드 %d장 중 1장"%cards.size(),"card",_action.bind(&"event",{"choice":&"buy"}),"토큰 %d"%TowerContentService.ASTRO_COST)
@@ -849,8 +853,8 @@ func _present_action(action: StringName,outcome: Dictionary) -> void:
 		gamble_toast=event.merged({"title":"룰렛" if outcome.choice==&"roulette" else "주사위","icon":"gambler","detail":reward});return
 	elif action==&"mango":
 		match StringName(outcome.get("choice",&"")):
-			&"revive":event.merge({"title":"유닛 부활","icon":"mango","detail":"망고나무 아래에서 되살아났습니다"})
-			&"offer":event.merge({"title":"망고 신앙 +1","icon":"mango","detail":"보유 신앙 %d"%int(outcome.faith)})
+			&"revive":event.merge({"title":"유닛 부활","icon":"mangoSapling","detail":"망고나무 아래에서 되살아났습니다"})
+			&"offer":event.merge({"title":"망고 신앙 +1","icon":"mangoSapling","detail":"보유 신앙 %d"%int(outcome.faith)})
 			&"bless":event.merge({"title":"망고 나무의 축복","icon":"gold","detail":"신앙 %d · +%s G"%[int(outcome.faith_spent),ArenaUI.grouped(int(outcome.gold))]})
 	elif action==&"forge_buy":event.merge({"title":"구매 완료","icon":"anvil","detail":_item_name(outcome.item_id)})
 	elif action==&"sell":event.merge({"title":"판매 완료","icon":"gold","detail":"+%d G"%int(outcome.gold)})

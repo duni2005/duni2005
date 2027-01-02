@@ -38,8 +38,15 @@
 
 ## 플레이어 HP
 
-- 플레이어 HP와 플레이어 HP 회복에는 붉은 보석 하트 그림(`assets/ui/symbols/player_hp.png`, 아이콘 키 `player_hp`)을 쓴다. 유닛 HP와 유닛 회복은 지금의 초록 하트(`heart`)를 그대로 쓴다.
+- 플레이어 HP와 플레이어 HP 회복에는 붉은 보석 하트 그림(`assets/ui/symbols/player_hp.png`, 아이콘 키 `player_hp`)을 쓴다. 유닛 회복은 사용자가 준 회복 그림(`status/heal`)을 쓴다 (`heal` · `vital`도 이 그림).
 - 플레이어 HP 숫자와 바(멀티 결과 연출의 HP 바 포함)는 붉은색(`ArenaUI.PLAYER_HP`)이다.
+
+## 사용자가 준 그림이 먼저
+
+- 사용자가 같은 뜻의 그림을 주면, 옛 아이콘을 쓰던 곳을 전부 그 그림으로 바꾸고 옛 파일은 지운다. 지운 옛 아이콘은 다시 쓰지 않는다.
+- `ArenaIcon`의 별칭으로 옛 키를 새 그림에 잇는다: 전략카드 `card` → `term_card`, 길드 인원 `guild` → `roster`, 주사위 `dice` → `room_gambler`, 모루 `anvil` → `room_blacksmith`, 전투 `battle` → `room_battle`, 이벤트 `event` → `room_hidden`, 회복 `heal` → `status/heal`, 번개 `lightning` → `status/shock`. 방 키(`boss`, `shop`, `rest` …)는 `room_*` 그림이다.
+- 뜻이 딱 맞는 사용자 그림이 없으면 다른 그림을 억지로 끼우지 않는다. 지금 아이콘을 그대로 두고 사용자에게 그림을 요청한다.
+- 전략카드 · 아이템 이름과 같은 키(`shield`, `taunt`, `charge`, `mango` …)는 그 카드 · 아이템의 그림이므로 별칭으로 바꾸지 않는다. 상태 · 효과 쪽에서만 `status/*` 그림을 직접 쓴다.
 
 ## 배치 도구와 사망 유닛
 

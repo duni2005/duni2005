@@ -155,9 +155,22 @@ static func abandoned_offer(choice: StringName) -> Dictionary:
 	if s.begins_with("gold:"):return {"gold":int(s.substr(5)),"kind":&"","count":0}
 	var parts: PackedStringArray=s.split("*")
 	return {"gold":0,"kind":StringName(parts[0]),"count":int(parts[1]) if parts.size()>1 else 1}
-## 점성술사의 방: 신비로운 카드 price (tokens) and how many 특성 cards it lays out.
+## 점성술사의 방: 신비로운 카드 price (tokens) and how many 특성 cards it lays out. Once paid, the
+## cards can be drawn again for ASTRO_REROLL gold × (rerolls so far + 1).
 const ASTRO_COST: int = 8
 const ASTRO_CARDS: int = 4
+const ASTRO_REROLL: int = 1000
+## ASTRO_CARDS 특성 cards the run does not hold, as "card:<kind>"; those in `shown` only when
+## there are not enough others.
+func astro_cards(shown: Array) -> Array:
+	var pool: Array=StrategyCardCatalog.TRAITS.keys().filter(func(k):return not k in StrategyCardCatalog.banned(guild.state))
+	var fresh: Array=pool.filter(func(k):return not StringName("card:"+String(k)) in shown)
+	var out: Array=[]
+	for i in range(mini(ASTRO_CARDS,pool.size())):
+		var from: Array=fresh if not fresh.is_empty() else pool
+		var k: StringName=from.pop_at(rng.randi_range(0,from.size()-1));pool.erase(k);fresh.erase(k);out.append(StringName("card:"+String(k)))
+	return out
+func astro_reroll_cost(e: EventState) -> int:return ASTRO_REROLL*(int(e.outcome.get("rerolls",0))+1)
 ## 버섯 동굴: eating its 수상한 버섯 gives one of these, each as likely (bad ones first).
 const MUSHROOM_OUTCOMES = [&"hurt20",&"hurt30",&"lose20",&"heal50",&"gold1000",&"gold2000",&"tokens6",&"itemPack_epic"]
 const MUSHROOM_BAD = [&"hurt20",&"hurt30",&"lose20"]
@@ -206,8 +219,7 @@ func ensure_event(node: RoomState) -> void:
 		# 점성술사의 방: ASTRO_CARDS 특성 cards the run does not hold ("card:<kind>"; 구매 "buy" pays
 		# ASTRO_COST tokens, then one is taken), 점을 보기 (푸른 구, while the run lacks it) and 떠나기.
 		&"astrologer":
-			var pool: Array=StrategyCardCatalog.TRAITS.keys().filter(func(k):return not k in StrategyCardCatalog.banned(guild.state))
-			for i in range(mini(ASTRO_CARDS,pool.size())):event.choices.append(StringName("card:"+String(pool.pop_at(rng.randi_range(0,pool.size()-1)))))
+			event.choices.assign(astro_cards([]))
 			if not ArtifactCatalog.has(guild.state,ArtifactCatalog.BLUE_ORB):event.choices.append(&"fortune")
 			event.choices.append(&"leave")
 		&"abandonedShop":
@@ -613,7 +625,7 @@ func gamble(choice: StringName) -> Dictionary:
 func event(choice: StringName,member_id: String="") -> Dictionary:
 	if not live() or room()==null or guild.state.tower.phase!=&"event_active" or room().cleared or room().event==null or room().event.resolved:return failure(&"wrong_event")
 	var e: EventState=room().event;var outcome: Dictionary={"choice":choice}
-	if not choice in e.choices and not (e.event_type==&"astrologer" and choice==&"buy"):return failure(&"invalid_choice")
+	if not choice in e.choices and not (e.event_type==&"astrologer" and choice in [&"buy",&"reroll"]):return failure(&"invalid_choice")
 	if e.event_type==&"hotSpring":
 		if choice==&"bathe":
 			for member in guild.living_members():
@@ -654,6 +666,14 @@ func event(choice: StringName,member_id: String="") -> Dictionary:
 			if not ResourceTransaction.can_spend(guild.state,0,ASTRO_COST,receipt):return failure(&"funds")
 			ResourceTransaction.spend(guild.state,0,ASTRO_COST,receipt);e.outcome["paid"]=true
 			return success({"choice":choice,"tokens_spent":ASTRO_COST})
+		if choice==&"reroll":
+			if not paid:return failure(&"invalid_choice")
+			var cost: int=astro_reroll_cost(e);var receipt: String="%s:astrologer:reroll:%d"%[room().room_id,int(e.outcome.get("rerolls",0))]
+			if not ResourceTransaction.can_spend(guild.state,cost,0,receipt):return failure(&"funds")
+			ResourceTransaction.spend(guild.state,cost,0,receipt);e.outcome["rerolls"]=int(e.outcome.get("rerolls",0))+1
+			var shown: Array=e.choices.filter(func(c):return String(c).begins_with("card:"));var rest: Array=e.choices.filter(func(c):return not String(c).begins_with("card:"))
+			e.choices.assign(astro_cards(shown)+rest)
+			return success({"choice":choice,"gold_spent":cost})
 		if String(choice).begins_with("card:")!=paid:return failure(&"invalid_choice")
 		if paid:
 			outcome["card_id"]=guild.state.give_strategy_card(StringName(String(choice).substr(5))).card_id;outcome["tokens_spent"]=ASTRO_COST

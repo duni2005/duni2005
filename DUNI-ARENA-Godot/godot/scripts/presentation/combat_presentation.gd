@@ -3338,7 +3338,7 @@ func _new_character_state(u: BattleUnit,p: Vector2,s: float) -> void:
 	if u.state_value("deliveryFx")>0:
 		var kind: String=str(u.character_specific_state.get("deliveryKind","heal"))
 		var t: float=1-u.state_value("deliveryFx")/1.2
-		var icon: String={"heal":"heal","power":"fang","charge":"charge","shield":"shield"}.get(kind,"heal")
+		var icon: String={"heal":"heal","power":"fang","charge":"status/shock","shield":"status/shield"}.get(kind,"heal")
 		ArenaIcon.draw(self,p+Vector2(0,-58-t*22)*s,icon,18,Color({"heal":"8ff0a4","power":"ff9a7a","charge":"9fd8ff","shield":"7ddfff"}.get(kind,"ffffff"),1-t))
 ## 히어로: a golden barrier on the ally being rescued, speed lines and afterimages while it flies,
 ## and during the ultimate the grip on the held enemy and the fist drawn back gathering power.

@@ -107,7 +107,7 @@ static func _paint_ending(canvas: Control,arena: Rect2,center: Vector2,motif: St
 		canvas.draw_circle(center,arena.size.x*.12*(1-k),Color(1,1,1,(1-k)*.25*alpha))
 	# Emblem and rating stars above the ribbon.
 	var mobile: bool=arena.size.x<500;var lift: float=(64 if mobile else 86)
-	ArenaIcon.draw(canvas,center+Vector2(0,-lift-8),"crown" if victory else "skull" if motif=="defeat" else "flag",(34 if mobile else 44)*(.6+.4*pop),Color(1,1,1,alpha))
+	ArenaIcon.draw(canvas,center+Vector2(0,-lift-8),"crown" if victory else "skull" if motif=="defeat" else "give_up",(34 if mobile else 44)*(.6+.4*pop),Color(1,1,1,alpha))
 	if victory:
 		for i in range(3):
 			var star_pop: float=clampf((t-.15-i*.12)/.18,0,1)

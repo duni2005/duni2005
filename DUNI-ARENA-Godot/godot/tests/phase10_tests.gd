@@ -481,11 +481,18 @@ func astrologer() -> void:
 	verify(not t.content_action(&"event",{"choice":cards[0]}).ok,"a card is taken only after paying")
 	var r: Dictionary=t.content_action(&"event",{"choice":&"buy"})
 	verify(r.ok and run.tokens==2 and not e.resolved and not t.content_action(&"event",{"choice":&"buy"}).ok and not t.content_action(&"event",{"choice":&"fortune"}).ok,"구매: 8 tokens, the room stays, the cards only")
+	run.gold=3500
+	verify(t.content_action(&"event",{"choice":&"reroll"}).ok and run.gold==2500 and t.content.astro_reroll_cost(e)==2000,"새로고침: 1000 G, then 2000 G")
+	var again: Array=e.choices.filter(func(c):return String(c).begins_with("card:"))
+	verify(again.size()==4 and again.all(func(c):return not c in cards and c!=&"card:the_fool"),"새로고침: four other cards, none held")
+	verify(t.content_action(&"event",{"choice":&"reroll"}).ok and run.gold==500 and not t.content_action(&"event",{"choice":&"reroll"}).ok,"새로고침: 2000 G, then 3000 G is too much")
+	cards=e.choices.filter(func(c):return String(c).begins_with("card:"))
 	r=t.content_action(&"event",{"choice":cards[1]})
 	verify(r.ok and t.current_room().cleared and run.strategy_cards.any(func(c):return String(c.kind)==String(cards[1]).substr(5)) and t.guild.state.tower.phase==&"content_result","the card is taken, the room shows its result")
 	t=TowerController.new();t.new_run(6,73);run=t.guild.state;run.tokens=3
 	enter_event(t,&"astrologer")
 	verify(not t.content_action(&"event",{"choice":&"buy"}).ok and run.tokens==3,"구매 needs 8 tokens")
+	verify(not t.content_action(&"event",{"choice":&"reroll"}).ok,"새로고침 only after paying")
 	verify(t.content_action(&"event",{"choice":&"fortune"}).ok and ArtifactCatalog.has(run,ArtifactCatalog.BLUE_ORB),"점을 보기: 푸른 구")
 	var members: Array=[t.guild.all_members()[0],t.guild.create_member(t.guild.all_members()[0].unit_type_id),t.guild.create_member(t.guild.all_members()[0].unit_type_id)]
 	for m in members:m.stars=0

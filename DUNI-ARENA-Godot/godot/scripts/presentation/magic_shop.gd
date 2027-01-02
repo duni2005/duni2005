@@ -319,7 +319,7 @@ class Art extends RefCounted:
 	static func icon(o: Dictionary) -> String:
 		match String(o.category):
 			"stat":return {"attack": "stat/attack", "magic": "stat/magic", "hp": "stat/hp", "defense": "stat/defense", "atk_speed": "stat/atk_speed", "element": "stat/element"}.get(String(o.kind), "star")
-			"heal":return "heart"
+			"heal":return "status/heal"
 			"exp":return "exp"
 			"revive":return "revive"
 			"artifact":return String(ArtifactCatalog.DEFS[StringName(o.kind)].icon)

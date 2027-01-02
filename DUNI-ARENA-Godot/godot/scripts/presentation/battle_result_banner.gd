@@ -14,7 +14,7 @@ func _draw() -> void:
 	var c:=Color("f3d48e") if kind=="victory" else Color("e3ba8a") if kind=="retreat" else Color("dc8d7c")
 	var at:=Vector2(size.x*.5,36);var radius: float=26+4*exp(-age*5)
 	draw_circle(at,radius+2,Color("0f1626"));draw_arc(at,radius+2,-PI,PI,48,c,2.5,true)
-	ArenaIcon.draw(self,at,"crown" if kind=="victory" else "flag" if kind=="retreat" else "skull",40,Color.WHITE)
+	ArenaIcon.draw(self,at,"crown" if kind=="victory" else "give_up" if kind=="retreat" else "skull",40,Color.WHITE)
 	if age<1.3:
 		for i in range(12):
 			var direction: Vector2=Vector2.from_angle(i*TAU/12);var p: Vector2=at+direction*(30+age*(25+i%3*10))

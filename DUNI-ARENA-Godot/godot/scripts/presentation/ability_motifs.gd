@@ -114,7 +114,7 @@ static func draw(canvas: CanvasItem,u: BattleUnit,p: Vector2,time: float,fade: f
 		"fuse":
 			for i in range(10):VisualShapes.streak(canvas,p+Vector2.from_angle(i*TAU/10)*r,i*TAU/10,22,4,c,1-fade)
 		"duel":
-			for i in range(3):ArenaIcon.draw(canvas,p+Vector2.from_angle(time+i*TAU/3)*r,["fang","shield","battle"][i],20,c)
+			for i in range(3):ArenaIcon.draw(canvas,p+Vector2.from_angle(time+i*TAU/3)*r,["fang","status/shield","battle"][i],20,c)
 		"fists":
 			for i in range(3):canvas.draw_rect(Rect2(p+Vector2.from_angle(a)*r+Vector2((i-1)*18,-10),Vector2(13,16)),c)
 		"tracks":
