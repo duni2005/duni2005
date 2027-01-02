@@ -1522,9 +1522,19 @@ func advance(delta: float) -> void:
 						particles.burst(fv,Color("e0223c"),9,150,(e.point+Vector2(0,-84)-fv).angle(),"mote",false);particles.burst(fv,Color("6e0716"),3,60,-PI*.5,"smoke",false)
 				"count_slam":
 					# 진홍빛 선혈: the orb is slammed into the ground. A hit stop, a heavy shake, a blood-red
-					# flash and a tide of blood rolling out (its own wave, not the shared shock shader), thorns of blood behind it.
+					# explosion and irregular blood spikes (long in the middle, short at the edge). Not the shared shock shader.
 					var sr: float=float(e.metadata.get("radius",150));var sb: int=int(e.metadata.get("blood",0))
-					add_effect("blood_slam",e.point,Color("e0223c"),sr,1.6)
+					add_effect("blood_slam",e.point,Color("e0223c"),sr,1.5)
+					# Irregular blood spikes: long near the middle, shorter toward the edge, leaning outward.
+					var spikes: Array=[];var srng:=RandomNumberGenerator.new();srng.seed=int(e.point.x*13+e.point.y*7+sb)
+					for si in range(26):
+						var sd: float=sr*.92*pow(srng.randf(),.8);var sa: float=srng.randf()*TAU;var base: Vector2=e.point+Vector2.from_angle(sa)*sd
+						var near: float=1-sd/sr;var sl: float=(26+150*pow(near,1.4))*srng.randf_range(.75,1.15)
+						var lean: float=clampf((base.x-e.point.x)/sr,-1,1)*.75+srng.randf_range(-.18,.18)
+						spikes.append({"base":base,"len":sl,"width":clampf(sl*.2,9,30),"angle":-PI*.5+lean,"delay":sd/sr*.1+srng.randf()*.04})
+						if srng.randf()<.5:particles.burst(base,Color("c0182e"),3,70,-PI*.5,"mote",false)
+					spikes.sort_custom(func(a,b):return a.base.y<b.base.y)
+					effects[-1]["spikes"]=spikes
 					impact_pause(110);camera.impact(14+minf(10,sb*.6),e.point)
 					particles.burst(e.point,Color("ff2a44"),40,sr*2.8,0,"mote",true);particles.burst(e.point,Color("e0223c"),22,sr*1.8,-PI*.5,"twinkle",true)
 					particles.burst(e.point,Color("8a0f22"),16,sr*1.2,0,"plume",true);particles.burst(e.point,Color("5a0612"),10,sr*.7,-PI*.5,"smoke",true)
@@ -1849,7 +1859,10 @@ func _draw_battle() -> void:
 		var absorb: float=maxf(0,1-(real_age-float(count_absorb.get(u.battle_id,-9)))/.45)
 		var co: Vector2=u.position+Vector2(0,-84*cs);var crr: float=(16+minf(30,cb*1.9))*cs*(1+.22*absorb)
 		var hot: Color=Color("a0142a").lerp(Color("ff1436"),fill);var pulse: float=.5+.5*sin(real_age*(5+cb*.35))
-		VfxArt.glow(self,u.position,CountAbility.FEAST_RADIUS*cs,Color("5a0612"),.2+.15*fill)
+		# The feast's reach: a soft, light red ring on the real radius.
+		var fr: float=CountAbility.FEAST_RADIUS*cs
+		VfxArt.arc(self,u.position,fr,0,TAU,72,Color("ff6b7a",.45+.15*pulse),2.5,true)
+		for k in range(40):VfxArt.glow(self,u.position+Vector2.from_angle(k*TAU/40+real_age*.2)*fr,16,Color("ff5a6a"),.16+.08*pulse)
 		# Blood streams: from each enemy in range a bead of blood flows up along a curve into the orb.
 		for e in battle.units:
 			if not e.alive or e.team==u.team or e.unavailable() or e.position.distance_to(u.position)>CountAbility.FEAST_RADIUS*cs+24*e.combat_scale():continue
@@ -2683,39 +2696,29 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,e.point,e.radius*(1.4-t),Color("9fb4ff"),.8*(1-t))
 			for k in range(3):VfxArt.ribbon(self,e.point,e.radius*(1-t)*.8,k*TAU/3+t*6,k*TAU/3+t*6+1.6,6,Color("e0e6ff"),.8*(1-t))
 		elif e.kind=="blood_slam":
-			# 진홍빛 선혈: the orb drops (first 8%), bursts in a white-red flash, and two tides of blood roll
-			# out to the gameplay radius with a bright crimson crest; a pool stays and thorns of blood rise
-			# where the tide has passed.
-			var br: float=e.radius;var bp: Vector2=e.point;var drop: float=.08
+			# 진홍빛 선혈: the orb drops (first 7%), then a red explosion (flash, a swelling fireball of blood
+			# light and smoke) and blood spikes burst up out of the ground, hold, and sink away.
+			var br: float=e.radius;var bp: Vector2=e.point;var drop: float=.07
 			if t<drop:
 				var fall: float=t/drop;var at: Vector2=bp+Vector2(0,-84*(1-fall*fall))
 				VfxArt.flare(self,at+Vector2(0,-26),-PI*.5,70,Color("ff3350"),.9);VfxArt.glow(self,at,70,Color("c0182e"),1.0);VfxArt.glow(self,at,26,Color("fff0f2"),1.0)
 			else:
-				var k: float=(t-drop)/(1-drop)
-				var flash: float=maxf(0,1-k*7)
-				VfxArt.glow(self,bp,br*1.6,Color("ff2a44"),.7*flash);VfxArt.glow(self,bp,br*.5,Color("fff4f5"),.95*flash)
-				VfxArt.glow(self,bp,br*(.4+.7*minf(1,k*2)),Color("5a0612"),.75*(1-k*k))
-				var brng:=RandomNumberGenerator.new();brng.seed=int(float(e.spin_at)*100000)
-				for wave in range(2):
-					var wk: float=clampf((k-wave*.12)/.42,0,1)
-					if wk<=0 or wk>=1:continue
-					var wr: float=br*(1-pow(1-wk,2.2))*(1.0 if wave==0 else .72);var wa: float=(1-wk)*(1.0 if wave==0 else .7)
-					for i in range(72):
-						var ang: float=i*TAU/72+brng.randf_range(-.05,.05);var jr: float=wr*(1+brng.randf_range(-.04,.04))
-						var wp: Vector2=bp+Vector2.from_angle(ang)*jr;var bw: float=(30+26*(1-wk))*(1 if wave==0 else .7)
-						VfxArt.glow(self,wp-Vector2.from_angle(ang)*bw*.5,bw*1.2,Color("8a0f22"),.55*wa)
-						VfxArt.glow(self,wp,bw*.6,Color("ff2a44"),.8*wa);VfxArt.flare(self,wp,ang+PI*.5,bw*.8,Color("ff8a96"),.6*wa)
-				for i in range(18):
-					var bd: float=br*sqrt(brng.randf())*.95;var ba: float=brng.randf()*TAU;var big: bool=brng.randf()<.35
-					var base: Vector2=bp+Vector2.from_angle(ba)*bd
-					var tk: float=clampf((k-bd/br*.42-.04)/.55,0,1)
-					if tk<=0 or tk>=1:continue
-					var rise: float=sin(minf(1,tk*2.2)*PI*.5)*(1-pow(tk,3));var h: float=(110 if big else 55)*(.6+.4*brng.randf())*rise
-					VfxArt.glow(self,base,(30 if big else 16),Color("8a0f22"),.7*rise,.5)
-					var tw: float=(14 if big else 8);VfxArt.glow(self,base+Vector2(0,-h*.45),tw,Color("c0182e"),.7*rise,h*.55/tw)
-					VfxArt.quad(self,VfxArt.FLARE,base+Vector2(0,-h*.5),Vector2(h*.55,(20 if big else 12)),-PI*.5,Color("e0223c",.95*rise))
-					VfxArt.quad(self,VfxArt.FLARE,base+Vector2(0,-h*.55),Vector2(h*.35,(8 if big else 5)),-PI*.5,Color("ffb3bb",.9*rise))
-					VfxArt.star(self,base+Vector2(0,-h),(10 if big else 6),Color("fff0f2"),.8*rise,tk*2)
+				var k: float=(t-drop)/(1-drop);var boom: float=1-pow(1-minf(1,k*2.2),3)
+				var flash: float=maxf(0,1-k*4)
+				VfxArt.glow(self,bp,br*1.5,Color("ff2a44"),.75*flash);VfxArt.glow(self,bp,br*.45,Color("fff4f5"),flash)
+				VfxArt.glow(self,bp,br*(.35+.8*boom),Color("6e0716"),.75*(1-k))
+				VfxArt.glow(self,bp,br*(.25+.6*boom),Color("ff2a44"),pow(1-k,1.5));VfxArt.glow(self,bp,br*(.1+.25*boom),Color("ffb3bb"),.9*pow(1-k,2))
+				for si in range(7):
+					var sm: float=si*TAU/7+float(e.spin_at)
+					VfxArt.quad(self,VfxArt.SMOKE,bp+Vector2.from_angle(sm)*br*.4*boom,Vector2.ONE*br*(.22+.3*boom),sm+k*1.5,Color("a0122a",.6*(1-k)))
+				for sp in e.get("spikes",[]):
+					var sk: float=clampf((k-float(sp.delay))/.13,0,1)
+					if sk<=0:continue
+					var grow: float=1-pow(1-sk,3);var fade: float=clampf((1-k)/.3,0,1)
+					var sl: float=float(sp.len)*grow*(.55+.45*fade);var dir:=Vector2.from_angle(float(sp.angle))
+					VfxArt.glow(self,sp.base,float(sp.width)*1.4,Color("5a0612"),.7*fade,.5)
+					VfxArt.quad(self,COUNT_SPIKE,sp.base+dir*sl*.5,Vector2(sl*.5,float(sp.width)*.5),float(sp.angle),Color(1,1,1,fade))
+					if sk<1:VfxArt.glow(self,sp.base+dir*sl,float(sp.width)*.8,Color("ff8a96"),.8*(1-sk))
 		elif e.kind=="glow_bloom":
 			# A bloom of light opening out and fading, with short rays: no flat shapes.
 			var gr: float=e.radius*(.45+.55*(1-pow(1-t,3)))
@@ -4116,7 +4119,7 @@ func _draw_watch_towers() -> void:
 ## 진홍빛 선혈: when each 백작 last drank (battle_id -> real_age), for the orb's flare.
 var count_absorb: Dictionary = {}
 var hole_flash: Dictionary = {}
-const FEAST_DRAW_RADIUS: float = 120
+const COUNT_SPIKE=preload("res://assets/vfx/count_spike.png")
 const HOLE_FLASH: float = .9
 func hole_flare(hole: Dictionary) -> float:return clampf(1-(real_age-float(hole_flash.get(int(hole.team),-99)))/HOLE_FLASH,0,1)
 ## 특이점's black hole: a wide dark pull on the field, a tilted disk of hot light orbiting it, a
