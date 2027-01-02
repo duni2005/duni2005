@@ -1511,20 +1511,23 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
 				"count_bite":
 					# 흡혈: the 4th bite draws blood back to the 백작.
-					add_effect("glow_bloom",e.point,Color("e0223c"),46,.35);particles.burst(e.point,Color("ff3b52"),12,160,-PI*.5,"mote",false)
+					particles.burst(e.point,Color("ff3b52"),14,170,-PI*.5,"mote",false);particles.burst(e.point,Color("8a0f22"),6,90,-PI*.5,"smoke",false)
 				"count_feast":
-					add_effect("glow_bloom",e.point+Vector2(0,-78),Color("c0182e"),90,.5);particles.burst(e.point+Vector2(0,-78),Color("ff5a6a"),16,140,0,"twinkle",true)
+					particles.burst(e.point+Vector2(0,-84),Color("ff5a6a"),18,150,0,"twinkle",true);particles.burst(e.point+Vector2(0,-84),Color("c0182e"),10,90,0,"smoke",true)
 				"count_drain":
+					# Each drained enemy bleeds up toward the orb; the orb flares as it drinks.
+					count_absorb[int(e.metadata.get("actor_id",-1))]=real_age
 					for fp in e.metadata.get("from",[]):
-						count_drops.append({"from":CharacterPersistence.vector(fp),"actor":int(e.metadata.get("actor_id",-1)),"start":real_age})
-						particles.burst(CharacterPersistence.vector(fp),Color("d4203a"),6,90,-PI*.5,"mote",false)
+						var fv: Vector2=CharacterPersistence.vector(fp)
+						particles.burst(fv,Color("e0223c"),9,150,(e.point+Vector2(0,-84)-fv).angle(),"mote",false);particles.burst(fv,Color("6e0716"),3,60,-PI*.5,"smoke",false)
 				"count_slam":
-					# 진홍빛 선혈: the orb of blood is slammed into the ground.
-					var sr: float=float(e.metadata.get("radius",150))
-					# No ring or wave: the orb falls, blood spreads over the ground and thorns of blood burst up.
-					add_effect("blood_slam",e.point,Color("e0223c"),sr,1.5)
-					particles.burst(e.point,Color("e0223c"),26,sr*1.3,-PI*.5,"mote",true);particles.burst(e.point,Color("7a0a1a"),8,sr*.5,-PI*.5,"smoke",true)
-					camera.impact(8,e.point)
+					# 진홍빛 선혈: the orb is slammed into the ground. A hit stop, a heavy shake, a blood-red
+					# flash and a tide of blood rolling out (its own wave, not the shared shock shader), thorns of blood behind it.
+					var sr: float=float(e.metadata.get("radius",150));var sb: int=int(e.metadata.get("blood",0))
+					add_effect("blood_slam",e.point,Color("e0223c"),sr,1.6)
+					impact_pause(110);camera.impact(14+minf(10,sb*.6),e.point)
+					particles.burst(e.point,Color("ff2a44"),40,sr*2.8,0,"mote",true);particles.burst(e.point,Color("e0223c"),22,sr*1.8,-PI*.5,"twinkle",true)
+					particles.burst(e.point,Color("8a0f22"),16,sr*1.2,0,"plume",true);particles.burst(e.point,Color("5a0612"),10,sr*.7,-PI*.5,"smoke",true)
 				"nebula_vortex":
 					# 성운 소용돌이: the nebula swirls open where the third punch landed.
 					var vr: float=float(e.metadata.get("radius",90))
@@ -1838,30 +1841,42 @@ func _draw_battle() -> void:
 			if z.get("ultimate",false):_ult_zone(z,point,radius)
 			if z.kind=="discharge":
 				for i in range(8):VisualShapes.bolt(self,point,point+Vector2.from_angle(i*TAU/8+real_age)*radius,c,i,3)
-	# 만찬의 시간: a crimson orb of light gathers above the 백작, larger and fiercer with every 선혈
-	# (only light, glints and smoke: no flat shapes).
+	# 만찬의 시간: blood is drawn out of every enemy in range and streams into the orb above the 백작;
+	# the orb grows with each 선혈 and burns a deeper, fiercer blood red (light, glints and smoke only).
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or u.data.type_id!=CharacterCatalog.COUNT or not CountAbility.feasting(u):continue
-		var cb: int=CountAbility.blood(u);var cs: float=u.combat_scale()
-		var co: Vector2=u.position+Vector2(0,-78*cs);var crr: float=(15+minf(30,cb*1.6))*cs;var pulse: float=.5+.5*sin(real_age*(6+cb*.3))
-		VfxArt.glow(self,u.position,CountAbility.FEAST_RADIUS*cs,Color("8a0f22"),.28,.5)
-		VfxArt.glow(self,co,crr*3.6,Color("a0122a"),.5+.15*pulse+minf(.3,cb*.03))
-		for k in range(3):VfxArt.quad(self,VfxArt.SMOKE,co,Vector2.ONE*crr*(1.5+.25*k),real_age*(1.2+.5*k)*(1 if k%2==0 else -1),Color("c0182e",.55))
-		VfxArt.glow(self,co,crr*1.6,Color("ff2a44"),.95+.05*pulse);VfxArt.glow(self,co,crr*1.1,Color("e0223c"),1.0);VfxArt.glow(self,co,crr*.75,Color("ff8a96"),.85);VfxArt.glow(self,co,crr*.32,Color("fff0f2"),.9)
-		for i in range(8):
-			var ct: float=fposmod(real_age*.8+i*.125,1.0);var ca: float=i*2.39+real_age*2.2+ct*3
-			VfxArt.star(self,co+Vector2.from_angle(ca)*crr*(2.4-1.7*ct),(3+4*ct)*cs,Color("ffb3bb"),sin(ct*PI)*.85,ca)
-	for d in count_drops.duplicate():
-		var dt0: float=real_age-float(d.start)
-		var du=null
-		for v in battle.units:
-			if v.battle_id==int(d.actor):du=v
-		if dt0>.6 or du==null or not du.alive:count_drops.erase(d);continue
-		var dto: Vector2=du.position+Vector2(0,-78*du.combat_scale());var dfrom: Vector2=d.from;var dk: float=dt0/.6
-		var mid: Vector2=(dfrom+dto)*.5+Vector2(0,-60)
-		var dp: Vector2=dfrom.lerp(mid,dk).lerp(mid.lerp(dto,dk),dk);var dn: Vector2=dfrom.lerp(mid,minf(1,dk+.05)).lerp(mid.lerp(dto,minf(1,dk+.05)),minf(1,dk+.05))
-		# A drop of blood as a streak of red light with a bright head.
-		VfxArt.flare(self,dp,(dn-dp).angle(),26,Color("ff3b52"),.8*(1-dk*.5));VfxArt.glow(self,dp,14,Color("e0223c"),.7);VfxArt.glow(self,dp,5,Color("ffd0d6"),.9)
+		var cb: int=CountAbility.blood(u);var cs: float=u.combat_scale();var fill: float=minf(1,cb/16.0)
+		var absorb: float=maxf(0,1-(real_age-float(count_absorb.get(u.battle_id,-9)))/.45)
+		var co: Vector2=u.position+Vector2(0,-84*cs);var crr: float=(16+minf(30,cb*1.9))*cs*(1+.22*absorb)
+		var hot: Color=Color("a0142a").lerp(Color("ff1436"),fill);var pulse: float=.5+.5*sin(real_age*(5+cb*.35))
+		VfxArt.glow(self,u.position,CountAbility.FEAST_RADIUS*cs,Color("5a0612"),.2+.15*fill)
+		# Blood streams: from each enemy in range a bead of blood flows up along a curve into the orb.
+		for e in battle.units:
+			if not e.alive or e.team==u.team or e.unavailable() or e.position.distance_to(u.position)>CountAbility.FEAST_RADIUS*cs+24*e.combat_scale():continue
+			var ef: Vector2=e.position+Vector2(0,-8);var mid: Vector2=(ef+co)*.5+Vector2((co.x-ef.x)*.15,-70*cs)
+			VfxArt.glow(self,ef,26*e.combat_scale(),Color("c0182e"),.35+.4*absorb)
+			# The vein: a continuous soft band of dark blood light along the whole path...
+			for k in range(22):
+				var vt: float=k/21.0;var vp: Vector2=ef.lerp(mid,vt).lerp(mid.lerp(co,vt),vt)
+				VfxArt.glow(self,vp,(22+6*absorb)*cs*(1-.3*vt),Color("8a0f22"),.45+.3*absorb)
+			# ...and the blood itself flowing up it, long overlapping streaks with bright heads.
+			for k in range(14):
+				var ft: float=fposmod(real_age*(1.1+.9*absorb)+k/14.0+e.battle_id*.37,1.0)
+				var fp: Vector2=ef.lerp(mid,ft).lerp(mid.lerp(co,ft),ft)
+				var fn: Vector2=ef.lerp(mid,ft+.05).lerp(mid.lerp(co,ft+.05),ft+.05)
+				var fa: float=sin(ft*PI)*.5+.4
+				var fd: float=(fn-fp).angle()
+				VfxArt.glow(self,fp,(11+5*absorb)*cs,Color("d4203a"),fa);VfxArt.quad(self,VfxArt.FLARE,fp,Vector2((26+12*absorb)*cs,(9+4*absorb)*cs),fd,Color("ff2a44",fa))
+				VfxArt.quad(self,VfxArt.FLARE,fp,Vector2((16+6*absorb)*cs,(4+2*absorb)*cs),fd,Color("ff9aa8",fa*.9))
+				if k%2==0:VfxArt.glow(self,fp,6*cs,Color("ffd0d6"),fa)
+		# The orb: a deep halo, turning blood smoke, a fierce red body and a white-hot heart.
+		VfxArt.glow(self,co,crr*(4.2+1.5*fill),Color("8a0f22"),.45+.25*fill+.2*absorb)
+		for k in range(3):VfxArt.quad(self,VfxArt.SMOKE,co,Vector2.ONE*crr*(1.5+.3*k),real_age*(1.3+.5*k)*(1 if k%2==0 else -1),Color(hot.darkened(.3),.6))
+		VfxArt.glow(self,co,crr*1.8,hot,.85+.15*pulse);VfxArt.glow(self,co,crr*1.15,hot.lightened(.15),1.0)
+		VfxArt.glow(self,co,crr*.6,Color("ff7a8c").lerp(Color("ffd0d6"),absorb),.95);VfxArt.glow(self,co,crr*.28,Color("fff4f5"),.8+.2*absorb)
+		for k in range(10):
+			var ct: float=fposmod(real_age*.9+k*.1,1.0);var ca: float=k*2.39+real_age*2.4+ct*3
+			VfxArt.star(self,co+Vector2.from_angle(ca)*crr*(2.6-1.9*ct),(3+4*ct)*cs,Color("ffb3bb"),sin(ct*PI)*.85,ca)
 	# 성운의 표식: a soft violet light under the marked ally and three small stars circling it.
 	for u in ([] if battle.finished else battle.units):
 		if not u.alive or u.data.type_id!=CharacterCatalog.NEBULA_KEEPER:continue
@@ -2668,25 +2683,36 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,e.point,e.radius*(1.4-t),Color("9fb4ff"),.8*(1-t))
 			for k in range(3):VfxArt.ribbon(self,e.point,e.radius*(1-t)*.8,k*TAU/3+t*6,k*TAU/3+t*6+1.6,6,Color("e0e6ff"),.8*(1-t))
 		elif e.kind=="blood_slam":
-			# 진홍빛 선혈: the orb drops (first 12%), a pool of blood spreads and thorns of blood rise
-			# through the ground, big and small at irregular spots, nearer ones first.
-			var br: float=e.radius;var bp: Vector2=e.point
-			if t<.12:
-				var fall: float=t/.12;var at: Vector2=bp+Vector2(0,-78*(1-fall*fall))
-				VfxArt.flare(self,at+Vector2(0,-18),-PI*.5,46,Color("ff3b52"),.8);VfxArt.glow(self,at,34,Color("e0223c"),1.0);VfxArt.glow(self,at,12,Color("fff0f2"),.9)
+			# 진홍빛 선혈: the orb drops (first 8%), bursts in a white-red flash, and two tides of blood roll
+			# out to the gameplay radius with a bright crimson crest; a pool stays and thorns of blood rise
+			# where the tide has passed.
+			var br: float=e.radius;var bp: Vector2=e.point;var drop: float=.08
+			if t<drop:
+				var fall: float=t/drop;var at: Vector2=bp+Vector2(0,-84*(1-fall*fall))
+				VfxArt.flare(self,at+Vector2(0,-26),-PI*.5,70,Color("ff3350"),.9);VfxArt.glow(self,at,70,Color("c0182e"),1.0);VfxArt.glow(self,at,26,Color("fff0f2"),1.0)
 			else:
-				var k: float=(t-.12)/.88
-				VfxArt.glow(self,bp,br*(.35+.75*(1-pow(1-minf(1,k*2.5),3))),Color("6e0716"),.8*(1-k*k),.5)
-				VfxArt.glow(self,bp,br*.6,Color("c0182e"),.7*(1-k),.5);VfxArt.glow(self,bp,br*.16,Color("ffd0d6"),.9*maxf(0,1-k*4))
+				var k: float=(t-drop)/(1-drop)
+				var flash: float=maxf(0,1-k*7)
+				VfxArt.glow(self,bp,br*1.6,Color("ff2a44"),.7*flash);VfxArt.glow(self,bp,br*.5,Color("fff4f5"),.95*flash)
+				VfxArt.glow(self,bp,br*(.4+.7*minf(1,k*2)),Color("5a0612"),.75*(1-k*k))
 				var brng:=RandomNumberGenerator.new();brng.seed=int(float(e.spin_at)*100000)
+				for wave in range(2):
+					var wk: float=clampf((k-wave*.12)/.42,0,1)
+					if wk<=0 or wk>=1:continue
+					var wr: float=br*(1-pow(1-wk,2.2))*(1.0 if wave==0 else .72);var wa: float=(1-wk)*(1.0 if wave==0 else .7)
+					for i in range(72):
+						var ang: float=i*TAU/72+brng.randf_range(-.05,.05);var jr: float=wr*(1+brng.randf_range(-.04,.04))
+						var wp: Vector2=bp+Vector2.from_angle(ang)*jr;var bw: float=(30+26*(1-wk))*(1 if wave==0 else .7)
+						VfxArt.glow(self,wp-Vector2.from_angle(ang)*bw*.5,bw*1.2,Color("8a0f22"),.55*wa)
+						VfxArt.glow(self,wp,bw*.6,Color("ff2a44"),.8*wa);VfxArt.flare(self,wp,ang+PI*.5,bw*.8,Color("ff8a96"),.6*wa)
 				for i in range(18):
 					var bd: float=br*sqrt(brng.randf())*.95;var ba: float=brng.randf()*TAU;var big: bool=brng.randf()<.35
-					var base: Vector2=bp+Vector2(cos(ba)*bd,sin(ba)*bd*.6)
-					var tk: float=clampf((k-bd/br*.3)/.6,0,1)
+					var base: Vector2=bp+Vector2.from_angle(ba)*bd
+					var tk: float=clampf((k-bd/br*.42-.04)/.55,0,1)
 					if tk<=0 or tk>=1:continue
 					var rise: float=sin(minf(1,tk*2.2)*PI*.5)*(1-pow(tk,3));var h: float=(110 if big else 55)*(.6+.4*brng.randf())*rise
 					VfxArt.glow(self,base,(30 if big else 16),Color("8a0f22"),.7*rise,.5)
-					var bw: float=(14 if big else 8);VfxArt.glow(self,base+Vector2(0,-h*.45),bw,Color("c0182e"),.7*rise,h*.55/bw)
+					var tw: float=(14 if big else 8);VfxArt.glow(self,base+Vector2(0,-h*.45),tw,Color("c0182e"),.7*rise,h*.55/tw)
 					VfxArt.quad(self,VfxArt.FLARE,base+Vector2(0,-h*.5),Vector2(h*.55,(20 if big else 12)),-PI*.5,Color("e0223c",.95*rise))
 					VfxArt.quad(self,VfxArt.FLARE,base+Vector2(0,-h*.55),Vector2(h*.35,(8 if big else 5)),-PI*.5,Color("ffb3bb",.9*rise))
 					VfxArt.star(self,base+Vector2(0,-h),(10 if big else 6),Color("fff0f2"),.8*rise,tk*2)
@@ -4087,8 +4113,8 @@ func _draw_watch_towers() -> void:
 		VfxArt.glow(self,to,16*s,Color("ffe08a"),.6)
 
 ## 특이점: when each side's black hole last grew (real_age), for its flare.
-## 진홍빛 선혈: blood drawn from each hurt enemy flies up into the 백작's orb ({from, actor, start}).
-var count_drops: Array = []
+## 진홍빛 선혈: when each 백작 last drank (battle_id -> real_age), for the orb's flare.
+var count_absorb: Dictionary = {}
 var hole_flash: Dictionary = {}
 const FEAST_DRAW_RADIUS: float = 120
 const HOLE_FLASH: float = .9
