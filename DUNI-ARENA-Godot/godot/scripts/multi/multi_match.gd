@@ -182,6 +182,8 @@ func _open_round() -> void:
 		# 작은 금 목걸이: gold as the round starts.
 		state.gold += ArtifactCatalog.round_gold(state)
 		if round_no > 1:MagicShopRules.on_floor(state, true)
+		# 정복자의 왕관: no floors to conquer in 대전, so it grows each time a round passes.
+		if round_no > 1:BuildItems.on_floor_conquered(c.guild)
 		# 모집 강화: every round fills the gauge with 100 x (round x 2) G for free.
 		GrowthRules.fill_odds(state, ROUND_ODDS_GAUGE * round_no * 2)
 		var floor := FloorState.new();floor.floor_index = map.floors.size();floor.chapter_index = 1;floor.unlocked = true

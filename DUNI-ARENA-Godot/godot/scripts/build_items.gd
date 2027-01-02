@@ -31,7 +31,9 @@ static func apply_element(source,target,element: StringName) -> void:
 			for a in ItemEffects._allies(source):
 				if a.position.distance_to(source.position)<=ElementEffects.LIGHT_RADIUS:CharacterAbility.restore_hp(a,a.max_hp*.02,source)
 ## Whether the battle is a miniboss or chapter boss room (custom: an elite or boss on the field).
+## 대전 (a "pvp:" battle) has no boss rooms: every battle there counts as one (용사의 휘장).
 static func boss_room(battle) -> bool:
+	if String(battle.get("room_id")).begins_with("pvp:"):return true
 	if battle.has_meta("room_type"):return StringName(battle.get_meta("room_type")) in [RoomType.MINIBOSS,RoomType.BOSS]
 	return battle.units.any(func(e):return ItemEffects.elite(e))
 static func spirit(u) -> bool:return u.character_specific_state.has("spiritOf")

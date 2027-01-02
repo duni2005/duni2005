@@ -672,8 +672,8 @@ static func effect_text(effect: StringName) -> String:
 		&"legionBanner":return "[군단의 깃발]\n전투 시작 자리에 깃발을 꽂는다. 깃발 근처 아군은 공격력 +%s, 받는 피해 -%s를 얻는다."%[p.call(ItemTuning.BANNER_ATTACK),p.call(1-ItemTuning.BANNER_TAKEN)]
 		&"gunnerSight":return "[대형 포탄]\n기본공격 %d번째마다 대형 포탄을 쏴 범위 폭발을 일으킨다. (피해 %s)"%[ItemTuning.GUNNER_EVERY,p.call(ItemTuning.GUNNER_DEALT)]
 		&"victoryGrail":return "[승리의 축배]\n전투에 이기면 출정한 아군 전원의 HP를 %s 회복한다."%p.call(ItemTuning.GRAIL_HEAL)
-		&"heroBadge":return "[용사]\n미니보스 · 보스 방에서 모든 스탯 +%s를 얻고, 엘리트 · 보스에게 주는 피해가 %s 증가한다."%[p.call(ItemTuning.HERO_STATS),p.call(ItemTuning.HERO_ELITE_DEALT)]
-		&"conquerorCrown":return "[정복]\n층을 정복할 때마다 모든 스탯 +%s를 얻는다. (그 층의 모든 방 완료, 런 동안 유지)"%p.call(ItemTuning.CONQUEROR_STEP)
+		&"heroBadge":return "[용사]\n미니보스 · 보스 방에서 모든 스탯 +%s를 얻고, 엘리트 · 보스에게 주는 피해가 %s 증가한다. 대전에서는 모든 전투에서 스탯을 얻는다."%[p.call(ItemTuning.HERO_STATS),p.call(ItemTuning.HERO_ELITE_DEALT)]
+		&"conquerorCrown":return "[정복]\n층을 정복할 때마다 모든 스탯 +%s를 얻는다. 대전에서는 라운드가 넘어갈 때마다 얻는다. (그 층의 모든 방 완료, 런 동안 유지)"%p.call(ItemTuning.CONQUEROR_STEP)
 		&"rainbowStone":return "[일곱 빛깔]\n장착자의 공격에 7속성이 차례로 돌아가며 붙는다."
 		&"dragonEgg":return "[새끼 용]\n새끼 용이 따라다니며 불을 뿜고, 전투에 이길 때마다 조금씩 자란다. (최대 %d단계)"%ItemTuning.DRAGON_STAGES
 		&"giantRing":return "[거인화]\n몸집이 %s배가 되고, 기본공격이 주변 적까지 함께 때린다."%_num(ItemTuning.GIANT_RING_SCALE)

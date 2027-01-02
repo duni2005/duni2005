@@ -1244,11 +1244,9 @@ func advance(delta: float) -> void:
 					# 붉은 여명: a thin, blinding red beam; it widens with attack speed.
 					var ab_to: Vector2=CharacterPersistence.vector(e.metadata.get("to",{}),e.point);var ab_w: float=float(e.metadata.get("width",16))
 					add_effect("ash_beam",e.point,Color("ff3a2a"),ab_w,.6);effects[-1]["to"]=ab_to
-					add_effect("slime_ring",e.point,Color("ffd0a0"),40,.3)
 					var ab_a: float=(ab_to-e.point).angle()
 					var ab_n: int=int(clampf(ab_w/16.0,1,4)*5)
 					for k in range(6):particles.burst(e.point.lerp(ab_to,(k+.5)/6.0),Color("ff7a3a"),ab_n,200+ab_w*2,ab_a+PI*.5*(1 if k%2 else -1),"ember",true)
-					if use_shader_fx:shader_fx.shock(e.point,120,.4,Color("ff6a4a"))
 					camera.impact(6,e.point)
 				"support_shot":
 					# 보조사격: a golden round fired fast from the unit; its path keeps a golden trail.
@@ -2019,12 +2017,16 @@ func _draw_battle() -> void:
 		var ak: float=clampf(float(ac.t)/maxf(.01,float(ac.time)),0,1);var ap: Vector2=u.position+Vector2.from_angle(float(ac.angle))*34*u.combat_scale()
 		# Faster attacks, a wider beam: the gathering light grows with it.
 		var aw: float=AshShamanAbility.beam_width(u)/AshShamanAbility.BEAM_WIDTH
-		VfxArt.glow(self,ap,(18+30*ak)*sqrt(aw),Color("ff3a2a"),.4+.5*ak)
-		VfxArt.arc(self,ap,60*(1-ak)+10,0,TAU,40,Color("ff7a4a",.4+.5*ak),2.5,VfxArt.aa)
-		for i in range(10):
-			var fa: float=fposmod(real_age*1.4+i*.1,1.0);var aa: float=i*2.399+real_age;var d: Vector2=Vector2.from_angle(aa)*70*(1-fa)
-			draw_circle(ap+d,2+2*fa,Color("ffb06a",fa))
-		draw_line(ap,ap+Vector2.from_angle(float(ac.angle))*900,Color("ff3a2a",.12+.25*ak),1.5*sqrt(aw),VfxArt.aa)
+		var asq: float=sqrt(aw);var adir:=Vector2.from_angle(float(ac.angle))
+		VfxArt.glow(self,ap,(26+40*ak)*asq,Color("ff3a2a"),.6+.4*ak)
+		VfxArt.glow(self,ap,(8+14*ak)*asq,Color("fff0e0"),.6+.4*ak)
+		VfxArt.star(self,ap,(14+22*ak)*asq,Color("ffc09a"),.3+.6*ak,real_age*1.5)
+		# Sparks of light drawn in to the staff.
+		for i in range(12):
+			var fa: float=fposmod(real_age*1.4+i*.083,1.0);var d: Vector2=Vector2.from_angle(i*2.399+real_age)*(80*asq)*(1-fa)
+			VfxArt.glow(self,ap+d,4+5*fa,Color("ffb06a"),fa)
+		# The line it will fire along: a faint streak of light, brighter as the shot nears.
+		VfxArt.quad(self,VfxArt.FLARE,ap+adir*450,Vector2(470,(10+14*ak)*asq),float(ac.angle),Color("ff3a2a",.25+.4*ak))
 	# 신앙 부름: dark-red energy gathering at the field's middle.
 	for team in battle.synergy_tiers:
 		if SynergyCatalog.gathering(battle,int(team)):_apostle_gather(1-float(battle.synergy_counts["apostle_gather_%d"%int(team)])/SynergyCatalog.APOSTLE_GATHER)
@@ -2351,14 +2353,26 @@ func _draw_battle() -> void:
 				draw_string_outline(font,nat,name,HORIZONTAL_ALIGNMENT_CENTER,160,16,5,Color(0,0,0,.85*fade))
 				draw_string(font,nat,name,HORIZONTAL_ALIGNMENT_CENTER,160,16,Color(e.color.lightened(.35),fade))
 		elif e.kind=="ash_beam":
-			# A red-white core inside a red glow, thinning out as it fades.
-			var to: Vector2=e.get("to",e.point);var f: float=1-t;var w: float=e.radius*(1.15+.6*minf(1,t*8))*f
-			# A soft red glow around the beam (a stretched glow, no hard edge), then the beam itself.
-			var bl: float=e.point.distance_to(to);var ba: float=(to-e.point).angle()
-			VfxArt.quad(self,VfxArt.GLOW,e.point.lerp(to,.5),Vector2(bl*.62,w*1.3+22),ba,Color("ff3a2a",.7*f))
-			draw_line(e.point,to,Color("ff4a2a",.85*f),w,VfxArt.aa)
-			draw_line(e.point,to,Color("fff0d8",f),maxf(1.5,w*.35),VfxArt.aa)
-			VfxArt.glow(self,e.point,w*2.5+14,Color("ff6a3a"),.8*f)
+			# 붉은 여명, light only: a soft red glow along the line, a flickering body of overlapping light
+			# streaks with a white-hot core, motes of light racing down it and glints; it flares in, then thins.
+			var to: Vector2=e.get("to",e.point);var bl: float=e.point.distance_to(to);var ba: float=(to-e.point).angle()
+			var nv: Vector2=Vector2.from_angle(ba).orthogonal();var sd: float=float(e.spin_at)
+			var f: float=pow(1-t,.9);var w: float=e.radius*(1.1+.5*minf(1,t*10))*(.35+.65*f)
+			VfxArt.quad(self,VfxArt.GLOW,e.point.lerp(to,.5),Vector2(bl*.62,w*1.8+34),ba,Color("ff2a1a",.65*f))
+			for k in range(10):
+				var bp: Vector2=e.point.lerp(to,(k+.5)/10.0);var fl: float=.8+.2*sin(real_age*40+k*1.7+sd)
+				VfxArt.quad(self,VfxArt.FLARE,bp,Vector2(bl*.14,w*2.6*fl+14),ba,Color("ff3a22",f))
+				VfxArt.quad(self,VfxArt.FLARE,bp,Vector2(bl*.14,w*1.6*fl+8),ba,Color("ff7a4a",f))
+				VfxArt.quad(self,VfxArt.FLARE,bp,Vector2(bl*.14,w*.8*fl+5),ba,Color("fff0d8",f))
+			for k in range(24):
+				var mp: Vector2=e.point.lerp(to,fposmod(k*.618+sd+t*2.2,1.0))+nv*sin(k*12.9+sd)*w*.45
+				VfxArt.glow(self,mp,4+w*.18,Color("ffb07a"),.8*f)
+				if k%3==0:VfxArt.quad(self,VfxArt.FLARE,mp,Vector2(18+w*.5,3+w*.06),ba,Color("fff4e0",.9*f))
+			for k in range(6):
+				var gp: Vector2=e.point.lerp(to,fposmod(k*.37+sd*.3,1.0))+nv*sin(k*7.1+sd)*w*.5
+				VfxArt.star(self,gp,(10+w*.35)*(.6+.4*sin(real_age*20+k)),Color("ffe0c0"),.9*f,real_age*2+k)
+			VfxArt.glow(self,e.point,w*1.6+26,Color("ff6a3a"),.9*f);VfxArt.glow(self,e.point,w*.6+10,Color("fff4e8"),f)
+			VfxArt.flare(self,e.point,ba+PI*.5,w*1.4+30,Color("ffb080"),.7*f)
 		elif e.kind=="omen_cross":
 			# A four-pointed cross of light: long thin beams, a white core, red glow, fading fast.
 			var f: float=pow(1-t,1.6);var grow: float=.6+.4*minf(1,t*6)

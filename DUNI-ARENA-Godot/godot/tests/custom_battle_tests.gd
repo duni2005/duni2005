@@ -1950,6 +1950,12 @@ func items_0970(tree: SceneTree) -> void:
 	var map: ItemInstance=give.call(&"pioneerMap",m0);gold=t.guild.state.gold;BuildItems.on_room_discovered(t.guild);verify(t.guild.state.gold==gold+30,"개척자의 지도: +30 G a new room")
 	var crown: ItemInstance=give.call(&"conquerorCrown",m0);var hp0: float=t.guild.member_max_hp(m0);BuildItems.on_floor_conquered(t.guild)
 	verify(crown.growth==1 and t.guild.member_max_hp(m0)>hp0*1.04,"정복자의 왕관: +5% all stats a conquered floor")
+	# 대전: 정복자의 왕관 grows as each round passes; every battle counts as a boss room (용사의 휘장).
+	var cmm:=MultiMatch.new(21);var cmg: GuildManager=cmm.players[0].guild;var cmem: GuildMemberState=cmg.all_members()[0]
+	var cmi: ItemInstance=InventoryService.new(cmg.state).give(&"conquerorCrown");cmi.equipped_to_member_id=cmem.member_id
+	cmm._open_round();cmm._open_round()
+	verify(cmi.growth==2,"정복자의 왕관 (대전): +1 each time a round passes (%d)"%cmi.growth)
+	var cmb:=BattleManager.new();cmb.room_id="pvp:3";verify(BuildItems.boss_room(cmb),"용사의 휘장 (대전): every battle counts as a boss room");cmb.free()
 	verify(BattleSettlement.new().death_loss(t.guild,m0)>0,"a death costs player HP")
 	give.call(&"guardianOath",m0);verify(BattleSettlement.new().death_loss(t.guild,m0)==0,"수호 서약: no player HP lost for its bearer")
 	give.call(&"huntLicense",m1)
