@@ -103,6 +103,7 @@ const ENTRIES = {
 	&"parasite":["기생", &"debuff", "redThorn", "홀리우드가 붙어 있다. 치유 감소 85%, 공격력 -10%."],
 	&"parasiting":["기생 중", &"unique", "redThorn", "적에게 붙어 지정할 수 없다. 공격속도가 크게 줄어든다."],
 	&"no_heal":["치유불가", &"debuff", "term_noheal", "모든 종류의 회복을 받을 수 없다."],
+	&"rot":["부패", &"debuff", "term_rot", "1초마다 마법 피해를 받는다. 방어력 -60%, 보호막이 받는 피해 +100%."],
 	&"krampus_sack":["붉은 포대", &"control", "skull", "크람푸스의 포대 안. 행동할 수 없고 매초 피해를 받는다. 크람푸스가 피해를 입으면 풀려난다."],
 	&"bounty":["현상금", &"mark", "gold", "바운티 헌터가 건 현상금. 받는 피해 +5%, 처치되면 헌터가 100 G를 받는다."],
 	&"top_boost":["폭주 회전", &"buff", "event", "팽이가 더 빠르고 강하게 회전한다."],
@@ -283,6 +284,7 @@ static func collect(subject, stats: UnitCombatStats = null, type_id: int = -1) -
 	if u != null and is_instance_valid(u.battle) and _num(s, "noHealUntil") > u.battle.clock.elapsed:add.call(&"no_heal", "%.1f초" % (_num(s, "noHealUntil") - u.battle.clock.elapsed))
 	if _num(s, "krampusSack") > 0:add.call(&"krampus_sack", "%.1f초" % _num(s, "krampusSack"))
 	if u != null and CombatRules.WATCH_TOWER.beamed(u):add.call(&"tower_beam")
+	if _num(s, "rotTime") > 0:add.call(&"rot", _secs(_num(s, "rotTime")))
 	if _num(s, "towerSlowTime") > 0:add.call(&"tower_slow", _secs(_num(s, "towerSlowTime")))
 	if _num(s, "scoutBlades") > 0:add.call(&"scout_blade", "%d" % int(_num(s, "scoutBlades")))
 	if _num(s, "ringStacks") > 0:add.call(&"ring", "%d" % int(_num(s, "ringStacks")))

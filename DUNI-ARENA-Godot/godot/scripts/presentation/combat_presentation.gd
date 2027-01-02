@@ -1508,6 +1508,12 @@ func advance(delta: float) -> void:
 					particles.burst(e.point,Color("6fbf5a"),18,200,0,"spark",true);add_effect("slime_ring",e.point,Color("6fbf5a"),50,.5)
 				"hollywood_release":
 					particles.burst(e.point,Color("8a6a3a"),14,180,0,"shard",true)
+				"rot_cast":
+					# 부패: poison light gathers and spits out.
+					particles.burst(e.point,Color("a6e05a"),14,160,-PI*.5,"mote",false);particles.burst(e.point,Color("5a7a2a"),6,80,-PI*.5,"smoke",false)
+				"rot_hit":
+					# A rotting unit: a burst of green-violet murk.
+					particles.burst(e.point,Color("8fd43a"),12,150,-PI*.5,"mote",false);particles.burst(e.point,Color("6a4a8a"),8,90,-PI*.5,"smoke",false)
 				"count_bite":
 					# 흡혈: the 4th bite draws blood back to the 백작.
 					particles.burst(e.point,Color("ff3b52"),14,170,-PI*.5,"mote",false);particles.burst(e.point,Color("8a0f22"),6,90,-PI*.5,"smoke",false)
@@ -2010,6 +2016,15 @@ func _draw_battle() -> void:
 			VfxArt.glow(self,sp,28,Color("ffe08a"),.5+.2*sin(real_age*4+i))
 			VfxArt.arc(self,sp,20+2*sin(real_age*4+i),0,TAU,24,Color("ffe08a",.55),2,VfxArt.aa)
 			_seed(sp+Vector2(0,bob),1.8,.6+i*.7)
+	# 부패: a rotting unit glows sickly green under a slow violet murk (light and smoke only).
+	for u in ([] if battle.finished else battle.units):
+		if not u.alive or not CorruptMageAbility.rotting(u):continue
+		var rs: float=u.combat_scale();var rp: Vector2=u.position;var rb: float=.5+.5*sin(real_age*5+u.battle_id)
+		VfxArt.glow(self,rp,46*rs,Color("7fbf2a"),.28+.12*rb)
+		for k in range(3):
+			var rf: float=fposmod(real_age*.6+k/3.0,1.0)
+			VfxArt.quad(self,VfxArt.SMOKE,rp+Vector2(sin(k*2.1+real_age)*12,-10-40*rf)*rs,Vector2.ONE*(16+12*rf)*rs,real_age+k,Color("5a3a7a",.45*(1-rf)))
+			VfxArt.glow(self,rp+Vector2(cos(k*2.6+real_age*1.3)*18,-20-30*rf)*rs,5*rs,Color("c8f07a"),.8*(1-rf))
 	# 붉은 여명: red power gathering at the 재의 주술사's staff while it charges.
 	for u in ([] if battle.finished else battle.units):
 		var ac: Dictionary=u.character_specific_state.get("ashCharge",{}) if u.alive else {}

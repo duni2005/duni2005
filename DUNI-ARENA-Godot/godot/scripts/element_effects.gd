@@ -289,6 +289,9 @@ static func advance(battle, dt: float) -> void:
 				u.set_state("poisonTick", u.state_value("poisonTick") - POISON_EVERY)
 				var venom = battle.find_actor(str(u.character_specific_state.get("poisonSource", "")))
 				if venom != null:_hit(venom, u, &"poison", POISON_DAMAGE * u.state_value("poisonStacks") * (ItemTuning.PLAGUE_POISON if ItemEffects.has(venom, &"plagueChalice") else 1.0))
+		# 부패 (부패한 마법사): its countdown and damage each second.
+		if u.state_value("rotTime") > 0:CorruptMageAbility.upkeep(u, dt)
+		if not u.alive:continue
 		if u.state_value("frozenTime") > 0:
 			u.set_state("frozenTime", maxf(0, u.state_value("frozenTime") - dt))
 			if u.state_value("frozenTime") <= 0:u.set_state("frostbiteTime", FROSTBITE_TIME)

@@ -185,6 +185,8 @@ func resolve_common(source, target, raw_damage: float, options: Dictionary) -> D
 	out.resolved_damage = amount
 	# shield_factor (파우더's 수리 깃): the part that lands on a shield counts that many times.
 	var shield_x: float = maxf(1.0, float(options.get("shield_factor", 1.0)))
+	# 부패 (부패한 마법사): the rotting unit's shield takes twice the damage.
+	if battle.full_characters_enabled:shield_x *= CorruptMageAbility.shield_factor(target)
 	out.shield_absorbed = StrategyEffects.absorb(target, amount*shield_x)
 	out.hp_damage = target.receive_damage(target.current_hp if executed else maxf(0.0, amount-out.shield_absorbed/shield_x),source,true)
 	# 공허의 활 (금단의 장비): at or under VOID_BOW_HP of its HP the bearer dies at once.

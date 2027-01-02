@@ -133,6 +133,7 @@ const STATS = {
 	"powder":[&"magic", 30, 0, 15, 10, 40],
 	"nebula_keeper":[&"magic", 75, 0, 20, 20, 24],
 	"count":[&"magic", 40, 5, 15, 26, 34],
+	"corrupt_mage":[&"physical", 30, 0, 5, 28, 20],
 }
 
 const DAMAGE = {
@@ -448,6 +449,10 @@ const DAMAGE = {
 		&"feast":[&"ultimate", &"magic", 3, 0.3, [&"area", &"dot"], "만찬의 시간 (6초, 1초마다 ÷ 공격속도)"],
 		&"slam":[&"ultimate", &"magic", 15, 0.8, [&"area", &"bleed"], "진홍빛 선혈 (기본)"],
 		&"blood":[&"ultimate", &"magic", 3, 0.08, [&"area", &"bleed"], "진홍빛 선혈 (선혈 1당)"]},
+	"corrupt_mage":{
+		&"basic":[&"basic", &"physical", 0, 1.0, [&"poison", &"projectile"], "산화"],
+		&"spit":[&"ultimate", &"physical", 10, 0.9, [&"projectile", &"poison"], "부패 (침 1개)"],
+		&"rot":[&"ultimate", &"magic", 3, 0.15, [&"dot"], "부패 (1초마다)"]},
 	"nebula_keeper":{
 		&"basic":[&"basic", &"physical", 0, 1.0, [&"melee"], "성운 주먹 (3번째마다 소용돌이)"],
 		&"nebula":[&"basic", &"magic", 4, 0.3, [&"dot", &"area", &"vortex"], "성운 소용돌이 (2.5초 · 0.5초마다)"]},

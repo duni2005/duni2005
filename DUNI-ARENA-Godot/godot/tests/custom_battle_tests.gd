@@ -171,7 +171,7 @@ func step(b: BattleManager,seconds: float) -> void:
 		if b.finished:return
 		b.simulate(1.0/60)
 func new_characters(tree: SceneTree) -> void:
-	verify(CharacterCatalog.all().size()==101 and CharacterCatalog.playable().size()==86,"101 characters in the catalog (one test unit, seven boss units, seven summons)")
+	verify(CharacterCatalog.all().size()==102 and CharacterCatalog.playable().size()==87,"102 characters in the catalog (one test unit, seven boss units, seven summons)")
 	# 말뚝: opening stake tethers the nearest enemy to a small circle.
 	var b:=duel(tree,[[26,0,Vector2(150,400)],[1,1,Vector2(450,400)],[1,1,Vector2(700,700)]])
 	step(b,.2)
@@ -618,7 +618,7 @@ func stat_damage(tree: SceneTree) -> void:
 		if not UnitStatTable.STATS.has(unit_name) or not UnitStatTable.DAMAGE.has(unit_name):tagged=false
 		for d in UnitStatTable.instances(id):
 			if not UnitStatTable.KIND_NAMES.has(d.kind) or not d.tags.all(func(t):return t in UnitStatTable.ELEMENTS+UnitStatTable.DAMAGE_TAGS):tagged=false
-	verify(tagged and CharacterCatalog.NAMES.size()==101,"all 101 units have base stats and exactly one kind plus known tags per damage instance")
+	verify(tagged and CharacterCatalog.NAMES.size()==102,"all 102 units have base stats and exactly one kind plus known tags per damage instance")
 	verify(UnitStatTable.mitigation(0)==1 and UnitStatTable.mitigation(100)==.5 and is_equal_approx(UnitStatTable.mitigation(-100),1.5),"mitigation 100/(100+def), 2-100/(100-def) below zero")
 	# Bomber (fire · explosion · area) hits a mage.
 	var b:=duel(tree,[[13,0,Vector2(300,400)],[2,1,Vector2(380,400)]]);var src: BattleUnit=b.units[0];var tgt: BattleUnit=b.units[1];b.started=true
@@ -1540,7 +1540,7 @@ func fumble(tree: SceneTree) -> void:
 	verify(not c.units[1].lost_sword.is_empty() and not c.units[2].lost_sword.is_empty() and c.units[3].lost_sword.is_empty(),"its ultimate disarms every enemy with a weapon, and only those")
 	c.queue_free()
 	# The test unit stays out of the tower, recruiting and 전투 예측.
-	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==86,"test unit is not playable outside custom battles")
+	verify(not 46 in CharacterCatalog.playable() and CharacterCatalog.playable().size()==87,"test unit is not playable outside custom battles")
 	var seen: bool=false
 	for seed in range(40):
 		var r:=RandomNumberGenerator.new();r.seed=seed
@@ -3158,6 +3158,34 @@ func synergy_more(tree: SceneTree) -> void:
 	verify(UnitRarity.label(CharacterCatalog.COUNT)=="영웅" and UnitRole.of(CharacterCatalog.COUNT)==UnitRole.MW and [SynergyCatalog.WATCHER,SynergyCatalog.ULTIMATE,SynergyCatalog.RED].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.COUNT)),"백작: 영웅 · 마법 전사 · 감시자 · 궁극의 힘 · 붉은 힘")
 	verify(not CharacterCatalog.COUNT in WeaponDrop.HOLDERS and not CharacterCatalog.COUNT in WeaponMotion.LATER_WEAPONS and ResourceLoader.exists("res://assets/ui/unit-icons/100.png"),"백작 holds no weapon; its icon is in place")
 	ct_cb.queue_free()
+	# 부패한 마법사 (0.116.263): 부패 spits at the 3 nearest enemies; a hit one rots (magic each second,
+	# defense -60%, its shield takes double).
+	var cm_b:=duel(tree,[[CharacterCatalog.CORRUPT_MAGE,0,Vector2(300,400)],[0,1,Vector2(500,400)],[0,1,Vector2(520,480)],[0,1,Vector2(540,320)],[0,1,Vector2(1000,400)]]);cm_b.started=true
+	var cm_u: BattleUnit=cm_b.units[0]
+	for v in cm_b.units:v.stun_remaining=99;v.max_hp=9999;v.current_hp=9999;v.ultimate_gauge=0;v.defense_cooldown=99;v.parry_cooldown=99;v.evade_remaining=0
+	var cm_p0: int=cm_b.projectiles.size()
+	cm_b.ultimate_actor=cm_u;cm_u.ability.release_ultimate(cm_u,{},.016);cm_b.ultimate_actor=null
+	var cm_shots: Array=cm_b.projectiles.slice(cm_p0).filter(func(p):return p.kind=="rotSpit")
+	var cm_locks: Array=cm_shots.map(func(p):return p.metadata.get("lock",""))
+	verify(cm_shots.size()==3 and [1,2,3].all(func(i):return cm_b.units[i].actor_id() in cm_locks) and not cm_b.units[4].actor_id() in cm_locks,"부패: 3 thick spits at the 3 nearest enemies")
+	var cm_t: BattleUnit=cm_b.units[1];var cm_o: BattleUnit=cm_b.units[2]
+	var cm_def: float=CombatRules.defense_sum(cm_t)
+	cm_u.ability.dealt_damage(cm_u,cm_t,1,{"dmg":&"spit"})
+	verify(CorruptMageAbility.rotting(cm_t) and is_equal_approx(cm_t.state_value("rotTime"),CorruptMageAbility.ROT_BASE+CorruptMageAbility.ROT_MAGIC*UnitStatTable.damage_stat(cm_u,&"magic")),"…a hit enemy rots for 3.5 + 마법 피해 8% s")
+	verify(is_equal_approx(CombatRules.defense_sum(cm_t),cm_def*.4),"…its defense -60%")
+	cm_t.shield_hp=500;cm_t.shield_remaining=30;cm_o.shield_hp=500;cm_o.shield_remaining=30
+	var cm_ot: DamageOutcome=cm_b.damage_resolver.resolve(cm_u,cm_t,20,{"dmg":&"basic","critical":false,"impulse":0})
+	var cm_oo: DamageOutcome=cm_b.damage_resolver.resolve(cm_u,cm_o,20,{"dmg":&"basic","critical":false,"impulse":0})
+	verify(cm_oo.shield_absorbed>0 and cm_ot.shield_absorbed>=cm_oo.shield_absorbed*1.99,"…its shield takes twice the damage (%.1f / %.1f)"%[cm_ot.shield_absorbed,cm_oo.shield_absorbed])
+	cm_t.shield_hp=0;var cm_hp: float=cm_t.current_hp
+	CorruptMageAbility.upkeep(cm_t,.5);verify(cm_t.current_hp==cm_hp,"…no rot damage before a second")
+	CorruptMageAbility.upkeep(cm_t,.55);verify(cm_t.current_hp<cm_hp,"…then magic damage each second")
+	for i in range(20):CorruptMageAbility.upkeep(cm_t,.5)
+	verify(not CorruptMageAbility.rotting(cm_t) and is_equal_approx(CombatRules.defense_sum(cm_t),cm_def),"…and it wears off")
+	var cm_bs: Dictionary=UnitStatTable.spec(CharacterCatalog.CORRUPT_MAGE,&"basic");var cm_ss: Dictionary=UnitStatTable.spec(CharacterCatalog.CORRUPT_MAGE,&"spit");var cm_rs: Dictionary=UnitStatTable.spec(CharacterCatalog.CORRUPT_MAGE,&"rot")
+	verify(cm_bs.kind==&"physical" and [&"poison",&"projectile"].all(func(x):return x in cm_bs.tags) and cm_ss.kind==&"physical" and [&"poison",&"projectile"].all(func(x):return x in cm_ss.tags) and cm_rs.kind==&"magic" and &"dot" in cm_rs.tags,"산화 · 부패 physical · projectile · poison; 부패 damage magic · dot")
+	verify(UnitRarity.label(CharacterCatalog.CORRUPT_MAGE)=="일반" and UnitRole.of(CharacterCatalog.CORRUPT_MAGE)==UnitRole.PD and [SynergyCatalog.ECHO,SynergyCatalog.SIGHTLINE].all(func(k):return k in SynergyCatalog.of(CharacterCatalog.CORRUPT_MAGE)) and ResourceLoader.exists("res://assets/ui/unit-icons/101.png"),"부패한 마법사: 일반 · 물리 딜러 · 메아리 · 사선 장악; its icon is in place")
+	cm_b.queue_free()
 	var aw: BattleProjectile=ult_shots.filter(func(p):return p.kind=="waveAlly")[0];aw.position=bally.position;bx.ability.projectile_tick(bx,.016)
 	verify(not aw.live and int(bally.state_value("ringStacks"))==1,"…an ally hit gains 울림 1")
 	for i in range(4):bx.ability._stack(bx,bally,"ringStacks")
@@ -3284,7 +3312,7 @@ func synergy_more(tree: SceneTree) -> void:
 	mage.shield_hp=before_shield
 	# 사선 장악: range +15 (melee half), 저격수 +0% near up to +30% at 500.
 	var sd: Dictionary=SynergyCatalog.DEFS[SynergyCatalog.SIGHTLINE]
-	verify(sd.units==[18] and sd.ally==[15,40,130] and sd.own==[20,55,180],"사선 장악: 탱크, range 15 / 40 / 130, 사선 장악 units 20 / 55 / 180")
+	verify(sd.units==[18,101] and sd.ally==[15,40,130] and sd.own==[20,55,180],"사선 장악: 탱크, range 15 / 40 / 130, 사선 장악 units 20 / 55 / 180")
 	var foe_u: BattleUnit=g.units.filter(func(v):return v.team!=mage.team)[0];var keep_at: Vector2=foe_u.position;var keep_data: UnitData=mage.data
 	var reach_before: float=mage.data.attack_range;SynergyCatalog.add_range(mage,15)
 	verify(is_equal_approx(mage.data.attack_range,reach_before+15) and keep_data.attack_range==reach_before,"사선 장악: +15 range on this unit only")
